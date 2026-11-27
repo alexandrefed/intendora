@@ -1,0 +1,12 @@
+#connections, #ai-waiting { margin: 16px; max-width: 100%; overflow-wrap: anywhere; }
+#ai-waiting[hidden], .ai-key[hidden] { display: none; }
+#ai-waiting .ai-wants { border: 1px solid currentColor; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+#connections button, #ai-waiting button { min-height: 44px; min-width: 44px; padding: 8px 14px; font: inherit; cursor: pointer; }
+#connections input { min-height: 44px; box-sizing: border-box; width: 100%; max-width: 24rem; font: inherit; padding: 8px; }
+#connections label { display: block; margin-bottom: 4px; }
+.ai-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ai-choice[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
+.ai-token { display: block; padding: 8px; border: 1px dashed currentColor; overflow-wrap: anywhere; user-select: all; }
+.ai-row { border-top: 1px solid currentColor; padding: 8px 0; }
+.ai-row p, .ai-address p { margin: 4px 0; }
+.ai-address code { overflow-wrap: anywhere; }

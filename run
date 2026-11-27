@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Serve the goal grid page from ./store (extra arguments, e.g. --port 9000, are passed on).
+cd "$(dirname "$0")" || exit 1
+if [ ! -d ./store ]; then
+  echo "No ./store yet. Load a grid file first:" >&2
+  echo "  uv run intendora load <file.json> --store ./store" >&2
+  exit 1
+fi
+exec uv run intendora serve --store ./store "$@"

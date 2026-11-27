@@ -1,0 +1,153 @@
+"""Who may call the connector: a private token the person made (plan 5b), and, when its seven settings are all present, GitHub.
+
+A private token is never kept, logged or returned here; only its hash is looked up, by `connections.connection_for_token`.
+The seven settings are read here and nowhere else, once, when the app is built, and no value of them is printed, logged or put in
+an error message: a refusal names the variable that is missing, never one that is set.
+"""
+
+import logging
+import os
+from pathlib import Path
+
+import anyio.to_thread
+from cryptography.fernet import Fernet
+from fastmcp.server.auth import AccessToken, MultiAuth, TokenVerifier
+from fastmcp.server.auth.providers.github import GitHubProvider
+from key_value.aio.stores.filetree import (
+    FileTreeStore,
+    FileTreeV1CollectionSanitizationStrategy,
+    FileTreeV1KeySanitizationStrategy,
+)
+from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+
+from intendora.ops import Invalid, connections
+
+BASE_URL = "INTENDORA_PUBLIC_BASE_URL"
+OWNER = "INTENDORA_OWNER_GITHUB_ID"
+STATE_DIR = "INTENDORA_OAUTH_STATE_DIR"
+CLIENT_ID = "INTENDORA_GITHUB_CLIENT_ID"
+CLIENT_SECRET = "INTENDORA_GITHUB_CLIENT_SECRET"
+JWT_KEY = "INTENDORA_JWT_SIGNING_KEY"
+ENCRYPTION_KEY = "INTENDORA_STORAGE_ENCRYPTION_KEY"
+SETTINGS = (BASE_URL, OWNER, STATE_DIR, CLIENT_ID, CLIENT_SECRET, JWT_KEY, ENCRYPTION_KEY)
+REDIRECTS = ["https://chatgpt.com/connector_platform_oauth_redirect", "https://chatgpt.com/connector/oauth/*"]
+
+
+REGISTERED_CLIENT_CLAIM = "intendora_registered_client_id"
+
+
+class _Provider(GitHubProvider):
+    """The GitHub sign-in, handing its tools the client that registered: the token the proxy returns names only the GitHub account."""
+
+    async def load_access_token(self, token):
+        result = await super().load_access_token(token)
+        if result is None:
+            return None
+        try:
+            registered = self.jwt_issuer.verify_token(token).get("client_id")
+        except Exception:  # noqa: BLE001 - the name is only a label: without it the GitHub number serves
+            registered = None
+        if not registered:
+            return result
+        return result.model_copy(update={"claims": {**(result.claims or {}), REGISTERED_CLIENT_CLAIM: str(registered)}})
+
+
+class IntendoraTokens(TokenVerifier):
+    def __init__(self, store):
+        super().__init__()
+        self.store = store
+
+    async def verify_token(self, token):
+        found = await anyio.to_thread.run_sync(connections.connection_for_token, self.store, token)
+        if found is None:
+            return None
+        return AccessToken(token=token, client_id=found["id"], scopes=[], claims={"intendora_connection": found["id"]})
+
+
+def _value(env, name):
+    return (env.get(name) or "").strip()
+
+
+def public_base_url(env=None):
+    """The public base address without a trailing slash, or None when it is not set."""
+    value = _value(os.environ if env is None else env, BASE_URL).rstrip("/")
+    return value or None
+
+
+def owner_of(auth):
+    """The GitHub id of the one person the sign-in admits, as `build_auth` recorded it; None when there is no sign-in."""
+    return getattr(auth, "intendora_owner", None)
+
+
+def _quiet_http_clients():
+    """An HTTP client logs the address of each request at INFO, and a sign-in's addresses carry codes: keep them out of the log."""
+    for name in ("httpx", "httpx2", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
+def _provider(env):
+    state = Path(_value(env, STATE_DIR))
+    try:
+        fernet = Fernet(_value(env, ENCRYPTION_KEY))
+    except (ValueError, TypeError):
+        raise Invalid(
+            "the_storage_encryption_key_is_not_a_key", f"{ENCRYPTION_KEY} is not a valid key.", "environment"
+        ) from None
+    state.mkdir(parents=True, exist_ok=True)
+    files = FileTreeStore(
+        data_directory=state,
+        key_sanitization_strategy=FileTreeV1KeySanitizationStrategy(state),
+        collection_sanitization_strategy=FileTreeV1CollectionSanitizationStrategy(state),
+    )
+    return _Provider(
+        client_id=_value(env, CLIENT_ID),
+        client_secret=_value(env, CLIENT_SECRET),
+        base_url=public_base_url(env),
+        required_scopes=["read:user"],
+        jwt_signing_key=_value(env, JWT_KEY),
+        client_storage=FernetEncryptionWrapper(key_value=files, fernet=fernet, raise_on_decryption_error=False),
+        allowed_client_redirect_uris=REDIRECTS,
+    )
+
+
+def build_auth(store, *, env=os.environ, public_auth=None, owner_github_id=None, own_signin=None):
+    """Private tokens alone; with all seven settings (or a stand-in `public_auth` and `owner_github_id`), GitHub beside them.
+
+    Some of the seven set and some not is a refusal that names only the ones missing.
+    """
+    tokens = IntendoraTokens(store)
+    if own_signin is not None:
+        if public_auth is not None or any(_value(env, name) for name in SETTINGS):
+            raise Invalid(
+                "one_sign_in_at_a_time", "Intendora uses its own sign-in or the GitHub one, not both.", "environment"
+            )
+        from intendora.signin.provider import PairingProvider
+
+        paired = MultiAuth(
+            server=PairingProvider(store, own_signin), verifiers={"intendora-tokens": tokens}, required_scopes=[]
+        )
+        paired.intendora_owner = None
+        return paired
+    if public_auth is not None:
+        owner, server = (str(owner_github_id) if owner_github_id is not None else None), public_auth
+    else:
+        missing = [name for name in SETTINGS if not _value(env, name)]
+        if len(missing) == len(SETTINGS):
+            return tokens
+        if missing:
+            raise Invalid(
+                "the_public_sign_in_needs_every_setting",
+                f"The public sign-in needs all seven settings; these are missing: {', '.join(missing)}.",
+                "environment",
+            )
+        owner = _value(env, OWNER)
+        if not (owner.isascii() and owner.isdigit()):
+            raise Invalid(
+                "the_owner_github_id_is_digits", f"{OWNER} is the digits of a GitHub account id.", "environment"
+            )
+        server = _provider(env)
+        _quiet_http_clients()
+    # A private token carries no GitHub scope; the provider checks the scope of its own tokens when it verifies them.
+    auth = MultiAuth(server=server, verifiers={"intendora-tokens": tokens}, required_scopes=[])
+    auth.intendora_owner = owner
+    return auth

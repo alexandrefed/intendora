@@ -1,0 +1,26 @@
+/* The setup line and the Keep screen. The line sits above the grid and the empty-state sentence: the page's own column is a flex
+   column here and #modules passes its children up to it, so `order` can put them first without touching the shell. */
+main { display: flex; flex-direction: column; }
+main > h1 { order: -3; }
+#modules { display: contents; }
+#setup-line { order: -2; }
+#keep { order: -1; }
+#setup-line[hidden], #keep[hidden] { display: none; }
+#grid.keep-takes-the-grids-place { display: none; }
+
+#setup-line, #keep { margin: 8px 0 16px; max-width: 100%; overflow-wrap: anywhere; }
+#setup-line p { margin: 4px 0; }
+#keep h2 { font-size: 1rem; margin: 0 0 8px; font-weight: 600; }
+.keep-answer { border: 1px solid var(--line, currentColor); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; background: var(--card, transparent); }
+.keep-answer p, .keep-version p, .keep-suggestion p { margin: 4px 0; }
+.keep-question { font-weight: 600; }
+.keep-via, .keep-by { font-size: .85rem; color: var(--mute, inherit); }
+.keep-words { white-space: pre-wrap; }
+.keep-version, .keep-suggestion { border-top: 1px dashed var(--line, currentColor); margin-top: 8px; padding-top: 8px; }
+.keep-held { color: var(--mile, inherit); }
+.keep-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.keep-answer textarea, .keep-answer input { width: 100%; max-width: 32rem; min-height: 44px; font: inherit; padding: 8px; margin: 6px 0; }
+#setup-line button, #keep button { min-height: 44px; min-width: 44px; padding: 8px 14px; font: inherit; cursor: pointer; margin: 4px 8px 4px 0; }
+#keep button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
+#keep button[disabled] { opacity: .6; cursor: default; }
+.keep-message { min-height: 1.4em; color: #b03030; }

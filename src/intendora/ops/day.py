@@ -1,0 +1,485 @@
+"""The day read: today's 81 squares, each node's target, count and state, and the square to do next (architecture 9.1).
+
+Events first: one statement returns the day's effective events together with the centre, the ring and their
+positioned children, then a few small lookups add what the rules need (the live links, a Quest's Steps, how a Step was
+resolved on an earlier day). Nothing derived is stored; the day is a parameter, never read from a server clock in Cypher.
+"""
+
+from datetime import date, timedelta
+
+from intendora import model as m
+from intendora import queries as q
+from intendora import schedule, view
+from intendora.day import day_start_at
+from intendora.ops import Invalid, NotFound, run
+from intendora.ops import header as header_mod
+from intendora.ops.agent_work import waiting_rows
+from intendora.ops.low_capacity import kept_target
+from intendora.ops.readiness import readiness
+from intendora.ops.context import Ctx  # noqa: F401  (re-exported for callers that build a context)
+
+PRIORITY_ORDER = {"iu": 0, "i": 1, "u": 2, "n": 3}
+LATE = 10**9
+HEADER_KEYS = (
+    "nothing_scheduled", "morning_strip", "marked_through_ai", "review_due_today", "low_capacity",
+    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting",
+)  # fmt: skip
+
+
+def parse_date(text):
+    """`YYYY-MM-DD` and a real date, or Invalid `a_date_is_year_month_day`."""
+    ok = isinstance(text, str) and len(text) == 10 and text[4] == "-" and text[7] == "-"
+    if ok:
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            ok = False
+    raise Invalid("a_date_is_year_month_day", "A date is written YYYY-MM-DD, for example 2026-12-07.", "date")
+
+
+def read_day(store, *, actor="person", via="web", day=None, now=None, centre=None):
+    """The body of GET /api/day, in one read job. `centre` names a Goal or Milestone: its 9x9 instead of the centre Goal's."""
+
+    def work(query, ctx):
+        d = day if day is not None else ctx.today()
+        if isinstance(d, str):
+            d = parse_date(d)
+        return _body(query, ctx, d, check_centre(query, centre))
+
+    return run.read(store, actor=actor, via=via, work=work, now=now)
+
+
+def _body(query, ctx, day, centre_id=None):
+    projected = project(query, ctx, day)
+    shown = project_around(query, ctx, day, centre_id, projected) if centre_id and not projected["empty"] else projected
+    seq_rows = query(q.GET_SEQ)
+    body = {
+        "day": day.isoformat(),
+        "seq": seq_rows[0]["seq"] if seq_rows else 0,
+        "generated_at": ctx.clock().isoformat(),
+        "next_day_start_at": day_start_at(day + timedelta(days=1), ctx.settings).isoformat(),
+        "header": header_mod.header(query, ctx, day, projected),
+        "cells": shown["cells"],
+        "nodes": shown["nodes"],
+    }
+    if projected["empty"]:
+        body["empty_reason"] = "setup_not_started"
+    return body
+
+
+# ---------------------------------------------------------------- the projection
+def project(query, ctx, day, dones=None):
+    """`{"cells": [81], "nodes": [states], "empty": bool, "inputs": ...}` for `day`; `query` runs Cypher (`store.query` or `tx.query`).
+
+    `inputs` is what the header needs and the two previous days need (never sent to a client). `dones` is the person's
+    dones of those two days when the caller has them already (a write whose events cannot have changed them).
+    """
+    rows = query(q.DAY_CELLS, {"day": day})
+    if not rows:
+        return {
+            "cells": [{"cell": c, "node_id": None} for c in _all_cells()],
+            "nodes": [],
+            "empty": True,
+            "inputs": None,
+        }
+    centre, events, placements, props, labels = _placements(rows[0])
+    placed = {node_id for _cell, node_id, _rank, _pos in placements}
+    types = {i: _type(labels[i]) for i in placed}
+    agent_work = waiting_rows(query)  # the whole store, read once per projection (9.1 amended)
+    waiting_on = _waiting_by_node(agent_work)
+
+    quests = [i for i in placed if types[i] == "Quest"]
+    steps_of = {}
+    for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
+        steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+    step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
+    resolved_before = _resolved_before_day(query, step_ids, day)
+    live = _live_nodes(query(q.LIVE_EDGES), centre["id"])
+
+    today = {}  # node id -> effective events of the day
+    for e in events:
+        today.setdefault(e["id"], []).append(e)
+
+    low_days = {
+        header_mod.iso(r["day"])
+        for r in query(q.LOW_CAPACITY_DAYS, {"d0": day, "d1": day - timedelta(days=1), "d2": day - timedelta(days=2)})
+    }
+    worst = frozenset(ctx.settings.get("worst_day") or [])
+    low = header_mod.iso(day) in low_days
+    states, open_ids = {}, set()
+    for node_id in sorted(placed):
+        states[node_id], has_work = _state(
+            node_id, props[node_id], types[node_id], centre["id"], live, today, steps_of, resolved_before, day,
+            low=low, worst=worst, ack_event_id=_ack_event_id(waiting_on, node_id, types[node_id], steps_of),
+        )  # fmt: skip
+        if has_work:
+            open_ids.add(node_id)
+    _mark_next(states, open_ids, placements)
+    judged = [
+        i
+        for i, s in states.items()
+        if s["type"] in ("goal", "milestone") and s["state"] in ("centre", "goal", "milestone")
+    ]
+    for node_id, is_ready in readiness(query, ctx, judged).items():
+        states[node_id]["ready"] = is_ready
+    inputs = {
+        "props": props, "types": types, "live": live, "centre": centre, "low_days": low_days, "worst": worst,
+        "dones": dones if dones is not None else header_mod.dones_of_days(query, day),
+        "agent_work": agent_work, "today_done": _today_done(today),
+    }  # fmt: skip
+    for entry in header_mod.yesterday_open(inputs, day):  # Done yesterday stays offered until the end of today
+        actions = states[entry["node_id"]]["actions"]
+        if "done_yesterday" not in actions:
+            actions.insert(actions.index("details") if "details" in actions else len(actions), "done_yesterday")
+    cells = {c: None for c in _all_cells()}
+    for cell, node_id, _rank, _pos in placements:
+        cells[cell] = node_id
+    return {
+        "cells": [{"cell": c, "node_id": n} for c, n in cells.items()],
+        "nodes": [states[i] for i in sorted(states)],
+        "empty": False,
+        "inputs": inputs,
+    }
+
+
+def node_state_of(query, ctx, day, node_id):
+    """The state of one node on `day` whether or not it has a square: the same `_state` rules the projection uses.
+
+    None when the node is not live (a waiting successor, a link that waits, no link at all): it has no day to show.
+    """
+    centre_rows = query(q.PAGE_CENTRE)
+    found = query(q.NODE_BY_ID, {"id": node_id})
+    if not centre_rows or not found:
+        return None
+    centre_id = centre_rows[0]["id"]
+    live = _live_nodes(query(q.LIVE_EDGES), centre_id)
+    if node_id not in live:
+        return None
+    typ = _type(found[0]["labels"])
+    steps_of, ids = {}, [node_id]
+    if typ == "Quest":
+        for r in query(q.QUEST_STEPS, {"ids": [node_id]}):
+            steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+        ids += [s["node_id"] for s in steps_of.get(node_id, [])]
+    today = {}
+    for e in query(q.DAY_EVENTS_OF, {"ids": ids, "day": day}):
+        today.setdefault(e["id"], []).append(e)
+    step_ids = [node_id] if typ == "Step" else [s["node_id"] for s in steps_of.get(node_id, [])]
+    resolved_before = _resolved_before_day(query, step_ids, day)
+    low = bool(query(q.LOW_CAPACITY_MARK_ON, {"day": day}))
+    ack = _ack_event_id(_waiting_by_node(waiting_rows(query)), node_id, typ, steps_of)
+    state, _has_work = _state(
+        node_id, found[0]["props"], typ, centre_id, live, today, steps_of, resolved_before, day,
+        low=low, worst=frozenset(ctx.settings.get("worst_day") or []), ack_event_id=ack,
+    )  # fmt: skip
+    return state
+
+
+# ---------------------------------------------------------------- agent work waiting, the day's Dones, the other centres
+def _waiting_by_node(rows):
+    """{node id: [(seq, event id)]} of the whole-store set of agent Dones that wait for acknowledgement."""
+    out = {}
+    for r in rows:
+        out.setdefault(r["node_id"], []).append((r["seq"], r["event_id"]))
+    return out
+
+
+def _ack_event_id(waiting_on, node_id, typ, steps_of):
+    """The oldest waiting event on the node, or for a Quest on it or on its Steps; None when nothing waits."""
+    ids = [node_id] + ([s["node_id"] for s in steps_of.get(node_id, [])] if typ == "Quest" else [])
+    found = [w for i in ids for w in waiting_on.get(i, [])]
+    return min(found)[1] if found else None
+
+
+def _today_done(today):
+    """{node id: number of the day's effective Dones that count} for every node the day's events are on."""
+    out = {}
+    for node_id, events in today.items():
+        n = sum(1 for e in events if _counts(e))
+        if n:
+            out[node_id] = n
+    return out
+
+
+def check_centre(query, centre):
+    """The id of the Goal or Milestone a read or a write is centred on, or None for the centre Goal's own 9x9 (the default)."""
+    if centre is None:
+        return None
+    found = query(q.NODE_BY_ID, {"id": centre}) if centre else []
+    if not found or found[0]["props"].get("archived_at") is not None:
+        raise NotFound("no_such_node", f"There is no node '{centre}' to centre the grid on.", "centre")
+    if not any(t in found[0]["labels"] for t in ("Goal", "Milestone")):
+        raise Invalid(
+            "a_grid_is_centred_on_a_goal_or_milestone", "A grid is centred on a Goal or a Milestone.", "centre"
+        )
+    if found[0]["props"].get("centre") is True:
+        return None
+    return centre
+
+
+def project_around(query, ctx, day, centre_id, main):
+    """`{"cells": [81], "nodes": [states]}` of the 9x9 around `centre_id` (a Goal or Milestone) on `day`.
+
+    The rules are the main projection's: liveness and parked branches are judged from the centre Goal, waiting agent work comes
+    from the one whole-store read, and a node that is also on the main sheet has exactly the state it has there.
+    """
+    rows = query(q.DAY_CELLS_AROUND, {"day": day, "centre": centre_id})
+    if not rows:
+        return {"cells": main["cells"], "nodes": main["nodes"]}
+    _centre, events, placements, props, labels = _placements(rows[0])
+    placed = {node_id for _cell, node_id, _rank, _pos in placements}
+    types = {i: _type(labels[i]) for i in placed}
+    inputs = main["inputs"]
+    root = inputs["centre"]["id"]
+    on_main = {n["node_id"]: n for n in main["nodes"]}
+
+    quests = [i for i in placed if types[i] == "Quest"]
+    steps_of = {}
+    for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
+        steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+    step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
+    resolved_before = _resolved_before_day(query, step_ids, day)
+    today = {}
+    for e in events:
+        today.setdefault(e["id"], []).append(e)
+    waiting_on = _waiting_by_node(inputs["agent_work"])
+    low = header_mod.iso(day) in inputs["low_days"]
+    states = {}
+    for node_id in sorted(placed):
+        if node_id in on_main:
+            states[node_id] = on_main[node_id]  # one state per node, the same in every cell that shows it
+            continue
+        states[node_id], _has_work = _state(
+            node_id, props[node_id], types[node_id], root, inputs["live"], today, steps_of, resolved_before, day,
+            low=low, worst=inputs["worst"], ack_event_id=_ack_event_id(waiting_on, node_id, types[node_id], steps_of),
+        )  # fmt: skip
+    judged = [
+        i
+        for i, s in states.items()
+        if i not in on_main and s["type"] in ("goal", "milestone") and s["state"] in ("centre", "goal", "milestone")
+    ]
+    if judged:
+        for node_id, is_ready in readiness(query, ctx, judged).items():
+            states[node_id]["ready"] = is_ready
+    for entry in header_mod.yesterday_open(inputs, day):
+        state = states.get(entry["node_id"])
+        if state is not None and entry["node_id"] not in on_main and "done_yesterday" not in state["actions"]:
+            actions = state["actions"]
+            actions.insert(actions.index("details") if "details" in actions else len(actions), "done_yesterday")
+    cells = {c: None for c in _all_cells()}
+    for cell, node_id, _rank, _pos in placements:
+        cells[cell] = node_id
+    return {
+        "cells": [{"cell": c, "node_id": n} for c, n in cells.items()],
+        "nodes": [states[i] for i in sorted(states)],
+    }
+
+
+def _all_cells():
+    return [f"{r}-{c}" for r in range(1, 10) for c in range(1, 10)]
+
+
+def _type(label_list):
+    return next(t for t in m.NODE_TYPES if t in label_list)
+
+
+def _placements(row):
+    """Who stands in which cell: [(cell, node id, rank, position)], plus the day's events and each node's properties."""
+    centre = row["centre"]
+    props, labels = {centre["id"]: centre}, {centre["id"]: row.get("centre_labels") or ["Node", "Goal"]}
+    placements = [(view.cell_of(4, m.CENTRE_CELL), centre["id"], 0, 0)]
+    seen = set()
+    for r in row["rows"]:
+        ring, rp = r["ring"], r["ring_position"]
+        if ring is None or rp not in m.READING_INDEX:
+            continue
+        block = m.READING_INDEX[rp]
+        props[ring], labels[ring] = r["ring_props"], r["ring_labels"]
+        if ("ring", ring) not in seen:
+            seen.add(("ring", ring))
+            rank = r["ring_rank"] if r["ring_rank"] is not None else LATE
+            placements.append((view.cell_of(4, block), ring, rank, rp))
+            placements.append((view.cell_of(block, m.CENTRE_CELL), ring, rank, rp))
+        child, cp = r["child"], r["child_position"]
+        if child is None or cp not in m.READING_INDEX or (ring, child) in seen:
+            continue
+        seen.add((ring, child))
+        props[child], labels[child] = r["child_props"], r["child_labels"]
+        rank = r["child_rank"] if r["child_rank"] is not None else LATE
+        placements.append((view.cell_of(block, m.READING_INDEX[cp]), child, rank, cp))
+    return centre, row["ev"], placements, props, labels
+
+
+def _live_nodes(edges, centre_id):
+    """The nodes reachable from the centre through live links. A related Goal marked `live: false` is a parked branch."""
+    below = {}
+    for e in edges:
+        below.setdefault(e["parent"], []).append(e)
+    live, queue = {centre_id}, [centre_id]
+    while queue:
+        parent = queue.pop()
+        for e in below.get(parent, []):
+            if e["child"] in live:
+                continue
+            if parent == centre_id and "Goal" in e["child_labels"] and e["child_live"] is False:
+                continue
+            live.add(e["child"])
+            queue.append(e["child"])
+    return live
+
+
+def _counts(event):
+    """A done counts when the person made it, or when it was acknowledged as accepted."""
+    return event["kind"] == "done" and (event["actor"] == "person" or event.get("ack") == "accepted")
+
+
+def _resolved_before(rows):
+    return {r["id"] for r in rows if _counts(r) or r["kind"] == "skipped"}
+
+
+def _resolved_before_day(query, step_ids, day):
+    """The Steps resolved on an earlier day than `day` (the day is kept here, not in the query: see `RESOLVED_ON_STEPS`)."""
+    if not step_ids:
+        return set()
+    return _resolved_before([r for r in query(q.RESOLVED_ON_STEPS, {"ids": step_ids}) if r["day"] < day])
+
+
+def _state(
+    node_id,
+    props,
+    typ,
+    centre_id,
+    live,
+    today,
+    steps_of,
+    resolved_before,
+    day,
+    low=False,
+    worst=frozenset(),
+    ack_event_id=None,
+):
+    node = {**props, "type": typ}
+    events = list(today.get(node_id, []))
+    next_step = None
+    if typ == "Quest":
+        steps = steps_of.get(node_id, [])
+        for s in steps:
+            events += today.get(s["node_id"], [])
+        gone = {s["node_id"] for s in steps if s["node_id"] in resolved_before or _resolved_today(today, s["node_id"])}
+        next_step = next((s for s in steps if s["node_id"] not in gone), None)
+    done = sum(1 for e in events if _counts(e))
+    skipped = sum(1 for e in events if e["kind"] == "skipped")
+    planned = any(e["kind"] == "planned_today" for e in events)
+    parked = node_id not in live
+    time_slots = []
+    if typ == "Habit":
+        for name in _slot_names(props, day):
+            mine = [e for e in events if e.get("slot") == name]
+            status = (
+                "done"
+                if any(_counts(e) for e in mine)
+                else "skipped"
+                if any(e["kind"] == "skipped" for e in mine)
+                else "pending"
+            )
+            time_slots.append({"name": name, "status": status})
+
+    if typ in ("Goal", "Milestone"):
+        target = 0
+        state = _container_state(node_id, props, typ, centre_id, parked)
+    else:
+        if parked:
+            target = 0
+        elif typ == "Habit":
+            target = schedule.habit_target(props, day)
+        elif typ == "Quest":
+            target = 0 if props.get("delivered_at") else int(props.get("daily_target", 1))
+        else:  # a Step: 1 until it is done or skipped, and gone from the grid once it was resolved on an earlier day
+            target = 0 if node_id in resolved_before else 1
+        if not parked:  # a low-capacity day keeps only the worst-day Habits that are scheduled, at 1
+            target = kept_target(typ, node_id, target, low, worst)
+        if target == 0 and planned and not parked:
+            target = 1
+        state = "parked" if parked else "active" if target > 0 else "resting"
+
+    waiting = (
+        ack_event_id is not None
+    )  # an agent's done that waits, on any day: the whole-store set decides (9.1 amended)
+    through_ai = any(
+        e["kind"] == "done" and e["actor"] == "person" and (e["via"] or "").startswith("ai:") for e in events
+    )
+    mine = [e for e in events if e["kind"] == "done" and e["actor"] == "person"]
+    undo_event_id = max(mine, key=lambda e: e["seq"])["eid"] if mine else None
+    out = view.node_state(
+        node, target=target, done_today=done, state=state, time_slots=time_slots, next_step=next_step,
+        waiting_ack=waiting, through_ai=through_ai, goal_colour=props.get("colour"),
+        actions=_actions(typ, state, target, slot_mode=bool(time_slots), waiting=waiting, done=done, undo=undo_event_id is not None),
+        undo_event_id=undo_event_id, ack_event_id=ack_event_id, seq=max((e["seq"] for e in events), default=0),
+        icon=props.get("icon") or _ICON[typ],
+    )  # fmt: skip
+    return out, state == "active" and target > done + skipped  # and whether it still has work left
+
+
+def _slot_names(habit, day):
+    """The time slots shown for a Habit on `day`: a time-slots Habit's own, and the slots a count Habit also lists."""
+    named = schedule.slots_on(habit, day)
+    if not named and schedule.scheduled_on(habit, day):
+        named = list(habit.get("time_slots") or [])
+    return named
+
+
+_ICON = {"Goal": "target", "Milestone": "flag", "Quest": "route", "Step": "check", "Habit": "repeat"}
+
+
+def _resolved_today(today, step_id):
+    return any(_counts(e) or e["kind"] == "skipped" for e in today.get(step_id, []))
+
+
+def _container_state(node_id, props, typ, centre_id, parked):
+    if node_id == centre_id:
+        return "centre"
+    if props.get("status") == "achieved":
+        return "achieved"
+    if parked:
+        return "parked"
+    return "goal" if typ == "Goal" else "milestone"
+
+
+def _actions(typ, state, target, slot_mode, waiting=False, done=0, undo=False):
+    base = _base_actions(typ, state, target, slot_mode, waiting, done)
+    if typ == "Step" and "done" in base and done >= target > 0:
+        base.remove("done")  # a Step that is done looks done: nothing left to do
+    if undo and "undo" not in base:
+        base.insert(base.index("done") + 1 if "done" in base else 0, "undo")
+    return base
+
+
+def _base_actions(typ, state, target, slot_mode, waiting, done):
+    tail = ["details", "why", "history"]
+    if waiting and typ in ("Step", "Quest", "Habit") and state != "parked":
+        rest = _actions(typ, state, target, slot_mode, done=done)
+        if typ in ("Step", "Quest"):
+            rest = [a for a in rest if a != "done"]  # `record_event` refuses it while work waits
+        return ["acknowledge", *rest]
+    if typ == "Goal":
+        return ["open_block", *tail]
+    if typ == "Milestone" or state == "parked":
+        return tail
+    if target == 0:
+        return ["plan_for_today", "do_it_anyway", *tail]
+    if typ == "Quest":
+        return ["done", "mark_delivered", *tail]
+    return ["done", "skip_time_slot" if slot_mode else "skip", *tail]
+
+
+def _mark_next(states, open_ids, placements):
+    """Exactly one square is next: the open square of the highest priority, then rank, then position, then id."""
+    best = {}
+    for _cell, node_id, rank, position in placements:
+        best[node_id] = min(best.get(node_id, (LATE, LATE)), (rank, position))
+    if open_ids:
+        pick = min(open_ids, key=lambda i: (PRIORITY_ORDER[states[i]["priority"]], *best[i], i))
+        states[pick]["suggested_next"] = True
+
+
+__all__ = ["Ctx", "check_centre", "node_state_of", "project", "project_around", "read_day"]

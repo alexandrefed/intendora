@@ -1,0 +1,505 @@
+{
+ "format": "intendora-grid/1",
+ "note": "Draft of 24 Nov 2026 by the orchestrator session, for the owner to read and correct before it is loaded. The reasons and tests of done are proposals in plain words; the centre goal's purposes, look back and obstacles are left out on purpose, because only the person writes those. Dates after 27 Nov are estimates for jimmy to correct. No private data: this grid is approved as a public demo.",
+ "settings": {
+  "time_zone": "Europe/Paris",
+  "day_start": "04:00",
+  "daily_time": null,
+  "worst_day": [
+   "h-record"
+  ],
+  "review_weekday": "sunday",
+  "grid_time_and_place": null,
+  "morning_sentence": null
+ },
+ "nodes": [
+  {
+   "id": "g-released",
+   "type": "Goal",
+   "title": "Intendora released",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "centre": true,
+   "live": true,
+   "target_date": "2026-12-10",
+   "test_of_done": "The repository is public, the video and the submission are filed for the Relate hackathon, and someone who has never seen the app starts it with one command and marks one square done.",
+   "floor": "A person can run it themselves, load a grid, mark things done and see today's squares.",
+   "stretch": "The guided setup runs end to end with a person's own AI through the connector.",
+   "icon": "target",
+   "colour": "#20292B"
+  },
+  {
+   "id": "g-plan",
+   "type": "Goal",
+   "title": "The plan is complete",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "live": true,
+   "test_of_done": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
+   "target_date": "2026-11-27",
+   "icon": "list-checks",
+   "colour": "#3D4A9E"
+  },
+  {
+   "id": "g-store",
+   "type": "Goal",
+   "title": "The store and the service",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "live": true,
+   "test_of_done": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
+   "target_date": "2026-11-28",
+   "icon": "database",
+   "colour": "#9B4A2C"
+  },
+  {
+   "id": "g-grid",
+   "type": "Goal",
+   "title": "The grid on screen",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "live": true,
+   "test_of_done": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
+   "target_date": "2026-11-30",
+   "icon": "squares-four",
+   "colour": "#46566B"
+  },
+  {
+   "id": "g-joined",
+   "type": "Goal",
+   "title": "Screen and service joined",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
+   "target_date": "2026-12-02",
+   "icon": "plugs-connected",
+   "colour": "#2F6B3A"
+  },
+  {
+   "id": "g-setup",
+   "type": "Goal",
+   "title": "The guided setup works",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
+   "target_date": "2026-12-05",
+   "icon": "chats-circle",
+   "colour": "#7A1E64"
+  },
+  {
+   "id": "g-agents",
+   "type": "Goal",
+   "title": "Agents use it without friction",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
+   "target_date": "2026-12-06",
+   "icon": "robot",
+   "colour": "#1F6F78"
+  },
+  {
+   "id": "g-tested",
+   "type": "Goal",
+   "title": "It is tested",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
+   "target_date": "2026-12-08",
+   "icon": "seal-check",
+   "colour": "#9A6B14"
+  },
+  {
+   "id": "g-published",
+   "type": "Goal",
+   "title": "It is published",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "The repository is public with a README, the video is recorded and the submission form is filed.",
+   "target_date": "2026-12-10",
+   "icon": "paper-plane-tilt",
+   "colour": "#A23B5E"
+  },
+  {
+   "id": "m-ux",
+   "type": "Milestone",
+   "title": "Experience and design documents final",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:orchestrator",
+   "test_of_done": "EXPERIENCE.md, its session documents and DESIGN.md are committed, reviewed, and the owner has chosen the look.",
+   "target_date": "2026-11-24"
+  },
+  {
+   "id": "m-arch",
+   "type": "Milestone",
+   "title": "Architecture agreed",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:jimmy",
+   "test_of_done": "The architecture document is in the repository and the owner has answered the decisions listed at its top.",
+   "target_date": "2026-11-25",
+   "predecessor_id": "m-ux",
+   "placement_reason": "The plan is not complete until the technical choices are agreed, so nothing is built on a guess."
+  },
+  {
+   "id": "m-stories",
+   "type": "Milestone",
+   "title": "Epics and stories ready",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:jimmy",
+   "test_of_done": "Every requirement of the PRD maps to a story with acceptance checks, and the readiness check passes.",
+   "target_date": "2026-11-27",
+   "predecessor_id": "m-arch",
+   "placement_reason": "The builders need the work cut into pieces with a check each before they start."
+  },
+  {
+   "id": "s-arch-review",
+   "type": "Step",
+   "title": "Review the architecture against the experience documents",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:orchestrator"
+  },
+  {
+   "id": "s-owner-decisions",
+   "type": "Step",
+   "title": "Answer the decisions at the top of the architecture document",
+   "important": true,
+   "urgent": true,
+   "owner": "person"
+  },
+  {
+   "id": "m-load",
+   "type": "Milestone",
+   "title": "A grid loads into the real store",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:jimmy",
+   "test_of_done": "`intendora load` writes this file into Relate, loading it twice changes nothing, and a wrong file is refused with the place of the fault.",
+   "target_date": "2026-11-25"
+  },
+  {
+   "id": "m-done",
+   "type": "Milestone",
+   "title": "A done is recorded and today's counts come back",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:jimmy",
+   "test_of_done": "`intendora done <id>` adds one event with the person's day, and the day's 81 squares come from one query.",
+   "target_date": "2026-11-26",
+   "predecessor_id": "m-load",
+   "placement_reason": "A grid that is stored is only useful once a done can be recorded on it."
+  },
+  {
+   "id": "m-box",
+   "type": "Milestone",
+   "title": "It runs on the server and a phone reaches it",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:jimmy",
+   "test_of_done": "The service runs on the server after a restart and the owner opens today's grid on his phone.",
+   "target_date": "2026-11-27",
+   "predecessor_id": "m-done",
+   "placement_reason": "He can only use it every day once it runs on the server and opens on his phone."
+  },
+  {
+   "id": "q-step1",
+   "type": "Quest",
+   "title": "Build step 1: data model, schema and loader",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:jimmy",
+   "result": "The tester's failing tests for step 1 pass and the demo grid loads."
+  },
+  {
+   "id": "s-tests1",
+   "type": "Step",
+   "title": "Write the failing tests for step 1",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:jimmy"
+  },
+  {
+   "id": "s-build1",
+   "type": "Step",
+   "title": "Build the model, the schema and the loader",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:jimmy"
+  },
+  {
+   "id": "s-load-grid",
+   "type": "Step",
+   "title": "Load this project grid into the store",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:orchestrator"
+  },
+  {
+   "id": "m-page",
+   "type": "Milestone",
+   "title": "A working grid page in Quiet relief",
+   "important": true,
+   "urgent": false,
+   "owner": "agent:jimmy",
+   "test_of_done": "Today's grid shows on a phone in the decided look, one square rises on Done, and Undo brings it back.",
+   "target_date": "2026-11-30"
+  },
+  {
+   "id": "s-mockups",
+   "type": "Step",
+   "title": "Hand the view mock-ups and the design skill to the builders",
+   "important": true,
+   "urgent": false,
+   "owner": "agent:orchestrator"
+  },
+  {
+   "id": "s-phone-check",
+   "type": "Step",
+   "title": "Try the first grid page on a phone and say what feels wrong",
+   "important": true,
+   "urgent": false,
+   "owner": "person"
+  },
+  {
+   "id": "h-record",
+   "type": "Habit",
+   "title": "Record what was finished on this grid",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:orchestrator",
+   "minimum": "Mark one finished thing done.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   },
+   "when_where": "After a piece of work is committed, mark its square."
+  },
+  {
+   "id": "h-weekly",
+   "type": "Habit",
+   "title": "Weekly review of the build",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Read the three live goals and say keep, change or park.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "weekdays",
+    "weekdays": [
+     "sunday"
+    ]
+   },
+   "role": "weekly_review"
+  },
+  {
+   "id": "h-monthly",
+   "type": "Habit",
+   "title": "Monthly revision of the build",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "role": "monthly_revision",
+   "minimum": "Reread the goal and ask whether the dates still hold.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "monthly",
+    "nth": 1,
+    "weekday": "monday"
+   }
+  }
+ ],
+ "links": [
+  {
+   "type": "SUPPORTS",
+   "from": "g-plan",
+   "to": "g-released",
+   "reason": "Building starts from decisions already taken, so the parts fit together.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-store",
+   "to": "g-released",
+   "reason": "Everything the screen shows and every agent does goes through it.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-grid",
+   "to": "g-released",
+   "reason": "It is the product a person sees and touches every day.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-joined",
+   "to": "g-released",
+   "reason": "A grid that forgets what was done is a picture, not a tool.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-setup",
+   "to": "g-released",
+   "reason": "The setup is what makes the grid the person's own, with a reason on every link.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-agents",
+   "to": "g-released",
+   "reason": "The build is the first test of whether agents can work from the same grid as the person.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-tested",
+   "to": "g-released",
+   "reason": "What is released has to work for someone who was not in the room.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-published",
+   "to": "g-released",
+   "reason": "Released means other people can run it and the entry is in on time.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-ux",
+   "to": "g-plan",
+   "reason": "The architecture needs to know what the screens do and look like.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-arch-review",
+   "to": "g-plan",
+   "reason": "A second reading catches where the architecture and the screens disagree before anything is built.",
+   "position": 2,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-owner-decisions",
+   "to": "g-plan",
+   "reason": "Some choices are the owner's alone, and building waits on them.",
+   "position": 3,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-load",
+   "to": "g-store",
+   "reason": "Nothing else can be built until goals are stored in their real shape.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "q-step1",
+   "to": "g-store",
+   "reason": "It is the first build step and the base of every later one.",
+   "position": 2,
+   "rank": 1
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-tests1",
+   "quest": "q-step1",
+   "pos": 1
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-build1",
+   "quest": "q-step1",
+   "pos": 2
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-load-grid",
+   "quest": "q-step1",
+   "pos": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-page",
+   "to": "g-grid",
+   "reason": "It is the first moment the product can be judged by using it.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-mockups",
+   "to": "g-grid",
+   "reason": "The builders copy the decided look instead of inventing one.",
+   "position": 2,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-phone-check",
+   "to": "g-grid",
+   "reason": "Only the owner can judge the feel, and he judges by using it.",
+   "position": 3,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-record",
+   "to": "g-store",
+   "reason": "The store is only a useful test of the product if what was finished is recorded on it.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-weekly",
+   "to": "g-released",
+   "reason": "A weekly look keeps the plan true to what is happening.",
+   "position": null,
+   "rank": 9
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-monthly",
+   "to": "g-released",
+   "reason": "A monthly look checks that the goal and its dates are still the right ones.",
+   "position": null,
+   "rank": 10
+  }
+ ]
+}

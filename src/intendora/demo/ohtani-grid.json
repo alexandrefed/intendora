@@ -1,0 +1,1621 @@
+{
+ "format": "intendora-grid/1",
+ "note": "Illustrative reconstruction of the goal chart Shohei Ohtani drew in 2010, from published sources. The titles come from the chart. The types, reasons, minimums, tests of done, dates and positions are illustrations added for this demo and are not his words. No events in this file: any history shown in the demo is synthetic.",
+ "settings": {
+  "time_zone": "Asia/Tokyo",
+  "day_start": "04:00",
+  "daily_time": null,
+  "worst_day": [
+   "h-body-care",
+   "h-read-books",
+   "h-greet-people"
+  ],
+  "review_weekday": "sunday",
+  "grid_time_and_place": null,
+  "morning_sentence": null
+ },
+ "nodes": [
+  {
+   "id": "g-first-pick",
+   "type": "Goal",
+   "title": "Drafted first overall by 8 NPB teams",
+   "title_original": "ドラ1 8球団",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "centre": true,
+   "colour": "#3D4A9E",
+   "icon": "target",
+   "test_of_done": "Eight NPB teams each name him as their first-round pick."
+  },
+  {
+   "id": "g-body-building",
+   "type": "Goal",
+   "title": "Body building",
+   "title_original": "体づくり",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": true,
+   "colour": "#9B4A2C",
+   "icon": "heartbeat",
+   "test_of_done": "Front squat 90 kg and rear squat 130 kg are both reached."
+  },
+  {
+   "id": "h-body-care",
+   "type": "Habit",
+   "title": "Body care",
+   "title_original": "体のケア",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do the body-care routine once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-take-supplements",
+   "type": "Habit",
+   "title": "Take supplements",
+   "title_original": "サプリメントを飲む",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Take the supplements once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "m-front-squat-90-kg",
+   "type": "Milestone",
+   "title": "Front squat 90 kg",
+   "title_original": "FSQ 90kg",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "A front squat of 90 kg is lifted.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "m-rear-squat-130-kg",
+   "type": "Milestone",
+   "title": "Rear squat 130 kg",
+   "title_original": "RSQ 130kg",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "A rear squat of 130 kg is lifted.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "h-meals-7-bowls-at-night-3-in-the-morning",
+   "type": "Habit",
+   "title": "Meals: 7 bowls at night, 3 in the morning",
+   "title_original": "食事 夜7杯 朝3杯",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Eat the morning and the evening meal as planned.",
+   "daily_target": 2,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-range-of-motion",
+   "type": "Goal",
+   "title": "Range of motion",
+   "title_original": "可動域",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-stamina",
+   "type": "Goal",
+   "title": "Stamina",
+   "title_original": "スタミナ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-flexibility",
+   "type": "Habit",
+   "title": "Flexibility",
+   "title_original": "柔軟性",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Stretch once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-control",
+   "type": "Goal",
+   "title": "Control",
+   "title_original": "コントロール",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "colour": "#1F6F78",
+   "icon": "crosshair",
+   "ongoing": true
+  },
+  {
+   "id": "s-fix-the-instep",
+   "type": "Step",
+   "title": "Fix the instep",
+   "title_original": "インステップ改善",
+   "important": false,
+   "urgent": false,
+   "owner": "person"
+  },
+  {
+   "id": "h-core-strengthening",
+   "type": "Habit",
+   "title": "Core strengthening",
+   "title_original": "体幹強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one core exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-do-not-let-the-axis-sway",
+   "type": "Habit",
+   "title": "Do not let the axis sway",
+   "title_original": "軸をぶらさない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Check the axis once in a throwing drill.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-remove-anxiety",
+   "type": "Goal",
+   "title": "Remove anxiety",
+   "title_original": "不安をなくす",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-control-the-mind",
+   "type": "Habit",
+   "title": "Control the mind",
+   "title_original": "メンタルコントロールをする",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Take one calm minute.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-do-not-open-the-body",
+   "type": "Habit",
+   "title": "Do not open the body",
+   "title_original": "体を開かない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Check the body's direction once in a throwing drill.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-strengthen-the-lower-body",
+   "type": "Habit",
+   "title": "Strengthen the lower body",
+   "title_original": "下肢の強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one lower-body exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-stable-release-point",
+   "type": "Goal",
+   "title": "Stable release point",
+   "title_original": "リリースポイントの安定",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-sharpness",
+   "type": "Goal",
+   "title": "Sharpness (kire)",
+   "title_original": "キレ",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "colour": "#9A6B14",
+   "icon": "lightning",
+   "ongoing": true
+  },
+  {
+   "id": "h-create-an-angle",
+   "type": "Habit",
+   "title": "Create an angle",
+   "title_original": "角度をつける",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Practise the angle once in a throwing drill.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-hit-the-ball-from-above",
+   "type": "Habit",
+   "title": "Hit the ball from above",
+   "title_original": "上からボールをたたく",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Practise the downward swing once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-strengthen-the-wrist",
+   "type": "Habit",
+   "title": "Strengthen the wrist",
+   "title_original": "リストの強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one wrist exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-lower-body-leads",
+   "type": "Habit",
+   "title": "Lower body leads",
+   "title_original": "下半身主導",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Practise leading with the lower body once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-range-of-motion-sharpness",
+   "type": "Goal",
+   "title": "Range of motion (sharpness)",
+   "title_original": "可動域",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-increase-spin-rate",
+   "type": "Goal",
+   "title": "Increase spin rate",
+   "title_original": "回転数アップ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-release-the-ball-out-front",
+   "type": "Habit",
+   "title": "Release the ball out front",
+   "title_original": "ボールを前でリリース",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Practise the release point once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-do-not-tense-up",
+   "type": "Habit",
+   "title": "Do not tense up",
+   "title_original": "力まない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Relax the shoulders before one throw.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-speed-160",
+   "type": "Goal",
+   "title": "Speed 160 km/h",
+   "title_original": "スピード160km/h",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": true,
+   "colour": "#046fc7",
+   "icon": "gauge",
+   "test_of_done": "A pitch is measured at 160 km/h."
+  },
+  {
+   "id": "h-rotate-around-the-axis",
+   "type": "Habit",
+   "title": "Rotate around the axis",
+   "title_original": "軸でまわる",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Practise one rotation drill.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-strengthen-the-lower-body-speed",
+   "type": "Habit",
+   "title": "Strengthen the lower body (speed)",
+   "title_original": "下肢の強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one lower-body exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "m-gain-body-weight",
+   "type": "Milestone",
+   "title": "Gain body weight",
+   "title_original": "体重増加",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "Body weight is higher than on the day the goal was set.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "h-strengthen-the-shoulder-area",
+   "type": "Habit",
+   "title": "Strengthen the shoulder area",
+   "title_original": "肩周りの強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one shoulder exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-do-more-pitching",
+   "type": "Habit",
+   "title": "Do more pitching",
+   "title_original": "ピッチングを増やす",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Throw one pitching session.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-line-drive-catch-ball",
+   "type": "Habit",
+   "title": "Line-drive catch ball",
+   "title_original": "ライナーキャッチボール",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Play catch with flat throws once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-range-of-motion-speed",
+   "type": "Goal",
+   "title": "Range of motion (speed)",
+   "title_original": "可動域",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-core-strengthening-speed",
+   "type": "Habit",
+   "title": "Core strengthening (speed)",
+   "title_original": "体幹強化",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Do one core exercise.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-breaking-balls",
+   "type": "Goal",
+   "title": "Breaking balls",
+   "title_original": "変化球",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "colour": "#2F6B3A",
+   "icon": "baseball",
+   "ongoing": true
+  },
+  {
+   "id": "h-throw-more-count-getting-balls",
+   "type": "Habit",
+   "title": "Throw more count-getting balls",
+   "title_original": "カウントボールを増やす",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Throw one set of count-getting pitches.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "m-perfect-the-forkball",
+   "type": "Milestone",
+   "title": "Perfect the forkball",
+   "title_original": "フォーク完成",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "The person judges the forkball ready to use.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "g-sharpness-of-the-slider",
+   "type": "Goal",
+   "title": "Sharpness of the slider",
+   "title_original": "スライダーのキレ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "m-put-away-pitch-for-left-handed-batters",
+   "type": "Milestone",
+   "title": "Put-away pitch for left-handed batters",
+   "title_original": "左打者への決め球",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "One pitch is chosen and ready for left-handed batters.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "h-picture-depth",
+   "type": "Habit",
+   "title": "Picture depth",
+   "title_original": "奥行きをイメージ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Picture the depth of one pitch.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-control-to-go-from-strike-to-ball",
+   "type": "Goal",
+   "title": "Control to go from strike to ball",
+   "title_original": "ストライクからボールに投げるコントロール",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-throw-with-the-same-form-as-the-fastball",
+   "type": "Habit",
+   "title": "Throw with the same form as the fastball",
+   "title_original": "ストレートと同じフォームで投げる",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Throw one breaking ball with the fastball's form.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "m-slow-curve-with-a-big-drop",
+   "type": "Milestone",
+   "title": "Slow curve with a big drop",
+   "title_original": "遅く落差のあるカーブ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "A slow curve with a clear drop is thrown.",
+   "target_date": "2011-10-27"
+  },
+  {
+   "id": "g-luck",
+   "type": "Goal",
+   "title": "Luck",
+   "title_original": "運",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": true,
+   "colour": "#6f650d",
+   "icon": "clover",
+   "ongoing": true
+  },
+  {
+   "id": "h-greet-people",
+   "type": "Habit",
+   "title": "Greet people",
+   "title_original": "あいさつ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Greet one person.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-pick-up-rubbish",
+   "type": "Habit",
+   "title": "Pick up rubbish",
+   "title_original": "ゴミ拾い",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Pick up one piece of rubbish.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-clean-the-room",
+   "type": "Habit",
+   "title": "Clean the room",
+   "title_original": "部屋そうじ",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Tidy the room once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-attitude-toward-umpires",
+   "type": "Habit",
+   "title": "Attitude toward umpires",
+   "title_original": "審判さんへの態度",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Be polite to the umpire in the day's game or practice.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-read-books",
+   "type": "Habit",
+   "title": "Read books",
+   "title_original": "本を読む",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Read one page.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-be-a-person-people-root-for",
+   "type": "Goal",
+   "title": "Be a person people root for",
+   "title_original": "応援される人間になる",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-positive-thinking",
+   "type": "Habit",
+   "title": "Positive thinking",
+   "title_original": "プラス思考",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Write down one positive thought.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-use-equipment-with-care",
+   "type": "Habit",
+   "title": "Use equipment with care",
+   "title_original": "道具を大切に使う",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Put the equipment away with care once.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-character",
+   "type": "Goal",
+   "title": "Character",
+   "title_original": "人間性",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "colour": "#c74a49",
+   "icon": "gift",
+   "ongoing": true
+  },
+  {
+   "id": "g-sensitivity",
+   "type": "Goal",
+   "title": "Sensitivity",
+   "title_original": "感性",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-be-a-loved-person",
+   "type": "Goal",
+   "title": "Be a loved person",
+   "title_original": "愛される人間",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "h-planning",
+   "type": "Habit",
+   "title": "Planning",
+   "title_original": "計画性",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Write down tomorrow's plan.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "h-gratitude",
+   "type": "Habit",
+   "title": "Gratitude",
+   "title_original": "感謝",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Thank one person.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  },
+  {
+   "id": "g-perseverance",
+   "type": "Goal",
+   "title": "Perseverance",
+   "title_original": "継続力",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-be-a-trusted-person",
+   "type": "Goal",
+   "title": "Be a trusted person",
+   "title_original": "信頼される人間",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-politeness",
+   "type": "Goal",
+   "title": "Politeness",
+   "title_original": "礼儀",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-consideration-for-others",
+   "type": "Goal",
+   "title": "Consideration for others",
+   "title_original": "思いやり",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-mental",
+   "type": "Goal",
+   "title": "Mental",
+   "title_original": "メンタル",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "colour": "#7A1E64",
+   "icon": "brain",
+   "ongoing": true
+  },
+  {
+   "id": "s-have-a-clear-goal-and-purpose",
+   "type": "Step",
+   "title": "Have a clear goal and purpose",
+   "title_original": "はっきりとした目標、目的を持つ",
+   "important": false,
+   "urgent": false,
+   "owner": "person"
+  },
+  {
+   "id": "g-do-not-ride-the-highs-and-lows",
+   "type": "Goal",
+   "title": "Do not ride the highs and lows",
+   "title_original": "一喜一憂しない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-cool-head-warm-heart",
+   "type": "Goal",
+   "title": "Cool head, warm heart",
+   "title_original": "頭は冷静に心は熱く",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-do-not-get-swept-up-by-the-atmosphere",
+   "type": "Goal",
+   "title": "Do not get swept up by the atmosphere",
+   "title_original": "雰囲気に流されない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-heart-that-cares-for-teammates",
+   "type": "Goal",
+   "title": "Heart that cares for teammates",
+   "title_original": "仲間を思いやる心",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-fighting-spirit-to-win",
+   "type": "Goal",
+   "title": "Fighting spirit to win",
+   "title_original": "勝利への執念",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-do-not-create-waves",
+   "type": "Goal",
+   "title": "Do not create waves",
+   "title_original": "波を作らない",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "g-strong-under-pressure",
+   "type": "Goal",
+   "title": "Strong under pressure",
+   "title_original": "ピンチに強い",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "ongoing": true
+  },
+  {
+   "id": "m-front-squat-heavier",
+   "type": "Milestone",
+   "title": "A heavier front squat (continues Front squat 90 kg; not on the chart)",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "A front squat heavier than 90 kg is lifted.",
+   "target_date": "2012-10-27",
+   "predecessor_id": "m-front-squat-90-kg",
+   "placement_reason": "Supports body building: once 90 kg is reached, a heavier squat keeps the legs gaining strength. (Illustration, not on the chart.)"
+  },
+  {
+   "id": "h-weekly-review",
+   "type": "Habit",
+   "title": "Weekly review",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Look at the live areas and say keep, change or park.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "weekdays",
+    "weekdays": [
+     "sunday"
+    ]
+   },
+   "role": "weekly_review"
+  },
+  {
+   "id": "h-monthly-revision",
+   "type": "Habit",
+   "title": "Monthly revision",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Look at the whole grid and say which area to make live next.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "monthly",
+    "nth": 1,
+    "weekday": "monday"
+   },
+   "role": "monthly_revision"
+  }
+ ],
+ "links": [
+  {
+   "type": "SUPPORTS",
+   "from": "g-body-building",
+   "to": "g-first-pick",
+   "reason": "Body building is one of the eight areas the chart places around the main goal.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-body-care",
+   "to": "g-body-building",
+   "reason": "Doing this regularly supports body building.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-take-supplements",
+   "to": "g-body-building",
+   "reason": "Doing this regularly supports body building.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-front-squat-90-kg",
+   "to": "g-body-building",
+   "reason": "Reaching this shows progress in body building.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-rear-squat-130-kg",
+   "to": "g-body-building",
+   "reason": "Reaching this shows progress in body building.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-meals-7-bowls-at-night-3-in-the-morning",
+   "to": "g-body-building",
+   "reason": "Doing this regularly supports body building.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-range-of-motion",
+   "to": "g-body-building",
+   "reason": "This quality has no end and belongs to body building.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-stamina",
+   "to": "g-body-building",
+   "reason": "This quality has no end and belongs to body building.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-flexibility",
+   "to": "g-body-building",
+   "reason": "Doing this regularly supports body building.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-control",
+   "to": "g-first-pick",
+   "reason": "Control is one of the eight areas the chart places around the main goal.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-fix-the-instep",
+   "to": "g-control",
+   "reason": "Doing this once supports control.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-core-strengthening",
+   "to": "g-control",
+   "reason": "Doing this regularly supports control.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-do-not-let-the-axis-sway",
+   "to": "g-control",
+   "reason": "Doing this regularly supports control.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-remove-anxiety",
+   "to": "g-control",
+   "reason": "This quality has no end and belongs to control.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-control-the-mind",
+   "to": "g-control",
+   "reason": "Doing this regularly supports control.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-do-not-open-the-body",
+   "to": "g-control",
+   "reason": "Doing this regularly supports control.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-strengthen-the-lower-body",
+   "to": "g-control",
+   "reason": "Doing this regularly supports control.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-stable-release-point",
+   "to": "g-control",
+   "reason": "This quality has no end and belongs to control.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-sharpness",
+   "to": "g-first-pick",
+   "reason": "Sharpness (kire) is one of the eight areas the chart places around the main goal.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-create-an-angle",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-hit-the-ball-from-above",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-strengthen-the-wrist",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-lower-body-leads",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-range-of-motion-sharpness",
+   "to": "g-sharpness",
+   "reason": "This quality has no end and belongs to sharpness (kire).",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-increase-spin-rate",
+   "to": "g-sharpness",
+   "reason": "This quality has no end and belongs to sharpness (kire).",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-release-the-ball-out-front",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-do-not-tense-up",
+   "to": "g-sharpness",
+   "reason": "Doing this regularly supports sharpness (kire).",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-speed-160",
+   "to": "g-first-pick",
+   "reason": "Speed 160 km/h is one of the eight areas the chart places around the main goal.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-rotate-around-the-axis",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-strengthen-the-lower-body-speed",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-gain-body-weight",
+   "to": "g-speed-160",
+   "reason": "Reaching this shows progress in speed 160 km/h.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-strengthen-the-shoulder-area",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-do-more-pitching",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-line-drive-catch-ball",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-range-of-motion-speed",
+   "to": "g-speed-160",
+   "reason": "This quality has no end and belongs to speed 160 km/h.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-core-strengthening-speed",
+   "to": "g-speed-160",
+   "reason": "Doing this regularly supports speed 160 km/h.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-breaking-balls",
+   "to": "g-first-pick",
+   "reason": "Breaking balls is one of the eight areas the chart places around the main goal.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-throw-more-count-getting-balls",
+   "to": "g-breaking-balls",
+   "reason": "Doing this regularly supports breaking balls.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-perfect-the-forkball",
+   "to": "g-breaking-balls",
+   "reason": "Reaching this shows progress in breaking balls.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-sharpness-of-the-slider",
+   "to": "g-breaking-balls",
+   "reason": "This quality has no end and belongs to breaking balls.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-put-away-pitch-for-left-handed-batters",
+   "to": "g-breaking-balls",
+   "reason": "Reaching this shows progress in breaking balls.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-picture-depth",
+   "to": "g-breaking-balls",
+   "reason": "Doing this regularly supports breaking balls.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-control-to-go-from-strike-to-ball",
+   "to": "g-breaking-balls",
+   "reason": "This quality has no end and belongs to breaking balls.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-throw-with-the-same-form-as-the-fastball",
+   "to": "g-breaking-balls",
+   "reason": "Doing this regularly supports breaking balls.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-slow-curve-with-a-big-drop",
+   "to": "g-breaking-balls",
+   "reason": "Reaching this shows progress in breaking balls.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-luck",
+   "to": "g-first-pick",
+   "reason": "Luck is one of the eight areas the chart places around the main goal.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-greet-people",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-pick-up-rubbish",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-clean-the-room",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-attitude-toward-umpires",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-read-books",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-be-a-person-people-root-for",
+   "to": "g-luck",
+   "reason": "This quality has no end and belongs to luck.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-positive-thinking",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-use-equipment-with-care",
+   "to": "g-luck",
+   "reason": "Doing this regularly supports luck.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-character",
+   "to": "g-first-pick",
+   "reason": "Character is one of the eight areas the chart places around the main goal.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-sensitivity",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-be-a-loved-person",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-planning",
+   "to": "g-character",
+   "reason": "Doing this regularly supports character.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-gratitude",
+   "to": "g-character",
+   "reason": "Doing this regularly supports character.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-perseverance",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-be-a-trusted-person",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-politeness",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-consideration-for-others",
+   "to": "g-character",
+   "reason": "This quality has no end and belongs to character.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-mental",
+   "to": "g-first-pick",
+   "reason": "Mental is one of the eight areas the chart places around the main goal.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-have-a-clear-goal-and-purpose",
+   "to": "g-mental",
+   "reason": "Doing this once supports mental.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-do-not-ride-the-highs-and-lows",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-cool-head-warm-heart",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 3,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-do-not-get-swept-up-by-the-atmosphere",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 4,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-heart-that-cares-for-teammates",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 5,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-fighting-spirit-to-win",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 6,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-do-not-create-waves",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 7,
+   "rank": 7
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-strong-under-pressure",
+   "to": "g-mental",
+   "reason": "This quality has no end and belongs to mental.",
+   "position": 8,
+   "rank": 8
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-weekly-review",
+   "to": "g-first-pick",
+   "reason": "A regular look keeps the grid true to what is happening.",
+   "position": null,
+   "rank": 9
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-monthly-revision",
+   "to": "g-first-pick",
+   "reason": "A monthly revision decides what stays live and what is parked.",
+   "position": null,
+   "rank": 10
+  }
+ ]
+}

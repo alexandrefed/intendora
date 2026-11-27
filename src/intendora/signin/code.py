@@ -1,0 +1,81 @@
+"""The one-time sign-in code: one per pending sign-in, shown only through `show`, kept only as a SHA-256 digest.
+
+The rule: the code is never logged, never written to a file and never returned; a typed text is normalised (upper case, no spaces or dashes), hashed and compared with `hmac.compare_digest`. A code lives ten minutes, works once, dies after five wrong tries, and new codes are rationed per client and overall.
+"""
+
+import hashlib
+import hmac
+import secrets
+
+CODE_SECONDS = 600
+MAX_WRONG = 5
+CODES_PER_CLIENT_PER_HOUR = 3
+CODES_PER_HOUR = 30
+ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
+HOUR = 3600
+
+
+def _digest(text):
+    normal = "".join(ch for ch in text.upper() if not ch.isspace() and ch != "-")
+    return hashlib.sha256(normal.encode()).digest()
+
+
+class CodeBook:
+    def __init__(self, show, clock):
+        self._show = show
+        self._clock = clock
+        self._records = {}  # txn_id -> {digest, expires_at, wrong, label}
+        self._by_client = {}  # client_id -> [timestamps]
+        self._all = []
+
+    def _live(self, txn_id, now):
+        record = self._records.get(txn_id)
+        if record is not None and now >= record["expires_at"]:
+            del self._records[txn_id]
+            return None
+        return record
+
+    def issue(self, txn_id, client_id, label):
+        now = self._clock()
+        if self._live(txn_id, now) is not None:
+            return "live", 0
+        self._all = [t for t in self._all if now - t < HOUR]
+        mine = [t for t in self._by_client.get(client_id, []) if now - t < HOUR]
+        self._by_client[client_id] = mine
+        waits = []
+        if len(mine) >= CODES_PER_CLIENT_PER_HOUR:
+            waits.append(mine[-CODES_PER_CLIENT_PER_HOUR] + HOUR - now)
+        if len(self._all) >= CODES_PER_HOUR:
+            waits.append(self._all[-CODES_PER_HOUR] + HOUR - now)
+        if waits:
+            return "wait", max(waits)
+        code = "".join(secrets.choice(ALPHABET) for _ in range(8))
+        shown = f"{code[:4]}-{code[4:]}"
+        self._records[txn_id] = {
+            "digest": _digest(code),
+            "expires_at": now + CODE_SECONDS,
+            "wrong": 0,
+            "label": label,
+        }
+        mine.append(now)
+        self._all.append(now)
+        self._show(f"Sign-in code for {label}: {shown} (works once, for 10 minutes)")
+        return "shown", 0
+
+    def check(self, txn_id, text):
+        record = self._live(txn_id, self._clock())
+        if record is None:
+            return "none", 0
+        if hmac.compare_digest(record["digest"], _digest(text)):
+            del self._records[txn_id]
+            return "ok", MAX_WRONG - record["wrong"]
+        record["wrong"] += 1
+        left = MAX_WRONG - record["wrong"]
+        if left <= 0:
+            del self._records[txn_id]
+            self._show(f"The sign-in code for {record['label']} was tried wrong {MAX_WRONG} times and no longer works.")
+            return "spent", 0
+        return "wrong", left
+
+    def forget(self, txn_id):
+        self._records.pop(txn_id, None)

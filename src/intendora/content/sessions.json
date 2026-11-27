@@ -1,0 +1,4112 @@
+{
+  "format": "intendora-setup-sessions/2",
+  "version": "2.0.3",
+  "status": "Final. Accepted by the owner on 25 Nov 2026 with four changes (docs/decisions/0012-the-first-sitting-centre-ring-one-block.md, last section): the AI knows how to break a goal down and proposes on request; nothing is locked to a day; any number of goals can be broken down in the first sitting; the cue names a physical thing. Served once the orchestrator packages it as app/src/intendora/content/sessions.json; until then 1.5 stays served. Question ids keep their 1.5 numbers; parts (sessions) have names, in this order. 2.0.2 (26 Nov 2026): question 1.1b, an optional short name for the centre goal, added after the rehearsal in ChatGPT showed 1.1's whole sentence in the middle of the grid and in every question that names the centre goal (decision 0012, section \"Added after the rehearsal\"). 2.0.3 (26 Nov 2026): 6.1 names a repeated item by its number or exact title, not by a draft key, after ChatGPT's safety layer flagged the draft keys as an opaque payload in the rehearsal.",
+  "source_version": "built from setup-sessions-v2-draft.json (2.0-draft, accepted on 25 Nov 2026) by applying the owner's four changes; every question text is the draft's except 6.4. The draft was built from setup-sessions-v1.json 1.5.",
+  "decision_page": "docs/reviews/2026-11-26-setup-version-2-for-your-yes.md",
+  "build_impact": ".planning/2026-11-26-script-v2-build-impact.md",
+  "names_from_1_5": {
+    "Session 1": "centre (with the morning parts and how-possible)",
+    "Session 2": "centre, morning-3, cost-and-obstacles",
+    "Session 3": "morning-1, morning-2, cost-and-obstacles, two-weeks-in",
+    "Session 4": "ring and start",
+    "Session 5": "block (and after-this-goal, next-step-unclear, ongoing-target)",
+    "Session 6": "routine (and routine-after-a-week, quiet-day, two-weeks-in)",
+    "Session 7": "help",
+    "Session 8": "first-day",
+    "note": "Notes and answer shapes copied from 1.5 still say `Session 5` and the like; read them through this map. Question ids keep their 1.5 numbers."
+  },
+  "rules": [
+    {
+      "id": 1,
+      "text": "The person writes; an AI only proposes. The goal, its purposes, the look back, every test of done and every reason are in the person's own words. An AI may ask a follow-up question, reflect back what it heard and offer options. Whatever it suggests is a Proposal, shown in no square and no count until the person confirms it with a reason (FR-29)."
+    },
+    {
+      "id": 2,
+      "text": "The person answers first. Wherever a session has a brainstorm (the parts of the goal, the things to do), the person's own list is asked for before any AI suggestion is shown, so the suggestions do not steer it. If the person asks for ideas before writing anything, the AI asks once for even one item of their own, saying why in one line; if they still have none, it may propose (rule 15).",
+      "changed_in_2": "An explicit ask for ideas is honoured after one honest try (owner's change 1, decision 0012)."
+    },
+    {
+      "id": 3,
+      "text": "\"Not yet known\" is always an answer. Any question can be answered `Not yet known`. It records an honest marker for later, never an invented answer (FR-32). The few things that cannot be left unknown are named in each session under \"Good enough to move on\". A reason answered `Not yet known` counts for completing the setup and is listed by Traceability until the person writes it. A field the store cannot accept as `Not yet known` (a Goal's test of done or its ongoing mark; a Milestone's test of done or its date) keeps that node a draft, off the graph, until it is answered; the screen says `This stays a draft until it has [the missing field].` One exception, for a related Goal named in the first draft of the ring: it is kept without a test of done as an unfinished goal, shown in its square in a look of its own, never live and never broken down, until its turn comes (when it is made live, 4.4 is asked).",
+      "changed_in_2": "Unfinished related goals hold their squares (decision 0012, point 2)."
+    },
+    {
+      "id": 4,
+      "text": "One question at a time. A session shows one question per screen, with the person's earlier answers one tap away. Where a question asks for several things (three milestones, three obstacles), each one gets its own screen, with `Add another` and `That is all`. The times given are estimates; the end-of-part line may say `About fifteen minutes`, and no time is ever shown as a target or a timer. An optional question the person passes is recorded as skipped, so coming back never opens it again and never jumps past it. Nothing is graded and there is no progress score; the only indicator is which part is open, for example `First sitting · 2 of 6`.",
+      "changed_in_2": "The example labels follow the new parts."
+    },
+    {
+      "id": 5,
+      "text": "Every answer is saved as a draft when it is typed. Leaving at any point loses nothing. Coming back opens the question the person left, with a one-line reminder of what was said just before it. If the server cannot be reached, the screen says `Offline · this answer is not saved yet`; the typed text stays on the screen and is saved when the person taps `Retry` once the server answers, and nothing is shown as saved before it is. If two versions of the same answer arrive (two devices, or the app and an AI), neither overwrites the other: `Keep these answers` shows both and the person keeps one."
+    },
+    {
+      "id": 6,
+      "text": "Depth is the purpose. No question is replaced by a quick start: every question is asked, each at the moment its answer is most useful (rule 9). The first sitting is about an hour and a quarter; a person in a hurry can stop after any of its parts and continue another day; they cannot skip to an empty grid. A person with time can go on in the same sitting: break down more goals (rule 10), or open any later part now (rule 9).",
+      "changed_in_2": "Depth is kept by asking everything at its moment, not everything at once (decision 0012); and nothing stops a person who wants to do more at once (owner's change 2)."
+    },
+    {
+      "id": 7,
+      "text": "No guilt. No session comments on what the person has not done. Past setbacks are asked about on the second morning, as material to learn from; the wording asks for what happened, in order, never for what the person did wrong, and what was in their control is asked apart from what was not. Any of those questions left `Not yet known` is offered again once, at the first monthly revision, and never otherwise.",
+      "changed_in_2": "Where the setback is asked, and the control question of 3.4."
+    },
+    {
+      "id": 8,
+      "text": "Each session ends on `Keep these answers`. One screen in the app shows everything the session recorded, word for word, each line editable, with `Keep these answers`. Until then the answers are drafts. This holds for both ways of running a session below, and it is where the person checks that a text their AI saved is really theirs. The screen comes at the end of each part, not of each sitting; a part asked later ends the same way, in the place it is asked (the morning strip, the weekly review, the monthly revision). On the setup screens the grid fills with drafts as the person answers; they reach the real grid only at `Keep these answers`. The person's own answers, and an example they pick in the app and give a reason for, become nodes and links there with the reason they wrote; they are not Proposals. Only what an AI suggests goes through the Proposals queue, and a Proposal confirmed during a session joins that session's drafts. A kept session can be reopened; its changes are ordinary edits, and removing or parking a related Goal that already has children asks once whether its whole branch is parked or archived; nothing is deleted. The one exception is the first day, which has no `Keep these answers` screen: it ends on the grid, and its one optional answer (when and where the person will look at the grid) is saved as typed and stays editable in Settings. The offer of another goal (4.11) has no such screen either: it only chooses which goal is broken down next. The optional help part, when passed, records nothing and shows no such screen.",
+      "changed_in_2": "The exceptions are named by the new parts (first day, the offer of another goal, help); a later part keeps where it is asked."
+    },
+    {
+      "id": 9,
+      "new_in_2": true,
+      "text": "Each part has a default moment, never a lock. The first sitting (about an hour and a quarter, six parts back to back) holds only what a first Done needs, plus the why, plus any further goal the person chooses to break down (rule 10). The rest is offered later, by itself, where the person already is (`suggested_from`): one short theme in the morning minute on each of the first three mornings; the first weekly review; the second weekly review; the first monthly revision; or when something happens. A part offered by itself is never pushed by a reminder of the app's own; `Not now` brings it back at the next such moment and records nothing. Any part can also be opened at any time by the person, with `Do this now`, from `Setup questions` in the main menu or from the place it belongs (a goal's panel offers `Break this goal down`), in any order its `needs` allow: a person who wants to do everything in one long sitting can. No count of waiting questions is shown anywhere. After the first monthly revision a part still waiting is no longer offered by itself; it stays under `Setup questions`.",
+      "changed_in_2": "Moments are defaults; `Do this now` opens any part whose `needs` hold (owner's change 2, decision 0012)."
+    },
+    {
+      "id": 10,
+      "new_in_2": true,
+      "text": "No limit on live goals. Live means being worked on now: a related Goal becomes live when the person picks it to start with (4.7), when its breakdown is kept (the `block` part, however it was opened), or when it is ticked at 4.5, 4.9 or 6.n3. In practice a goal is live once it is broken down; a goal ticked at 4.5 or 4.9 and not broken down yet shows `Not broken down yet` until it is. One goal broken down is the least the first sitting needs; after its daily actions the sitting offers `Break down another goal now, or go to your grid?` (4.11) and repeats the breakdown for each goal the person picks, as many as they want. The first time a choice would make more than three goals live (`live_limit`, default 3, is now only that threshold), the app says once, beside the choice: `Few at a time works better; it is your choice.` It never refuses and never says it again. Goals not live stay in their squares, visible but quiet. 4.5 still records which goals the person means to work on first.",
+      "changed_in_2": "The cap of three is removed; it becomes advice said once (owner's change 3, decision 0012)."
+    },
+    {
+      "id": 11,
+      "new_in_2": true,
+      "text": "`Not now, later` sits beside any new idea from the first sitting on. The idea is kept as a draft, never on the grid, and listed once at the monthly revision, with no count."
+    },
+    {
+      "id": 12,
+      "new_in_2": true,
+      "text": "Nothing is asked twice once answered or passed, whatever moment holds it, except where a rule above offers it once more, and except 4.10 (`Do the goals around [centre goal] still look right?`), asked on purpose at the first weekly review and at the first monthly revision."
+    },
+    {
+      "id": 13,
+      "new_in_2": true,
+      "text": "An empty square around the centre shows `+`. Tapping it adds a goal: its name, and how it helps the centre (4.3), kept unfinished until its turn. It invites, never nags: no count of empty squares, no message about them, nothing on the morning strip."
+    },
+    {
+      "id": 14,
+      "new_in_2": true,
+      "text": "Nothing said is lost. Whatever the person answers, in whatever part, order or sitting, ends at that part's `Keep these answers` as what the question's `keep_writes` names: a node, a link with its reason, a property, a setting, or, for what is not placed yet (an item crossed out, a leftover, an idea set aside, the no-goal detour's lists, a successor without its test of done), a parked draft that is shown again at a named moment. A question whose answer acts at once says so (`acts_at_once`). No typed answer is dropped unless the person drops it (`Let it go`, or removing a line at Keep)."
+    },
+    {
+      "id": 15,
+      "new_in_2": true,
+      "text": "On request, an AI proposes, by method. Where a question's `ai` is `save_and_suggest` or `save_and_propose`, an AI may offer candidates once the person has tried their own answer or has asked outright (\"propose me some\"), and on the questions of a goal's breakdown only as the method guide's section `Breaking a goal down: milestones and first steps` says: three to five candidates at most, each with one line of why, labelled as suggestions, in the person's words, never a whole plan, always ending by asking which they keep or change. Each such question carries `ai_guidance`: what to listen for and when to offer a split. A candidate stays a suggestion until the person keeps it in Intendora with a reason (rule 1)."
+    }
+  ],
+  "moments": [
+    {
+      "id": "first_sitting",
+      "when": "Day 0 by default: about 65 to 90 minutes for the six parts, plus about 25 to 40 minutes for each further goal the person chooses to break down at 4.11; each part is kept on its own and the person can stop after any of them, or go on.",
+      "where": "the setup screens, or the person's own AI",
+      "brings_back": "The app opens on `Continue your setup` until the ring is kept, then on the grid with that line above it."
+    },
+    {
+      "id": "morning_day_1_to_3",
+      "when": "The first three mornings after the first sitting, one short theme a morning (two to four questions, about two minutes); a theme not done comes the next morning, never two in one morning.",
+      "where": "the morning minute, after its first line",
+      "brings_back": "The reminder the person set at 8.5 (`Remind me then`, decision 0010), and opening the app."
+    },
+    {
+      "id": "first_weekly_review",
+      "when": "The first weekly review that falls five or more days after the first sitting (day 5 to 11), on 6.9's weekday.",
+      "where": "the weekly review, before its own steps",
+      "brings_back": "The weekly review Habit, on the morning strip on its day (04-daily-use.md)."
+    },
+    {
+      "id": "second_weekly_review",
+      "when": "The weekly review after the first one (about day 15).",
+      "where": "the weekly review, before its own steps",
+      "brings_back": "The weekly review Habit."
+    },
+    {
+      "id": "first_monthly_revision",
+      "when": "The first monthly revision, on the first Monday of a month by default, at least 14 days after the first sitting.",
+      "where": "the monthly revision, before its step 5",
+      "brings_back": "The monthly revision Habit."
+    },
+    {
+      "id": "on_trigger",
+      "when": "When the named thing happens.",
+      "where": "the place where it happens",
+      "brings_back": "The event itself."
+    }
+  ],
+  "triggers": [
+    {
+      "name": "first_quiet_day",
+      "what": "The first local day after the first sitting on which at least one square had a target and no Done was recorded (the quiet day of 04-daily-use.md).",
+      "offered": "The next morning, where the low-capacity suggestion would show."
+    },
+    {
+      "name": "next_step_not_known",
+      "what": "The weekly review's `What is the next Step?` answered `Not yet known` for a live goal, or `Change the plan` chosen when a Milestone's date passes.",
+      "offered": "At once, for that goal: the part opens on 5.7."
+    }
+  ],
+  "captures": [
+    {
+      "id": "L.0",
+      "text": "Not now, later",
+      "kind": "capture",
+      "choices": null,
+      "repeat": null,
+      "accepts_not_yet_known": false,
+      "required_for_good_enough": false,
+      "stores": "draft_only",
+      "note": "Addition 8 of the research (section 6). A button, not a question: beside any new idea from the first sitting on (the setup's lists, a reason field, the grid's add field). The idea is kept as a draft, never on the grid. It is never the position's question.",
+      "entity": "none",
+      "for_each": null,
+      "repeat_min": null,
+      "repeat_max": null,
+      "when": null,
+      "brainstorm_first": false,
+      "ai": "save",
+      "check_of": null,
+      "value_map": null,
+      "answer_shape": "one call per idea, item `\"1\"` to `\"n\"` in the order captured: a text, the idea in the person's words; saved at any time, from any door, as a parked draft with key `centre|L.0|<n>`",
+      "new_in_2": true,
+      "used_later": "Listed once at the first monthly revision (L.1), with no count.",
+      "keep_writes": [
+        {
+          "writes": "parked_draft",
+          "note": "`centre|L.0|<n>`, listed once at the first monthly revision (L.1)"
+        }
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "id": "centre",
+      "label": "First sitting · 1 of 6",
+      "title": "Your goal and why it is yours",
+      "moment": "first_sitting",
+      "repeat": null,
+      "scope": "centre",
+      "from_1_5": [
+        1,
+        2
+      ],
+      "minutes": "15 to 20 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "One main goal in the person's words, with a date and a test someone else could check, and the why written while the goal is fresh.",
+      "questions": [
+        {
+          "id": "1.1",
+          "text": "What do you want to have achieved? Write it the way you would tell a friend.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "alternative_answers": [
+            "I do not have a goal yet"
+          ],
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "centre Goal"
+            },
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "title",
+              "note": "when 1.1b is left empty; when 1.1b is answered, 1.1's words go to `told_as` instead"
+            },
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "told_as",
+              "note": "only when 1.1b is answered: the goal as the person first told it, shown with the why"
+            }
+          ]
+        },
+        {
+          "id": "1.1b",
+          "text": "A short name for it, a few words, as it will sit in the middle of your grid.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "Optional. Left empty, the title stays 1.1's words. Shown in the centre square every day and wherever a question names [centre goal]. The person's own words; an AI may propose one short form of 1.1 only when asked, and the person keeps, changes or drops it.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": null,
+          "alternative_answers": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "title"
+            }
+          ],
+          "optional": true
+        },
+        {
+          "id": "1.2",
+          "text": "By when?",
+          "kind": "date",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "target_date",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "target_date"
+            }
+          ]
+        },
+        {
+          "id": "1.3a",
+          "text": "Write it again as one sentence: By [date], I will ___.",
+          "kind": "sentence_with_blanks",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.sentence_by_date",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.sentence_by_date"
+            }
+          ]
+        },
+        {
+          "id": "1.4a",
+          "text": "Imagine it is done. What would someone else see that tells them it is done? One line.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "test_of_done",
+          "note": "This is the test of done.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "test_of_done"
+            }
+          ]
+        },
+        {
+          "id": "1.4b",
+          "text": "If this line is true on [date], is it done?",
+          "kind": "choice",
+          "choices": [
+            "Yes",
+            "Not quite, let me rewrite it"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": null,
+          "note": null,
+          "condition": "After question 4",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "none",
+          "check_of": "1.4a",
+          "value_map": null,
+          "stores_nothing_because": "A check of 1.4a, answered in the app: Keep waits until it is `Yes`.",
+          "keep_writes": [
+            {
+              "writes": "acts_at_once",
+              "note": "A check of 1.4a: Keep waits for `Yes`; `Not quite, let me rewrite it` returns to 1.4a."
+            }
+          ]
+        },
+        {
+          "id": "1.8a",
+          "text": "Is this goal yours, or one someone expects of you?",
+          "kind": "choice",
+          "choices": [
+            "yours",
+            "one someone expects of you"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.whose_goal",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "yours": "mine",
+            "one someone expects of you": "expected"
+          },
+          "used_later": "Kept with the purposes. Shown beside the four reasons (1.9) at the monthly revision's `Is it still worth what you are giving up?`, and read by the person's own AI with the purposes at the top of every goal chain.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.whose_goal"
+            }
+          ]
+        },
+        {
+          "id": "1.8b",
+          "text": "What part of it is yours?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.my_part",
+          "note": null,
+          "condition": "After question 8, if the person answers that the goal is someone else's",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "question": "1.8a",
+            "equals": "one someone expects of you"
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "As 1.8a: shown with the four reasons at the monthly revision and read with the purposes at the top of every goal chain.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.my_part"
+            }
+          ]
+        },
+        {
+          "id": "1.9",
+          "text": "Why do you want this? Tick any that are true.",
+          "kind": "tick_list",
+          "choices": [
+            "someone else wants it",
+            "I would feel bad if I did not",
+            "I believe it matters",
+            "I enjoy it"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.reasons",
+          "note": "Addition 2 of the research (section 5). Nothing is added up; any number of ticks, none included.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "someone else wants it": "others_want_it",
+            "I would feel bad if I did not": "would_feel_bad",
+            "I believe it matters": "believe_it_matters",
+            "I enjoy it": "enjoy_it"
+          },
+          "answer_shape": "one call, item `\"0\"`: a list of the choices ticked, each verbatim, in any order (an empty list means none is true); Keep stores them through `value_map` as `purposes.reasons`; nothing is added up",
+          "new_in_2": true,
+          "used_later": "At the monthly revision's `Is it still worth what you are giving up?` the ticks are shown beside the answers to 1.8a and 1.8b. The person's own AI reads them with the purposes at the top of every goal chain.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purpose_reasons"
+            }
+          ]
+        },
+        {
+          "id": "2.1",
+          "text": "When you reach it, what will you have or be able to do that you cannot today?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.for_me_counted",
+          "note": "(for you, something you can see or count)",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.for_me_counted"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "text": "How will you feel, or who will you have become?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.for_me_uncounted",
+          "note": "(for you, something that cannot be counted)",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.for_me_uncounted"
+            }
+          ]
+        },
+        {
+          "id": "2.6",
+          "text": "What makes this matter more than the other things you could do with that time?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.why_more",
+          "note": "No number is asked.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.why_more"
+            }
+          ]
+        }
+      ],
+      "branches": [
+        {
+          "id": "1.no-goal",
+          "condition": "If the person has no goal yet",
+          "description": "Question 1 offers `I do not have a goal yet` beside the text field. Choosing it replaces questions 1 to 4 by a short detour: `What did you love doing when you were young, and what do people ask you for help with?` · `Where could that help someone? Write up to five goals.` · `Pick the one you most want to test.` · `What small test could you run this weekend?` The lists and the test are kept as drafts. The detour can end the sitting; when the person comes back, the setup opens at question 1 with the lists and the test one tap away.",
+          "replaces_questions": [
+            "1.1",
+            "1.1b",
+            "1.2",
+            "1.3a",
+            "1.3b",
+            "1.4a",
+            "1.4b"
+          ],
+          "questions": [
+            {
+              "id": "1.d1",
+              "text": "What did you love doing when you were young, and what do people ask you for help with?",
+              "kind": "text",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "draft_only",
+              "note": "The two lists are kept as drafts.",
+              "entity": "none",
+              "for_each": null,
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "used_later": "Shown above question 1.1, with 1.d2 and 1.d4, when the person comes back to the setup.",
+              "text_1_5": "Write ten things you did well in the past.",
+              "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+              "keep_writes": [
+                {
+                  "writes": "parked_draft",
+                  "note": "Shown above 1.1 when the person comes back to the setup."
+                }
+              ]
+            },
+            {
+              "id": "1.d2",
+              "text": "Where could that help someone? Write up to five goals.",
+              "kind": "text",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "draft_only",
+              "note": "The two lists are kept as drafts.",
+              "entity": "none",
+              "for_each": null,
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "used_later": "Shown above question 1.1 when the person comes back; 1.d3 picks one of its lines.",
+              "text_1_5": "Write up to ten goals those successes could lead to.",
+              "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+              "keep_writes": [
+                {
+                  "writes": "parked_draft",
+                  "note": "Shown above 1.1 when the person comes back; 1.d3 picks one of its lines."
+                }
+              ]
+            },
+            {
+              "id": "1.d3",
+              "text": "Pick the one you most want to test.",
+              "kind": "pick_from_list",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "draft_only",
+              "note": null,
+              "entity": "none",
+              "for_each": null,
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "answer_shape": "one call, item `\"0\"`: one line of the answer to 1.d2, copied as a text",
+              "used_later": "Shown above question 1.1 when the person comes back, as the goal they may write there.",
+              "text_1_5": "Which one excites you most? If you can, show the list to someone who knows you first; otherwise choose yourself.",
+              "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+              "keep_writes": [
+                {
+                  "writes": "parked_draft",
+                  "note": "Shown above 1.1 as the goal the person may write there."
+                }
+              ]
+            },
+            {
+              "id": "1.d4",
+              "text": "What small test could you run this weekend?",
+              "kind": "text",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "draft_only",
+              "note": "Second half of option B for 1.d3 (research section 8), asked on its own screen so that 1.d3 keeps its answer shape. Kept as a draft, like the two lists.",
+              "entity": "none",
+              "for_each": null,
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "new_in_2": true,
+              "used_later": "Shown above question 1.1, with the two lists, when the person comes back to the setup: the test they planned, in their words.",
+              "keep_writes": [
+                {
+                  "writes": "parked_draft",
+                  "note": "Shown above 1.1 with the two lists."
+                }
+              ]
+            }
+          ],
+          "when": {
+            "question": "1.1",
+            "equals": "I do not have a goal yet"
+          }
+        }
+      ],
+      "good_enough": "The person answered `Yes` to the check after 1.4a. The centre Goal's test of done (1.4a) cannot be `Not yet known`. The date can be `Not yet known`: 1.3a then drops `By [date],`, and the first monthly revision asks for the date again. The why (2.1, 2.2, 2.6) and the four reasons can be `Not yet known` or left with no tick.",
+      "person_decides": "The person decides the goal, the test of done, the date, whose goal it is and why.",
+      "ai_may": "An AI may propose two or three rewordings of the test of done that make it checkable, and may point out when the goal depends mostly on other people, so that each breakdown includes a Milestone the person controls. For the why it may ask `What else?` and reflect back what it heard; it never writes a purpose and never proposes one.",
+      "writes": "The centre Goal: its title (1.1, which the person can shorten), its test of done and target date, the `By [date], I will ___` sentence with the purposes, whose goal it is and the part that is theirs (1.8a, 1.8b), the four reasons ticked (1.9, as `purpose_reasons`), and the purposes 2.1, 2.2 and 2.6. The other purposes (2.3 to 2.5, 1.3b) come on the third morning; the price (2.7a, 2.7b) at the first weekly review.",
+      "screen_notes": "After 1.4a the test of done is shown back word for word with one check: `If this line is true on [date], is it done?` with `Yes` and `Not quite, let me rewrite it`. After 1.8a, if the person answers that the goal is someone else's, the app does not object; it asks once `What part of it is yours?`. 1.9 is four ticks; nothing is added up or commented on. The why answers are shown afterwards as a plain list, which the person can reread and edit. After `Keep these answers` the app shows the goal, its test of done, its date and the why on one screen, each line editable, and one line: `Next: a first draft of the goals around this one.`",
+      "suggested_from": {
+        "always": true
+      },
+      "needs": {}
+    },
+    {
+      "id": "ring",
+      "label": "First sitting · 2 of 6",
+      "title": "A first draft of the goals around it",
+      "moment": "first_sitting",
+      "repeat": null,
+      "scope": "centre",
+      "from_1_5": [
+        4
+      ],
+      "minutes": "15 to 20 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "A first draft, not a decision: what the centre goal depends on, the person's own list first, then up to eight kept in a few words each, mixing the parts of the goal itself with the foundations it depends on, so the whole grid is on one screen. Fewer than eight is fine; a name can change; only the goal the person starts with gets a test of done today (decision 0012, point 2).",
+      "questions": [
+        {
+          "id": "4.1",
+          "text": "What are the main parts of the goal itself that you will have to build, learn or get done?",
+          "kind": "text",
+          "choices": null,
+          "repeat": "three to five answers",
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "About three minutes; three to five answers.",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": 3,
+          "repeat_max": 5,
+          "when": null,
+          "brainstorm_first": true,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one part per call, item `\"1\"` to `\"5\"`, then `that_is_all: true` unless five were given: a text, the related Goal's title; item n becomes the handle `new:4.1.<n>`",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "related Goal",
+              "note": "`unfinished: true`, `live: false` until its 4.4 (rule 3)"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "title"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "note": "with its reason (4.3), rank and position (4.6)"
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "text": "Here are foundations most goals depend on. Which of them, if it went badly, would stop you? Put them in order.",
+          "kind": "rank_list",
+          "choices": [
+            "body",
+            "mind",
+            "learning",
+            "relationships and community",
+            "meaning and values",
+            "habits and environment",
+            "money",
+            "luck (exposure and preparation)",
+            "rest",
+            "the goal's own craft"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "The list is the PRD's (FR-33): body, mind, learning, relationships and community, meaning and values, habits and environment, money, luck (exposure and preparation), rest, and the goal's own craft. None is imposed, and none has to be picked.",
+          "stores_also": [
+            "links[].rank"
+          ],
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: a list, in the person's order, of {\"item\": \"<4.1 handle>\"} or {\"title\": text} (a title is one of the choices or the person's own words); a title at place p becomes the handle `new:4.2.<p>`; the place in the list, from 1, gives `links[].rank`",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "related Goal",
+              "note": "for each foundation picked, `unfinished: true`, `live: false`"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "title"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "field": "rank"
+            }
+          ]
+        },
+        {
+          "id": "4.3",
+          "text": "How does this help [centre goal]?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "links[].reason",
+          "note": "This is the reason on the link, written by the person.",
+          "condition": "For each one chosen",
+          "entity": "related_goal",
+          "for_each": "related_goal",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per related Goal, item = its handle (`new:4.1.<n>` or `new:4.2.<p>`, or its id once kept): a text, the reason on its SUPPORTS link to the centre Goal",
+          "keep_writes": [
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "field": "reason"
+            }
+          ]
+        },
+        {
+          "id": "4.6",
+          "text": "Where should each one sit around the centre?",
+          "kind": "place_on_block",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "links[].position",
+          "note": "Fewer than eight is fine: an empty square stays empty and shows `+` (rule 13).",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: one map {\"<related-goal handle>\": 1 to 8, ...}, each position a whole number, clockwise from the top left (1 top left, 2 top, 3 top right, 4 right, 5 bottom right, 6 bottom, 7 bottom left, 8 left), at most one Goal per position; a Goal left out takes the lowest free position at Keep",
+          "keep_writes": [
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "field": "position"
+            }
+          ]
+        }
+      ],
+      "branches": [
+        {
+          "id": "4.more-than-eight",
+          "condition": "If the person names more than eight",
+          "description": null,
+          "questions": [
+            {
+              "id": "4.b1",
+              "text": "Eight fit around the centre. Which of these belong inside another one?",
+              "kind": "pick_from_list",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": null,
+              "note": null,
+              "entity": "none",
+              "for_each": null,
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": {
+                "entity_count": "related_goal",
+                "greater_than": 8
+              },
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "stores_nothing_because": "It places goals inside others; Keep writes their links, so nothing is stored under its own name.",
+              "keep_writes": [
+                {
+                  "writes": "link",
+                  "on": "SUPPORTS link of a goal to the related Goal it belongs inside",
+                  "note": "with its reason; a name set aside with `Not now, later` becomes an L.0 parked draft"
+                }
+              ]
+            }
+          ],
+          "when": {
+            "entity_count": "related_goal",
+            "greater_than": 8
+          }
+        }
+      ],
+      "good_enough": "At least one related Goal named. Nothing here requires eight, a test of done or a reason (4.3 can be `Not yet known`). Fewer than eight is fine; empty positions stay empty and show `+` (FR-47, rule 13).",
+      "person_decides": "The person decides which Goals, their names, their reasons and their positions.",
+      "ai_may": "An AI may propose candidate parts of the goal's domain and the foundations that commonly matter for it, as a list to pick from, after the person's own answer to 4.1.",
+      "writes": "Up to eight related Goals, each with its title, a SUPPORTS link to the centre Goal with its reason, rank and position. None has a test of done yet: each is kept as an unfinished goal, parked, shown in its square in a look of its own (rule 3), until its turn comes. The test of done (4.4) is asked of the goal the person starts with in the next part, and of each other goal when it is made live.",
+      "screen_notes": "From 4.3 on, the centre block is on screen and fills as the person answers. 4.6 is done by choosing a position for each Goal on that block, with a list alternative for keyboard and screen reader use. If the person names more than eight, the app says `Eight fit around the centre. Which of these belong inside another one?`, and `Not now, later` is beside each name. Before Keep: `This is a first draft. It will change, and you will look at it again at your first weekly review.` From this Keep on, the grid is the landing screen and `Continue your setup` is one quiet line above it.",
+      "suggested_from": {
+        "after": "centre"
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the goals around it need the centre goal"
+      }
+    },
+    {
+      "id": "start",
+      "label": "First sitting · 3 of 6",
+      "title": "The one to start with",
+      "moment": "first_sitting",
+      "repeat": null,
+      "scope": "centre",
+      "from_1_5": [
+        4
+      ],
+      "minutes": "about 5 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "Choose the one goal that would make the others easier, and give that one a real test of done. It is the first goal broken down; any other can follow in the same sitting (4.11) or later.",
+      "questions": [
+        {
+          "id": "4.7",
+          "text": "If only one of these went well this year, which would make the others easier or unnecessary?",
+          "kind": "pick_from_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "links[].leverage",
+          "note": "Addition 1 of the research (section 5). The person picks one goal and may say why in one line. It also does what 1.5's `Which live goal do you want to start with?` (B.1, cut) did: the block opens on this goal. Keep makes this goal live; the others stay parked until the first weekly review (4.5).",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "stores_also": [
+            "live"
+          ],
+          "answer_shape": "one call, item `\"0\"`: {\"item\": \"<related-goal id>\", \"because\": text or {\"not_yet_known\": true}}; the goal was kept by the ring part, so it has an id; Keep writes `because` as `leverage` on that goal's SUPPORTS link to the centre and sets that goal `live: true`; the item is the scope of the first block",
+          "new_in_2": true,
+          "used_later": "Shown beside that goal at every weekly review's `Keep, change or park?`, and beside the live goals at the first monthly revision's re-choice (4.9). Its goal is the one live goal of the first day and the scope of the first breakdown (the block part).",
+          "keep_writes": [
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "field": "leverage"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "live"
+            }
+          ]
+        },
+        {
+          "id": "4.4",
+          "text": "Does this have an end you could check, or is it something you keep up?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "test_of_done",
+          "note": "A test of done, or `ongoing`. Asked only of a goal being made live: here, 4.7's goal; at the first weekly review, each goal 4.5 makes live; at the monthly revision, a goal 4.9 makes live. A goal not live keeps no test of done and needs none (decision 0012, point 2).",
+          "stores_also": [
+            "ongoing"
+          ],
+          "entity": "related_goal",
+          "for_each": "related_goal_made_live",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "alternative_answers": [
+            "ongoing"
+          ],
+          "answer_shape": "one call per related Goal, item = its handle: a text, its test of done, or exactly `ongoing`, which Keep stores as `ongoing: true` with no test of done; {\"not_yet_known\": true} keeps that Goal a draft",
+          "used_later": "It makes the goal finished: from Keep on it can be broken down, and its test of done is what the person confirms when it is reached.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "test_of_done",
+              "note": "or `ongoing: true` for the answer `ongoing`; either clears `unfinished`"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "One live related Goal with a test of done or the ongoing mark: 4.7's, or, if 4.7 is `Not yet known`, the first goal by rank. Its 4.4 cannot be left `Not yet known` (`the_goal_you_start_with_needs_a_test_of_done`); the person may pick another goal instead.",
+      "person_decides": "The person decides which goal comes first and its test of done.",
+      "ai_may": "An AI may ask what each goal would change for the others, and propose two or three checkable wordings of the test of done after the person's own. It never picks.",
+      "writes": "The leverage line on the chosen goal's link (`leverage`), that goal's test of done or ongoing mark, and its `live: true` (FR-42). The other goals stay unfinished and parked. Each other goal gets its test of done when it is broken down or chosen at 4.5 or 4.9.",
+      "screen_notes": "Under 4.4: `Only this one needs a test of done today. The others get theirs when their turn comes.` The goals not chosen stay on the grid, quiet, in their unfinished look.",
+      "suggested_from": {
+        "after": "ring"
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "why": "it picks one of the ring's goals"
+      }
+    },
+    {
+      "id": "block",
+      "label": "First sitting · 4 of 6",
+      "label_later_runs": "Breaking down [related goal]",
+      "title": "One goal, broken down",
+      "moment": "first_sitting",
+      "repeat": "per_live_goal",
+      "scope": "live_goal",
+      "from_1_5": [
+        5
+      ],
+      "minutes": "15 to 25 minutes, repeated later for each live goal",
+      "optional": false,
+      "keep": "own",
+      "purpose": "From one related Goal to Milestones, and from the nearest Milestone to things the person can do this week, by working backwards from the test of done. Only the nearest Milestone is broken down to minutes; the rest stays coarse (FR-42).",
+      "questions": [
+        {
+          "id": "5.1",
+          "text": "In three minutes, write everything you could do for [related goal].",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "The person's list comes first; AI suggestions are shown only after it.",
+          "entity": "candidate",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": true,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one thing per call, item `\"1\"` to `\"n\"`, then `that_is_all: true`: a text; item n becomes the handle `new:5.1.<n>`",
+          "ai_guidance": "Listen for items that hold several things (an `and`), outcomes written as if they were actions, and things done every day. Do not split while the person is listing; once the list is in, or if they ask \"propose me some\", offer three to five candidates built by the method guide's section `Breaking a goal down: milestones and first steps`.",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Step or Habit under the related Goal",
+              "note": "one per item not crossed out, its type from 5.2"
+            },
+            {
+              "writes": "property",
+              "on": "Step or Habit",
+              "field": "title"
+            },
+            {
+              "writes": "parked_draft",
+              "note": "an item given no type or not kept is parked as a leftover and offered again at this goal's next breakdown and at the first monthly revision"
+            }
+          ]
+        },
+        {
+          "id": "5.1b",
+          "text": "Cross out anything here you would do anyway, or that would change nothing if dropped.",
+          "kind": "tick_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "draft_only",
+          "note": "Addition 6 of the research (section 6). 5.2 and 5.9 are asked only of the items not crossed out.",
+          "entity": "candidate",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "question": "5.1",
+            "answered": true
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: a list of 5.1 handles `new:5.1.<n>` crossed out (an empty list means none); Keep parks those drafts, with their 5.r drafts if any, as it parks the leftovers",
+          "new_in_2": true,
+          "used_later": "The crossed items are kept as parked drafts on this goal and offered again at its next breakdown and at the first monthly revision, as the setup already does for leftovers.",
+          "ai_draft": "save",
+          "ai_guidance": "Listen for items the person would do anyway or that move nothing toward [related goal]. Only if they ask, suggest which ones could go, each with one line of why, by the method guide's section `Breaking a goal down: milestones and first steps`; the person crosses out, never you.",
+          "keep_writes": [
+            {
+              "writes": "parked_draft",
+              "note": "each crossed item, with its 5.r draft, offered again at this goal's next breakdown and at the first monthly revision"
+            }
+          ]
+        },
+        {
+          "id": "5.2",
+          "text": "Which of these happen once, and which do you repeat?",
+          "kind": "choice",
+          "choices": [
+            "once",
+            "repeated"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "type",
+          "note": "Once is a Step; repeated is a Habit.",
+          "entity": "candidate",
+          "for_each": "candidate",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": {
+            "once": "step",
+            "repeated": "habit"
+          },
+          "answer_shape": "one call per item of 5.1, item = its handle `new:5.1.<n>`: one of the choices, verbatim; Keep makes `once` a Step and `repeated` a Habit (`value_map`)",
+          "ai_guidance": "A thing done once is a Step; a thing done again and again is a Habit with a minimum. If one item is both (a one-off set-up, then a repeat), offer once to split it into a first Step and a Habit (the method guide's section `Breaking a goal down: milestones and first steps`).",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Step or Habit",
+              "field": "type",
+              "note": "`once` makes a Step, `repeated` a Habit (`value_map`)"
+            }
+          ]
+        },
+        {
+          "id": "5.3",
+          "text": "What has to be true just before [test of done] is true? And just before that?",
+          "kind": "text",
+          "choices": null,
+          "repeat": "One Milestone per screen, each with a test of done and a date; three or more where the person can see them.",
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "test_of_done",
+          "note": null,
+          "required_scope": "later Milestones may be `Not yet known` and stay drafts",
+          "stores_also": [
+            "target_date",
+            "title"
+          ],
+          "entity": "milestone",
+          "for_each": null,
+          "repeat_min": 1,
+          "repeat_max": null,
+          "when": {
+            "scope.ongoing": false
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one Milestone per call, item `\"1\"` to `\"n\"` in the order named, working backwards from the related Goal's test of done, so the last item before `that_is_all: true` is the nearest: {\"title\": text, \"test_of_done\": text, \"target_date\": date}; any of the three may be {\"not_yet_known\": true}, which keeps that Milestone a draft, except on the nearest, checked at `that_is_all` and at Keep; item n becomes the handle `new:5.3.<n>`, and Keep sets each item's `predecessor_id` to the item after it, so the nearest is first in the chain",
+          "ai_guidance": "Each Milestone is a state that is true or not on a date, in one line someone else could check; work back from [test of done] with \"what has to be true just before?\" until the nearest is within a few weeks. If a Milestone is an activity or holds two states, offer one split; on request, propose a ladder of three to five by the method guide's section `Breaking a goal down: milestones and first steps`.",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Milestone under the related Goal"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "test_of_done"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "target_date"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "title"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "predecessor_id",
+              "note": "the chain, nearest first"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the Milestone to the related Goal",
+              "note": "with its reason (5.r)"
+            },
+            {
+              "writes": "parked_draft",
+              "note": "a later Milestone missing a field stays a draft until it has it (rule 3)"
+            }
+          ]
+        },
+        {
+          "id": "5.4",
+          "text": "Which of these milestones depends only on you?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": null,
+          "note": "At least one should. If it is not the nearest, the app offers `Make it the nearest` or `Keep the order`.",
+          "entity": "milestone",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "scope.ongoing": false
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: one Milestone handle `new:5.3.<n>` (or a kept Milestone's id), the one that depends only on the person",
+          "stores_nothing_because": "It acts at once: if the Milestone named is not the nearest, the app offers `Make it the nearest` or `Keep the order`.",
+          "ai_guidance": "If none of the Milestones depends only on the person, offer one that does: a state reached by their own actions (what they will have done), as a suggestion (the method guide's section `Breaking a goal down: milestones and first steps`).",
+          "keep_writes": [
+            {
+              "writes": "acts_at_once",
+              "note": "If the Milestone named is not the nearest, the app offers `Make it the nearest` (Keep then writes the chain in that order) or `Keep the order`."
+            }
+          ]
+        },
+        {
+          "id": "5.6",
+          "text": "For the nearest milestone: what is the first thing you could do in under ten minutes?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "title",
+          "note": null,
+          "stores_also": [
+            "links[].position"
+          ],
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: {\"title\": text, \"position\": 1 to 8} for a new Step (handle `new:5.6.0`), or {\"item\": \"<5.1 handle>\", \"position\": 1 to 8} for one of the 5.1 list; the position is on the related Goal's block, numbered as in 4.6; Keep makes it a Step with a target today",
+          "ai_guidance": "A good first step starts with a verb, is done in one go in under ten minutes, needs nothing that is not already at hand and has an obvious finish. If the answer fails one of these, offer once to peel off its first physical action; if it hides a question, offer a research step with a time limit and the yes-or-no it decides (the method guide's section `Breaking a goal down: milestones and first steps`).",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Step with a target today"
+            },
+            {
+              "writes": "property",
+              "on": "Step",
+              "field": "title"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the Step",
+              "field": "position",
+              "note": "on the related Goal's block, with its reason (5.r)"
+            }
+          ]
+        },
+        {
+          "id": "5.9",
+          "text": "Which of these will you start this week, and by when will each be done?",
+          "kind": "pick_from_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "due_date",
+          "note": "Each is written `I will ...` with a date.",
+          "stores_also": [
+            "links[].rank"
+          ],
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "the items picked, each with a date, in order; the order gives links[].rank",
+          "ai_guidance": "Each pick should be startable this week with what is at hand; one that needs a decision or information first is a sign to split it or make it a research step (the method guide's section `Breaking a goal down: milestones and first steps`). If all the dates sit at the end of the period, ask once whether they want to spread them.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Step",
+              "field": "due_date"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the Step",
+              "field": "rank"
+            }
+          ]
+        },
+        {
+          "id": "5.r",
+          "text": "How does this help [related goal]?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "links[].reason",
+          "note": "Marking a node important or urgent is two separate yes or no choices.",
+          "condition": "Each node asks for its reason in one line",
+          "entity": "link",
+          "for_each": "any new node",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "text_variants": [
+            {
+              "text": "How does this help [centre goal]?",
+              "when": {
+                "entity": "successor_goal"
+              },
+              "text_file": "02-sitting-b-look-back-and-related-goals.md",
+              "from_question": "4.3"
+            }
+          ],
+          "answer_shape": "one call per new node of this session, item = that node's handle (`new:5.3.<n>`, `new:5.5.0`, `new:5.6.0`, `new:5.7.0`, `new:5.8a.0`, or a 5.1 handle kept as a Step or Habit): a text, the reason on its SUPPORTS link",
+          "keep_writes": [
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of each new node",
+              "field": "reason"
+            }
+          ]
+        }
+      ],
+      "branches": [
+        {
+          "id": "5.ongoing",
+          "condition": "If the related Goal is ongoing",
+          "description": "(body, rest and the like have no test of done): 5.3 and 5.4 are skipped. The part asks for its Habits and Steps. Whether there is something checkable to reach in the next one to three months (5.o1) is asked at the first monthly revision, once the person has a month of it.",
+          "skips_questions": [
+            "5.3",
+            "5.4"
+          ],
+          "questions": [],
+          "when": {
+            "scope.ongoing": true
+          }
+        }
+      ],
+      "extra_sections": [
+        {
+          "heading": "What sits in the related Goal's block",
+          "text": "What sits in the related Goal's block. The block has eight positions around the related Goal, and they hold its direct children:\n- One position for the Milestones. The Milestones form a chain: the nearest one sits in the block and each later one is its successor, taking the same position when the one before is confirmed (FR-9). The later Milestones are visible in the nearest one's details, not as extra squares.\n- The things to do this week, from question 9: Steps, a Quest, Habits. Each is a direct child of the related Goal, with its position and its reason, so it shows as a square with a target today.\n- A thing that serves the nearest Milestone also carries a link to that Milestone, with no position. The app proposes this second reason from the first (`It moves [Milestone] forward: ...`) and the person keeps or rewrites it. It is one node with one state, shown wherever it is linked.\n- When the eight positions are full, the app says so and offers three choices: group some under a new middle Goal (FR-7), keep the new one off the grid until a position frees, or swap it with one already placed. A node kept off the grid, or swapped out, waits for a position as set out in EXPERIENCE.md, The 81 positions, and keeps its link and reason."
+        }
+      ],
+      "good_enough": "The nearest Milestone has a test of done and a date, neither of which can be `Not yet known` (later Milestones may be `Not yet known` and stay drafts) (checked at `That is all` and again at Keep), or, for an ongoing Goal, there is at least one Habit; at least one Step of a few minutes (5.6) or one Habit has a target today, so a real Done is possible the same day.",
+      "person_decides": "The person decides which Milestones, their tests and dates, which Steps and Habits are kept, every reason, and what starts this week.",
+      "ai_may": "An AI may propose a ladder of Milestones, candidate Steps, the order of a Quest's Steps, splitting a Step that is too big, and a successor for each Milestone. This is where an AI helps most; each proposal is confirmed one at a time. Every split and every candidate follows the method guide's section `Breaking a goal down: milestones and first steps`: on request, three to five candidates at most, each with one line of why, never a whole plan; each question of this part carries `ai_guidance`.",
+      "writes": "As 1.5's Session 5, without the related Goal's successor (5.5, at the second weekly review), the Quest (5.7) and the research Step (5.8a to 5.8c), which come when the next step is not clear. Items crossed out at 5.1b are parked like the leftovers. The answer to 5.6 becomes a Step with a target today. On a goal that was unfinished, its 4.4 (asked first) and `live: true` at Keep.",
+      "screen_notes": "The related Goal's own block is on screen and fills as the person answers; each new node is placed in a position the person chooses. Each node asks for its reason in one line: `How does this help [related goal]?` Marking a node important or urgent is two separate yes or no choices.",
+      "suggested_from": {
+        "runs": [
+          {
+            "run": 1,
+            "moment": "first_sitting",
+            "after": "start",
+            "scope": "4.7's goal, else the first live goal by rank"
+          },
+          {
+            "run": "more",
+            "moment": "first_sitting",
+            "after": "another-goal",
+            "scope": "the goal picked at 4.11",
+            "offered_as": "Break down another goal now, or go to your grid?"
+          },
+          {
+            "run": 2,
+            "moment": "first_weekly_review",
+            "weekly_review": 1,
+            "scope": "a goal made live by 4.5 at that review and not broken down yet, the person's choice",
+            "offered_as": "Break [related goal] down now, or later?"
+          },
+          {
+            "run": 3,
+            "moment": "second_weekly_review",
+            "weekly_review": 2,
+            "scope": "each live goal not broken down yet, one offer per goal",
+            "offered_as": "Break [related goal] down now, or later?"
+          },
+          {
+            "run": "later",
+            "moment": "first_monthly_revision",
+            "when": "a goal is made live in place of another (4.9, or step 5 of the monthly revision)",
+            "offered_as": "Break it down now, or later?"
+          }
+        ],
+        "also": "From the day the ring is kept, every goal's panel offers `Break this goal down` (`Do this now`); a goal not broken down shows `Not broken down yet` when live, and its unfinished look when not."
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "scope_is": "any_related_goal",
+        "why": "a goal of the ring to break down; an unfinished one is asked its test of done (4.4) first"
+      },
+      "asks_also": {
+        "questions": [
+          "4.4"
+        ],
+        "for": "the goal of this run when it has no test of done or ongoing mark yet (an unfinished goal picked at 4.11 or from its panel); asked first"
+      },
+      "label_later_runs_note": "Runs after the first, in the first sitting (from 4.11) or later, are labelled `Breaking down [related goal]`."
+    },
+    {
+      "id": "routine",
+      "label": "First sitting · 5 of 6",
+      "label_later_runs": "Daily actions for [related goal]",
+      "title": "Its daily actions",
+      "moment": "first_sitting",
+      "repeat": "per_live_goal",
+      "scope": "live_goal",
+      "from_1_5": [
+        6
+      ],
+      "minutes": "10 to 15 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "The repeated actions of this goal, each with a written minimum, a cue and a target. The weekly review's day is set once, on the first run.",
+      "questions": [
+        {
+          "id": "6.1",
+          "text": "Which of the things you repeat matter most? Pick a few to start, most important first; you can add more next month.",
+          "kind": "rank_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "links[].rank, title",
+          "note": null,
+          "entity": "habit",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: a list, most important first, of {\"item\": the number, or the exact title, of a Session 5 item typed repeated} or {\"title\": text} for a Habit named here for the first time; the place in the list, from 1, gives `links[].rank`, and a title at place p becomes the handle `new:6.1.<p>`",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Habit",
+              "note": "only for a Habit named here for the first time; one typed `repeated` at 5.2 is already a node"
+            },
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "title"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the Habit",
+              "field": "rank"
+            }
+          ]
+        },
+        {
+          "id": "6.3",
+          "text": "What is the smallest version that still counts on a bad day?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "minimum",
+          "note": "The written minimum.",
+          "condition": "For each",
+          "entity": "habit",
+          "for_each": "habit",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per Habit, item = its handle as in 6.2: a text, the minimum; never {\"not_yet_known\": true}",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "minimum"
+            }
+          ]
+        },
+        {
+          "id": "6.4",
+          "text": "What will tell you it is time? Name the moment or the time, the place, and one physical thing you will leave where you cannot miss it: a note, the shoes by the door, the book on the pillow.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "when_where",
+          "note": "Under the field, one hint line, not a question: `If there is nothing to leave in sight, write the moment exactly: right after what, or at what time.` The grid as a place the person looks is asked once for the whole grid, at 8.5, not here for each Habit (rule 12).",
+          "entity": "habit",
+          "for_each": "habit",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per Habit, item = its handle as in 6.2: a text, the person's words naming the moment or time, the place and the thing left in sight, kept as one `when_where`; never {\"not_yet_known\": true}",
+          "answer_shape_1_5": "one call per Habit, item = its handle as in 6.2: a text, the whole sentence `After I ___, I will ___.` with both blanks filled, kept as one `when_where`; never {\"not_yet_known\": true}",
+          "used_later": "Read back in the morning minute's first line when this Habit is first today (`First today: [Habit]. Even just: [minimum]. [when_where]`), and shown on the Habit's panel above `Done`.",
+          "text_1_5": "When and where? Finish: After I ___, I will ___.",
+          "reworded_in_2": "Option A of docs/research/2026-11-26-setting-the-right-goals.md, section 8, made plain that the thing left in sight is physical (owner's change 4, decision 0012)",
+          "text_draft": "What will tell you it is time? Name the moment or the time, the place, and one thing you will leave where you can see it.",
+          "ai_guidance": "Listen for a physical thing the person will see. If the answer names none, ask once for one; if there truly is none, ask for the moment written exactly: right after what, or at what time. Never add a thing yourself.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "when_where"
+            }
+          ]
+        },
+        {
+          "id": "6.5a",
+          "text": "How many times a day? At set times such as morning or evening, or any time?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "daily_target",
+          "note": null,
+          "stores_also": [
+            "mode",
+            "time_slots"
+          ],
+          "entity": "habit",
+          "for_each": "habit",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": {
+            "daily_target": null,
+            "mode": null,
+            "time_slots": null
+          },
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "daily_target"
+            },
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "mode"
+            },
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "time_slots"
+            }
+          ]
+        },
+        {
+          "id": "6.5b",
+          "text": "Every day, or on which days?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "schedule",
+          "note": "The daily target; count mode or time slots; the weekdays.",
+          "entity": "habit",
+          "for_each": "habit",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per Habit, item = its handle as in 6.2: {\"kind\": \"daily\"}, {\"kind\": \"weekdays\", \"weekdays\": [lowercase English weekday, ...]} or {\"kind\": \"monthly\", \"nth\": 1 to 4 or -1, \"weekday\": lowercase English weekday}; Keep writes `schedule_kind`, `schedule_weekdays`, `schedule_nth` and `schedule_weekday`",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "schedule"
+            }
+          ]
+        },
+        {
+          "id": "6.9",
+          "text": "Which day of the week will you look back over the week?",
+          "kind": "choice",
+          "choices": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "schedule.weekdays",
+          "note": "Asked on the first run only: the weekly review is one for the whole grid.",
+          "entity": "weekly_review_habit",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "first_run": true
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Monday": "monday",
+            "Tuesday": "tuesday",
+            "Wednesday": "wednesday",
+            "Thursday": "thursday",
+            "Friday": "friday",
+            "Saturday": "saturday",
+            "Sunday": "sunday"
+          },
+          "answer_shape": "one call, item `\"0\"`: a choice, one of the choices verbatim (`Monday` to `Sunday`); Keep writes the weekday in lowercase through `value_map` as the weekly review Habit's `schedule.weekdays`",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "the weekly review and monthly revision Habits under the centre Goal",
+              "note": "first run only (`creates`)"
+            },
+            {
+              "writes": "property",
+              "on": "weekly review Habit",
+              "field": "schedule.weekdays"
+            }
+          ]
+        }
+      ],
+      "branches": [
+        {
+          "id": "6.new-habit",
+          "condition": "A Habit that does not come from Session 5",
+          "description": null,
+          "questions": [
+            {
+              "id": "6.n1",
+              "text": "Which goal does this serve?",
+              "kind": "pick_from_list",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "links[].to",
+              "note": "(a live related Goal)",
+              "entity": "habit",
+              "for_each": "habit",
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "answer_shape": "one call per Habit named in 6.1 by its title, or kept at 6.6, item = its handle (`new:6.1.<p>` or `new:6.6.0`): the id of a kept related Goal, the one it serves",
+              "keep_writes": [
+                {
+                  "writes": "link",
+                  "on": "SUPPORTS link of the Habit to the Goal it serves"
+                }
+              ]
+            },
+            {
+              "id": "6.n2",
+              "text": "How does this help [goal]?",
+              "kind": "text",
+              "choices": null,
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "links[].reason",
+              "note": null,
+              "entity": "habit",
+              "for_each": "habit",
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": null,
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": null,
+              "answer_shape": "one call per Habit of 6.n1, with the same item: a text, the reason on its SUPPORTS link to that Goal",
+              "keep_writes": [
+                {
+                  "writes": "link",
+                  "on": "SUPPORTS link of the Habit to the Goal it serves",
+                  "field": "reason"
+                }
+              ]
+            },
+            {
+              "id": "6.n3",
+              "text": "Make [Goal] live, place this under a live Goal, or keep it under [Goal], quiet?",
+              "kind": "choice",
+              "choices": [
+                "Make [Goal] live",
+                "place this under a live Goal",
+                "keep it under [Goal], quiet"
+              ],
+              "repeat": null,
+              "accepts_not_yet_known": true,
+              "required_for_good_enough": false,
+              "stores": "live",
+              "note": null,
+              "condition": "when the Goal it serves is parked",
+              "entity": "related_goal",
+              "for_each": "habit",
+              "repeat_min": null,
+              "repeat_max": null,
+              "when": {
+                "question": "6.n1",
+                "picked.live": false
+              },
+              "brainstorm_first": false,
+              "ai": "save",
+              "check_of": null,
+              "value_map": {
+                "Make [Goal] live": "make_live",
+                "place this under a live Goal": "place_under_live_goal",
+                "keep it under [Goal], quiet": "keep_quiet"
+              },
+              "answer_shape": "one call per Habit of 6.n1 whose Goal is parked, with the same item: one of the choices, verbatim",
+              "keep_writes": [
+                {
+                  "writes": "property",
+                  "on": "related Goal",
+                  "field": "live",
+                  "note": "`Make [Goal] live`; `place this under a live Goal` moves the link; `keep it under [Goal], quiet` keeps the link as answered at 6.n1"
+                }
+              ]
+            }
+          ],
+          "when": {
+            "entity": "habit",
+            "origin_not": "session 5"
+          }
+        }
+      ],
+      "extra_sections": [
+        {
+          "heading": "Where a new Habit goes",
+          "text": "A Habit that does not come from Session 5 (from Session 3's successes and obstacle plans, from what the person already does, or an act for others from question 6) is placed like any other node: `Which goal does this serve?` (a live related Goal), then `How does this help [goal]?`, then a position on that Goal's block, with Session 5's choices when the block is full. An act for others kept at question 6 is then asked questions 3 to 5 for itself. A Habit shows on the grid only under a live Goal: when the Goal it serves is parked, the app asks once `Make [Goal] live, place this under a live Goal, or keep it under [Goal], quiet?`, and making a Goal live follows the rule on live goals in EXPERIENCE.md, State Patterns, `Parked branch`. The same holds for any Habit created later."
+        }
+      ],
+      "creates": [
+        {
+          "role": "weekly_review",
+          "type": "Habit",
+          "title": "Weekly review",
+          "parent": "centre",
+          "position": null,
+          "daily_target": 1,
+          "mode": "count",
+          "schedule": {
+            "from_question": "6.9"
+          },
+          "minimum": "Look at one live goal and say keep, change or park.",
+          "proposed_reason": "Keeps the plan true to what is happening",
+          "reason_editable": true,
+          "titles_and_minimum_from": "04-daily-use.md",
+          "on": "the first run only"
+        },
+        {
+          "role": "monthly_revision",
+          "type": "Habit",
+          "title": "Monthly revision",
+          "parent": "centre",
+          "position": null,
+          "daily_target": 1,
+          "mode": "count",
+          "schedule": {
+            "kind": "monthly",
+            "nth": 1,
+            "weekday": "monday"
+          },
+          "minimum": "Reread the goal and its why.",
+          "proposed_reason": "Keeps the plan true to what is happening",
+          "reason_editable": true,
+          "titles_and_minimum_from": "04-daily-use.md",
+          "on": "the first run only"
+        }
+      ],
+      "good_enough": "Every Habit chosen has a minimum, a target and a cue, and none of the three can be `Not yet known`. On the first run, the weekday of the weekly review (6.9) is answered (`the_review_weekday_is_needed`). If the goal has nothing repeated yet, the part asks 6.1 only and can be kept empty.",
+      "person_decides": "The person decides which Habits, their minimums, cues, targets and days.",
+      "ai_may": "An AI may propose a minimum for each Habit and a cue taken from the day the person described.",
+      "writes": "Habits under this goal with minimum, daily target, weekdays, time slots and mode, the cue as `when_where`, links with reasons. On the first run, the two review Habits (`creates`), the weekly one on 6.9's weekday. The expected result in a month (6.2), the act for others (6.6) and the daily time (6.7a) come at the first weekly review; the worst-day list (6.8) after the first quiet day; the morning sentence (6.10) at the second weekly review.",
+      "screen_notes": "Each Habit is one card that fills as the questions are answered. The review Habits' reason, `Keeps the plan true to what is happening`, is shown at Keep for the person to keep or rewrite.",
+      "suggested_from": {
+        "after_same_scope": "block",
+        "also": "At each monthly revision for Habits not yet named (6.1's own words say `you can add more next month`); a Habit already kept is never asked again.",
+        "then": "In the first sitting, the offer of another goal (`another-goal`, 4.11) follows each run."
+      },
+      "needs": {
+        "kept_same_scope": [
+          "block"
+        ],
+        "why": "the daily actions come from this goal's breakdown (5.2's repeated items)"
+      }
+    },
+    {
+      "id": "another-goal",
+      "label": "Another goal?",
+      "title": "Break down another goal now?",
+      "moment": "first_sitting",
+      "suggested_from": {
+        "after": "routine",
+        "note": "after each run of `routine` kept in the first sitting, until 4.11 is answered `Go to my grid`"
+      },
+      "repeat": null,
+      "scope": "centre",
+      "from_1_5": [],
+      "minutes": "under a minute; each further goal then takes about 25 to 40 minutes (its breakdown and daily actions)",
+      "optional": false,
+      "keep": "none",
+      "purpose": "One goal broken down is the least; the person may break down as many more as they want, now, in the same sitting (owner's change 3).",
+      "good_enough": "Any answer. If the person leaves at this screen, it is what opens when they come back.",
+      "person_decides": "Whether to break down another goal now, and which.",
+      "ai_may": "An AI carries the offer and records the choice; it suggests nothing here.",
+      "writes": "Nothing on the graph. A goal picked opens its `block` run (its 4.4 first if it is unfinished; Keep then makes it live), then its `routine` run, then this offer again. `Go to my grid` opens the first day.",
+      "screen_notes": "One screen. Nothing about how many goals are left or broken down.",
+      "questions": [
+        {
+          "id": "4.11",
+          "text": "Break down another goal now, or go to your grid?",
+          "kind": "pick_from_list",
+          "choices": [
+            "Go to my grid"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": false,
+          "stores": null,
+          "note": "Owner's change 3 (decision 0012). Offered once after the first goal's daily actions, and again after each goal broken down from it, until the person chooses `Go to my grid`. The list shows the goals around the centre not broken down yet, in their own words, with `Go to my grid` below it. The first time a pick would make more than three goals live, the advice line of rule 10 shows once under the list.",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per offer, item `\"1\"` to `\"n\"` in the order offered: {\"item\": \"<related-goal id>\"} for a goal to break down now, or {\"choice\": \"Go to my grid\"}",
+          "new_in_2": true,
+          "stores_nothing_because": "It chooses which part opens next: the picked goal's breakdown, or the first day.",
+          "used_later": "A goal picked opens its breakdown (`block`, which asks its 4.4 first if it has no test of done yet, then `routine`) at once, and this offer comes again after it; `Go to my grid` opens the first day.",
+          "keep_writes": [
+            {
+              "writes": "chooses_next_part",
+              "note": "A goal picked opens its `block` run, then its `routine` run, then this offer again; `Go to my grid` marks `another-goal` done and opens `first-day`."
+            }
+          ]
+        }
+      ],
+      "needs": {
+        "kept": [
+          "routine"
+        ],
+        "why": "offered after a goal's breakdown and daily actions"
+      }
+    },
+    {
+      "id": "first-day",
+      "label": "First sitting · 6 of 6",
+      "title": "The first day",
+      "moment": "first_sitting",
+      "repeat": null,
+      "scope": "centre",
+      "from_1_5": [
+        8
+      ],
+      "minutes": "about 5 minutes",
+      "optional": false,
+      "keep": "none",
+      "ends_setup": true,
+      "purpose": "The person sees their grid with something to do today, in priority, and does one thing.",
+      "questions": [
+        {
+          "id": "8.5",
+          "text": "When will you look at your grid tomorrow, and where?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.grid_time_and_place",
+          "note": "The answer is kept as a line in settings and shown on the morning strip; it sets no alarm.",
+          "optional": true,
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "grid_time_and_place",
+              "note": "saved as typed; this part has no Keep"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "flow_steps": [
+        "The overview opens: the centre Goal, the related Goals around it, the live squares coloured, the parked ones quiet.",
+        "One square carries `Suggested next`. One sentence explains the two taps: `Tap a square to open it, then tap what you want to do.`",
+        "The person marks one thing `Done`. The square changes and the Undo notice shows. If nothing has a target today, the screen says `Nothing scheduled today` and offers `Plan for today` on a square the person chooses; declining is fine, and the setup is complete all the same ([00-setup-overview.md](00-setup-overview.md), When setup is complete).",
+        "The app shows the chain once for that square: from the thing just done, through its Milestone and related Goal, to the centre Goal and its why.",
+        "Last question: `When will you look at your grid tomorrow, and where?` The answer is kept as a line in settings and shown on the morning strip; it sets no alarm."
+      ],
+      "good_enough": "This part has no `Keep these answers` screen: it ends on the grid with something done, and its one optional answer is saved as typed and stays editable in Settings. Setup is complete when this part has been opened and the PRD's test holds (`00-setup-overview.md`, When setup is complete).",
+      "person_decides": null,
+      "ai_may": null,
+      "writes": null,
+      "screen_notes": "The Done is the 5.6 Step or a Habit with a target today. The first Done after setup always gets a reward line (decision 0010, point 4). The ten-minute question accepted with decision 0010 for the end of Sitting A is not needed: the first sitting now ends on this real Done. After 8.5, one line: `The other questions come at their moment. To answer any of them now: Setup questions, in the menu.`",
+      "suggested_from": {
+        "after": "another-goal",
+        "note": "opened by 4.11's `Go to my grid`; if the person left at 4.11, the offer opens first when they come back"
+      },
+      "needs": {
+        "kept": [
+          "routine"
+        ],
+        "why": "a first Done needs a Step or Habit with a target today and the weekly review's day (6.9)"
+      }
+    },
+    {
+      "id": "morning-1",
+      "label": "Morning · 1 of 3",
+      "title": "What has worked before",
+      "moment": "morning_day_1_to_3",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the morning minute, after its first line (`First today: ...`), folded under `One question for your goal`",
+      "from_1_5": [
+        1,
+        3
+      ],
+      "minutes": "about 2 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "What the person has already done that worked, asked when rested, one short theme this morning.",
+      "questions": [
+        {
+          "id": "1.5",
+          "text": "What have you already done that comes closest to this?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.closest_done",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown beside 3.9 (`how possible does this feel`) at the first weekly review, as what the person has already done that comes closest.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.closest_done"
+            }
+          ]
+        },
+        {
+          "id": "3.1",
+          "text": "Think of a time you reached something hard. What was it, and what did you do that made it work?",
+          "kind": "text",
+          "choices": null,
+          "repeat": "One per screen, up to three.",
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.successes[].what",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": 3,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one success per call, item `\"1\"` to `\"3\"`, then `that_is_all: true` (item `\"end\"`) unless three were given: a text, kept as `look_back.successes[].what`",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.successes[].what"
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "text": "Which of these did it lean on most?",
+          "kind": "choice",
+          "choices": [
+            "body",
+            "mind",
+            "learning",
+            "relationships and community",
+            "meaning and values",
+            "habits and environment",
+            "money",
+            "luck (exposure and preparation)",
+            "rest",
+            "the goal's own craft"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.successes[].area",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": 3,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_suggest",
+          "check_of": null,
+          "value_map": {
+            "body": "body",
+            "mind": "mind",
+            "learning": "learning",
+            "relationships and community": "relationships",
+            "meaning and values": "meaning",
+            "habits and environment": "habits_and_environment",
+            "money": "money",
+            "luck (exposure and preparation)": "luck",
+            "rest": "rest",
+            "the goal's own craft": "craft"
+          },
+          "answer_shape": "one call per success of 3.1, with the same item: one of the choices, verbatim; Keep stores it through `value_map` as `look_back.successes[].area` beside the `what` of the same item",
+          "choices_1_5": [
+            "your mind",
+            "your skills",
+            "your health",
+            "your daily life"
+          ],
+          "value_map_1_5": {
+            "your mind": "mind",
+            "your skills": "skills",
+            "your health": "health",
+            "your daily life": "daily_life"
+          },
+          "used_later": "Shown beside the waiting goals at the first monthly revision's re-choice (4.9): the foundations the person's past successes leaned on, in the same names as 4.2's list, so a waiting foundation goal can be weighed against what has worked before.",
+          "text_1_5": "Was that mostly about your mind, your skills, your health, or your daily life?",
+          "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.successes[].area"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Everything here can be `Not yet known`. Keep is the end of the theme.",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may propose sorting the answers into mind, skills, health and daily life; turning each success into a candidate Habit and each obstacle plan into a candidate Habit or Step; these Proposals wait in the queue until Session 4 is kept, and are offered on the Session 5 and Session 6 screens, where the person gives each a parent and a reason; and noting when the time to the target date is far shorter than in the person's own reference case.",
+      "writes": "The `closest_done` part and the `successes` of the look-back record on the centre Goal.",
+      "screen_notes": "One question per screen in the strip; `Not now` closes it and brings it back the next morning; nothing is counted.",
+      "suggested_from": {
+        "morning_of_day": 1
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the look back is written on the centre goal"
+      }
+    },
+    {
+      "id": "morning-2",
+      "label": "Morning · 2 of 3",
+      "title": "What did not work out",
+      "moment": "morning_day_1_to_3",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the morning minute, after its first line (`First today: ...`), folded under `One question for your goal`",
+      "from_1_5": [
+        3
+      ],
+      "minutes": "about 2 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "One setback, in order, and what was in the person's control, as material for the obstacle plans of the first weekly review.",
+      "questions": [
+        {
+          "id": "3.3",
+          "text": "Think of a time something you wanted did not work out. What happened, in order?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.setbacks.what_happened",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown above 3.6 and 3.7 at the first weekly review, as material for the obstacle plans.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.setbacks.what_happened"
+            }
+          ]
+        },
+        {
+          "id": "3.4",
+          "text": "Look at what happened. Which parts were in your control, and which were not? For the ones that were, what will you change?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.setbacks.differently",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown above 3.6 and 3.7 at the first weekly review, beside 3.3: what the person said they would change becomes material for the `When ___, I will ___` plans.",
+          "text_1_5": "If you could live that time again, what would you do differently?",
+          "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.setbacks.differently"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Everything here can be `Not yet known`; what is left so is offered once more at the first monthly revision (rule 7).",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may ask what happened next. It never names a cause.",
+      "writes": "The `setbacks` part of the look-back record on the centre Goal.",
+      "screen_notes": "The wording asks for what happened, in order, never for what the person did wrong.",
+      "suggested_from": {
+        "morning_of_day": 2,
+        "after": "morning-1"
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the setback is written on the centre goal"
+      }
+    },
+    {
+      "id": "morning-3",
+      "label": "Morning · 3 of 3",
+      "title": "Who else it is for",
+      "moment": "morning_day_1_to_3",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the morning minute, after its first line (`First today: ...`), folded under `One question for your goal`",
+      "from_1_5": [
+        1,
+        2
+      ],
+      "minutes": "about 3 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "The why for others, written once the goal has been lived with for a few days.",
+      "questions": [
+        {
+          "id": "1.3b",
+          "text": "And by that date, what will it have done for other people? By [date], ___.",
+          "kind": "sentence_with_blanks",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.sentence_for_others",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.sentence_for_others"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "text": "Who else benefits, and what will they have that they do not have now?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.for_others_counted",
+          "note": "(for others, something you can see or count)",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.for_others_counted"
+            }
+          ]
+        },
+        {
+          "id": "2.4",
+          "text": "What will change for them that cannot be counted?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.for_others_uncounted",
+          "note": "(for others, something that cannot be counted)",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.for_others_uncounted"
+            }
+          ]
+        },
+        {
+          "id": "2.5",
+          "text": "Name one real person this is for.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "purposes.named_person",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.named_person"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`.",
+      "person_decides": "The person decides everything.",
+      "ai_may": "An AI may ask `What else?` and reflect back what it heard. It never writes a purpose and never proposes one.",
+      "writes": "The purposes for others on the centre Goal (`sentence_for_others`, `purpose_for_others_counted`, `purpose_for_others_uncounted`, `named_person`).",
+      "screen_notes": "After Keep the four lines of the why (for you and for others, counted and not counted) are shown together once, as a plain list.",
+      "suggested_from": {
+        "morning_of_day": 3,
+        "after": "morning-2"
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the why for others is written on the centre goal"
+      }
+    },
+    {
+      "id": "cost-and-obstacles",
+      "label": "First weekly review · 1 of 6",
+      "title": "What it costs and what gets in the way",
+      "moment": "first_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
+      "from_1_5": [
+        2,
+        3
+      ],
+      "minutes": "about 10 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "After a week, the price and the obstacles are concrete: what the person will say no to, the habits in the way, and a plan for the most likely obstacle.",
+      "questions": [
+        {
+          "id": "2.7a",
+          "text": "What will you say no to, to make room for this? Time, money, things you give up.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.price",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "text_1_5": "What will it cost you: time, money, things you give up?",
+          "reworded_in_2": "Option A of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.price"
+            }
+          ]
+        },
+        {
+          "id": "2.7b",
+          "text": "Knowing that, do you still choose it?",
+          "kind": "choice",
+          "choices": [
+            "Yes",
+            "No",
+            "Not sure yet"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "purposes.price_worth_it",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Yes": "yes",
+            "No": "no",
+            "Not sure yet": "not_sure"
+          },
+          "text_1_5": "Is it worth that price?",
+          "reworded_in_2": "Option A of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "purposes.price_worth_it"
+            },
+            {
+              "writes": "setting",
+              "field": "revisit_at_first_monthly",
+              "note": "`Not sure yet` adds 2.7b"
+            }
+          ]
+        },
+        {
+          "id": "3.5",
+          "text": "Which of your habits today get in the way, in any of the foundations below? For each, what will you do instead?",
+          "kind": "text",
+          "choices": null,
+          "repeat": "One habit per screen, with its replacement; `That is all` after any of them.",
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.habits_in_the_way[].habit",
+          "note": "Below the question: the ten foundations of 4.2, the ones the person ranked first.",
+          "stores_also": [
+            "look_back.habits_in_the_way[].replaced_by"
+          ],
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one habit per call, item `\"1\"` to `\"n\"`, then `that_is_all: true`: {\"habit\": text, \"replaced_by\": text}, the habit that gets in the way and what the person will do instead",
+          "text_1_5": "Which of your habits today get in the way, in your mind, your skills, your health or your daily life? For each, what will you do instead?",
+          "reworded_in_2": "Option B of docs/research/2026-11-26-setting-the-right-goals.md, section 8",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.habits_in_the_way[]",
+              "note": "each habit with what replaces it"
+            }
+          ]
+        },
+        {
+          "id": "3.6",
+          "text": "Imagine it is [target date] and the goal was not reached. What is the most likely story of why?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.likely_story",
+          "note": null,
+          "text_variants": [
+            {
+              "condition": "Without a date",
+              "text": "Imagine the goal was not reached. What is the most likely story of why?",
+              "when": {
+                "question": "1.2",
+                "equals": "Not yet known"
+              }
+            }
+          ],
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown as the lead-in of 3.7 on the next screen: the story is the reason the plan is for.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.likely_story"
+            }
+          ]
+        },
+        {
+          "id": "3.7",
+          "text": "Take the most likely reason. When it happens, what will you do? Finish the sentence: When ___, I will ___.",
+          "kind": "sentence_with_blanks",
+          "choices": null,
+          "repeat": "One obstacle per screen, up to three.",
+          "accepts_not_yet_known": false,
+          "required_for_good_enough": true,
+          "stores": "obstacles[].when",
+          "note": null,
+          "required_scope": "the second and third obstacles are optional",
+          "stores_also": [
+            "obstacles[].i_will"
+          ],
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": 1,
+          "repeat_max": 3,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one obstacle per call, item `\"1\"` to `\"3\"`, then `that_is_all: true` unless three were given: {\"when\": text, \"i_will\": text}, the words of each blank without `When` and `I will`; never {\"not_yet_known\": true}; Keep adds one {when, i_will} per item to `obstacles_json`, in item order",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "obstacles_json",
+              "note": "each `When ___, I will ___`"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "At least one obstacle with its `When ___, I will ___` line; this cannot be `Not yet known`, and the second and third are optional (`an_obstacle_plan_is_needed`). Any answer to 2.7b.",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may turn an obstacle plan into a candidate Habit or Step, as a Proposal the person confirms with a parent and a reason.",
+      "writes": "The price and the choice (`price`, `price_worth_it`), the `habits_in_the_way` and `likely_story` parts of the look-back record, and the obstacles with their plans (`obstacles_json`).",
+      "screen_notes": "Above 3.6: what the person wrote on the second morning (3.3 and 3.4), if anything. If 2.7b is `No`, the app says `Then one of three things can move: the goal, the date or the least that would count.` and offers to reopen the first part with the answers kept, or to go on as it is; the return point is 2.7a. `Not sure yet` is kept and asked again at the first monthly revision, as `Is it still worth what you are giving up?`.",
+      "suggested_from": {
+        "weekly_review": 1
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the price and the obstacle plans are the centre goal's"
+      }
+    },
+    {
+      "id": "how-possible",
+      "label": "First weekly review · 2 of 6",
+      "title": "How far, and how possible",
+      "moment": "first_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
+      "from_1_5": [
+        1
+      ],
+      "minutes": "about 4 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "The least that would count and a remarkable result, then, with the obstacles written, whether the goal still feels possible by its date.",
+      "questions": [
+        {
+          "id": "1.6a",
+          "text": "What is the least that would still count as a real result by that date?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "floor",
+          "note": "This is the goal's floor.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "floor"
+            }
+          ]
+        },
+        {
+          "id": "1.7",
+          "text": "What would be a remarkable result by the same date?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "stretch",
+          "note": "This is the stretch.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "stretch"
+            }
+          ]
+        },
+        {
+          "id": "3.9",
+          "text": "Having written the obstacles, how possible does this feel by [date]?",
+          "kind": "choice",
+          "choices": [
+            "Quite possible",
+            "Possible if something changes"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.still_possible.answer",
+          "note": "Addition 3 of the research (section 5). `Not yet known` shows as the third answer, as everywhere. No option is the default.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Quite possible": "quite_possible",
+            "Possible if something changes": "if_something_changes"
+          },
+          "text_variants": [
+            {
+              "condition": "Without a date",
+              "text": "Having written the obstacles, how possible does this feel?",
+              "when": {
+                "question": "1.2",
+                "equals": "Not yet known"
+              }
+            }
+          ],
+          "new_in_2": true,
+          "used_later": "The answer, with any change named in 3.9b, is listed once at the next weekly review, in the person's words.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.still_possible.answer"
+            }
+          ]
+        },
+        {
+          "id": "3.9b",
+          "text": "What would you change?",
+          "kind": "choice",
+          "choices": [
+            "Move the date",
+            "Take the goal's floor as the goal for now",
+            "Keep it as it is"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.still_possible.change",
+          "note": "Addition 3 of the research, its second screen. The three choices are the research's words; the question line is the orchestrator's. `Take the goal's floor as the goal for now` is offered only when 1.6a has an answer.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "question": "3.9",
+            "equals": "Possible if something changes"
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Move the date": "move_the_date",
+            "Take the goal's floor as the goal for now": "floor_for_now",
+            "Keep it as it is": "keep_it"
+          },
+          "stores_also": [
+            "look_back.still_possible.reason",
+            "target_date"
+          ],
+          "answer_shape": "one call, item `\"0\"`: {\"choice\": one of the choices verbatim, \"reason\": text or null, \"target_date\": date}; `target_date` is given only with `Move the date`, and Keep writes it as the centre Goal's `target_date` and shows the two `By [date]` sentences for editing",
+          "new_in_2": true,
+          "used_later": "The next weekly review lists the change once. `Move the date` writes the centre Goal's date at Keep; `Take the goal's floor as the goal for now` is shown on the centre's panel beside the test of done until the monthly revision.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.still_possible.change"
+            },
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.still_possible.reason"
+            },
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "target_date",
+              "note": "only with `Move the date`"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`.",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may reflect back what was said. It never advises a date.",
+      "writes": "The goal's floor and the stretch on the centre Goal; the `still_possible` part of the look-back record; a new target date when the person chose `Move the date`.",
+      "screen_notes": "Beside 3.9: what the person has already done that comes closest (1.5), if they wrote it.",
+      "suggested_from": {
+        "after": "cost-and-obstacles"
+      },
+      "needs": {
+        "kept": [
+          "centre",
+          "cost-and-obstacles"
+        ],
+        "why": "3.9 asks how possible the goal feels having written the obstacles"
+      }
+    },
+    {
+      "id": "routine-after-a-week",
+      "label": "First weekly review · 3 of 6",
+      "title": "Your daily actions after a week",
+      "moment": "first_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
+      "from_1_5": [
+        6
+      ],
+      "minutes": "about 6 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "After a week of the routine: what each Habit should bring in a month, one small act for others, and whether the time matches the day.",
+      "questions": [
+        {
+          "id": "6.2",
+          "text": "What result do you expect from it within a month?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "month_result",
+          "note": null,
+          "condition": "For each",
+          "entity": "habit",
+          "for_each": "habit",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per Habit, item = its handle (the `draft:<key>` or `new:6.1.<p>` of 6.1, or `new:6.6.0`): a text, kept as `month_result`",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "month_result"
+            }
+          ]
+        },
+        {
+          "id": "6.6",
+          "text": "Is there one small thing you will do each day for the people at home? And one at work, or wherever you spend your day?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "Offered once, never imposed; `Skip` is an ordinary answer.",
+          "entity": "habit",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Habit (the act for others) under the Goal it serves",
+              "note": "its link, reason, minimum, cue and target through `asks_also`"
+            },
+            {
+              "writes": "property",
+              "on": "Habit",
+              "field": "title"
+            }
+          ]
+        },
+        {
+          "id": "6.7a",
+          "text": "On an ordinary day, how much time can you give all of this?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.daily_time",
+          "note": null,
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown beside the list of Habits at the monthly revision's `Has this become too easy? Too heavy?`; an AI may note when the day's targets exceed it.",
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "daily_time"
+            }
+          ]
+        },
+        {
+          "id": "6.7b",
+          "text": "Keep all of these, or start with fewer?",
+          "kind": "choice",
+          "choices": [
+            "Keep all of these",
+            "start with fewer"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": null,
+          "note": null,
+          "condition": "After question 7",
+          "entity": "none",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "none",
+          "check_of": "6.7a",
+          "value_map": null,
+          "stores_nothing_because": "It acts at once: `start with fewer` opens the routine of a live goal (its daily-actions part) to lower or rest a Habit, as the weekly review's `Change` does.",
+          "used_later": "Acts at once; nothing is stored.",
+          "keep_writes": [
+            {
+              "writes": "acts_at_once",
+              "note": "`start with fewer` opens a live goal's daily-actions part to lower or rest a Habit."
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "6.n1",
+          "6.n2",
+          "6.n3",
+          "6.3",
+          "6.4",
+          "6.5a",
+          "6.5b"
+        ],
+        "for": "the act for others named in 6.6 (item `new:6.6.0`), as 1.5 already asked them of it"
+      },
+      "branches": [],
+      "good_enough": "An act for others kept at 6.6 has a minimum, a target and a cue, or stays a draft. Everything else can be `Not yet known`; 6.6 can be `Skip`.",
+      "person_decides": "The person decides everything.",
+      "ai_may": "An AI may propose a minimum and a cue for the act for others, and note when the day's targets exceed the time stated.",
+      "writes": "`month_result` on each Habit; the act for others as a Habit under the goal it serves; `Settings.daily_time`.",
+      "screen_notes": "After 6.7a the app shows the person's answer beside the list of Habits and asks `Keep all of these, or start with fewer?`; it computes no figure.",
+      "suggested_from": {
+        "after": "how-possible"
+      },
+      "needs": {
+        "kept": [
+          "routine"
+        ],
+        "exists": [
+          "habit"
+        ],
+        "why": "6.2 is asked of each Habit"
+      }
+    },
+    {
+      "id": "ring-check",
+      "label": "First weekly review · 4 of 6",
+      "labels_by_run": {
+        "1": "First weekly review · 4 of 6",
+        "2": "First monthly revision · 1 of 3"
+      },
+      "title": "Do the goals around it still look right?",
+      "moment": "first_weekly_review",
+      "repeat": "per_moment",
+      "scope": "centre",
+      "offered_at": "the first weekly review, then the first monthly revision, before their choices of live goals",
+      "from_1_5": [],
+      "minutes": "about 3 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "The ring was a first draft and is expected to change (decision 0012): after a week, and again after a month, the person looks at it once and changes, adds or leaves it.",
+      "questions": [
+        {
+          "id": "4.10",
+          "text": "Do the goals around [centre goal] still look right?",
+          "kind": "choice",
+          "choices": [
+            "Change one",
+            "Add one",
+            "Leave it"
+          ],
+          "repeat": "One change per screen, with `Add another` and `That is all`; `Leave it` ends the question.",
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "Asked at the first weekly review and at the first monthly revision: the one question of the setup asked at two moments on purpose (rule 12). A name can change here; a goal is made live or parked at 4.5 and 4.9, not here.",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Change one": "change",
+            "Add one": "add",
+            "Leave it": "leave"
+          },
+          "stores_also": [
+            "links[].position"
+          ],
+          "answer_shape": "one call per change, item `\"1\"` to `\"n\"`, then `that_is_all: true`: {\"choice\": \"Change one\", \"item\": \"<related-goal id>\", \"title\": text}, {\"choice\": \"Change one\", \"item\": \"<related-goal id>\", \"remove\": true}, or {\"choice\": \"Add one\", \"title\": text, \"position\": 1 to 8 or null} (handle `new:4.10.<n>`); or one call, item `\"1\"`, {\"choice\": \"Leave it\"}, which also ends the question",
+          "new_in_2": true,
+          "used_later": "The grid itself: a changed name shows in its square at Keep; an added goal takes the square chosen, or the lowest free one, as an unfinished goal until its turn; a goal taken off is archived (nothing is deleted) and its square shows `+` again.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "title",
+              "note": "`Change one` with a new name"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "archived",
+              "note": "`Change one` with `remove: true`; its square shows `+`"
+            },
+            {
+              "writes": "node",
+              "on": "related Goal",
+              "note": "`Add one`: `unfinished: true`, at the position given or the lowest free one"
+            },
+            {
+              "writes": "link",
+              "on": "SUPPORTS link of the related Goal to the centre Goal",
+              "note": "for `Add one`, with its 4.3 reason and position"
+            },
+            {
+              "writes": "acts_at_once",
+              "note": "`Leave it` writes only the part's key in `setup_kept`"
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "4.3"
+        ],
+        "for": "each goal added here (`new:4.10.<n>`)"
+      },
+      "branches": [],
+      "good_enough": "Any answer; `Leave it` is an ordinary one.",
+      "person_decides": "The person decides everything.",
+      "ai_may": "An AI may propose a goal the person's week suggests, after the person's own answer, as a Proposal.",
+      "writes": "New titles on related Goals, new unfinished related Goals with their link, reason and position, archived ones (their squares free).",
+      "screen_notes": "The ring is shown as it is, with its empty squares as `+`. No question about why a square is empty.",
+      "suggested_from": {
+        "runs": [
+          {
+            "run": 1,
+            "moment": "first_weekly_review",
+            "after": "routine-after-a-week"
+          },
+          {
+            "run": 2,
+            "moment": "first_monthly_revision",
+            "monthly_revision": 1
+          }
+        ]
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "why": "it looks at the ring; its second run needs its first",
+        "note": "Run 2 needs run 1 kept."
+      }
+    },
+    {
+      "id": "next-goals",
+      "label": "First weekly review · 5 of 6",
+      "title": "Which goals you work on first",
+      "moment": "first_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
+      "from_1_5": [
+        4
+      ],
+      "minutes": "about 5 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "After a week with a first goal running, say which goals you mean to work on first; each one chosen now that has no test of done gets it, because its turn has come. Goals already broken down are live already.",
+      "questions": [
+        {
+          "id": "4.5",
+          "text": "Which three will you work on first? The others wait, visible but quiet.",
+          "kind": "pick_from_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "live",
+          "note": "The list opens with every goal already live ticked (4.7's, and any broken down in the first sitting). `Three` is the question's word, not a limit: any number may be ticked; the first time the choice would make more than three live, the advice line of rule 10 shows once.",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: a list of related-goal handles, the live ones (three by default); every related Goal not listed is parked",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "live",
+              "note": "true for each goal listed, false for the others (parked)"
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "4.4"
+        ],
+        "for": "each goal 4.5 makes live that has no test of done or ongoing mark yet"
+      },
+      "branches": [],
+      "good_enough": "At least one live related Goal, each live one with a test of done or the ongoing mark; a goal whose 4.4 is left `Not yet known` stays unfinished and is not made live. Any number may be chosen; the first time more than three would be live, the advice line of rule 10 shows once.",
+      "person_decides": "The person decides which goals are live and their tests of done.",
+      "ai_may": "An AI may propose checkable wordings of a test of done after the person's own.",
+      "writes": "Live or parked marks (FR-42); the test of done or ongoing mark of each goal made live, which makes it finished.",
+      "screen_notes": "Under the list: `Each one not broken down yet can be broken down now or later.`",
+      "suggested_from": {
+        "after": "ring-check"
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "why": "it chooses among the ring's goals"
+      }
+    },
+    {
+      "id": "what-waits",
+      "label": "First weekly review · 6 of 6",
+      "title": "What waits",
+      "moment": "first_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
+      "from_1_5": [],
+      "minutes": "about 3 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "Name, for each goal that waits, what saying no to it for now makes room for.",
+      "questions": [
+        {
+          "id": "4.8",
+          "text": "For now I will say no to [goal], so that ___.",
+          "kind": "sentence_with_blanks",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "parked_reason",
+          "note": "Addition 4 of the research (section 5). The wording is `for now`, never `avoid`.",
+          "entity": "related_goal",
+          "for_each": "parked_related_goal",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per parked related Goal that has no `parked_reason`, item = its id: a text, the words of the blank after `so that`",
+          "new_in_2": true,
+          "used_later": "Shown at the weekly review's `Still parked?` for that goal, and beside the waiting goals at the first monthly revision's re-choice (4.9).",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "parked_reason"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`.",
+      "person_decides": "The person decides everything.",
+      "ai_may": "An AI may ask `What else?`.",
+      "writes": "`parked_reason` on each parked related Goal.",
+      "screen_notes": "After Keep, the review offers each live goal not broken down yet: `Break [related goal] down now, or later?`",
+      "suggested_from": {
+        "after": "next-goals",
+        "also": "At any later weekly review, for a goal parked since that has no `parked_reason` yet (only for that goal)."
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "exists": [
+          "parked_related_goal"
+        ],
+        "why": "it is asked of each goal that waits"
+      }
+    },
+    {
+      "id": "two-weeks-in",
+      "label": "Second weekly review · 1 of 3",
+      "title": "Two weeks in",
+      "moment": "second_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the second weekly review, before its own steps",
+      "from_1_5": [
+        3,
+        6
+      ],
+      "minutes": "about 4 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "Now that the person knows their pace: how long someone else took, and a sentence for the morning.",
+      "questions": [
+        {
+          "id": "3.8",
+          "text": "Do you know someone who did something like this? How long did it take them?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.reference_case",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Used at once by 3.8b, which sets the two times side by side.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.reference_case"
+            }
+          ]
+        },
+        {
+          "id": "3.8b",
+          "text": null,
+          "kind": "choice",
+          "choices": [
+            "Keep my date",
+            "Change my date"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": null,
+          "note": "the app shows both side by side with `Keep my date` and `Change my date`; it does not advise.",
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "expression": "the centre Goal has a date and question 3.8 has an answer other than Not yet known"
+          },
+          "brainstorm_first": false,
+          "ai": "none",
+          "check_of": "3.8",
+          "value_map": null,
+          "condition": "After question 8, if the time the person gives themselves is much shorter than the time the person they named took",
+          "when_default": "the centre Goal has a date and 3.8 has an answer other than Not yet known",
+          "answer_shape": "answered in the app only (`ai` is `none`): {\"choice\": \"Keep my date\"} or {\"choice\": \"Change my date\", \"target_date\": date}; with `Change my date` Keep writes the new date as the centre Goal's `target_date`",
+          "stores_nothing_because": "A choice that acts: `Change my date` writes the centre Goal's `target_date`.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "target_date",
+              "note": "only with `Change my date`"
+            }
+          ]
+        },
+        {
+          "id": "6.10",
+          "text": "A short sentence you would like to read each morning.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.morning_sentence",
+          "note": null,
+          "optional": true,
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "morning_sentence"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`; 6.10 can be passed.",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may note when the time to the target date is far shorter than in the person's own reference case. It never advises.",
+      "writes": "The `reference_case` part of the look-back record; a new target date if `Change my date`; `Settings.morning_sentence`.",
+      "screen_notes": "After 3.8, if the time the person gives themselves is much shorter than the time the person they named took, the app shows both side by side with `Keep my date` and `Change my date`; it does not advise.",
+      "suggested_from": {
+        "weekly_review": 2
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "3.8b compares with the centre goal's date"
+      }
+    },
+    {
+      "id": "help",
+      "label": "Second weekly review · 2 of 3",
+      "title": "Help",
+      "moment": "second_weekly_review",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the second weekly review, before its own steps",
+      "from_1_5": [
+        7
+      ],
+      "minutes": "about 5 minutes",
+      "optional": true,
+      "keep": "own",
+      "purpose": "The help needed and the people who can give it.",
+      "questions": [
+        {
+          "id": "7.1",
+          "text": "What help will you need: information, advice, someone to check in?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "look_back.help_needed",
+          "note": null,
+          "entity": "centre",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "used_later": "Shown at the start of every weekly review beside the obstacle plans: `You said you would need: [7.1]`.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "centre Goal",
+              "field": "look_back_json.help_needed"
+            }
+          ]
+        },
+        {
+          "id": "7.2",
+          "text": "Who could give it?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": null,
+          "sets": {
+            "owner": "person"
+          },
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Step owned by the person (`owner: person`)",
+              "note": "as 1.5's Session 7 mapping writes it"
+            }
+          ]
+        },
+        {
+          "id": "7.3",
+          "text": "Which of your AI agents should keep you company on this, and how: one question a day, a weekly review, or nothing?",
+          "kind": "choice",
+          "choices": [
+            "one question a day",
+            "a weekly review",
+            "nothing"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.agent_company",
+          "note": null,
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "one question a day": "daily_question",
+            "a weekly review": "weekly_review",
+            "nothing": "nothing"
+          },
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "agent_company"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "Answered or skipped. When answered, This part ends on `Keep these answers`; when skipped, it records nothing and shows no such screen.",
+      "person_decides": "The person decides everything: the help, the people and the AI's role are the person's words.",
+      "ai_may": "An AI may ask `What else?`; it proposes nothing here.",
+      "writes": "The answer to the first question is kept as text on the centre Goal. A request to a person (\"ask Sam to look at my plan on Sunday\") becomes a Step owned by the person. Agent preferences go to settings; what one question a day means with a chat AI is in [05-ai-connector.md](05-ai-connector.md) (FR-29). Letting one named person see the weekly review, read only, is left until after the 10 Dec submission and is not offered in v1.",
+      "screen_notes": "Offered once with `Yes` and `Not now`; passing it records nothing.",
+      "suggested_from": {
+        "after": "two-weeks-in"
+      },
+      "needs": {
+        "kept": [
+          "centre"
+        ],
+        "why": "the help is written on the centre goal"
+      }
+    },
+    {
+      "id": "after-this-goal",
+      "label": "After [related goal]",
+      "title": "What comes after this goal",
+      "moment": "second_weekly_review",
+      "repeat": "per_live_goal",
+      "scope": "live_goal",
+      "offered_at": "the first weekly review at least seven days after this goal's block was kept (for the first goal, the second weekly review)",
+      "from_1_5": [
+        5
+      ],
+      "minutes": "about 2 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "Once the goal is running, name what takes its place when it is reached.",
+      "questions": [
+        {
+          "id": "5.5",
+          "text": "When [related goal] is reached, what should take its place around [centre goal]?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "The related Goal's successor (FR-9); `Not yet known` is accepted. Each Milestone's successor is the next one in the chain of question 3.",
+          "sets": {
+            "predecessor_id": "<the related goal>"
+          },
+          "entity": "successor_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "scope.ongoing": false
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "parked_draft",
+              "note": "the successor, a draft Goal with `predecessor_id` set and its reason (5.r) as `placement_reason`, held until it has its own test of done or the ongoing mark (rule 3); `Not yet known` stores nothing"
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "5.r"
+        ],
+        "for": "the successor named in 5.5 (its text variant `How does this help [centre goal]?`)"
+      },
+      "branches": [],
+      "good_enough": "`Not yet known` is accepted; nothing is then stored.",
+      "person_decides": "The person decides the successor and its reason.",
+      "ai_may": "An AI may propose a successor, which the person confirms.",
+      "writes": "The related Goal's successor as a draft Goal with `predecessor_id`, held until it has its own test of done or the ongoing mark, with its reason as `placement_reason`.",
+      "screen_notes": "When a goal is reached with no successor named, daily use already offers `Place something here` and the next monthly revision asks what comes next.",
+      "suggested_from": {
+        "weekly_review_after_same_scope": {
+          "session": "block",
+          "days": 7
+        },
+        "when": {
+          "scope.ongoing": false
+        }
+      },
+      "needs": {
+        "scope_is": "live_goal_not_ongoing",
+        "why": "a successor is named for a goal being worked on that has an end"
+      }
+    },
+    {
+      "id": "month-choice",
+      "label": "First monthly revision · 2 of 3",
+      "title": "This month's choice",
+      "moment": "first_monthly_revision",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the first monthly revision, before its step 5 (`Which goal becomes live next?`)",
+      "from_1_5": [],
+      "minutes": "about 5 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "A fresh start: which live goal moved the centre most, whether a waiting one is now worth more, and the ideas set aside for later.",
+      "questions": [
+        {
+          "id": "4.9",
+          "text": "Which live goal moved [centre goal] most this month? Is a waiting goal now worth more than a live one?",
+          "kind": "pick_and_swap",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "live",
+          "note": "Addition 5 of the research (section 6). `No change` is an ordinary answer. Beside each live goal: its leverage line (4.7) if it has one; beside each waiting goal: its `For now I will say no` line (4.8); and, once, the foundations the person's past successes leaned on (3.2).",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "stores_also": [
+            "parked_reason"
+          ],
+          "answer_shape": "one call, item `\"0\"`: {\"moved_most\": a live related Goal's id or null, \"make_live\": a parked related Goal's id or null, \"park\": a live related Goal's id or null, \"reason\": text or null}; `make_live` and `park` are given together or both null, which means `No change`; with a swap, Keep sets the two `live` marks and writes `reason` as the newly parked goal's `parked_reason`, so 4.8 is not asked of it",
+          "new_in_2": true,
+          "used_later": "It changes which goals are live, and so the grid. A goal made live is offered its breakdown at once: `Break it down now, or later?`.",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "live",
+              "note": "the two marks of a swap"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "parked_reason",
+              "note": "the swap's reason, on the goal parked"
+            },
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "moved_most_on",
+              "note": "the revision's date appended on the goal named as moving the centre most (new store name)"
+            }
+          ]
+        },
+        {
+          "id": "L.1",
+          "text": "You set these aside for later. For each one: place it now, keep it for later, or let it go.",
+          "kind": "choice",
+          "choices": [
+            "Place it now",
+            "Keep it for later",
+            "Let it go"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "draft_only",
+          "note": "Addition 8 of the research (section 6): the reading of the `Not now, later` list. Asked only when the list holds something; the question line and its three choices are the orchestrator's words.",
+          "entity": "later_idea",
+          "for_each": "later_idea",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "later_idea",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": {
+            "Place it now": "place",
+            "Keep it for later": "keep",
+            "Let it go": "let_go"
+          },
+          "answer_shape": "one call per idea, item = the L.0 draft's item: one of the choices, verbatim",
+          "new_in_2": true,
+          "used_later": "Acts at Keep: `Place it now` opens the usual way of adding a node for that idea, with its own reason; `Keep it for later` leaves it for the next monthly revision; `Let it go` removes it. Nothing is counted.",
+          "keep_writes": [
+            {
+              "writes": "removes_draft",
+              "note": "`Let it go`"
+            },
+            {
+              "writes": "parked_draft",
+              "note": "`Keep it for later`: shown again at the next monthly revision"
+            },
+            {
+              "writes": "acts_at_once",
+              "note": "`Place it now`: opens the usual add flow for that idea, which writes a node and its link with a reason; the draft stays until then"
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "4.4"
+        ],
+        "for": "the goal 4.9 makes live, when it has no test of done or ongoing mark yet"
+      },
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`; a goal made live has its test of done or the ongoing mark (4.4).",
+      "person_decides": "The person decides everything.",
+      "ai_may": "An AI may gather the month's dated events for each live goal. It never answers.",
+      "writes": "The live marks of a swap, with the reason as the parked goal's `parked_reason`; the later list's drafts kept, removed or turned into nodes.",
+      "screen_notes": "The monthly revision's own steps (`04-daily-use.md`) run around it: step 1 rereads the goal and its why, now with the four reasons (1.9) and whose goal it is (1.8a, 1.8b); step 2 reads `Is it still worth what you are giving up?`; step 4 shows the daily time (6.7a) beside the Habits; step 6 offers once more what was left `Not yet known`.",
+      "suggested_from": {
+        "monthly_revision": 1,
+        "after": "ring-check"
+      },
+      "needs": {
+        "kept": [
+          "ring"
+        ],
+        "why": "it chooses among the ring's goals"
+      }
+    },
+    {
+      "id": "ongoing-target",
+      "label": "First monthly revision · 3 of 3",
+      "title": "Something checkable for an ongoing goal",
+      "moment": "first_monthly_revision",
+      "repeat": "per_live_ongoing_goal",
+      "scope": "live_goal",
+      "offered_at": "the first monthly revision, before its step 5 (`Which goal becomes live next?`)",
+      "from_1_5": [
+        5
+      ],
+      "minutes": "about 2 minutes per ongoing goal",
+      "optional": false,
+      "keep": "own",
+      "purpose": "After a month of an ongoing goal, offer once a checkable target for the next one to three months.",
+      "questions": [
+        {
+          "id": "5.o1",
+          "text": "Is there something checkable you want to reach here in the next one to three months?",
+          "kind": "choice",
+          "choices": [
+            "yes"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": null,
+          "note": "A yes creates one Milestone with its own test of done and date.",
+          "entity": "related_goal",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "scope.ongoing": true
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "only when the related Goal is ongoing; one call, item `\"0\"`, for a yes: {\"title\": text, \"test_of_done\": text, \"target_date\": date}, the one Milestone a yes creates; no call for a no",
+          "stores_nothing_because": "A yes creates one Milestone, with its title, test of done and date, through the answer shape.",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Milestone under the ongoing related Goal",
+              "note": "a yes; positioned as the nearest"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "test_of_done"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "target_date"
+            },
+            {
+              "writes": "property",
+              "on": "Milestone",
+              "field": "title"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "A no is an ordinary answer and records nothing.",
+      "person_decides": "The person decides whether, and what.",
+      "ai_may": "An AI may propose a Milestone, which the person confirms.",
+      "writes": "One Milestone under the ongoing goal, positioned as the nearest.",
+      "screen_notes": null,
+      "suggested_from": {
+        "monthly_revision": 1,
+        "when": {
+          "scope.ongoing": true
+        }
+      },
+      "needs": {
+        "scope_is": "live_ongoing_goal",
+        "why": "a checkable target for an ongoing goal being worked on"
+      }
+    },
+    {
+      "id": "next-step-unclear",
+      "label": "When the next step is not clear",
+      "title": "When the next step is not clear",
+      "moment": "on_trigger",
+      "repeat": "per_live_goal",
+      "scope": "live_goal",
+      "offered_at": "where the trigger happens: the weekly review's `What is the next Step?`, or the passed-date question's `Change the plan`",
+      "from_1_5": [
+        5
+      ],
+      "minutes": "about 5 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "When the person does not know the next step: a series that ends with one result, or a research Step with a time limit and the yes or no it decides.",
+      "questions": [
+        {
+          "id": "5.7",
+          "text": "Is any of this a series that ends with one result? What is the result, in one line?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "result",
+          "note": "A Quest and its Steps, in order.",
+          "stores_also": [
+            "title",
+            "steps[].title",
+            "steps[].pos"
+          ],
+          "entity": "quest",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: {\"title\": text, \"result\": text, \"steps\": [text, ...]}, the Quest's title, its one-line result and its Steps in order; Keep makes one Step per text, with STEP_OF `pos` from its place in the list; the Quest's handle is `new:5.7.0`",
+          "ai_guidance": "A series is a Quest only if it ends in one result someone could check. Each of its Steps should pass the first-step test of the method guide's section `Breaking a goal down: milestones and first steps`; on request, propose the order, and only the Steps the person can already see.",
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "Quest under the related Goal"
+            },
+            {
+              "writes": "property",
+              "on": "Quest",
+              "field": "result"
+            },
+            {
+              "writes": "property",
+              "on": "Quest",
+              "field": "title"
+            },
+            {
+              "writes": "node",
+              "on": "Step of the Quest",
+              "note": "one per text, STEP_OF with `pos` in the order given"
+            }
+          ]
+        },
+        {
+          "id": "5.8a",
+          "text": "What do you not know yet that blocks the next step?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "title",
+          "note": "The research loop (FR-34); it becomes a Step with that time limit.",
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "node",
+              "on": "research Step under the related Goal"
+            },
+            {
+              "writes": "property",
+              "on": "Step",
+              "field": "title"
+            }
+          ]
+        },
+        {
+          "id": "5.8b",
+          "text": "How long will you give yourself to find out?",
+          "kind": "date",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "due_date",
+          "note": null,
+          "condition": "Then, on its own screens",
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "question": "5.8a",
+            "answered": true
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Step",
+              "field": "due_date"
+            }
+          ]
+        },
+        {
+          "id": "5.8c",
+          "text": "What yes or no will the answer let you decide?",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "decision",
+          "note": null,
+          "condition": "Then, on its own screens",
+          "entity": "step",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "question": "5.8a",
+            "answered": true
+          },
+          "brainstorm_first": false,
+          "ai": "save_and_propose",
+          "check_of": null,
+          "value_map": null,
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "Step",
+              "field": "decision"
+            }
+          ]
+        }
+      ],
+      "asks_also": {
+        "questions": [
+          "5.r"
+        ],
+        "for": "the Quest of 5.7 and the research Step of 5.8a"
+      },
+      "branches": [],
+      "good_enough": "Each can be `Not yet known`.",
+      "person_decides": "The person decides all content.",
+      "ai_may": "An AI may propose the order of a Quest's Steps and splitting a Step that is too big.",
+      "writes": "A Quest with its result and ordered Steps; a research Step with its due date and its decision (FR-34); their links with reasons.",
+      "screen_notes": null,
+      "suggested_from": {
+        "trigger": "next_step_not_known"
+      },
+      "needs": {
+        "scope_is": "live_related_goal",
+        "why": "it is asked of a goal being worked on"
+      }
+    },
+    {
+      "id": "quiet-day",
+      "label": "After a quiet day",
+      "title": "The worst-day list",
+      "moment": "on_trigger",
+      "repeat": null,
+      "scope": "centre",
+      "offered_at": "the morning after the first quiet day, where the low-capacity suggestion would show (it cannot show while the worst-day list is empty); if no quiet day came first, at the first weekly review",
+      "from_1_5": [
+        6
+      ],
+      "minutes": "about 2 minutes",
+      "optional": false,
+      "keep": "own",
+      "purpose": "After a day when nothing got done, decide what still counts on the worst day, at its minimum.",
+      "questions": [
+        {
+          "id": "6.8",
+          "text": "On your worst day, which of these still count, at their minimum?",
+          "kind": "tick_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": true,
+          "stores": "settings.worst_day",
+          "note": "The Habits just created are shown as a list to tick; a line of free text can be added. This is the worst-day list.",
+          "stores_also": [
+            "settings.worst_day_note"
+          ],
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: {\"ticked\": [habit handle, ...], \"note\": text or null}; Keep stores the ticked Habits' ids as `settings.worst_day` and the note as `settings.worst_day_note`; an empty list means `None`",
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "worst_day"
+            },
+            {
+              "writes": "setting",
+              "field": "worst_day_note"
+            }
+          ]
+        }
+      ],
+      "branches": [],
+      "good_enough": "At least one Habit ticked, or `None`, or `Not yet known`.",
+      "person_decides": "The person decides the list.",
+      "ai_may": null,
+      "writes": "`Settings.worst_day` and `worst_day_note`. From the next quiet day on, the low-capacity suggestion can show.",
+      "screen_notes": "The words say nothing about the quiet day itself.",
+      "suggested_from": {
+        "trigger": "first_quiet_day",
+        "or": {
+          "weekly_review": 1
+        }
+      },
+      "needs": {
+        "kept": [
+          "routine"
+        ],
+        "exists": [
+          "habit"
+        ],
+        "why": "the worst-day list ticks Habits"
+      }
+    }
+  ],
+  "cut": [
+    {
+      "id": "1.6b",
+      "text_1_5": "By when could you reach that least result?",
+      "why": "No screen reads it: the date of the least result is shown and checked nowhere, and the floor itself (1.6a) is kept. Research section 7 offered cut or a weekly reminder; a reminder for a date that is not on the grid adds a screen and brings nothing."
+    },
+    {
+      "id": "B.1",
+      "text_1_5": "Which live goal do you want to start with?",
+      "why": "4.7 (the leverage question) now picks the goal to start with, and the block opens on it; asking both would ask the same thing twice."
+    }
+  ],
+  "new_store_names": [
+    {
+      "name": "purposes.reasons",
+      "stored_as": "`purpose_reasons` on the centre Goal, a list of the four keys of 1.9's value_map",
+      "by": "1.9"
+    },
+    {
+      "name": "links[].leverage",
+      "stored_as": "`leverage`, a text on a related Goal's SUPPORTS link to the centre",
+      "by": "4.7"
+    },
+    {
+      "name": "parked_reason",
+      "stored_as": "`parked_reason`, a text on a related Goal",
+      "by": "4.8, 4.9"
+    },
+    {
+      "name": "look_back.still_possible.*",
+      "stored_as": "an eighth part `still_possible` of `look_back_json`: {answer, change, reason}",
+      "by": "3.9, 3.9b"
+    },
+    {
+      "name": "unfinished",
+      "stored_as": "`unfinished: true` on a related Goal named in the ring (or added later) without a test of done or the ongoing mark: it holds its square on the grid in a look of its own, is never live and takes no children; its 4.4 answer clears it. The one change in version 2 that is more than data (build note, N17)",
+      "by": "4.1, 4.2, 4.10, the `+` of an empty square; cleared by 4.4"
+    },
+    {
+      "name": "look_back.successes[].area (values)",
+      "stored_as": "the area vocabulary widens from mind, skills, health, daily_life to the ten foundation keys of 3.2's value_map",
+      "by": "3.2"
+    },
+    {
+      "name": "moved_most_on",
+      "stored_as": "`moved_most_on`, a list of dates on a related Goal: each monthly revision at which 4.9 named it as moving the centre most; shown beside it at the next re-choice",
+      "by": "4.9"
+    },
+    {
+      "name": "settings.few_at_a_time_said_on",
+      "stored_as": "`few_at_a_time_said_on`, a date in Settings: when the advice line of rule 10 was shown; once set, it is never shown again",
+      "by": "rule 10 (4.5, 4.9, 4.11, a goal's panel)"
+    }
+  ],
+  "decision": "docs/decisions/0012-the-first-sitting-centre-ring-one-block.md",
+  "method_guide": "method-guide-v2.md (version 2.0)",
+  "moments_are_defaults": "Every moment below is the default time a part is offered by itself. None is a lock: the person can open any part earlier with `Do this now` once its `needs` hold (rule 9).",
+  "suggested_from_forms": {
+    "always": "From the start.",
+    "after": "Once the named part is kept (for a part repeated per goal, for the same goal).",
+    "after_same_scope": "Right after the named part is kept for the same goal.",
+    "after_same_scope_first_run": "Right after the first run of the named part is kept.",
+    "runs": "A part repeated per live goal: when each run becomes available.",
+    "morning_of_day": "The first morning minute on local day n or later, counting the day the first sitting ended as day 0, once `after` is kept; at most one morning part a morning.",
+    "weekly_review": "The n-th weekly review that falls five or more days after the first sitting.",
+    "weekly_review_after_same_scope": "The first weekly review at least `days` days after the named part was kept for the same goal.",
+    "monthly_revision": "The n-th monthly revision at least 14 days after the first sitting.",
+    "trigger": "When the named trigger happens (see `triggers`); `or` names a moment that serves it if the trigger has not happened by then.",
+    "when": "A condition on the scope, in the forms of 1.5 (`scope.ongoing`).",
+    "note": "When a part is offered by itself, never a gate: the person can open it earlier with `Do this now` once its `needs` hold. Renamed from 1.5-draft's `available_from` (owner's change 2)."
+  },
+  "needs_forms": {
+    "{}": "Nothing: the part can be opened at any time.",
+    "kept": "Each named part has been kept (for a part repeated per goal, at least one run; for `ring-check`, its earlier run).",
+    "kept_same_scope": "The named part has been kept for the same goal.",
+    "scope_is": "What the part's goal must be: `any_related_goal` (a goal of the ring, finished or not: an unfinished one is asked its 4.4 first), `live_related_goal`, `live_goal_not_ongoing`, `live_ongoing_goal`.",
+    "exists": "At least one of the named things exists: `habit`, `parked_related_goal`.",
+    "note": "A real prerequisite only: what the part's questions cannot be answered without. `open_session` on a part whose `needs` do not hold is refused, naming the missing part."
+  },
+  "open_any_time": {
+    "button": "Do this now",
+    "where": "`Setup questions` in the main menu lists every part not kept whose `needs` hold, in script order, each with its default moment in words (for example `Usually at your first weekly review`) and `Do this now`; a goal's panel offers `Break this goal down` (the `block` part for that goal).",
+    "what_it_does": "Opens the part at once, in the same screens and with the same Keep as at its moment. A part done early is not offered again at its moment (rule 12).",
+    "never": "No count of parts left, no order imposed beyond `needs`, no message about parts not done."
+  },
+  "keep_writes_forms": {
+    "node": "Keep creates a node of the type named in `on`.",
+    "link": "Keep writes a link (or a field of it) named in `on` and `field`; a link always carries its reason.",
+    "property": "Keep writes the field `field` on the node named in `on`.",
+    "setting": "Keep (or, for a part with `keep: none`, the save itself) writes the setting `field`.",
+    "parked_draft": "The answer stays a parked draft, never on the grid, and is shown again at the moment `note` names; nothing is lost.",
+    "removes_draft": "The person chose to drop it (`Let it go`).",
+    "acts_at_once": "The answer changes what happens next (a check, a reorder, a screen it opens) and leaves nothing of its own; `note` says what it does.",
+    "chooses_next_part": "The answer decides which part opens next and writes nothing on the graph.",
+    "test": "No answer is left behind: after Keep of a part, every draft of that part with a value is found as one of these writes, or is a parked draft, or its question's entries are all `acts_at_once` or `chooses_next_part`."
+  }
+}

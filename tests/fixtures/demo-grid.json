@@ -1,0 +1,447 @@
+{
+ "format": "intendora-grid/1",
+ "note": "Invented demo grid for the test suite. Nothing here belongs to a real person.",
+ "settings": {
+  "time_zone": "Europe/Lisbon",
+  "day_start": "04:00",
+  "daily_time": null,
+  "worst_day": [
+   "h-cook-supper"
+  ],
+  "review_weekday": "sunday",
+  "grid_time_and_place": null,
+  "morning_sentence": null,
+  "worst_day_note": "Toast and fruit still count as supper.",
+  "agent_company": "weekly_review"
+ },
+ "nodes": [
+  {
+   "id": "g-kitchen",
+   "type": "Goal",
+   "title": "A kitchen I cook in every day",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "centre": true,
+   "live": true,
+   "target_date": "2027-03-31",
+   "test_of_done": "I cooked supper at home on five evenings in the last week of March, and nobody had to remind me.",
+   "floor": "Three home-cooked suppers a week.",
+   "stretch": "A supper for six friends, cooked start to finish.",
+   "purposes": {
+    "for_me_counted": "I eat better and spend less.",
+    "for_me_uncounted": "The quiet of an evening spent cooking.",
+    "for_others_counted": "Guests are fed well.",
+    "for_others_uncounted": "A table people like to sit at.",
+    "sentence_by_date": "By the end of March I cook supper at home on most evenings.",
+    "sentence_for_others": "My kitchen is where friends end up.",
+    "named_person": "a neighbour",
+    "why_more": "Cooking is the one daily thing that is entirely mine.",
+    "price": "Less time in front of screens in the evening.",
+    "price_worth_it": "yes",
+    "whose_goal": "mine",
+    "my_part": "all of it"
+   },
+   "look_back": {
+    "successes": [
+     {
+      "what": "Two weeks of cooking before a trip.",
+      "area": "daily_life"
+     }
+    ],
+    "setbacks": {
+     "what_happened": "Ordering in after long days.",
+     "differently": "Keep one two-pan supper ready for those days."
+    },
+    "habits_in_the_way": [
+     {
+      "habit": "Ordering in",
+      "replaced_by": "One planned supper a week"
+     }
+    ],
+    "closest_done": "Cooked daily for a month once.",
+    "help_needed": "A shopping list that is ready when I get home.",
+    "likely_story": "I will be too tired to cook after work.",
+    "reference_case": "A friend who cooks every night and says it takes twenty minutes."
+   },
+   "obstacles": [
+    {
+     "when": "I get home late and tired",
+     "i_will": "cook the two-pan supper from the card on the fridge"
+    },
+    {
+     "when": "the fridge is empty",
+     "i_will": "make eggs and toast and count it as cooked"
+    }
+   ]
+  },
+  {
+   "id": "g-meals",
+   "type": "Goal",
+   "title": "Cooking suppers",
+   "important": true,
+   "urgent": true,
+   "owner": "person",
+   "live": true,
+   "test_of_done": "Five suppers cooked at home in one week.",
+   "target_date": "2027-02-28"
+  },
+  {
+   "id": "g-pantry",
+   "type": "Goal",
+   "title": "Pantry in order",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "live": true,
+   "test_of_done": "Every shelf has a label and nothing is past its date.",
+   "title_original": "Un garde-manger en ordre"
+  },
+  {
+   "id": "g-health",
+   "type": "Goal",
+   "title": "Eating well, for good",
+   "important": true,
+   "urgent": false,
+   "owner": "agent:helper",
+   "ongoing": true,
+   "live": true
+  },
+  {
+   "id": "g-guests",
+   "type": "Goal",
+   "title": "Hosting friends",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "live": false,
+   "test_of_done": "Six friends have eaten at my table.",
+   "floor": null,
+   "stretch": null,
+   "target_date": null
+  },
+  {
+   "id": "m-cook-three",
+   "type": "Milestone",
+   "title": "Three suppers cooked in a week",
+   "important": true,
+   "urgent": true,
+   "owner": "agent:helper",
+   "test_of_done": "Three different suppers cooked from scratch in seven days.",
+   "target_date": "2026-12-20",
+   "floor": "Two suppers.",
+   "floor_date": "2026-12-10",
+   "stretch": "Four suppers."
+  },
+  {
+   "id": "m-shop-list",
+   "type": "Milestone",
+   "title": "A shopping list I trust",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "One list covers a week of suppers with no second trip.",
+   "target_date": "2026-12-08"
+  },
+  {
+   "id": "m-dinner-party",
+   "type": "Milestone",
+   "title": "First dinner for four",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "Four guests, three courses, served hot.",
+   "target_date": "2027-01-31"
+  },
+  {
+   "id": "m-dinner-party-2",
+   "type": "Milestone",
+   "title": "Second dinner, for six",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "test_of_done": "Six guests and I sat down with them.",
+   "target_date": "2027-03-15",
+   "predecessor_id": "m-dinner-party",
+   "placement_reason": "A second dinner shows the first one was not luck."
+  },
+  {
+   "id": "q-knife",
+   "type": "Quest",
+   "title": "Learn the basic knife cuts",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "result": "Dice, slice and chop an onion without looking up.",
+   "daily_target": 1
+  },
+  {
+   "id": "s-buy-knife",
+   "type": "Step",
+   "title": "Buy a good chef's knife",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "due_date": "2026-12-05"
+  },
+  {
+   "id": "s-watch-video",
+   "type": "Step",
+   "title": "Watch a video on grip and the claw",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:helper"
+  },
+  {
+   "id": "s-practice-cuts",
+   "type": "Step",
+   "title": "Cut a bag of onions",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "decision": "Is the knife the right size for my hand?"
+  },
+  {
+   "id": "s-clean-out",
+   "type": "Step",
+   "title": "Clear out the shelf of expired jars",
+   "important": false,
+   "urgent": true,
+   "owner": "person"
+  },
+  {
+   "id": "h-cook-supper",
+   "type": "Habit",
+   "title": "Cook supper",
+   "important": true,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Boil an egg and eat it at the table.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   },
+   "when_where": "In the kitchen, right after I put my bag down."
+  },
+  {
+   "id": "h-prep",
+   "type": "Habit",
+   "title": "Prepare the next day's food",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Wash one vegetable.",
+   "daily_target": 2,
+   "mode": "time_slots",
+   "time_slots": [
+    "morning",
+    "evening"
+   ],
+   "schedule": {
+    "kind": "weekdays",
+    "weekdays": [
+     "monday",
+     "thursday"
+    ]
+   },
+   "month_result": "The week's food is ready before the week starts."
+  },
+  {
+   "id": "h-market",
+   "type": "Habit",
+   "title": "Go to the market",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Walk past the market.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "monthly",
+    "nth": 2,
+    "weekday": "saturday"
+   }
+  },
+  {
+   "id": "h-review",
+   "type": "Habit",
+   "title": "Weekly review of the kitchen",
+   "important": false,
+   "urgent": false,
+   "owner": "agent:helper",
+   "minimum": "Read the three live goals and say keep, change or park.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "weekdays",
+    "weekdays": [
+     "sunday"
+    ]
+   },
+   "role": "weekly_review"
+  },
+  {
+   "id": "h-plan-week",
+   "type": "Habit",
+   "title": "Plan the week's suppers",
+   "important": false,
+   "urgent": false,
+   "owner": "person",
+   "minimum": "Write one supper on the list.",
+   "daily_target": 1,
+   "mode": "count",
+   "time_slots": [],
+   "schedule": {
+    "kind": "daily"
+   }
+  }
+ ],
+ "links": [
+  {
+   "type": "SUPPORTS",
+   "from": "g-meals",
+   "to": "g-kitchen",
+   "reason": "Supper is where most of a kitchen's use happens.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-pantry",
+   "to": "g-kitchen",
+   "reason": "A pantry in order makes cooking quicker to start.",
+   "position": 2,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-health",
+   "to": "g-kitchen",
+   "reason": "What I cook decides how I eat.",
+   "position": 3,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "g-guests",
+   "to": "g-kitchen",
+   "reason": "Cooking for others is the point of a good kitchen.",
+   "position": 4,
+   "rank": 3
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-dinner-party",
+   "to": "g-kitchen",
+   "reason": "A first dinner proves the kitchen works for others.",
+   "position": 5,
+   "rank": 4
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "q-knife",
+   "to": "g-kitchen",
+   "reason": "Quick, safe cutting removes the dread of starting.",
+   "position": 6,
+   "rank": 5
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-review",
+   "to": "g-kitchen",
+   "reason": "A weekly look keeps the plan true.",
+   "position": null,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-plan-week",
+   "to": "g-kitchen",
+   "reason": "A plan on Sunday saves a decision every evening.",
+   "position": null,
+   "rank": 6
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-cook-three",
+   "to": "g-meals",
+   "reason": "Three suppers a week is the first real sign.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-cook-supper",
+   "to": "g-meals",
+   "reason": "The daily act the goal is made of.",
+   "position": 2,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-prep",
+   "to": "g-meals",
+   "reason": "Prepared food is what gets cooked on tired days.",
+   "position": 3,
+   "rank": 2
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "m-shop-list",
+   "to": "m-cook-three",
+   "reason": "With no list, the week falls apart.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "h-market",
+   "to": "m-shop-list",
+   "reason": "Fresh food from one place makes the list short.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "SUPPORTS",
+   "from": "s-clean-out",
+   "to": "g-pantry",
+   "reason": "The shelf has to be empty before it is sorted.",
+   "position": 1,
+   "rank": 1
+  },
+  {
+   "type": "REQUIRES",
+   "from": "m-dinner-party",
+   "to": "m-cook-three",
+   "reason": "I will not host before I can cook three suppers."
+  },
+  {
+   "type": "BLOCKS",
+   "from": "m-shop-list",
+   "to": "m-dinner-party",
+   "reason": "Without a list I cannot shop for guests."
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-buy-knife",
+   "quest": "q-knife",
+   "pos": 1
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-watch-video",
+   "quest": "q-knife",
+   "pos": 2
+  },
+  {
+   "type": "STEP_OF",
+   "step": "s-practice-cuts",
+   "quest": "q-knife",
+   "pos": 3
+  }
+ ]
+}

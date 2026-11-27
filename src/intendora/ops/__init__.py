@@ -1,0 +1,49 @@
+"""Operations: the functions that write, shared by every door (the loader now, the web, the CLI and the MCP later).
+
+Every operation takes a `ctx` (actor, via, the clock) and runs inside the transaction its caller opened.
+A refusal is one of five errors, all with the same arguments; `intendora.ops.result.error_body` turns any of them
+into the one error shape every door returns (architecture 8.1).
+"""
+
+
+class OpError(Exception):
+    """Base of the five refusals: `rule` is a plain-English id, `path` names the field, `fix` says what to do."""
+
+    code = "refused"
+
+    def __init__(self, rule, message, path="", fix=""):
+        super().__init__(f"{rule}: {message}")
+        self.rule = rule
+        self.message = message
+        self.path = path
+        self.fix = fix
+
+
+class Refused(OpError):
+    """A rule of the layer refused the write. Nothing was written."""
+
+    code = "refused"
+
+
+class Invalid(OpError):
+    """The input is not well formed."""
+
+    code = "invalid"
+
+
+class NotFound(OpError):
+    """What the input names does not exist."""
+
+    code = "not_found"
+
+
+class Conflict(OpError):
+    """Something changed elsewhere since the caller looked."""
+
+    code = "conflict"
+
+
+class Unavailable(OpError):
+    """The store is locked, missing or too old."""
+
+    code = "unavailable"
