@@ -15,7 +15,7 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.1.0"
+INTENDORA_RELEASE="0.1.1"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
 UV_VERSION="0.12.23"
 UV_INSTALLER_URL="https://astral.sh/uv/0.12.23/install.sh"
@@ -118,7 +118,7 @@ main() {
   "$uv_cmd" tool install --upgrade "$package"
   "$uv_cmd" tool update-shell || say "Could not update your shell's PATH; open a new terminal or add \$HOME/.local/bin to PATH."
 
-  say "Starting Intendora. Press Ctrl-C to stop it; to start it later, run: intendora start"
+  say "Starting Intendora. To start it later, run: intendora start"
   if [ -x "$HOME/.local/bin/intendora" ]; then
     # shellcheck disable=SC2086
     exec "$HOME/.local/bin/intendora" start $no_browser

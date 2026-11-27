@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$IntendoraRelease = "0.1.0"
+$IntendoraRelease = "0.1.1"
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }
@@ -38,6 +38,6 @@ Write-Host "Installing Intendora ($package) ..."
 if ($LASTEXITCODE -ne 0) { throw "uv tool install failed." }
 & $uv tool update-shell
 
-Write-Host 'Starting Intendora. Press Ctrl-C to stop it; to start it later, run: intendora start'
+Write-Host 'Starting Intendora. To start it later, run: intendora start'
 $exe = Join-Path $env:USERPROFILE '.local\bin\intendora.exe'
 if (Test-Path $exe) { & $exe start } else { & $uv tool run intendora start }

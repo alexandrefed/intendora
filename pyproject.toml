@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "0.1.0"
+version = "0.1.1"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 requires-python = ">=3.13"
 dependencies = [
