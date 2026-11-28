@@ -34,11 +34,11 @@ def test_start_and_share_print_the_exact_stop_line():
         assert STOP_LINE in texts[name], f"{name} does not print the exact stop line"
 
 
-# ---- the installers (release 0.1.1): `intendora start` prints the stop key, so the installers must not say it too
+# ---- the installers (release 0.1.2): `intendora start` prints the stop key, so the installers must not say it too
 
 INSTALLERS = {"install.sh": ROOT / "install.sh", "install.ps1": ROOT / "install.ps1"}
 STARTING_LINE = "Starting Intendora. To start it later, run: intendora start"
-RELEASE_FOR_THIS_SLICE = "0.1.1"
+RELEASE_FOR_THIS_SLICE = "0.1.2"
 
 
 def installer_text(name):
@@ -72,7 +72,7 @@ def test_the_installers_still_end_by_starting_the_app():
     assert "intendora start" in installer_text("install.ps1")
 
 
-def test_the_release_is_0_1_1():
+def test_the_release_is_0_1_2():
     import tomllib
 
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
@@ -87,3 +87,35 @@ def test_both_installers_pin_the_same_release_as_pyproject():
     assert sh and ps1, "release constants not found"
     assert sh.group(1) == RELEASE_FOR_THIS_SLICE, f"install.sh pins {sh.group(1)}"
     assert ps1.group(1) == RELEASE_FOR_THIS_SLICE, f"install.ps1 pins {ps1.group(1)}"
+
+
+# ---- the update bot's marker: the line directly above each uv version assignment, exactly this comment
+
+RENOVATE_MARKER = "# renovate: datasource=github-releases depName=astral-sh/uv"
+UV_ASSIGNMENT = {
+    "install.sh": r'^UV_VERSION="([^"]*)"\s*$',
+    "install.ps1": r"^\$uvVersion = '([^']*)'\s*$",
+}
+
+
+def _uv_assignment(name):
+    import re
+
+    lines = installer_text(name).splitlines()
+    hits = [i for i, ln in enumerate(lines) if re.match(UV_ASSIGNMENT[name], ln)]
+    assert len(hits) == 1, f"{name}: expected one uv version assignment, found {len(hits)}"
+    return lines, hits[0], re.match(UV_ASSIGNMENT[name], lines[hits[0]]).group(1)
+
+
+def test_the_renovate_marker_sits_directly_above_each_uv_version_assignment():
+    for name in INSTALLERS:
+        lines, i, _ = _uv_assignment(name)
+        assert i > 0 and lines[i - 1] == RENOVATE_MARKER, f"{name}: line above the assignment is {lines[i - 1] if i else None!r}"
+
+
+def test_each_uv_version_is_still_a_plain_version_string():
+    import re
+
+    for name in INSTALLERS:
+        _, _, value = _uv_assignment(name)
+        assert re.fullmatch(r"\d+\.\d+\.\d+", value), f"{name}: UV version is {value!r}"

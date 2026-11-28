@@ -14,7 +14,7 @@ On Windows, in PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://r
 
 Intendora opens in your browser. Next time, start it with `intendora start`; stop it with Control-C.
 
-Like to read it first? Open the same address in a browser. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To do it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.1.1.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Like to read it first? Open the same address in a browser. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To do it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.1.2.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 **2. Connect your AI.** Open a second terminal and leave Intendora running in the first.
 

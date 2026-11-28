@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$IntendoraRelease = "0.1.1"
+$IntendoraRelease = "0.1.2"
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }
@@ -17,6 +17,7 @@ if ($arch -eq 'ARM64') {
     throw "Intendora does not support Windows on ARM64 yet. Install uv (https://docs.astral.sh/uv/) and run: uv tool install `"intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v$IntendoraRelease.tar.gz`""
 }
 
+# renovate: datasource=github-releases depName=astral-sh/uv
 $uvVersion = '0.12.23'
 $uvInstaller = 'https://astral.sh/uv/0.12.23/install.ps1'
 

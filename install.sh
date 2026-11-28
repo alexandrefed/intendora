@@ -15,8 +15,9 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.1.1"
+INTENDORA_RELEASE="0.1.2"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
+# renovate: datasource=github-releases depName=astral-sh/uv
 UV_VERSION="0.12.23"
 UV_INSTALLER_URL="https://astral.sh/uv/0.12.23/install.sh"
 
