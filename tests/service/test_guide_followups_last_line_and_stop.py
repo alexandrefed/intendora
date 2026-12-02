@@ -230,13 +230,22 @@ def test_finding_5_strong_control_c_at_the_hidden_key_prompt_leaves_no_share_jso
     strong_stop(ngrok_world, t, code)
 
 
-def test_finding_5_strong_control_c_at_k6_leaves_no_share_json_and_says_stopped_once(ngrok_world):
-    t = walk_to_the_dead_key(ngrok_world)
+def test_finding_5_strong_control_c_at_k6_leaves_ngroks_file_alone_and_reports_the_kept_domain(ngrok_world):
+    # K6 is asked once ngrok has said "started tunnel", so the domain is already kept; the answer to K6 is what is still open
+    w = ngrok_world
+    t = walk_to_the_dead_key(w)
     t.send(NEW_KEY)
     assert t.read_until(template_regex("K6", path=1, backup=1), 25), t.text
     code = t.interrupt()
     t.drain()
-    strong_stop(ngrok_world, t, code)
+    assert code == 130, f"exit {code}, not 130:\n{t.text}"
+    assert w.config.read_bytes() == w.config_bytes, "ngrok's own file was touched"
+    assert squash(word("STOPPED")) not in squash(t.text), "it says nothing was changed although the domain was kept"
+    assert squash(word("CHANGED_HEAD")) in squash(t.text) and "share.json" in t.text, (
+        f"the kept domain is not reported:\n{t.text}"
+    )
+    assert NEW_KEY not in t.out and OLD_KEY not in t.out
+    assert NEW_KEY not in (w.data / "share.json").read_text()
 
 
 def test_finding_5_strong_twin_a_tunnel_that_started_does_save_the_domain(tmp_path):

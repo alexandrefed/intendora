@@ -21,6 +21,12 @@ import re
 import stat
 
 import pytest
+from support_connect_dead_key import (
+    dead_account,
+    dead_saved_setup,
+    saved_setup,
+    walk_to_the_prompt,
+)
 from support_guide import (
     NEW_KEY,
     OLD_KEY,
@@ -38,52 +44,12 @@ SAY_NGROK_BUSY = (
     "Your ngrok account is already in use by another program (the free plan allows one at a time). "
     "Stop it, or use Tailscale: intendora connect --tailscale"
 )
-CONFIG = {
-    "v3": 'version: "3"\nagent:\n  authtoken: {key}\n  log: stdout\n  region: eu\n',
-    "v2": 'version: "2"\nauthtoken: {key}\nregion: eu\nlog: stdout\n',
-}
 
 
 @pytest.fixture
 def world(tmp_path):
     with guide_world(tmp_path) as w:
         yield w
-
-
-def config_file(w):
-    return w.tmp / "ngrok-config" / "ngrok.yml"
-
-
-def dead_account(w, version="v3", good_token=NEW_KEY, mode=0o640, ngrok_mode="token_dead", slow_refusal=False):
-    """ngrok's own config holds OLD_KEY (dead), the domain is already known to Intendora, Tailscale is not ready."""
-    w.scenario(
-        ts_state="Stopped",
-        ngrok_config="token",
-        ngrok_mode=ngrok_mode,
-        good_token=good_token,
-        slow_refusal=slow_refusal,
-    )
-    path = config_file(w)
-    path.write_text(CONFIG[version].format(key=OLD_KEY))
-    path.chmod(mode)
-    (w.data / "share.json").write_text(json.dumps({"ngrok_domain": DOMAIN}))
-    return path
-
-
-def saved_setup(w):
-    """Intendora's own share.json holds a key and the domain; ngrok's scenario is left to the test."""
-    path = w.data / "share.json"
-    path.write_text(json.dumps({"ngrok_authtoken": TOKEN, "ngrok_domain": DOMAIN}))
-    path.chmod(0o600)
-
-
-def dead_saved_setup(w, good_token=NEW_KEY, ngrok_mode="token_dead"):
-    """Intendora's own share.json holds TOKEN (dead) and the domain."""
-    w.scenario(ts_state="Stopped", ngrok_mode=ngrok_mode, good_token=good_token)
-    path = w.data / "share.json"
-    path.write_text(json.dumps({"ngrok_authtoken": TOKEN, "ngrok_domain": DOMAIN}))
-    path.chmod(0o600)
-    return path
 
 
 def every_stub_argv(w):
@@ -112,14 +78,6 @@ def k6(t):
     return re.search(template_regex("K6", path=1, backup=1), squash(t.text))
 
 
-def walk_to_the_prompt(t):
-    """K1, K2, then the hidden prompt K3, in that order; the terminal is hidden when the prompt is up."""
-    t.asked(word("K1"))
-    t.asked(word("K2"))
-    t.asked(word("K3"))
-    assert t.wait_for_echo_off(), "the new key would be echoed"
-
-
 # ---------------------------------------------------------------- the key in ngrok's own config
 
 
@@ -134,6 +92,7 @@ def test_a_dead_key_in_ngroks_config_is_replaced_in_place_after_a_yes_and_a_back
     walk_to_the_prompt(t)
     t.send(NEW_KEY)
     ask = k6(t)
+    assert squash(t.text).count(squash(word("K6").split("{path}")[0])) == 1, "the save offer was not shown exactly once"
     assert ask.group("path") == str(path), "K6 must name ngrok's own file"
     assert STAMPED.search(ask.group("backup")) and ask.group("backup").startswith(f"{path}.before-intendora-")
     assert path.read_bytes() == original and sorted(p.name for p in path.parent.iterdir()) == ["ngrok.yml"], (
@@ -218,13 +177,14 @@ def test_refused_twice_says_so_with_k4_exits_2_keeps_the_latest_key_and_asks_onl
     t = world.terminal("connect", "chatgpt")
     walk_to_the_prompt(t)
     t.send(NEW_KEY)
-    k6(t)
-    t.send("")
     t.asked(word("K4"))
     assert t.finish() == 2, t.text
     flat = squash(t.text)
+    assert squash(word("K6").split("{path}")[0]) not in flat, "the save offer was shown for a key ngrok refused"
     assert flat.count(squash(word("K3"))) == 1, "it asked for a key more than once"
-    assert flat.count(squash(word("K1"))) >= 2, "the 107 line was not said again"
+    assert flat.count(squash(word("K1"))) == 1, "the saved-key wording was said again for a key typed seconds ago"
+    assert flat.count(squash(word("K1_TYPED"))) == 1, "the refused typed key was not named as typed"
+    assert flat.index(squash(word("K1_TYPED"))) < flat.index(squash(word("K4")))
     assert path.read_text().count(OLD_KEY) == 1 and NEW_KEY not in path.read_text(), (
         "a key that ngrok refused was written (follow-up 8: a key is kept only after `started tunnel`)"
     )
@@ -263,6 +223,8 @@ def test_refused_twice_with_a_saved_key_says_k4_and_exits_2(world):
     t.send(NEW_KEY)
     t.asked(word("K4"))
     assert t.finish() == 2, t.text
+    flat = squash(t.text)
+    assert flat.count(squash(word("K1"))) == 1 and flat.count(squash(word("K1_TYPED"))) == 1, flat
     assert json.loads((world.data / "share.json").read_text())["ngrok_authtoken"] == TOKEN, (
         "a key that ngrok refused was kept (follow-up 8: a key is kept only after `started tunnel`)"
     )

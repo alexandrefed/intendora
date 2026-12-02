@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$IntendoraRelease = "0.2.1"
+$IntendoraRelease = "0.2.2"
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }
@@ -20,6 +20,8 @@ if ($arch -eq 'ARM64') {
 # renovate: datasource=github-releases depName=astral-sh/uv
 $uvVersion = '0.12.23'
 $uvInstaller = 'https://astral.sh/uv/0.12.23/install.ps1'
+# The SHA-256 of that exact script. The hash changes with the version: update both together.
+$uvInstallerSha256 = '536e6ebe00d41efc96b0ab1121bf6f969b0e9cbd88d1e19cfd09e63722e96160'
 
 if ($env:INTENDORA_SOURCE) { $package = $env:INTENDORA_SOURCE }
 elseif ($env:INTENDORA_VERSION) { $package = "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v$($env:INTENDORA_VERSION).tar.gz" }
@@ -29,7 +31,18 @@ $uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
 if (-not $uv) {
     Write-Host "Installing uv $uvVersion (the tool that runs Intendora) ..."
     $env:UV_NO_MODIFY_PATH = '1'
-    Invoke-RestMethod $uvInstaller | Invoke-Expression
+    $uvInstallerFile = Join-Path ([System.IO.Path]::GetTempPath()) ([System.IO.Path]::GetRandomFileName() + '.ps1')
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $uvInstaller -OutFile $uvInstallerFile
+        $got = (Get-FileHash -Path $uvInstallerFile -Algorithm SHA256).Hash
+        if ($got -ne $uvInstallerSha256) {
+            throw "The uv installer that was downloaded did not match the one this script expects, so it was not run and nothing was installed. You can still install it by hand: install uv (https://docs.astral.sh/uv/), then run: uv tool install `"intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v$IntendoraRelease.tar.gz`""
+        }
+        & powershell -NoProfile -ExecutionPolicy ByPass -File $uvInstallerFile
+        if ($LASTEXITCODE -ne 0) { throw "The uv installer failed." }
+    } finally {
+        Remove-Item -Force -ErrorAction SilentlyContinue $uvInstallerFile
+    }
     $uv = Join-Path $env:USERPROFILE '.local\bin\uv.exe'
     if (-not (Test-Path $uv)) { throw "uv did not install where expected ($uv)." }
 }

@@ -22,6 +22,7 @@ import socket
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import types
@@ -37,6 +38,7 @@ EXIT_STOPPED = 1
 EXIT_KEY_DEAD = (
     -107
 )  # not an exit code: `_watch` says ngrok refused the key (ERR_NGROK_107); the caller asks for a new one
+PRIVATE_NGROK_CONFIG = 'version: "3"\n'  # all the settings ngrok reads when Intendora supplies the key
 NGROK_FLOOR = (3, 16, 0)  # `--url` does not exist below this ngrok
 TAILSCALE_APP_BINARY = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"  # the Mac app's own command
 TAILSCALE_APP_VARIABLE = "INTENDORA_TAILSCALE_APP_BINARY"  # names another command, read at each call (checks use it)
@@ -778,15 +780,15 @@ def _ngrok_too_old(exe):
 
 
 def _ngrok_config_writer(path, token):
-    """Ask once (K6) whether to put `token` on ngrok's own `authtoken:` line; the writer to call after ngrok has accepted it, or None."""
+    """The step to run once ngrok has accepted `token`: ask once (K6) whether to put it on ngrok's own `authtoken:` line, and write it after a yes."""
     real = appconfig.resolve(path)
-    now = datetime.datetime.now(datetime.UTC)
-    backup = appconfig.backup_path(real, now)
-    if not appconfig.ask_yes(words.K6.format(path=real, backup=backup)):
-        _say(words.K7)
-        return None
 
-    def write():
+    def offer():
+        now = datetime.datetime.now(datetime.UTC)
+        backup = appconfig.backup_path(real, now)
+        if not appconfig.ask_yes(words.K6.format(path=real, backup=backup)):
+            _say(words.K7)
+            return
         try:
             changed, count = AUTHTOKEN_LINE.subn(lambda m: m.group(1) + token, real.read_text("utf-8"), count=1)
             if not count:
@@ -799,7 +801,7 @@ def _ngrok_config_writer(path, token):
             return
         _note_change(words.CHANGED_NGROK.format(path=real, backup=made))
 
-    return write
+    return offer
 
 
 def _new_key_keeper(token, domain, place):
@@ -816,13 +818,23 @@ def _then(*steps):
 
 
 def _start_ngrok(exe, domain, token, app, on_started=None):
-    """One run of Intendora and ngrok. The key reaches ngrok through its environment only: never an argument."""
+    """One run of Intendora and ngrok. The key reaches ngrok through its environment only: never an argument, never a file.
+
+    ngrok 3 prefers the authtoken of its own config file over NGROK_AUTHTOKEN, so a key Intendora supplies would lose to a dead key saved there.
+    With a key, ngrok is therefore given `--config=` a private file (this run's alone, mode 0600, `version: "3"` and nothing else) that is removed when the run ends.
+    """
     port = _free_port()
     env = _clean_env(TOKEN_VARIABLE, DOMAIN_VARIABLE)
-    if token:
-        env["NGROK_AUTHTOKEN"] = token
     argv = [exe, "http", f"--url={domain}", "--log=stdout", "--log-format=json", f"127.0.0.1:{port}"]
-    return _run_both(domain, argv, env, "ngrok", port, app, secret=token, on_started=on_started)
+    if not token:
+        return _run_both(domain, argv, env, "ngrok", port, app, secret=token, on_started=on_started)
+    env["NGROK_AUTHTOKEN"] = token
+    with tempfile.TemporaryDirectory(prefix="intendora-ngrok-") as private:  # made 0700
+        config = pathlib.Path(private) / "ngrok.yml"
+        config.touch(mode=0o600)
+        config.write_text(PRIVATE_NGROK_CONFIG, "utf-8")
+        argv.insert(2, f"--config={config}")
+        return _run_both(domain, argv, env, "ngrok", port, app, secret=token, on_started=on_started)
 
 
 def _replace_dead_key(exe, domain, place, app, typed=False, keep=None):
@@ -839,7 +851,7 @@ def _replace_dead_key(exe, domain, place, app, typed=False, keep=None):
     keeper = _new_key_keeper(token, domain, place)
     code = _start_ngrok(exe, domain, token, app, on_started=_then(None if place == "saved" else keep, keeper))
     if code == EXIT_KEY_DEAD:
-        _say(words.K1, err=True)
+        _say(words.K1_TYPED, err=True)
         _say(words.K4, err=True)
         return EXIT_SETUP
     return code

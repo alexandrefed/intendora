@@ -15,11 +15,13 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.2.1"
+INTENDORA_RELEASE="0.2.2"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
 # renovate: datasource=github-releases depName=astral-sh/uv
 UV_VERSION="0.12.23"
 UV_INSTALLER_URL="https://astral.sh/uv/0.12.23/install.sh"
+# The SHA-256 of that exact script. The hash changes with the version: update both together.
+UV_INSTALLER_SHA256="b8e6c43099ee9f9a550984d3ad56948457c689e7a99c090b35377234ac241491"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf 'intendora install: %s\n' "$*" >&2; exit 1; }
@@ -40,6 +42,15 @@ fetch() {
     wget -qO- "$1"
   else
     fail "neither curl nor wget is installed, so nothing can be downloaded. Install curl (for example: apt-get install curl), then run this again."
+  fi
+}
+
+sha256_of() {
+  # sha256_of <file>: print the file's SHA-256, or nothing when this machine has no tool for it
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
   fi
 }
 
@@ -110,6 +121,17 @@ main() {
     tmp=$(mktemp)
     trap 'rm -f "$tmp"' EXIT
     fetch "$UV_INSTALLER_URL" > "$tmp"
+    got=$(sha256_of "$tmp")
+    if [ -z "$got" ]; then
+      say "This machine has no tool to check the download (neither sha256sum nor shasum), so uv's installer was not run and nothing was installed." >&2
+      manual_route
+      exit 1
+    fi
+    if [ "$got" != "$UV_INSTALLER_SHA256" ]; then
+      say "The uv installer that was downloaded did not match the one this script expects, so it was not run and nothing was installed." >&2
+      manual_route
+      exit 1
+    fi
     UV_INSTALL_DIR="$HOME/.local/bin" UV_NO_MODIFY_PATH=1 INSTALLER_NO_MODIFY_PATH=1 sh "$tmp"
     uv_cmd="$HOME/.local/bin/uv"
     [ -x "$uv_cmd" ] || fail "uv did not install where expected ($uv_cmd)."

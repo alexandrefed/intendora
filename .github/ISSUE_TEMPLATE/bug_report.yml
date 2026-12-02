@@ -1,0 +1,51 @@
+name: Something is broken
+description: Intendora did not do what you expected.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The steps, in order, as short as you can make them.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead
+      description: Paste any message you saw, exactly as it was.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Intendora version
+      description: Run `uv tool list` and copy the line that starts with `intendora`.
+      placeholder: intendora v0.2.1
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Your computer
+      description: macOS, Windows or Linux, and its version if you know it.
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: Which AI app you use with Intendora
+      description: For example Claude, ChatGPT, Cursor. Leave empty if none.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: I removed anything private from what I pasted.
+          required: true

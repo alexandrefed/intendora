@@ -50,6 +50,34 @@ def test_it_refuses_arm64_windows_plainly():
     assert not re.search(r"x86_64-pc-windows-msvc-arm", t)
 
 
+PINNED_PS1_SHA256 = (
+    "536e6ebe00d41efc96b0ab1121bf6f969b0e9cbd88d1e19cfd09e63722e96160"  # astral.sh/uv/0.12.23/install.ps1
+)
+
+
+def test_the_pinned_installer_hash_is_held_next_to_the_version_and_is_64_hex():
+    t = ps1()
+    m = re.search(r"^\$uvInstallerSha256\s*=\s*'([0-9a-f]{64})'", t, re.M)
+    assert m, "install.ps1 has no line $uvInstallerSha256 = '<64 hex>'"
+    assert m.group(1) == PINNED_PS1_SHA256
+    assert 0 < t.index("$uvInstallerSha256") - t.index("$uvVersion") < 400, "the hash is not next to the version"
+    assert re.search(r"hash changes with the version", t, re.I)
+
+
+def test_the_download_is_hashed_compared_and_run_only_on_a_match():
+    t = ps1()
+    assert re.search(r"Get-FileHash\s+.*-Algorithm\s+SHA256", t)
+    download = t.index("Invoke-WebRequest") if "Invoke-WebRequest" in t else t.index("Invoke-RestMethod")
+    compare = t.index("$uvInstallerSha256", t.index("Get-FileHash"))
+    run = max(t.rfind("& $uvInstallerFile"), t.rfind("Invoke-Expression"), t.rfind("& powershell"), t.rfind("& $tmp"))
+    assert download < t.index("Get-FileHash") < compare < run, "the installer must be run after the comparison"
+    assert "Invoke-RestMethod $uvInstaller | Invoke-Expression" not in t, (
+        "the installer is still piped straight into the shell"
+    )
+    assert re.search(r"did not match", t) and re.search(r"nothing was installed", t)
+    assert re.search(r"Remove-Item", t), "the temporary download is not removed"
+
+
 def start_here():
     text = README.read_text()
     m = re.search(r"^## Start here\n(.*?)(?=^## )", text, re.M | re.S)

@@ -62,9 +62,8 @@ def test_a_key_that_ngrok_refuses_too_is_kept_nowhere_and_ngroks_file_is_neither
     t.asked(word("K3"))
     assert t.wait_for_echo_off()
     t.send(NEW_KEY)
-    assert t.read_until(r"Go ahead\?", 25), t.text
-    t.send("")  # yes to the question: the write still waits for a tunnel that started
     t.asked(word("K4"))
+    assert "Go ahead?" not in t.text, "the save offer was shown for a key ngrok refused"
     assert t.finish() == 2, t.text
     assert path.read_bytes() == original, "ngrok's own file got a key that ngrok refused"
     assert sorted(p.name for p in path.parent.iterdir()) == ["ngrok.yml"], (

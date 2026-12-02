@@ -176,9 +176,6 @@ def test_a_key_refused_twice_starts_intendora_never_and_prints_none_of_its_lines
     t = world.terminal("connect", "chatgpt")
     walk_to_the_prompt(t)
     t.send(NEW_KEY)
-    if where == "account":
-        k6_asked(t)
-        t.send("")
     t.asked(word("K4"))
     assert t.finish() == 2, t.text
     assert start_calls(world) == [], "Intendora was started for a tunnel that never opened"

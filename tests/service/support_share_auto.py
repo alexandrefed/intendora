@@ -46,8 +46,18 @@ args = sys.argv[1:]
 scn = json.loads((here / "scenario.json").read_text())
 if args[:1] in (["version"], ["--version"]):
     print(scn.get("NAME_version_text", "1.0.0")); sys.exit(0)
+def config_read():
+    # what the file named by --config holds when this call starts (None: no --config, or it cannot be read), and its mode
+    given = next((a.split("=", 1)[1] for a in args if a.startswith("--config=")), None)
+    if given is None:
+        return None, None
+    try:
+        return pathlib.Path(given).read_text(), oct(os.stat(given).st_mode & 0o777)
+    except OSError:
+        return None, None
+config_text, config_mode = config_read()
 with open(here / "NAME.calls", "a") as f:
-    f.write(json.dumps({"argv": args, "pid": os.getpid(), "env": {k: os.environ.get(k) for k in ("NGROK_AUTHTOKEN",)}}) + "\\n")
+    f.write(json.dumps({"argv": args, "pid": os.getpid(), "config_text": config_text, "config_mode": config_mode, "env": {k: os.environ.get(k) for k in ("NGROK_AUTHTOKEN",)}}) + "\\n")
 def run_until_stopped(first_line):
     def stop(*_):
         (here / "NAME.stopped").write_text("stopped")
@@ -85,13 +95,13 @@ if scn["ngrok_mode"] == "badtoken":
     refuse("ERR_NGROK_105", "The authtoken you specified does not look like a proper ngrok authtoken.")
 if scn["ngrok_mode"] == "token_dead":
     import re
-    key = os.environ.get("NGROK_AUTHTOKEN")
-    if not key:
-        try:
-            found = re.search(r"^\\s*authtoken\\s*:\\s*(\\S+)", pathlib.Path(scn["ngrok_config_path"]).read_text(), re.MULTILINE)
-        except OSError:
-            found = None
-        key = found.group(1) if found else None
+    # like ngrok 3: the authtoken of the config file in use (--config, else the default one) wins over NGROK_AUTHTOKEN
+    given = next((a.split("=", 1)[1] for a in args if a.startswith("--config=")), None)
+    try:
+        found = re.search(r"^\\s*authtoken\\s*:\\s*(\\S+)", pathlib.Path(given or scn["ngrok_config_path"]).read_text(), re.MULTILINE)
+    except OSError:
+        found = None
+    key = found.group(1) if found else os.environ.get("NGROK_AUTHTOKEN")
     if key != scn.get("good_token"):
         if scn.get("slow_refusal"):
             # a refusal that needs a round trip: one other line, then nothing until the test opens the gate

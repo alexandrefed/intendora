@@ -222,8 +222,11 @@ def test_it_starts_intendora_in_own_sign_in_mode_then_ngrok_on_the_same_public_p
     assert port and port.isdigit() and 1024 <= int(port) <= 65535
     argv = ngrok_call(world)["argv"]
     # the plan adds ngrok's JSON log to every run, so the address can be announced on its "started tunnel" line and not after a fixed wait
-    assert argv[:2] == ["http", f"--url={DOMAIN}"] and argv[-1] == f"127.0.0.1:{port}"
-    assert sorted(argv[2:-1]) == ["--log-format=json", "--log=stdout"], argv
+    config = [a for a in argv if a.startswith("--config=")]
+    assert len(config) == 1, "a key Intendora supplies is run with one private --config"
+    rest = [a for a in argv if a not in config]
+    assert rest[:2] == ["http", f"--url={DOMAIN}"] and rest[-1] == f"127.0.0.1:{port}"
+    assert sorted(rest[2:-1]) == ["--log-format=json", "--log=stdout"], argv
     s.interrupt()
 
 

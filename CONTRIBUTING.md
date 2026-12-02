@@ -54,6 +54,10 @@ A change that touches how something looks or behaves comes with a test that woul
 - `src/intendora/web/static/features/`: one file per feature, picked up automatically (the contract is in section 1 of the coding standards).
 - `tests/unit`, `tests/service`, `tests/browser`: tests by kind.
 
+## Code of conduct
+
+Everyone who takes part in this project is asked to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Security
 
 For anything that could be a security problem, do not open a public issue: follow [SECURITY.md](SECURITY.md).

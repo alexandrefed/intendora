@@ -34,11 +34,11 @@ def test_start_and_share_print_the_exact_stop_line():
         assert STOP_LINE in texts[name], f"{name} does not print the exact stop line"
 
 
-# ---- the installers (release 0.2.1): `intendora start` prints the stop key, so the installers must not say it too
+# ---- the installers (release 0.2.2): `intendora start` prints the stop key, so the installers must not say it too
 
 INSTALLERS = {"install.sh": ROOT / "install.sh", "install.ps1": ROOT / "install.ps1"}
 STARTING_LINE = "Starting Intendora. Next time, run: intendora"
-RELEASE_FOR_THIS_SLICE = "0.2.1"
+RELEASE_FOR_THIS_SLICE = "0.2.2"
 
 
 def installer_text(name):
@@ -75,7 +75,7 @@ def test_the_installers_still_end_by_starting_the_app():
     assert ps1 and all("start" not in ln for ln in ps1), ps1  # the guide, with no `start`
 
 
-def test_the_release_is_0_2_1():
+def test_the_release_is_0_2_2():
     import tomllib
 
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]

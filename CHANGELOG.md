@@ -2,6 +2,20 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-02
+
+### Added
+- A code of conduct, issue forms for bugs and ideas, a pull request template, and a private route for security reports from the issue page.
+- A recorded decision: the store's format moved with Relate 1.5.0, and going back past that change means restoring the backup made before it.
+
+### Changed
+- The one-line installers check uv's own installer against a fixed SHA-256 fingerprint before running it; if it does not match, or the computer has no tool to check it, nothing is installed and the by-hand route is shown.
+
+### Fixed
+- When the ngrok key saved on your computer no longer works (for example after you reset it on the ngrok website), the guided first run now takes the new key you type and starts: before, ngrok kept using the dead saved key and the new one was refused every time.
+- A key you just typed that ngrok refuses is now named as the key you typed, not as the one saved on your computer.
+- The offer to save a new ngrok key in ngrok's own settings now comes only after ngrok has accepted it.
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed
@@ -64,6 +78,7 @@ All notable changes to Intendora are written here. The format follows [Keep a Ch
 - A server your AI app can connect to, so it can propose goals and steps and you confirm each one.
 - Installers for macOS, Linux and Windows.
 
+[0.2.2]: https://github.com/alexandrefed/intendora/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/alexandrefed/intendora/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/alexandrefed/intendora/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/alexandrefed/intendora/compare/v0.1.1...v0.1.2

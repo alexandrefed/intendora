@@ -10,6 +10,7 @@ Short notes of technical decisions that are hard to reverse, so that an agent or
 | [0004](0004-the-refusal-shape.md) | One refusal shape everywhere, and the refusal shows where the person acted | Accepted 24 Nov 2026, amended 28 and 29 Nov |
 | [0005](0005-what-a-test-may-pin.md) | Tests check behaviour against the server or the script; only the sign-in golden pins a list | Accepted 29 Nov 2026 |
 | [0006](0006-one-way-and-two-way-doors.md) | Changes are sorted into two-way and one-way doors; only one-way doors wait for a deep review | Accepted 28 Nov 2026 |
+| [0007](0007-relate-store-format-is-one-way.md) | The store moved to relate-db 1.5.0's format; going back means restoring the backup made before | Accepted 1 Dec 2026 |
 
 ## When to add one
 

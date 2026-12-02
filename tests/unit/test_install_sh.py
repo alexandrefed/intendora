@@ -80,6 +80,9 @@ exit 0
 """
 
 
+PINNED_SH_SHA256 = "b8e6c43099ee9f9a550984d3ad56948457c689e7a99c090b35377234ac241491"  # astral.sh/uv/0.12.23/install.sh
+
+
 def archive(version):
     """The one install target: the GitHub source archive of a release tag (the package is not on PyPI)."""
     return f"intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v{version}.tar.gz"
@@ -117,6 +120,9 @@ class Rig:
             'case "$*" in *astral.sh/uv/*) cat "' + str(fake) + '";; *) echo "# nothing";; esac\n'
         )
         stub(self.bin, "curl", fetch)
+        # the machine's own hash tool is replaced by one that reports STUB_HASH (default: the pinned hash), so the
+        # fake installer "downloads" as the pinned one; the real-hash checks below use the real tool instead
+        stub(self.bin, "sha256sum", 'printf "%s  %s\\n" "${STUB_HASH:-' + PINNED_SH_SHA256 + '}" "$1"\n')
         self.uname("Linux", "x86_64")
         self.ldd_glibc()
 
@@ -137,11 +143,11 @@ class Rig:
         (self.bin / "uv").write_text(STUB_UV_ON_PATH)
         (self.bin / "uv").chmod(0o755)
 
-    def run(self, *args, env=None):
+    def run(self, *args, env=None, script=SCRIPT):
         full = {"PATH": str(self.bin), "HOME": str(self.home), "STUB_LOG": str(self.log), "TERM": "dumb"}
         full.update(env or {})
         proc = subprocess.run(
-            ["/bin/sh", str(SCRIPT), *args], env=full, capture_output=True, text=True, timeout=60, cwd=str(self.home)
+            ["/bin/sh", str(script), *args], env=full, capture_output=True, text=True, timeout=60, cwd=str(self.home)
         )
         return proc  # noqa: RET504
 
@@ -435,3 +441,91 @@ def test_the_script_text_never_names_the_bare_package_to_install():
     assert "intendora==" not in code
     assert not re.search(r'package="intendora"', code)
     assert not re.search(r"uv tool install intendora(\s|$|\")", text())
+
+
+# ---------------------------------------------------------------- uv's installer is verified before it runs (open-source extras)
+
+
+def test_the_pinned_installer_hash_is_held_next_to_the_version_and_is_64_hex():
+    t = text()
+    m = re.search(r'^UV_INSTALLER_SHA256="([0-9a-f]{64})"', t, re.M)
+    assert m, 'install.sh has no line UV_INSTALLER_SHA256="<64 hex>"'
+    assert m.group(1) == PINNED_SH_SHA256
+    version_at = t.index('UV_VERSION="')
+    assert 0 < t.index("UV_INSTALLER_SHA256=") - version_at < 400, "the hash is not next to the version"
+    assert "renovate" in t[: t.index("UV_VERSION=")].splitlines()[-1]
+    assert re.search(r"hash changes with the version", t, re.I), "no note that the hash changes with the version"
+
+
+def test_a_download_that_matches_the_pinned_hash_is_run(rig):
+    proc = rig.run()
+    assert proc.returncode == 0, proc.stderr
+    assert any(line.startswith(f"uv[{rig.home}/.local/bin/uv] tool install") for line in rig.uv_calls_plain())
+
+
+def test_a_download_that_does_not_match_is_refused_and_nothing_is_installed(rig, tmp_path):
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    proc = rig.run(env={"STUB_HASH": "0" * 64, "TMPDIR": str(scratch)})
+    said = proc.stdout + proc.stderr
+    assert proc.returncode != 0
+    assert "did not match" in said and "nothing was installed" in said, said
+    assert "uv tool install" in said and "archive/refs/tags/v" in said, said  # the by-hand route
+    assert rig.uv_calls_plain() == []
+    assert not (rig.home / ".local").exists(), "the downloaded installer was run"
+    assert list(scratch.iterdir()) == [], "the temporary download was left behind"
+
+
+def test_the_real_hash_tool_refuses_the_fake_installer_and_accepts_it_once_pinned(rig, tmp_path):
+    real = shutil.which("sha256sum") or shutil.which("shasum")
+    assert real, "no hash tool on this machine"
+    (rig.bin / "sha256sum").unlink()
+    if shutil.which("sha256sum"):
+        (rig.bin / "sha256sum").symlink_to(shutil.which("sha256sum"))
+    else:
+        stub(rig.bin, "shasum", f'exec "{real}" "$@"\n')
+    refused = rig.run()
+    assert refused.returncode != 0 and "did not match" in refused.stdout + refused.stderr
+    assert rig.uv_calls_plain() == []
+    import hashlib
+
+    fake_hash = hashlib.sha256((tmp_path / "fake-uv-installer.sh").read_bytes()).hexdigest()
+    pinned_copy = tmp_path / "install-pinned-to-fake.sh"
+    pinned_copy.write_text(text().replace(PINNED_SH_SHA256, fake_hash))
+    accepted = rig.run(script=pinned_copy)
+    assert accepted.returncode == 0, accepted.stderr
+    assert any(line.startswith(f"uv[{rig.home}/.local/bin/uv] tool install") for line in rig.uv_calls_plain())
+
+
+def test_without_sha256sum_shasum_does_the_hashing(rig):
+    (rig.bin / "sha256sum").unlink()
+    stub(
+        rig.bin,
+        "shasum",
+        f'printf "%s  %s\\n" "${{STUB_HASH:-{PINNED_SH_SHA256}}}" "$3"\nprintf "shasum %s\\n" "$*" >> "$STUB_LOG"\n',
+    )
+    proc = rig.run()
+    assert proc.returncode == 0, proc.stderr
+    assert any(line.startswith("shasum -a 256 ") for line in rig.lines()), rig.lines()
+    refused = rig.run(env={"STUB_HASH": "f" * 64})
+    assert refused.returncode != 0 and "did not match" in refused.stdout + refused.stderr
+
+
+def test_with_no_hash_tool_at_all_it_refuses_and_installs_nothing(rig):
+    (rig.bin / "sha256sum").unlink()
+    proc = rig.run()
+    assert proc.returncode != 0
+    assert "nothing was installed" in proc.stdout + proc.stderr
+    assert rig.uv_calls_plain() == []
+    assert not (rig.home / ".local").exists()
+
+
+def test_with_no_hash_tool_it_says_so_plainly_and_does_not_call_it_a_mismatch(rig):
+    (rig.bin / "sha256sum").unlink()
+    proc = rig.run()
+    said = proc.stdout + proc.stderr
+    assert proc.returncode == 1
+    assert "no tool to check the download" in said and "was not run" in said, said
+    assert "did not match" not in said, said
+    assert "uv tool install" in said and "archive/refs/tags/v" in said, said
+    assert rig.uv_calls_plain() == []
