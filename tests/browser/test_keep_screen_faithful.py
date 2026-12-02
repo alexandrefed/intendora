@@ -41,9 +41,9 @@ from support_setup_app import (
     service,  # noqa: F401
     squash,
 )
-from support_setup_drafts_and_tools import body  # noqa: E402
-from test_month_choice_picker_app import REASON as SWAP_REASON  # noqa: E402
-from test_month_choice_picker_app import at_4_9, complete_swap, named, press_next, tile  # noqa: E402
+from support_setup_drafts_and_tools import body
+from test_month_choice_picker_app import REASON as SWAP_REASON
+from test_month_choice_picker_app import at_4_9, complete_swap, named, press_next, tile
 
 pytestmark = [pytest.mark.browser, BROWSER]
 

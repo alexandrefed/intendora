@@ -341,7 +341,7 @@ def tasks_check(args):
             file=sys.stderr,
         )
         return EXIT["unreachable"]
-    except Exception as e:  # noqa: BLE001 - what an adapter raises means it could not read its source: blind, never a pass
+    except Exception as e:
         print(
             f"blind: the adapter could not read the tasks ({type(e).__name__}), so nothing was checked.",
             file=sys.stderr,

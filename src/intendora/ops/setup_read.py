@@ -776,7 +776,7 @@ def waiting_part(script, settings, query, today):
 def waiting_goal(part, settings, query):
     """The first goal a part for one goal waits for: its run not kept and its needs holding (the rule `Setup questions` lists by); else None."""
     kept = set(position.kept_keys(settings))
-    for gid in position._related(query):  # noqa: SLF001  (the ring's goals, in the ring's order, as the header lists them)
+    for gid in position._related(query):
         if f"{part['id']}:{gid}" not in kept and position.missing(part, gid, settings, query) is None:
             return gid
     return None
@@ -860,7 +860,7 @@ def words_for(store, part_id, scope, *, now=None):
         actor="person",
         via="web",
         work=lambda query, ctx: placeholders_in(query, part_id, scope),  # noqa: ARG005
-        now=now,  # noqa: ARG005
+        now=now,
     )
 
 

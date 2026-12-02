@@ -138,7 +138,7 @@ def open_details(page, node_id, phone=True):
     assert details.count() == 1, "the panel has no single Details key"
     try:
         tap(page, details.first, phone) if phone else details.first.click(timeout=1500)
-    except Exception:  # noqa: BLE001 - at 390 px a Habit's panel is taller than the screen and its lower rows are out of reach of a finger (seen on the box, 7b's page): the key is pressed from script so the step under test is still reached
+    except Exception:
         details.first.evaluate("e => e.click()")
     at_view(page, "square")
     return page.locator(sel("square"))
@@ -165,7 +165,7 @@ def expect_write(page, operation, action):
             lambda r: f"/api/ops/{operation}" in r.url and r.request.method == "POST", timeout=4000
         ) as info:
             action()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise AssertionError(f"no {operation} was sent: {type(exc).__name__}") from None
     return info.value
 

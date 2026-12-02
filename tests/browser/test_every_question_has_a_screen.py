@@ -23,6 +23,7 @@ import re
 
 import pytest
 from support_grid_pages import FIRST_LOAD_MS
+from support_keepv2 import block_items, subst
 from support_setup_app import (
     BROWSER,
     Sitting,
@@ -83,7 +84,7 @@ BRANCHED = {q["id"] for part in SCRIPT["sessions"] for b in part.get("branches",
 ORDER = {part: [q["id"] for p, q in CASES if p == part] for part in {p for p, _ in CASES}}
 
 
-def classify(kind, *, boxes, textboxes, dates, tiles, place_cells, elsewhere, fields=0, served_choices=0, shown=1):  # noqa: ARG001
+def classify(kind, *, boxes, textboxes, dates, tiles, place_cells, elsewhere, fields=0, served_choices=0, shown=1):
     """`(verdict, why)` for one question on screen, from counts read off the page. Pure, so it can be tested without a browser."""
     if shown != 1:
         return "NOT REACHED", f"{shown} questions visible, one expected"
@@ -151,6 +152,41 @@ def test_the_served_script_has_questions_to_walk():
 
 
 # ---- the screens
+# Answers the fixture does not hold for a question, because in the real run another goal is live by then or the page saves them itself (`saved_by`): what the
+# guard adds in front of the question named, as `(question, item or None for the main item, value)`; an item that is a handle is turned into the goal's id.
+STANDS_IN = {
+    "4.8b": [
+        ("4.8", "new:4.1.1", "Waits for the weather."),
+        ("4.8", "new:4.1.4", "Waits for the club to start."),
+        ("4.8", "new:4.2.1", "Waits for the spring."),
+    ],
+    "6.7c": [("6.7b", None, "Keep all of these")],
+}
+
+
+def buildable(store, ents, ids):
+    """The answers this store can take today. Script 2.0.6 made 6.2 a question about each Habit (its kept id, not the parked draft it was made from), so a 6.2
+    answer is re-addressed to the Habit that holds the same title and dropped when that Habit is not made yet; an answer about a goal the store does not hold
+    (`<id:new:4.10.1>` before the ring check is kept) is dropped too. A question left without its answer then opens first on the screen, and says so."""
+    out = []
+    for e in ents:
+        if e["id"] == "6.2":
+            scope, _, number = e["draft_item"].removeprefix("draft:").partition("|5.1|")
+            title = block_items(scope).get(number) if number else None
+            rows = store.query(
+                "MATCH (h:Habit {title: $t}) WHERE h.archived_at IS NULL RETURN h.id AS id", {"t": title}
+            )
+            if len(rows) != 1:
+                continue
+            e = {**e, "draft_item": rows[0]["id"]}
+        try:
+            subst(e, ids)
+        except KeyError:
+            continue
+        out.append(e)
+    return out
+
+
 def build_store(part, qid):
     prior, last = AFTER[part]
     scope = SCOPED.get(part)
@@ -164,7 +200,9 @@ def build_store(part, qid):
             sitting.keep(earlier)
         ents = entries(part, scope=scope)
         cut = next((i for i, e in enumerate(ents) if e["id"] == qid), len(ents))
-        save_entries(sitting.store, ents[:cut], sitting.ids, sitting.who)
+        save_entries(sitting.store, buildable(sitting.store, ents[:cut], sitting.ids), sitting.ids, sitting.who)
+        for question, item, value in STANDS_IN.get(qid, []):
+            save(sitting.store, body(question, value, item=sitting.ids[item] if item else "0"))
         if (
             part in SCOPED and last is not None
         ):  # the goal's test of done (4.4) was asked at `start`; the page asks it first at the block when it is missing

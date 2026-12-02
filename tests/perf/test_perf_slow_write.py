@@ -97,7 +97,7 @@ def test_a_cold_write_on_the_top_sheet_median_is_under_150_ms(template_2m, store
     median = median_ms(seconds)
     print(  # noqa: T201
         f"\ncold record_event, top sheet: median of {RUNS} = {median:.1f} ms (budget {WRITE_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
-    )  # noqa: T201
+    )
     assert all(r["ok"] and len(r["events"]) == 1 for r in results)
     assert store.query("MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == before + RUNS + 1
     assert median < WRITE_BUDGET_MS
@@ -111,6 +111,6 @@ def test_a_cold_write_with_a_centre_median_is_under_150_ms(template_2m, store):
     median = median_ms(seconds)
     print(  # noqa: T201
         f"\ncold record_event, centre={goal}: median of {RUNS} = {median:.1f} ms (budget {WRITE_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
-    )  # noqa: T201
+    )
     assert all(r["ok"] and len(r["events"]) == 1 and "nodes" in r["patch"] for r in results)
     assert median < WRITE_BUDGET_MS

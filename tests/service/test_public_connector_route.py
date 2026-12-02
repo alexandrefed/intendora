@@ -376,7 +376,7 @@ class Probe:
 
 
 @pytest.fixture
-def run(monkeypatch, tmp_path):  # noqa: ARG001
+def run(monkeypatch, tmp_path):
     put_env(monkeypatch, {})
     probe = Probe()
     monkeypatch.setattr(mod("web.app").uvicorn, "run", probe)

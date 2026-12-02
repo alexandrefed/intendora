@@ -52,7 +52,7 @@ def before_restore(tmp_path, name="s"):
     return sorted(tmp_path.glob(f"{name}.before-restore-*"))
 
 
-def relocated(tmp_path, rel, old, new):  # noqa: ARG001
+def relocated(tmp_path, rel, old, new):
     """Where a file of the old store is expected after the store folder was renamed."""
     return rel.replace(old + "/", new + "/", 1) if rel.startswith(old + "/") else rel
 
@@ -185,8 +185,8 @@ def _check_but_no_store(tmp_path, folder):
 
 
 def _a_bare_store(
-    tmp_path,  # noqa: ARG001
-    folder,  # noqa: ARG001
+    tmp_path,
+    folder,
 ):  # what `<store>.before-restore-<stamp>` is: a store folder, with no check beside it
     return folder / "store"
 

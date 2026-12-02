@@ -145,7 +145,7 @@ def test_1_on_the_public_way_the_list_and_the_sign_out_are_the_computers(env):
     assert len(local(env, "GET", "/api/phones").json()["phones"]) == 2  # the twin: this computer sees both
 
 
-def test_1_the_two_routes_are_declared_for_no_phone(env):  # noqa: ARG001
+def test_1_the_two_routes_are_declared_for_no_phone(env):
     reach = mod("web.phone_reach")
     routes, _ops = reach.collect("intendora.web.routes")
     assert not [r for r in (*routes, *reach.APP_PHONE_ROUTES) if r.startswith("/api/phones")]

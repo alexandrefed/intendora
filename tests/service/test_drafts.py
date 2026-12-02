@@ -444,7 +444,7 @@ ORDER = [
 
 
 @pytest.mark.parametrize(("why", "payload", "door", "rule"), ORDER, ids=[o[0] for o in ORDER])
-def test_when_a_save_breaks_two_rules_the_earlier_one_is_named(store, ai, why, payload, door, rule):  # noqa: ARG001
+def test_when_a_save_breaks_two_rules_the_earlier_one_is_named(store, ai, why, payload, door, rule):
     before = counts(store)
     refuse(lambda: save(store, payload, ai if door == "ai" else None), rule)
     nothing_written(store, before, {})

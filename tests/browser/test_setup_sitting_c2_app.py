@@ -34,7 +34,7 @@ that does; no `#keep` while a question is unanswered beside `#keep` after the la
 import re
 
 import pytest
-from support_keepv2 import (  # noqa: E402,I001  (the path is put on sys.path by support_setup_app)
+from support_keepv2 import (
     HULL_SCOPE,
     block_items,
     goal_by,

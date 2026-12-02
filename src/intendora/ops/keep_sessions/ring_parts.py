@@ -260,7 +260,7 @@ def build_ring_check(tx, ctx, drafts, lines, h):  # noqa: ARG001
             place = entry.get("position")
             wanted = place if isinstance(place, int) and not isinstance(place, bool) else None
             goal_id = h.new_id("Goal", handle)  # a goal this part added before is found again, and edited
-            kept = v2._live_link_between(tx, goal_id, centre["id"])  # noqa: SLF001
+            kept = v2._live_link_between(tx, goal_id, centre["id"])
             taken = {r["position"] for r in tx.query(q.KEEP_USED_POSITIONS, {"parent": centre["id"]})} | used
             if kept is not None and kept.get("position") is not None:
                 taken.discard(kept["position"])  # its own square is not in its way

@@ -113,7 +113,7 @@ def test_reopen_writes_reopened_the_done_never_counts_and_the_step_is_open_again
     assert ready(mon, "m-agent") is False
 
 
-def test_after_a_reopen_the_step_can_be_done_again_by_the_person_and_by_an_agent(mon, store):  # noqa: ARG001
+def test_after_a_reopen_the_step_can_be_done_again_by_the_person_and_by_an_agent(mon, store):
     done_id = agent_work(mon)
     good(acknowledge(mon, done_id, "reopen"))
     good(person_done(mon, "s-ag"))  # allowed: the reopened done is not a done
@@ -228,7 +228,7 @@ def test_a_second_done_by_an_agent_while_the_first_waits_is_refused(mon, store):
     assert first["events"][0]["kind"] == "done"
 
 
-def test_after_a_reopen_the_agent_may_record_the_step_again(mon, store):  # noqa: ARG001
+def test_after_a_reopen_the_agent_may_record_the_step_again(mon, store):
     done_id = agent_work(mon)
     bad(agent_done(mon, "s-ag"), 409, "this_step_already_has_work_waiting_for_acknowledgement")
     good(acknowledge(mon, done_id, "reopen"))

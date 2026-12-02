@@ -136,7 +136,7 @@ def test_the_goals_in_a_block_hold_one_not_pressed_button_too(browser, base_url,
 # ------------------------------------------------------------------ the accessibility tree
 
 
-def ax_of(page, cdp, selector):  # noqa: ARG001
+def ax_of(page, cdp, selector):
     """The browser's accessibility node of the first element matching `selector`: (role, name, {property: value})."""
     node = cdp.send("DOM.describeNode", {"objectId": _object_id(cdp, selector)})
     ax = cdp.send(

@@ -108,7 +108,7 @@ def test_flushed_holds_off_a_write_until_its_work_is_done(tmp_path):
     try:
         started, order = threading.Event(), []
 
-        def work(tx):  # noqa: ARG001
+        def work(tx):
             started.set()
             threading.Event().wait(0.4)
             order.append("work ends")

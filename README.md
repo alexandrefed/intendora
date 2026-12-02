@@ -54,7 +54,7 @@ Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every pro
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.2.0.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.2.1.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 

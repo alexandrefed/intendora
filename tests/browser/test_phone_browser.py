@@ -26,9 +26,9 @@ from support_polling import poll_until
 sys.path.insert(
     0, str(pathlib.Path(__file__).resolve().parent.parent / "service")
 )  # the service tests' own helpers: `phone_world` and the terminal's code line
-from support_connector_serve import make_store  # noqa: E402
-from support_panel_and_notice_pages import press_key  # noqa: E402
-from support_signin import SHOWN, phone_world  # noqa: E402
+from support_connector_serve import make_store
+from support_panel_and_notice_pages import press_key
+from support_signin import SHOWN, phone_world
 
 pytestmark = [
     pytest.mark.browser,

@@ -147,7 +147,7 @@ def test_the_day_read_shows_colour_not_on_the_suggested_next_square_and_not_ever
     tmp_path,
     grid,
     fake_now,
-    today,  # noqa: ARG001
+    today,
 ):
     _r, port = clocked_demo(runs, tmp_path, fake_now, "--grid", grid)
     nodes = api_day(port)["nodes"]

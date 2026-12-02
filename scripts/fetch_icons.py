@@ -114,7 +114,7 @@ LICENCE_FILE = "LICENSE"
 
 
 def _get(url: str) -> str:
-    with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310 - fixed https host
+    with urllib.request.urlopen(url, timeout=30) as resp:
         return resp.read().decode("utf-8")
 
 

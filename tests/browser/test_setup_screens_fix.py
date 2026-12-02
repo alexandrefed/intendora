@@ -268,7 +268,7 @@ def lines_ok(qid, lines, goal_title, words):
     return None
 
 
-def walk(p, store, scope, *, stop_at=(), limit=40):  # noqa: ARG001
+def walk(p, store, scope, *, stop_at=(), limit=40):
     """Press the one primary key through the part as a person does: a 5.2 with no tile pressed gets `once`, a 5.r with no reason gets one; every other answer is held.
     Returns the list of screens read (`qid`, `above`, `text`), ending on a `stop_at` question (not passed) or on the Keep screen (`qid` `#keep`)."""
     seen = []
@@ -303,7 +303,7 @@ def walk(p, store, scope, *, stop_at=(), limit=40):  # noqa: ARG001
 
 
 # ================================================================ 1  4.2 shows its ten foundations
-def tiles_of(p, box):  # noqa: ARG001
+def tiles_of(p, box):
     """The labels of the tiles of a screen (buttons with aria-pressed), the rank number a tile may carry and `Not yet known` left out."""
     got = box.locator("button[aria-pressed]").evaluate_all(
         """(els) => els.map((e) => { const c = e.cloneNode(true); c.querySelectorAll('.srank').forEach((x) => x.remove());

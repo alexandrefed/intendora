@@ -36,13 +36,13 @@ from support_setup_app import (
     pages,  # noqa: F401
     service,  # noqa: F401
 )
-from support_setup_drafts_and_tools import (  # noqa: E402  (support_setup_app puts the service helpers on the path)
+from support_setup_drafts_and_tools import (
     body,
     read,
 )
-from support_setup_drafts_and_tools import save as raw_save  # noqa: E402
+from support_setup_drafts_and_tools import save as raw_save
 
-from conftest import mod  # noqa: E402
+from conftest import mod
 
 pytestmark = [pytest.mark.browser, BROWSER]
 WEEK_LATER = NOW_MON + timedelta(days=7)

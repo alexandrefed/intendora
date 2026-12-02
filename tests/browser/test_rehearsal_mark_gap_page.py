@@ -13,7 +13,7 @@ These tests open `/app`, so they hold before and after the shell takes `/`.
 
 import pytest
 from support_polling import poll_until
-from support_record_and_patch import open_loaded  # noqa: E402
+from support_record_and_patch import open_loaded
 from support_setup_app import (  # noqa: F401  (the fixtures of the shell's setup tests; it puts tests/service on the path)
     BROWSER,
     START,

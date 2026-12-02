@@ -86,7 +86,7 @@ def waiting_agent_dones_raw(store):
 
 
 # ---------------------------------------------------------------- the instrument
-def test_the_chosen_goal_really_has_a_milestone_with_steps_and_the_read_is_nested(template_2l, store):  # noqa: ARG001
+def test_the_chosen_goal_really_has_a_milestone_with_steps_and_the_read_is_nested(template_2l, store):
     goal, milestone, nodes = ring_goal_with_a_milestone_and_steps(store)
     print(f"\nring Goal {goal}, Milestone {milestone}, {nodes} nodes on its 9x9")  # noqa: T201
     body = read_around(store, goal)
@@ -100,14 +100,14 @@ def test_the_chosen_goal_really_has_a_milestone_with_steps_and_the_read_is_neste
 
 
 # ---------------------------------------------------------------- the budgets
-def test_the_read_around_a_ring_goal_median_is_under_100_ms(template_2l, store):  # noqa: ARG001
+def test_the_read_around_a_ring_goal_median_is_under_100_ms(template_2l, store):
     goal, _milestone, nodes = ring_goal_with_a_milestone_and_steps(store)
     read_around(store, goal)  # the warm-up
     seconds, bodies = time_calls([lambda: read_around(store, goal) for _ in range(RUNS)])
     median = median_ms(seconds)
     print(  # noqa: T201
         f"\nread around {goal} ({nodes} nodes): median of {RUNS} = {median:.1f} ms (budget {READ_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
-    )  # noqa: T201
+    )
     assert all(len(b["cells"]) == 81 and len(b["nodes"]) == nodes for b in bodies)
     assert median < READ_BUDGET_MS
 
@@ -134,14 +134,14 @@ def test_a_done_with_a_centre_median_is_under_150_ms(template_2l, store):
     median = median_ms(seconds)
     print(  # noqa: T201
         f"\nrecord_event with centre={goal}: median of {RUNS} = {median:.1f} ms (budget {WRITE_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
-    )  # noqa: T201
+    )
     assert all(r["ok"] and len(r["events"]) == 1 and "nodes" in r["patch"] for r in results)
     assert store.query("MATCH (e:Event) RETURN count(e) AS n")[0]["n"] == before + RUNS + 1
     assert median < WRITE_BUDGET_MS
 
 
 # ---------------------------------------------------------------- the count of agent work waiting
-def test_the_header_count_of_agent_work_waiting_is_the_raw_count_and_is_above_8(template_2l, store):  # noqa: ARG001
+def test_the_header_count_of_agent_work_waiting_is_the_raw_count_and_is_above_8(template_2l, store):
     from intendora.ops import day
 
     raw = waiting_agent_dones_raw(store)

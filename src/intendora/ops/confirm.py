@@ -232,7 +232,7 @@ def check_reopen(tx, achieved_id):
     after, before = _load(found["after_json"]), _load(found["before_json"])
     typ_props = tx.query(q.NODE_BY_ID, {"id": node_id})
     props = typ_props[0]["props"] if typ_props else {}
-    if props.get("status") != "achieved" or not history._same(props.get("achieved_at"), after.get("achieved_at")):  # noqa: SLF001
+    if props.get("status") != "achieved" or not history._same(props.get("achieved_at"), after.get("achieved_at")):
         raise Refused("this_was_changed_again_since", AGAIN, "event_id")
     ended = list(after.get("ended_links") or [])
     for link_id in ended:  # each of the node's own links is still ended, as the confirmation left it

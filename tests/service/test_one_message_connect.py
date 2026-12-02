@@ -111,7 +111,7 @@ def test_the_token_goes_only_to_stdout_never_to_stderr_or_a_file(tmp_path, start
             assert token.encode() not in path.read_bytes(), f"the token is in {path}"
 
 
-def test_with_no_service_running_the_form_names_the_default_port_and_the_token_still_works_later(tmp_path, started):  # noqa: ARG001
+def test_with_no_service_running_the_form_names_the_default_port_and_the_token_still_works_later(tmp_path, started):
     # must-allow twin: no service yet
     out = run(tmp_path, "connect", "cursor")
     assert out.returncode == 0, out.stderr

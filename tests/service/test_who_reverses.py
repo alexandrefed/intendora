@@ -79,13 +79,13 @@ def test_an_agent_cannot_undo_the_persons_event_over_http(mon, store):
     assert done_today(store) == 0
 
 
-def test_an_agent_undoes_its_own_event_over_http(mon, store):  # noqa: ARG001
+def test_an_agent_undoes_its_own_event_over_http(mon, store):
     event = done_by(mon, "bot")["events"][0]["id"]
     out = good(undo_by(mon, "bot", event))
     assert [e["kind"] for e in out["events"]] == ["undone"]
 
 
-def test_the_person_may_undo_an_agents_event(mon, store):  # noqa: ARG001
+def test_the_person_may_undo_an_agents_event(mon, store):
     event = done_by(mon, "bot")["events"][0]["id"]
     out = good(undo_by(mon, "person", event))
     assert [e["kind"] for e in out["events"]] == ["undone"]

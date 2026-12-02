@@ -52,7 +52,7 @@ def actors(path):
 
 
 # ---------------------------------------------------------------- done
-def test_a_claude_session_that_names_no_agent_cannot_record_a_done(path, capsys, claude):  # noqa: ARG001
+def test_a_claude_session_that_names_no_agent_cannot_record_a_done(path, capsys, claude):
     before = all_events(path)
     named(run(capsys, "done", "h-daily", "--store", path), RULE)
     assert all_events(path) == before and record_events(path) == []
@@ -86,7 +86,7 @@ def test_each_way_of_saying_who_acts_is_allowed_and_recorded_as_itself(
     assert (event["actor"], event["via"]) == (actor, "cli")
 
 
-def test_the_rule_is_checked_before_the_service_is_asked(path, capsys, claude):  # noqa: ARG001
+def test_the_rule_is_checked_before_the_service_is_asked(path, capsys, claude):
     url = dead_url()
     named(run(capsys, "done", "h-daily", "--url", url), RULE)  # not exit 4 (nothing answering): no request was made
     claude.delenv("CLAUDECODE")
@@ -94,7 +94,7 @@ def test_the_rule_is_checked_before_the_service_is_asked(path, capsys, claude): 
 
 
 # ---------------------------------------------------------------- the other commands
-def test_today_follows_the_rule(path, capsys, claude):  # noqa: ARG001
+def test_today_follows_the_rule(path, capsys, claude):
     named(run(capsys, "today", "--store", path), RULE)
     assert run(capsys, "today", "--store", path, "--agent", "builder").code == 0
     assert run(capsys, "today", "--store", path, "--as-person").code == 0
@@ -115,7 +115,7 @@ def test_undo_follows_the_rule(path, capsys, clean_env):
     ]
 
 
-def test_reflect_follows_the_rule(path, capsys, claude):  # noqa: ARG001
+def test_reflect_follows_the_rule(path, capsys, claude):
     named(run(capsys, "reflect", "--sleep", "ok", "--store", path), RULE)
     assert reflection_events(path) == []
     r = run(capsys, "reflect", "--sleep", "ok", "--store", path, "--as-person")  # the twin
@@ -125,7 +125,7 @@ def test_reflect_follows_the_rule(path, capsys, claude):  # noqa: ARG001
 
 
 # ---------------------------------------------------------------- load
-def test_a_claude_session_that_names_no_agent_cannot_load_a_file(tmp_path, capsys, claude):  # noqa: ARG001
+def test_a_claude_session_that_names_no_agent_cannot_load_a_file(tmp_path, capsys, claude):
     target = tmp_path / "new"
     named(run(capsys, "load", DEMO, "--store", target), RULE)
     assert not target.exists()  # nothing was written, not even the folder
@@ -171,13 +171,13 @@ def test_as_person_with_an_agent_name_is_refused(path, tmp_path, capsys, clean_e
 
 
 # ---------------------------------------------------------------- what the rule leaves alone
-def test_check_is_unaffected_by_a_claude_session(capsys, claude):  # noqa: ARG001
+def test_check_is_unaffected_by_a_claude_session(capsys, claude):
     r = run(capsys, "check", DEMO)
     assert r.code == 0, r.text
     assert "valid" in r.out
 
 
-def test_serve_is_unaffected_by_a_claude_session(path, capsys, claude, monkeypatch):  # derived  # noqa: ARG001
+def test_serve_is_unaffected_by_a_claude_session(path, capsys, claude, monkeypatch):  # derived
     calls = []
     monkeypatch.setattr(mod("web.app").uvicorn, "run", lambda *a, **kw: calls.append(kw))  # noqa: ARG005
     assert run(capsys, "serve", "--store", path).code == 0

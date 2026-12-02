@@ -125,7 +125,7 @@ def end_link(store, gid):
     )
 
 
-def nothing(store, gid):  # noqa: ARG001
+def nothing(store, gid):
     return None
 
 

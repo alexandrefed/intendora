@@ -148,7 +148,7 @@ def add_successor(store, body, *, actor, via, now=None, connection=None, centre=
             {**wanted, "predecessor_id": last, "placement_reason": reason, "placement_reason_source": source},
             op="add_successor", key=key, after={"command": command, "after_id": last},
         )  # fmt: skip
-        nodes._check_successor_chain(tx, {"id": new_id, "predecessor_id": last})  # noqa: SLF001
+        nodes._check_successor_chain(tx, {"id": new_id, "predecessor_id": last})
         return {"replayed": False, "node_id": new_id, "after_id": last}, [event]
 
     out = run.write(
@@ -216,12 +216,12 @@ def _changes(typ, props, fields, reason, actor):
                 raise Invalid("a_title_is_not_empty", "A title cannot be empty.", "fields.title")
             wanted[name] = value.strip()
         else:
-            wanted[name] = nodes._clean_value(typ, name, value)  # noqa: SLF001  (the one reading of a field's value)
+            wanted[name] = nodes._clean_value(typ, name, value)
     desired = {**props, **{k: v for k, v in wanted.items() if v is not None}}
     for name, value in wanted.items():
         if value is None:
             desired.pop(name, None)
-    nodes._edit_rules(typ, desired, wanted, props["id"])  # noqa: SLF001  (the type's rules, as an edit meets them)
+    nodes._edit_rules(typ, desired, wanted, props["id"])
     if reason is not None:
         desired["placement_reason"] = reason
         desired["placement_reason_source"] = source_for(actor, reason, None, None, None, "reason")
@@ -335,7 +335,7 @@ def check_reverse(tx, found):
         return "remove", before, after, props
     if props is None or props.get("archived_at") is not None or _changed_since(tx, found, [node_id]):
         raise _again()
-    if any(nodes._json_form(props.get(k)) != v for k, v in (after or {}).items()):  # noqa: SLF001
+    if any(nodes._json_form(props.get(k)) != v for k, v in (after or {}).items()):
         raise _again()
     return "change", before, after, props
 
@@ -364,7 +364,7 @@ def reverse(tx, ctx, event_id, key):
             if before.get(k) is None:
                 restored.pop(k, None)
             elif k in CHANGE_FIELDS.get(typ, ()) and k != "title":
-                restored[k] = nodes._clean_value(typ, k, before[k])  # noqa: SLF001  (stored as a field is read)
+                restored[k] = nodes._clean_value(typ, k, before[k])
             else:
                 restored[k] = before[k]
         tx.query(q.UPDATE_NODE, {"id": node_id, "props": restored})

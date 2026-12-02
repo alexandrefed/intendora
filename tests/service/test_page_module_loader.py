@@ -76,7 +76,7 @@ def test_the_module_name_pattern_takes_node_ids_with_a_trailing_number(name, ok)
     assert bool(MODULE_NAME.fullmatch(name)) is ok, name
 
 
-def test_the_page_modules_answer_carries_the_same_policy_as_every_response(client, store, tmp_path):  # noqa: ARG001
+def test_the_page_modules_answer_carries_the_same_policy_as_every_response(client, store, tmp_path):
     r = client(store).get("/page-modules.js")
     shell = client(store).get("/")
     assert r.status_code == 200

@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "0.2.0"
+version = "0.2.1"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 readme = "README.md"
 license = "Apache-2.0"
@@ -79,6 +79,7 @@ max-complexity = 15
 [tool.ruff.lint.per-file-ignores]
 "src/intendora/cli.py" = ["T20"]
 "scripts/**" = ["T20"]
+"tests/**" = ["ARG001"]  # pytest fixtures taken for their side effect, and helpers with a fixed signature
 
 # the source archive carries what building the wheel needs, plus the licence, the readme and the docs people read; tests, CI, scripts, design sources and retired code stay in the repository only (`demo/` stays: the wheel force-includes it)
 [tool.hatch.build.targets.sdist]

@@ -123,12 +123,14 @@ def test_a_refusal_on_done_is_shown_in_the_servers_words_and_the_screen_stays_op
     with service(clock=MONDAY, seed=monthly_due) as svc:
         p = Page(browser, svc.url, viewport)
         try:
-            finished_elsewhere(svc.store, MONDAY)  # a second client did it: the page, loaded before, still offers it
             p.choose("monthly-revision")
             p.need(f"{REVISION} [data-step]")
             while p.page.locator(DONE).count() == 0:
                 p.hit(p.page.locator(f'{REVISION} button[data-action="next"]'))
                 p.poll(lambda: p.page.locator(f"{REVISION} [data-step]").count() == 1)
+            # A second client finishes it while this screen is open (since eb3dad6d the menu re-reads the day when opened,
+            # so a row already finished elsewhere is no longer offered: the screen has to be open first).
+            finished_elsewhere(svc.store, MONDAY)
             answer = p.hit_and_wait_for(DONE, "finish_review")
             assert answer["ok"] is False and answer["error"]["rule"] == "no_review_is_due_today", answer
             assert p.poll(lambda: REFUSED in problem_text(p)), f"the refusal is not on the screen: {problem_text(p)!r}"

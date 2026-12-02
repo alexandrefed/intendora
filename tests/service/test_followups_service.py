@@ -549,7 +549,7 @@ def test_a_removal_cannot_be_reversed_once_the_chain_changed_after_it(mon, store
     assert history_rows(mon)[event_of(removed)]["cannot_reverse"] == AGAIN
 
 
-def test_the_history_row_of_a_fresh_follow_up_event_says_it_can_be_reversed(mon, store):  # noqa: ARG001
+def test_the_history_row_of_a_fresh_follow_up_event_says_it_can_be_reversed(mon, store):
     added = good(add(mon, FIRST, fields=MILESTONE))
     row = history_rows(mon)[event_of(added)]
     assert row["cannot_reverse"] is None and row["reversed_by"] is None, row
@@ -634,7 +634,7 @@ def test_the_centre_has_no_chain_parent_and_an_empty_chain(mon):
     assert got.get("chain") == []
 
 
-def test_a_chain_member_lists_its_fields_and_archived_ones_are_never_listed(mon, store):  # noqa: ARG001
+def test_a_chain_member_lists_its_fields_and_archived_ones_are_never_listed(mon, store):
     new = made(good(add(mon, FIRST, title="Dinner for eight", fields=MILESTONE)))
     chain = node_read(mon, FIRST)["chain"]
     assert [c["id"] for c in chain] == [SECOND, new]
@@ -657,7 +657,7 @@ def test_a_chain_member_lists_its_fields_and_archived_ones_are_never_listed(mon,
     assert chain_ids(mon, FIRST) == [SECOND]
 
 
-def test_the_offers_are_true_exactly_where_the_operation_accepts(mon, store):  # noqa: ARG001
+def test_the_offers_are_true_exactly_where_the_operation_accepts(mon, store):
     make_achieved(mon, "m-shop-list")
     for node_id in (FIRST, SECOND, "g-pantry"):
         assert node_read(mon, node_id).get("offers_add_successor") is True, node_id
@@ -691,7 +691,7 @@ def test_both_operations_answer_at_the_door(mon, name):
     )  # a body of nothing is refused, not "no such operation"
 
 
-def test_history_still_answers_after_each_new_operation(mon, store):  # noqa: ARG001
+def test_history_still_answers_after_each_new_operation(mon, store):
     assert mon.get("/api/history").status_code == 200  # GUARD: before
     new = made(good(add(mon, FIRST, fields=MILESTONE)))
     assert mon.get("/api/history").status_code == 200

@@ -31,7 +31,7 @@ from support_place_move_retire import (
     refused_somehow,
     supports,
 )
-from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, bad, counts, good, new_key, reverse  # noqa: E402
+from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, bad, counts, good, new_key, reverse
 from test_full_block import FIRST, FIRST_REASON, children, first_step, occupied
 
 from conftest import mod

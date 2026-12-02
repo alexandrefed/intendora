@@ -101,14 +101,14 @@ def swapped(tmp_path):
 
 
 @pytest.fixture
-def store(tmp_path, swapped):  # noqa: ARG001
+def store(tmp_path, swapped):
     s = loaded(tmp_path)
     yield s
     s.close()
 
 
 @pytest.fixture
-def empty(tmp_path, swapped):  # noqa: ARG001
+def empty(tmp_path, swapped):
     s = blank(tmp_path)
     yield s
     s.close()
@@ -227,7 +227,7 @@ def test_the_part_the_file_marks_optional_is_passed_and_no_other_and_the_part_th
     )
 
 
-def test_the_setup_ends_with_the_part_the_file_says_ends_it_not_with_the_last_part_or_a_number(tmp_path, swapped):  # noqa: ARG001
+def test_the_setup_ends_with_the_part_the_file_says_ends_it_not_with_the_last_part_or_a_number(tmp_path, swapped):
     store = mod("store").open_store(str(tmp_path / "monday"))
     mod("loader").load_grid(store, completion_grid(), now=NOW_MON)
     mod("schema").ensure(store)

@@ -100,7 +100,7 @@ def deploy(url, front):
     front.rules[SCRIPT] = (200, {**js, "cache-control": "no-cache"}, (script + "\n" + STAMP_B).encode())
 
 
-def phone(browser, url):  # noqa: ARG001
+def phone(browser, url):
     context = browser.new_context(
         viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
         service_workers="allow", timezone_id="Europe/Lisbon", locale="en-GB",
@@ -230,7 +230,7 @@ def test_without_a_deploy_a_reload_downloads_none_of_the_shells_static_files_aga
                 p
                 for m, p in front.log
                 if m == "GET" and (p.startswith("/static/") or p.startswith("/app-features")) and p != "/sw.js"
-            ]  # noqa: E731
+            ]
             before = len(statics())
             navs = watch(page)
             page.reload(wait_until="load")

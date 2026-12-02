@@ -143,7 +143,7 @@ def test_a_date_can_be_asked_for_and_a_bad_one_is_refused_in_the_one_error_shape
     async def bad(client):
         try:
             await client.call_tool("read_day", {"date": "tomorrow"})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return exc
         return None
 
@@ -161,7 +161,7 @@ def test_a_centre_that_is_not_there_or_not_a_goal_or_milestone_is_refused_and_a_
     async def refused(client, centre):
         try:
             await client.call_tool("read_day", {"centre": centre})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return refusal_in(exc)["rule"]
         return None
 
@@ -189,9 +189,9 @@ def test_a_revocation_is_felt_on_the_next_call_of_a_connection_already_open(worl
     async def go(client):
         assert len((await client.call_tool("read_day", {})).structured_content["cells"]) == 81
         revoke(w.store, w.connection_id)
-        with pytest.raises(Exception):  # noqa: B017, PT011
+        with pytest.raises(Exception):  # noqa: B017
             await client.call_tool("read_day", {})
-        with pytest.raises(Exception):  # noqa: B017, PT011
+        with pytest.raises(Exception):  # noqa: B017
             await client.call_tool("read_settings", {})
 
     run_client(w.live, w.token, go)

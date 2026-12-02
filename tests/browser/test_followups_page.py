@@ -146,7 +146,7 @@ def test_the_panel_of_a_milestone_and_a_goal_offers_what_comes_next_and_the_othe
 
 
 # ================================================================ 2. the form
-def test_the_form_has_the_contracts_fields_the_reason_label_and_a_phones_sizes(phone, url):  # noqa: ARG001
+def test_the_form_has_the_contracts_fields_the_reason_label_and_a_phones_sizes(phone, url):
     """PAGE (the form) and SERVER (the reason's label needs `chain_parent`, and `After <title>` needs `chain`)."""
     page = phone.page
     form = open_add_form(page, FIRST)
@@ -172,7 +172,7 @@ def test_the_form_has_the_contracts_fields_the_reason_label_and_a_phones_sizes(p
     assert not phone.sent.writes(), "opening the form writes nothing"
 
 
-def test_a_goals_form_asks_a_test_of_done_and_no_date(phone, url):  # noqa: ARG001
+def test_a_goals_form_asks_a_test_of_done_and_no_date(phone, url):
     """PAGE. Must-refuse twin of the Milestone's form: a Goal has no `Target date`."""
     page = phone.page
     open_add_form(page, "g-pantry")
@@ -249,7 +249,7 @@ def test_a_milestone_with_no_date_gets_the_servers_sentence_and_keeps_everything
 
 
 # ================================================================ 5. the whole chain in the details, each one opened
-def test_the_details_list_the_whole_chain_and_open_on_a_waiting_one(phone, url):  # noqa: ARG001
+def test_the_details_list_the_whole_chain_and_open_on_a_waiting_one(phone, url):
     """PAGE (the section, the keys) and SERVER (`chain`, `offers_*`). `Open` on the second item opens the third dinner."""
     page = phone.page
     open_details(page, FIRST)

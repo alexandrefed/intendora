@@ -225,7 +225,7 @@ class Page:
                 lambda r: "/api/ops/" in r.url and r.request.method == "POST", timeout=4000
             ) as info:
                 key.tap()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise AssertionError(f"tapping {action!r} sent no write: {type(exc).__name__}") from None
         return info.value.json()
 
@@ -237,7 +237,7 @@ class Page:
                 lambda r: "/api/ops/reverse_event" in r.url and r.request.method == "POST", timeout=4000
             ) as info:
                 undo.tap()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise AssertionError(f"tapping Undo sent no reverse_event: {type(exc).__name__}") from None
         return info.value.json()
 

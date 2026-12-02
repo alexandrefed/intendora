@@ -54,14 +54,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "service"))
 
-from support_keep_session import ai_store  # noqa: E402
-from support_keepv2 import Sitting, entries, save_entries  # noqa: E402
+from support_keep_session import ai_store
+from support_keepv2 import Sitting, entries, save_entries
 from support_polling import poll_until, poll_value
-from support_record_and_patch import NOW_MON  # noqa: E402
-from support_setup_drafts_and_tools import all_drafts, blank_store, body, draft, read, save, settings_of  # noqa: E402
-from support_writes import is_persons_write  # noqa: E402
+from support_record_and_patch import NOW_MON
+from support_setup_drafts_and_tools import all_drafts, blank_store, body, draft, read, save, settings_of
+from support_writes import is_persons_write
 
-from conftest import mod  # noqa: E402
+from conftest import mod
 
 BROWSER = pytest.mark.skipif(
     os.environ.get("INTENDORA_BROWSER") != "1",
@@ -88,7 +88,7 @@ def squash(text):
 
 
 def get_json(url, path):
-    with urllib.request.urlopen(url + path) as r:  # noqa: S310 (a local test server)
+    with urllib.request.urlopen(url + path) as r:
         return json.load(r)
 
 

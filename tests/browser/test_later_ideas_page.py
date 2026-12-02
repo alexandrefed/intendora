@@ -34,7 +34,7 @@ what it looks like, so only what the choice itself sends and leaves behind is pi
 import re
 
 import pytest
-from support_keepv2 import TITLES, seeded  # noqa: E402  (support_setup_app puts tests/service on the path)
+from support_keepv2 import TITLES, seeded
 from support_polling import let_the_page_idle
 from support_setup_app import (
     BROWSER,
@@ -43,7 +43,7 @@ from support_setup_app import (
     KEEP_BUTTON,
     NEXT,
     PHONE,
-    all_drafts,  # noqa: F401
+    all_drafts,
     body,
     clean,
     draft,
@@ -109,7 +109,7 @@ def tile(p, name):
     return p.button(name, p.q("L.1"))
 
 
-def answer_each(p, store, choices):  # noqa: ARG001
+def answer_each(p, store, choices):
     """Open month-choice and answer each idea in order with `choices`; stops on the screen after the last (the Keep screen)."""
     open_part(p, "month-choice")
     for number, choice in enumerate(choices, start=1):

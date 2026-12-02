@@ -41,7 +41,7 @@ def test_a_stored_value_that_is_not_one_of_the_two_reads_as_ember(page, store):
     assert header(page).get("palette") == "sunrise"
 
 
-def test_an_agent_reads_the_palette_in_the_header_too_and_cannot_change_it(page, store):  # noqa: ARG001
+def test_an_agent_reads_the_palette_in_the_header_too_and_cannot_change_it(page, store):
     from support_readiness_and_acknowledge import AGENT
 
     good(post(page, "set_settings", {"palette": "sunrise", "idempotency_key": "p-3"}))

@@ -32,8 +32,8 @@ from support_setup_app import (
     question_text,
     service,  # noqa: F401
 )
-from support_setup_drafts_and_tools import body, set_setting  # noqa: E402
-from support_setup_drafts_and_tools import save as raw_save  # noqa: E402
+from support_setup_drafts_and_tools import body, set_setting
+from support_setup_drafts_and_tools import save as raw_save
 from test_review_opens_setup_part import (
     MORNINGS,
     REVIEW_DAY,
@@ -45,7 +45,7 @@ from test_review_opens_setup_part import (
     open_review,
 )
 
-from conftest import mod  # noqa: E402
+from conftest import mod
 
 pytestmark = [pytest.mark.browser, BROWSER]
 

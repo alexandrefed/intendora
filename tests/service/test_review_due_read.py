@@ -78,7 +78,7 @@ def test_a_second_monday_names_the_weekly_review_alone_and_no_monthly_revision(m
     assert "monthly_revision" in roles_of(mon).values()  # twin: the first Monday does list it
 
 
-def test_the_header_and_finish_review_agree_on_whether_the_monthly_revision_is_due(mon14, mon, store):  # noqa: ARG001
+def test_the_header_and_finish_review_agree_on_whether_the_monthly_revision_is_due(mon14, mon, store):
     # the second Monday: the header names no monthly review, and the finish records none
     named = roles_of(mon14)
     assert "monthly_revision" not in named.values() and "weekly_review" in named.values(), named

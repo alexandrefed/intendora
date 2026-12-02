@@ -111,17 +111,17 @@ def browser():
 
 
 def api_get(url, path):
-    with urllib.request.urlopen(url + path) as r:  # noqa: S310 (a local test server)
+    with urllib.request.urlopen(url + path) as r:
         return json.load(r)
 
 
 def api_post(url, op, body):
-    req = urllib.request.Request(  # noqa: S310
+    req = urllib.request.Request(
         url + "/api/ops/" + op,
         data=json.dumps(body).encode(),
         headers={"content-type": "application/json", "origin": url},
     )
-    with urllib.request.urlopen(req) as r:  # noqa: S310
+    with urllib.request.urlopen(req) as r:
         return json.load(r)
 
 

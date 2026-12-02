@@ -257,7 +257,7 @@ class Helpers:
                 self.made[handle] = found
                 return found
         prefix = _PREFIX.get(kind_or_prefix, kind_or_prefix)
-        fresh = f"{prefix}-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))  # noqa: SLF001
+        fresh = f"{prefix}-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))
         if handle is not None:
             self.made[handle] = fresh
         return fresh

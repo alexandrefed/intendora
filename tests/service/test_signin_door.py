@@ -247,10 +247,10 @@ def uvicorn_probe(monkeypatch):
     uv = mod("web.app").uvicorn
     seen = {"run": [], "server": []}
 
-    def fake_run(app, **kw):  # noqa: ARG001
+    def fake_run(app, **kw):
         seen["run"].append(kw)
 
-    def fake_server_run(self, sockets=None):  # noqa: ARG001
+    def fake_server_run(self, sockets=None):
         seen["server"].append(
             [
                 {

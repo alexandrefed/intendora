@@ -176,7 +176,7 @@ def test_the_keep_screen_of_each_part_is_plain_words(service, pages, part):
     clean(p)
 
 
-def test_the_sweep_looks_at_text_that_has_these_faults(service, pages):  # noqa: ARG001
+def test_the_sweep_looks_at_text_that_has_these_faults(service, pages):
     """The sweep's own twin: the same patterns find each fault in the text the rehearsal showed (so a screen that passes is not just a blind scan)."""
     shown = "5.4 new:5.3.3 | 5.9 due date: 2026-12-13 | mode: time_slots | draft:g-a|5.1|3 | [related goal] | transom.."
     assert len(problems_in(shown)) >= 7

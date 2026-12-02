@@ -86,7 +86,7 @@ def call(w, name, arguments=None, live=None):
     live = live or w.live
     try:
         return call_json(live, w.token, name, arguments or {})
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         if "not found or not authorized" in str(exc).lower() or "unknown tool" in str(exc).lower():
             pytest.fail(f"the connector has no tool '{name}' yet: {exc}")
         raise
@@ -96,7 +96,7 @@ def refusal(w, name, arguments=None, live=None):
     async def go(client):
         try:
             await client.call_tool(name, arguments or {})
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return exc
         return None
 

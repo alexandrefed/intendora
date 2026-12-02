@@ -37,7 +37,7 @@ from support_privacy import (
     parts_with_drafts,
     planted_store,
 )
-from support_setup_app import (  # noqa: F401, I001  (first: it puts tests/service on the path)
+from support_setup_app import (  # noqa: F401  (first: it puts tests/service on the path)
     BROWSER,
     DESKTOP,
     get_json,
@@ -112,7 +112,7 @@ def read_once(live, token, name, arguments):
         time.sleep(0.3)
         try:
             return json.dumps(call_json(live, token, name, arguments))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if "rate limit" not in str(exc).lower():
                 return str(exc)
             time.sleep(2)

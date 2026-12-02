@@ -391,7 +391,7 @@ def session(live, token, *steps):
                     out.append(sorted(t.name for t in await c.list_tools()))
                 else:
                     out.append(json.loads(text_of(await c.call_tool(step, {}))))
-            except Exception as exc:  # noqa: BLE001 - the caller reads it
+            except Exception as exc:
                 out.append(exc)
         return out
 
@@ -582,7 +582,7 @@ def test_no_token_reaches_an_info_log_or_an_error_with_the_stand_in_sign_in(stan
             (token, ("list", "note")),
         ):
             errors += [str(r) for r in session(live, who, *steps) if isinstance(r, Exception)]
-        with pytest.raises(Exception) as unknown:  # noqa: B017 - the transport's own refusal
+        with pytest.raises(Exception) as unknown:
             session(live, "itd_DO-NOT-LEAK-nope", "list")
         errors.append(str(unknown.value))
     finally:

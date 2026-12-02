@@ -135,7 +135,7 @@ def settle_load(page, quiet=0.7, limit=10.0):
     assert idle, "the page never became idle after load"
 
 
-def click(page, phone, locator):  # noqa: ARG001
+def click(page, phone, locator):
     locator.tap() if phone else locator.click()
 
 

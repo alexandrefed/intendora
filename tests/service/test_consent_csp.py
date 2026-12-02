@@ -12,7 +12,7 @@ from intendora.web.app import CSP, SecurityHeaders
 
 
 def headers_for(path, inner_headers=()):
-    async def app(scope, receive, send):  # noqa: ARG001
+    async def app(scope, receive, send):
         await send({"type": "http.response.start", "status": 200, "headers": list(inner_headers)})
         await send({"type": "http.response.body", "body": b""})
 

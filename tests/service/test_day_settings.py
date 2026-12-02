@@ -200,7 +200,7 @@ def test_a_date_in_the_request_still_wins_over_the_clock(app):  # guard
     assert get_day(app(at(date(2026, 12, 7), 10)), date="2026-12-09")["day"] == "2026-12-09"
 
 
-def test_what_the_clock_writes_is_what_the_clock_reads(app, store):  # noqa: ARG001
+def test_what_the_clock_writes_is_what_the_clock_reads(app, store):
     c = app(at(date(2026, 12, 7), 10))
     assert nodes_of(get_day(c))["h-daily"]["done_today"] == 0
     good(record(c, "done", "h-daily"))

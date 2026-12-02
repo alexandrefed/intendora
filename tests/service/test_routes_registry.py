@@ -422,7 +422,7 @@ def extra_route_module(tmp_path):
 def fake_run(monkeypatch, capsys):
     seen = {"runs": 0, "stderr_at_run": None}
 
-    def run(app, **_kw):  # noqa: ARG001
+    def run(app, **_kw):
         seen["runs"] += 1
         seen["stderr_at_run"] = capsys.readouterr().err
 

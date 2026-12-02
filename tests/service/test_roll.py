@@ -645,7 +645,7 @@ def test_read_node_as_the_first_operation_of_a_day_rolls_first(store, app):
     first_roll_effects(store, n0)
 
 
-def test_an_unknown_node_is_a_404_in_the_one_error_shape(store, app):  # noqa: ARG001
+def test_an_unknown_node_is_a_404_in_the_one_error_shape(store, app):
     c = app(CLOCK_TUE)
     bad(c.get("/api/node/no-such-node"), 404, "no_such_node")
     assert c.get("/api/node/m-roll").status_code == 200  # twin

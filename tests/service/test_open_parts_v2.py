@@ -27,7 +27,7 @@ from support_setup_drafts_and_tools import ScriptSwap, completion_grid, open_, r
 from support_setup_position import AI, V2, kept, loaded, set_settings
 
 from conftest import DEMO, mod
-from intendora.ops import OpError  # noqa: F401
+from intendora.ops import OpError
 from script_v2_walk import part as part_of
 
 

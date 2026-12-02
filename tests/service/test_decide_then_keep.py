@@ -114,7 +114,7 @@ def test_a_confirmed_step_and_link_become_one_real_step_and_one_link_with_their_
     )
 
 
-def test_the_person_can_still_keep_when_a_proposal_waits_and_it_stays_waiting(mon, hull):  # noqa: ARG001
+def test_the_person_can_still_keep_when_a_proposal_waits_and_it_stays_waiting(mon, hull):
     store, who = hull
     step_id, _link_id = propose_step_and_link(store, who)
     out = inner(keep(store, "block", scope=HULL))

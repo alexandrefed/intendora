@@ -50,7 +50,7 @@ def test_after_the_question_was_shown_every_kind_of_answer_is_accepted(mon, stor
     )
 
 
-def test_a_question_never_shown_can_be_answered_too(mon, store):  # noqa: ARG001
+def test_a_question_never_shown_can_be_answered_too(mon, store):
     """the twin: the answer does not need the page to have called `note_shown` first."""
     good(date_answer(mon, "m-late", "change_plan"))
 
@@ -74,7 +74,7 @@ def test_a_second_answer_for_the_same_date_is_refused_after_the_first_was_accept
     assert counts(store) == before
 
 
-def test_a_second_answer_is_refused_without_a_note_too(mon, store):  # noqa: ARG001
+def test_a_second_answer_is_refused_without_a_note_too(mon, store):
     """guard (green today): the rule already holds when the question was never shown."""
     good(date_answer(mon, "m-late", "change_plan"))
     bad(date_answer(mon, "m-late", "shrink"), 409, RULE)

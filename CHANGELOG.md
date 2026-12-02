@@ -2,6 +2,14 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- On a laptop-sized screen, a Milestone's panel now shows every key: Why and History used to be cut off below the window and could not be tapped.
+
+### Changed
+- Internal tidying with no change to how Intendora works: test data the checks rely on repaired, unused lint suppressions removed.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
@@ -56,6 +64,7 @@ All notable changes to Intendora are written here. The format follows [Keep a Ch
 - A server your AI app can connect to, so it can propose goals and steps and you confirm each one.
 - Installers for macOS, Linux and Windows.
 
+[0.2.1]: https://github.com/alexandrefed/intendora/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/alexandrefed/intendora/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/alexandrefed/intendora/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/alexandrefed/intendora/compare/v0.1.0...v0.1.1

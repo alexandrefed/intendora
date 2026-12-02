@@ -39,7 +39,7 @@ class World:
         async def go(client):
             try:
                 await client.call_tool(name, arguments or {})
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 return exc
             return None
 

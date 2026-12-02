@@ -162,7 +162,7 @@ def tile(p, name):
     return p.page.locator("#setup button[aria-pressed]").filter(has_text=re.compile(rf"^\s*{re.escape(name)}\s*$"))
 
 
-def pressed(p, qid):  # noqa: ARG001
+def pressed(p, qid):
     return [t["text"] for t in screen(p)["tiles"] if t["pressed"] == "true"]
 
 
@@ -171,7 +171,7 @@ def press_next(p):
     key = c13.primary(p).first
     try:
         key.tap(timeout=1500)
-    except Exception as gone:  # noqa: BLE001 (a disabled or covered key times out: that is the refusal)
+    except Exception as gone:
         if "Timeout" not in type(gone).__name__ and "Timeout" not in str(gone):
             raise
 

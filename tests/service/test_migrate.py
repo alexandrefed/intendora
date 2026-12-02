@@ -175,7 +175,7 @@ def test_a_store_at_version_2_gets_nothing_written(store, demo):
 
 # ---------------------------------------------------------------- a migration that fails changes nothing
 def test_a_migration_that_raises_leaves_version_1_and_no_event(old_store, monkeypatch):
-    def boom(tx, *args, **kwargs):  # noqa: ARG001
+    def boom(tx, *args, **kwargs):
         tx.query(
             "MATCH (n:Node {id:'m-dinner-party-2'}) SET n.placement_reason_source = 'person'"
         )  # a write that must roll back
@@ -193,7 +193,7 @@ def test_a_migration_that_raises_leaves_version_1_and_no_event(old_store, monkey
 def test_a_replacement_migration_that_works_is_the_one_that_runs_and_sets_the_version(old_store, monkeypatch):
     calls = []
 
-    def fine(tx, *args, **kwargs):  # noqa: ARG001
+    def fine(tx, *args, **kwargs):
         calls.append(1)
         tx.query("MATCH (n:Node {id:'m-dinner-party-2'}) SET n.placement_reason_source = 'suggested:system'")
 

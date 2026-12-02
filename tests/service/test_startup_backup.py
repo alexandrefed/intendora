@@ -165,7 +165,7 @@ def test_the_backup_holds_the_old_store_and_the_live_store_is_migrated_when_it_l
     assert spy.events.index("ensure") < spy.events.index("run")  # and the migration was done before anything listened
 
 
-def test_the_backup_goes_to_the_backup_dir_when_one_is_named(spy, tmp_path, demo, capsys):  # noqa: ARG001
+def test_the_backup_goes_to_the_backup_dir_when_one_is_named(spy, tmp_path, demo, capsys):
     s = make_store(tmp_path / "store", demo, version=1)
     where = tmp_path / "elsewhere"
     code, text = serve(capsys, "--store", s, "--backup-dir", where)
@@ -184,12 +184,12 @@ def test_serving_the_migrated_store_again_takes_no_second_backup(spy, tmp_path, 
 
 
 def test_the_label_is_made_from_the_two_versions_not_copied(
-    spy,  # noqa: ARG001
+    spy,
     tmp_path,
     demo,
     capsys,
-    monkeypatch,  # noqa: ARG001
-):  # derived  # noqa: ARG001
+    monkeypatch,
+):  # derived
     s = make_store(tmp_path / "store", demo, version=1)
     monkeypatch.setattr(mod("model"), "SCHEMA_VERSION", 3)
     monkeypatch.setitem(mod("schema").MIGRATIONS, 3, lambda tx: None)  # noqa: ARG005
@@ -212,7 +212,7 @@ def test_when_the_backup_raises_serve_says_so_exits_2_and_changes_nothing(spy, t
     s = make_store(tmp_path / "store", demo, version=1)
     before = folder_counts(s)
 
-    def boom(*a, **kw):  # noqa: ARG001
+    def boom(*a, **kw):
         spy.events.append("backup")
         raise mod("ops").Unavailable("the_disk_is_gone", "the disk went away")
 

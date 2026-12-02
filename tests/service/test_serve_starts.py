@@ -205,7 +205,7 @@ def test_a_store_made_by_a_newer_program_is_refused_and_not_served(spy, tmp_path
     assert spy.calls == []
 
 
-def test_the_store_is_released_when_the_service_stops(spy, tmp_path, demo):  # derived  # noqa: ARG001
+def test_the_store_is_released_when_the_service_stops(spy, tmp_path, demo):  # derived
     s = make_store(tmp_path / "s", demo)
     assert serve("--store", s) == 0
     mod("store").open_store(str(s)).close()  # would raise StoreLocked if serve had left it open

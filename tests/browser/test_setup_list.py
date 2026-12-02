@@ -120,14 +120,14 @@ def ring_kept(path):
 
 def post_open(url, part):
     """`open_session` as the page sends it (origin of the service); returns (status, body)."""
-    request = urllib.request.Request(  # noqa: S310 (a local test server)
+    request = urllib.request.Request(
         url + "/api/ops/open_session",
         data=json.dumps({"session": part, "idempotency_key": f"open-{part}-12b7"}).encode(),
         headers={"Content-Type": "application/json", "Origin": url},
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request) as r:  # noqa: S310
+        with urllib.request.urlopen(request) as r:
             return r.status, json.load(r)
     except urllib.error.HTTPError as e:
         return e.code, json.load(e)

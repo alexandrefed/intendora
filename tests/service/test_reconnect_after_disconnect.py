@@ -84,7 +84,7 @@ def test_the_provider_records_a_sign_in_when_it_exchanges_a_code(store, monkeypa
     """The GitHub provider's code exchange records the sign-in of the client that exchanged it, after the library's own exchange."""
     auth = mod("mcp.auth")
 
-    async def library_exchange(self, client, code):  # noqa: ARG001
+    async def library_exchange(self, client, code):
         return "the library's token"
 
     monkeypatch.setattr(auth.GitHubProvider, "exchange_authorization_code", library_exchange)

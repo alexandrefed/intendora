@@ -55,7 +55,7 @@ class _Provider(GitHubProvider):
             return None
         try:
             registered = self.jwt_issuer.verify_token(token).get("client_id")
-        except Exception:  # noqa: BLE001 - the name is only a label: without it the GitHub number serves
+        except Exception:
             registered = None
         if not registered:
             return result

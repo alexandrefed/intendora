@@ -128,5 +128,5 @@ def after_agent_write(store, written):
     try:
         ctx = context_for(store.query, "person", "web")
         store._last_audits = {"seq": written, **run_audits(store.query, ctx)}
-    except Exception:  # noqa: BLE001 - an audit never fails a write that has already committed
+    except Exception:
         logging.getLogger(__name__).exception("the audits after an agent write failed")

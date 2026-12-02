@@ -36,7 +36,7 @@ from support_keepv2 import (
     seeded,
     state,
 )
-from support_record_and_patch import day_body  # noqa: F401  (the cells helper reads it)
+from support_record_and_patch import day_body
 from support_setup_drafts_and_tools import MARK, body, refuse
 
 from intendora.ops import OpError

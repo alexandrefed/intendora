@@ -50,10 +50,7 @@ def read(folder):
 
     s = open_store(str(folder), read_only=True)
     try:
-        events = [
-            r["p"]
-            for r in s.query("MATCH (e:Event) RETURN properties(e) AS p ORDER BY e.seq")  # noqa: S608
-        ]
+        events = [r["p"] for r in s.query("MATCH (e:Event) RETURN properties(e) AS p ORDER BY e.seq")]
         nodes = {
             r["p"]["id"]: (r["l"], r["p"]) for r in s.query("MATCH (n:Node) RETURN labels(n) AS l, properties(n) AS p")
         }

@@ -51,7 +51,7 @@ def the_service_is_up_or_stopped_clearly(state, taken):
 
 
 # ---------------------------------------------------------------- 1 the demo's own gap
-def test_1_the_port_demo_reports_is_the_port_it_holds_even_when_another_program_takes_the_probed_one(gap, demo_world):  # noqa: ARG001
+def test_1_the_port_demo_reports_is_the_port_it_holds_even_when_another_program_takes_the_probed_one(gap, demo_world):
     wanted = free_port()
     gap.begin(port=wanted, command="demo")
     taken = gap.taken_port
@@ -68,7 +68,7 @@ def test_1_the_port_demo_reports_is_the_port_it_holds_even_when_another_program_
         wanted_or_said(gap.lines, wanted, reported)
 
 
-def test_1_twin_with_nobody_in_the_gap_the_wanted_port_is_the_demos(gap, demo_world):  # noqa: ARG001
+def test_1_twin_with_nobody_in_the_gap_the_wanted_port_is_the_demos(gap, demo_world):
     wanted = free_port()
     gap.begin(port=wanted, occupy_nth=99, command="demo")
     assert gap.servers and gap.servers[0].started, f"{gap.outcome}\n{gap.errors.getvalue()}"
@@ -77,7 +77,7 @@ def test_1_twin_with_nobody_in_the_gap_the_wanted_port_is_the_demos(gap, demo_wo
     assert answers(reported).json()["store"] == "demo-store"
 
 
-def test_1_twin_a_port_that_is_busy_before_the_demo_is_skipped_and_said(gap, demo_world):  # noqa: ARG001
+def test_1_twin_a_port_that_is_busy_before_the_demo_is_skipped_and_said(gap, demo_world):
     import socket
 
     held = socket.socket()
@@ -133,7 +133,7 @@ def health_of(r):
 
 
 @pytest.mark.parametrize("round_", range(4))
-def test_2_a_demo_and_a_start_launched_together_each_get_their_own_port_and_answer_for_their_own_store(mixed, round_):  # noqa: ARG001
+def test_2_a_demo_and_a_start_launched_together_each_get_their_own_port_and_answer_for_their_own_store(mixed, round_):
     _port, launched = mixed(["start", "demo"])
     answered = [(kind, *health_of(r)) for kind, r in launched]
     ports = [port for _kind, port, _h in answered]
@@ -147,7 +147,7 @@ def test_2_a_demo_and_a_start_launched_together_each_get_their_own_port_and_answ
 @pytest.mark.parametrize("round_", range(3))
 def test_2_a_demo_launched_first_does_not_take_the_port_of_the_start_behind_it(
     mixed,
-    round_,  # noqa: ARG001
+    round_,
 ):  # the order of the observed failure
     _port, launched = mixed(["demo", "start"])
     answered = [(kind, *health_of(r)) for kind, r in launched]

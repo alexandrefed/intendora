@@ -1,4 +1,3 @@
-# ruff: noqa: F811
 """Slice P5 `phone-on`: `intendora start --public-url` serves the phone, and `intendora serve` does not. Written by the tester; the builder never edits tests/.
 
 the phone sign-in plan, sections 2.1 (what the person sees), 2.6 (coexistence: the hosted box keeps its device list and gets no phones) and 4 (P5).

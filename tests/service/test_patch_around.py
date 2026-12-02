@@ -216,7 +216,7 @@ def test_reverse_event_takes_a_centre_and_patches_that_grid(mon):
     assert got["s-shared"]["done_today"] == 0 and got["m-p1"]["ready"] is False
 
 
-def test_an_agents_done_around_a_centre_is_still_recorded_as_the_agent(mon, store):  # noqa: ARG001
+def test_an_agents_done_around_a_centre_is_still_recorded_as_the_agent(mon, store):
     k = new_key()
     body = good(
         post_around(

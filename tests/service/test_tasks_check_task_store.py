@@ -137,9 +137,9 @@ def test_a_task_store_nobody_listens_on_is_blind_too(adapter_file, store_path, t
 
 def test_with_the_intendora_service_unreachable_the_check_says_it_could_not_check(
     adapter_file,
-    tmp_path,  # noqa: ARG001
+    tmp_path,
     capsys,
-    clean_env,  # noqa: ARG001
+    clean_env,
 ):
     with FakeTaskStore() as tasks:
         clean_env.setenv("MEMORY_BASE_URL", tasks.url)

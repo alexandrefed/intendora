@@ -15,7 +15,7 @@ from intendora.ops import Invalid, NotFound, run
 from intendora.ops import header as header_mod
 from intendora.ops import setup_position as session5_scope
 from intendora.ops.agent_work import waiting_rows
-from intendora.ops.context import Ctx  # noqa: F401  (re-exported for callers that build a context)
+from intendora.ops.context import Ctx
 from intendora.ops.low_capacity import kept_target
 from intendora.ops.readiness import readiness
 

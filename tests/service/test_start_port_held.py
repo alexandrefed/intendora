@@ -114,7 +114,7 @@ def gap(monkeypatch, tmp_path):  # noqa: C901
                 state.outcome["code"] = cli.main([command, "--no-browser", "--port", str(port), *args])
             except SystemExit as e:
                 state.outcome["exit"] = e.code
-            except BaseException as e:  # noqa: BLE001
+            except BaseException as e:
                 state.outcome["raised"] = repr(e)
             finally:
                 sys.stdout, sys.stderr = real_stdout, real_stderr
@@ -269,7 +269,7 @@ def came_up(r, timeout=CEILING):
 
 
 @pytest.mark.parametrize("round_", range(4))
-def test_3_two_starts_launched_together_both_come_up_on_different_ports_each_answering_where_it_says(together, round_):  # noqa: ARG001
+def test_3_two_starts_launched_together_both_come_up_on_different_ports_each_answering_where_it_says(together, round_):
     port, homes, runs = together(2)  # four rounds: the race is a matter of milliseconds, one pair can win it by luck
     ports = [came_up(r) for r in runs]
     assert len(set(ports)) == 2, ports

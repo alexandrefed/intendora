@@ -436,7 +436,7 @@ def _new_goal_id(tx):
     import secrets
 
     while True:
-        found = "g-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))  # noqa: SLF001
+        found = "g-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))
         if not tx.query(q.NODE_BY_ID, {"id": found}):
             return found
 

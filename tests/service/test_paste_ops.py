@@ -59,7 +59,7 @@ def paste():
     return mod("ops.paste")
 
 
-def page(store, **more):  # noqa: ARG001
+def page(store, **more):
     return {"actor": "person", "via": "web", "now": NOW_MON, **more}
 
 

@@ -170,7 +170,7 @@ def press_next(p):
     """Tap the primary key if it can be tapped: a key that refuses by being disabled is a refusal too."""
     try:
         primary(p).first.tap(timeout=1500)
-    except Exception as gone:  # noqa: BLE001 (a disabled or covered key times out: that is the refusal)
+    except Exception as gone:
         if "Timeout" not in type(gone).__name__ and "Timeout" not in str(gone):
             raise
 

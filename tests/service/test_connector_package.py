@@ -188,7 +188,7 @@ def test_a_revoked_token_is_refused_on_the_next_call(world):
         first = text_of(await client.call_tool("read_method_guide", {}))
         assert "The Intendora method guide" in first
         revoke(w.store, w.connection_id)
-        with pytest.raises(Exception):  # noqa: B017, PT011
+        with pytest.raises(Exception):  # noqa: B017
             await client.call_tool("read_method_guide", {})
 
     run_client(w.live, w.token, go)
@@ -260,7 +260,7 @@ def test_every_module_goes_through_the_same_filter_and_the_page_keeps_the_switch
 # ---------------------------------------------------------------- how tools are loaded
 def test_a_tool_name_declared_in_two_modules_refuses_the_build_naming_both_files(world):
     two = {"aa_one.py": tool_module(("same", {}, False)), "bb_two.py": tool_module(("same", {}, False))}
-    with pytest.raises(Exception) as caught:  # noqa: PT011
+    with pytest.raises(Exception) as caught:
         world(files=two)
     said = " ".join([repr(caught.value), str(caught.value), str(getattr(caught.value, "rule", ""))])
     assert "a_tool_is_declared_once" in said and "aa_one" in said and "bb_two" in said, said
@@ -300,7 +300,7 @@ def test_a_writing_tool_is_hidden_from_a_read_only_connection_and_refused_if_cal
     async def go(client):
         try:
             await client.call_tool("wr", {})
-        except Exception as exc:  # noqa: BLE001 - the error is read below
+        except Exception as exc:
             return exc
         return None
 
@@ -341,7 +341,7 @@ def test_the_token_never_appears_in_a_result_a_log_line_or_an_error(world, capfd
         async def refused(client):
             try:
                 await client.call_tool("wr", {})
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 return str(exc)
             return ""
 

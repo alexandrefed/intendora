@@ -93,7 +93,7 @@ def test_the_timing_helper_can_fail_and_can_pass():
 
 
 # ---------------------------------------------------------------- the data is really there
-def test_the_store_really_holds_two_years_of_history(template, store):  # noqa: ARG001
+def test_the_store_really_holds_two_years_of_history(template, store):
     """50,000 events over 700 days against the real store, today's squares, and a Quest with work done today."""
     n = store.query("MATCH (e:Event) RETURN count(e) AS n, min(e.day) AS first, max(e.day) AS last, max(e.seq) AS top")[
         0
@@ -144,7 +144,7 @@ def test_the_store_really_holds_two_years_of_history(template, store):  # noqa: 
 
 
 # ---------------------------------------------------------------- the budgets
-def test_the_day_read_median_is_under_100_ms(template, store):  # noqa: ARG001
+def test_the_day_read_median_is_under_100_ms(template, store):
     seconds, bodies = measure_reads(store)
     median = median_ms(seconds)
     print(  # noqa: T201

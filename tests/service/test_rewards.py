@@ -147,14 +147,14 @@ def lines_of(c, nodes):
 
 
 # ---------------------------------------------------------------- eligibility: only a Done of what matters earns
-def test_only_a_done_of_what_matters_earns_a_reward_beside_one_that_does_not(mon, rewards):  # noqa: ARG001
+def test_only_a_done_of_what_matters_earns_a_reward_beside_one_that_does_not(mon, rewards):
     plain = done(mon, "h-b")  # not important, not on the worst-day list today
     assert "reward" not in plain, plain
     earned = done(mon, "h-a")
     assert set(earned["reward"]) >= {"line", "milestone", "day_line"}, earned
 
 
-def test_a_skip_a_plan_or_an_undo_earns_nothing_and_a_done_that_does_not_matter_uses_up_nothing(mon, rewards):  # noqa: ARG001
+def test_a_skip_a_plan_or_an_undo_earns_nothing_and_a_done_that_does_not_matter_uses_up_nothing(mon, rewards):
     for kind, node in (("skipped", "h-a"), ("planned_today", "h-b")):
         r = record(mon, kind, node)
         assert "reward" not in (r.json().get("result") or {}), (kind, r.text[:200])
@@ -168,18 +168,18 @@ def test_a_skip_a_plan_or_an_undo_earns_nothing_and_a_done_that_does_not_matter_
 def test_on_a_low_capacity_day_the_reward_comes_from_the_worst_day_list_and_not_from_what_is_important(
     mon,
     store,
-    rewards,  # noqa: ARG001
+    rewards,
 ):
     good(post(mon, "set_low_capacity", {"on": True, "idempotency_key": new_key()}))
     assert nodes_of(day_body(store, now=at(7)))["h-b"]["target"] == 1
     assert "reward" in done(mon, "h-b"), "a worst-day Habit earns on a low-capacity day"
 
 
-def test_the_same_worst_day_habit_earns_nothing_on_an_ordinary_day(mon, rewards):  # noqa: ARG001
+def test_the_same_worst_day_habit_earns_nothing_on_an_ordinary_day(mon, rewards):
     assert "reward" not in done(mon, "h-b")
 
 
-def test_with_nothing_marked_important_a_live_goals_first_ranked_thing_earns(mon, store, rewards):  # noqa: ARG001
+def test_with_nothing_marked_important_a_live_goals_first_ranked_thing_earns(mon, store, rewards):
     store.query("MATCH (n:Node) SET n.important = false RETURN count(n) AS n")
     store.query("MATCH (:Node {id: 'h-a'})-[r:SUPPORTS]->(:Node {id: 'g-a'}) SET r.rank = 1 RETURN count(r) AS n")
     store.query("MATCH (:Node {id: 'h-b'})-[r:SUPPORTS]->(:Node {id: 'g-a'}) SET r.rank = 2 RETURN count(r) AS n")
@@ -238,7 +238,7 @@ def test_the_lines_come_from_the_pool_file_read_each_time_and_pick_is_given_the_
 
 
 # ---------------------------------------------------------------- the Milestone, named once a day
-def test_the_first_done_that_matters_with_a_milestone_names_it_once_a_day(mon, clock, rewards):  # noqa: ARG001
+def test_the_first_done_that_matters_with_a_milestone_names_it_once_a_day(mon, clock, rewards):
     assert done(mon, "h-a")["reward"]["milestone"] is None, "g-a is a Goal, not a Milestone"
     first = done(mon, "h-m")["reward"]["milestone"]
     assert first == "The boat floats", "the Milestone the Habit moves forward is not named"
@@ -248,7 +248,7 @@ def test_the_first_done_that_matters_with_a_milestone_names_it_once_a_day(mon, c
 
 
 # ---------------------------------------------------------------- what mattered today
-def test_the_header_says_what_mattered_is_done_and_its_line_comes_once_a_day(mon, store, clock, rewards):  # noqa: ARG001
+def test_the_header_says_what_mattered_is_done_and_its_line_comes_once_a_day(mon, store, clock, rewards):
     def header():
         return day_body(store, now=clock.now)["header"]["what_mattered_done"]
 

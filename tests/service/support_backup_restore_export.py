@@ -34,7 +34,7 @@ from collections import namedtuple
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from support_cli import HELD, Ran, free_port, run  # noqa: F401  (re-exported for the three test files)
+from support_cli import HELD, Ran, free_port, run
 from support_record_and_patch import LOADED_AT, NOW_MON, open_loaded
 
 from conftest import DEMO, mod
@@ -201,7 +201,7 @@ def stage_check(monkeypatch, **delta):
 def stage_broken_check(monkeypatch):
     """The child exits with 2 and prints one line, as `restore_check` does when it cannot open a folder."""
 
-    def fake(args, *a, **kw):  # noqa: ARG001
+    def fake(args, *a, **kw):
         return subprocess.CompletedProcess(args, 2, "", "cannot open this folder as a store\n")
 
     monkeypatch.setattr(subprocess, "run", fake)

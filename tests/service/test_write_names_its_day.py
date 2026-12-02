@@ -95,7 +95,7 @@ def test_a_refusal_still_has_the_one_error_shape_and_no_day(mon):  # GUARD: only
     assert r.status_code == 404 and "day" not in r.json() and r.json()["ok"] is False
 
 
-def test_a_replay_after_the_day_changed_keeps_the_day_of_the_first_answer(mon, store):  # noqa: ARG001
+def test_a_replay_after_the_day_changed_keeps_the_day_of_the_first_answer(mon, store):
     """The replayed patch is Monday's, so its `day` is Monday even when the clock is Tuesday: a page already on Tuesday must not apply it.
     How the builder can know it: the first event of the key is stored with its own `day` (`Event.day`, set by `append_event`
     from the clock at the time of the write), and `_replay` already reads that event row by key: `EVENT_BY_KEY` (queries/__init__.py:164) only lacks `e.day AS day` in its RETURN. It is a date; send `.isoformat()`. (Not `ctx.today()`, which is the clock's day.)"""

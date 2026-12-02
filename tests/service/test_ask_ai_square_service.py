@@ -202,7 +202,7 @@ def test_a_prompt_for_a_square_is_the_persons_in_the_app_beside_the_person(store
     assert prompt(store)["ok"] is True
 
 
-def test_the_prompt_is_on_the_web_door_beside_the_unknown_operation(mon, store):  # noqa: ARG001
+def test_the_prompt_is_on_the_web_door_beside_the_unknown_operation(mon, store):
     """derived: the page asks for the words through `POST /api/ops/square_prompt`, like `read_paste_prompt`."""
     r = post(mon, "square_prompt", {"parent_id": PARENT, "position": FREE, "idempotency_key": new_key()})
     assert r.status_code == 200, r.text

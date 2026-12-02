@@ -196,7 +196,7 @@ def sign_in(w, device=DEVICE, agent=IPHONE):
     return token, f"{name}={token}"
 
 
-def attrs_of(w, secure_attrs, extra=()):  # noqa: ARG001
+def attrs_of(w, secure_attrs, extra=()):
     return {a for a in secure_attrs} | set(extra)
 
 

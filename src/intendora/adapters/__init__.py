@@ -37,14 +37,14 @@ def load_file(path):
     module = importlib.util.module_from_spec(spec)
     try:
         spec.loader.exec_module(module)
-    except Exception as e:  # noqa: BLE001 - the file is the owner's code: whatever it raises is a refusal, not a crash
+    except Exception as e:
         raise AdapterFileError(f"'{file.name}' failed when it was loaded ({type(e).__name__}).") from None
     made = getattr(module, "Adapter", None)
     if not isinstance(made, type):
         raise AdapterFileError(f"'{file.name}' defines no class `Adapter`.")
     try:
         found = made()
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         raise AdapterFileError(f"the `Adapter` of '{file.name}' could not be built ({type(e).__name__}).") from None
     for call in ("refs", "goal_of", "tasks_for", "exists"):
         if not callable(getattr(found, call, None)):

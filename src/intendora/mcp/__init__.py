@@ -110,7 +110,7 @@ async def _registered_client(auth, token):
         return None
     try:
         return await get_client(_client_of(token))
-    except Exception:  # noqa: BLE001 - a name is only a label: the host of the client id serves
+    except Exception:
         return None
 
 

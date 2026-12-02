@@ -33,8 +33,8 @@ from support_setup_app import (
     question_text,
     service,  # noqa: F401
 )
-from support_setup_drafts_and_tools import body  # noqa: E402
-from support_setup_drafts_and_tools import save as raw_save  # noqa: E402
+from support_setup_drafts_and_tools import body
+from support_setup_drafts_and_tools import save as raw_save
 
 from conftest import mod
 

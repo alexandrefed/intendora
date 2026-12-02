@@ -236,7 +236,7 @@ def dialogs(page):
     return page.evaluate(VISIBLE_DIALOGS)
 
 
-def tap(page, locator, phone=True):  # noqa: ARG001
+def tap(page, locator, phone=True):
     locator.tap() if phone else locator.click()
 
 

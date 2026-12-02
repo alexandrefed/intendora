@@ -64,8 +64,9 @@
 .strip > .strip-skip { margin-left: auto; }
 .strip-plain { color: var(--text-secondary); }
 
-/* The side column of the sheet keeps its place beside the grid, whatever sits above it. */
+/* The side column of the sheet keeps its place beside the grid, whatever sits above it. It spans past the last row there can be (the notices, this strip, the low-capacity question,
+   then the board): a count that stops short of the board makes the column shorter than a tall panel and clips its last keys. Rows that do not exist have no height, and the column adds none (size containment). */
 @media (min-width: 700px) {
   .strip { grid-column: 1; }
-  .side { grid-row: 2 / span 3; }
+  .side { grid-row: 2 / span 8; }
 }

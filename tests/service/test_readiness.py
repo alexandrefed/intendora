@@ -49,7 +49,7 @@ def all_ready(c):
 
 
 # ---------------------------------------------------------------- guard: the grid the tests stand on
-def test_the_grid_loads_and_every_milestone_of_the_tests_has_a_square(mon, store):  # noqa: ARG001
+def test_the_grid_loads_and_every_milestone_of_the_tests_has_a_square(mon, store):
     assert mod("gridfile").validate(ready_grid()) == []
     body = day_json(mon)
     for node_id in ("m-two", "m-agent", "m-ai", "m-skip", "g-hold", "m-habits", "m-empty", "m-skiponly", "m-quest-open",

@@ -62,7 +62,7 @@ def planted(tmp_path):
         store.close()
 
 
-def argument_sets(w, tool):  # noqa: ARG001
+def argument_sets(w, tool):
     """Every way the test calls a read tool, built from the tool's own schema: a node id is the centre, a range is December, a part is each setup part."""
     props = (tool.inputSchema or {}).get("properties", {})
     required = set((tool.inputSchema or {}).get("required", []))
@@ -95,7 +95,7 @@ def everything_a_tool_says(w, name):
     for arguments in argument_sets(w, tools[name]):
         try:
             out.append(json.dumps(call_json(w.live, w.token, name, arguments)))
-        except Exception as exc:  # noqa: BLE001 - a refusal is text too; what it says must be free of markers as well
+        except Exception as exc:
             out.append(str(exc))
     return "\n".join(out)
 
@@ -161,7 +161,7 @@ def test_save_draft_on_a_private_question_is_refused_while_the_switch_is_off_and
     async def attempt(client, args):
         try:
             await client.call_tool("save_draft", args)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return exc
         return None
 

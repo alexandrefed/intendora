@@ -19,7 +19,7 @@ import copy
 import re
 
 from support_readiness_and_acknowledge import AGENT, CLI, LOADED_AT, ready_grid  # noqa: F401  (re-exported)
-from support_record_and_patch import ORIGIN, new_key  # noqa: F401  (re-exported)
+from support_record_and_patch import ORIGIN, new_key
 
 from conftest import mod
 

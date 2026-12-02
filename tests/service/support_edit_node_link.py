@@ -25,7 +25,7 @@ the brief gives the operations and their meaning in words, the field names are t
 
 import copy
 
-from support_record_and_patch import (  # noqa: F401  (post and new_key are re-exported to the test file)
+from support_record_and_patch import (
     LOADED_AT,
     ORIGIN,
     new_key,

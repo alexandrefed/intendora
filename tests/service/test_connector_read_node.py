@@ -189,7 +189,7 @@ def test_a_read_only_connection_is_stamped_too_and_a_revoked_one_is_not_asked(wo
     revoke(w.store, w.connection_id)
     stamped = stamp_of(w)
     w.clock.advance(120)
-    with pytest.raises(Exception):  # noqa: B017, PT011
+    with pytest.raises(Exception):  # noqa: B017
         w.call("read_node", {"node_id": "g-a"})
     time.sleep(1.5)
     assert as_instant(stamp_of(w)) == as_instant(stamped), "a revoked connection was stamped"

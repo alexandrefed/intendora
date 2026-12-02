@@ -20,12 +20,12 @@ def world(tmp_path):
     store.close()
 
 
-def form_page(world, c):  # noqa: ARG001
+def form_page(world, c):
     _client, txn = start_sign_in(c)
     return read_page(open_page(c, txn), txn)
 
 
-def expired_html(world, c):  # noqa: ARG001
+def expired_html(world, c):
     r = open_page(c, "no-such-sign-in")
     assert r.status_code == 400 and EXPIRED in r.text
     return r.text

@@ -150,7 +150,7 @@ def _readiness_grid():
             "test_of_done": f"{t} is true.",
             "target_date": "2027-02-01",
             **base,
-        }  # noqa: E731
+        }
 
     step = lambda i, t: {"id": i, "type": "Step", "title": t, **base}  # noqa: E731
 
@@ -162,7 +162,7 @@ def _readiness_grid():
             "reason": f"{f} helps {to}.",
             "position": p,
             "rank": 1,
-        }  # noqa: E731
+        }
 
     data["nodes"] += [
         ms("m-ai", "Tools bought"), step("s-ai", "Order the tools"),

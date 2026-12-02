@@ -70,7 +70,7 @@ def attempt(w, name, arguments, token=None):
     async def go(client):
         try:
             await client.call_tool(name, arguments)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return exc
         return None
 
@@ -89,7 +89,7 @@ def fail_if_missing(name, exc):
 def call(w, name, arguments, token=None):
     try:
         return call_json(w.live, token or w.token, name, arguments)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         fail_if_missing(name, exc)
         raise
 

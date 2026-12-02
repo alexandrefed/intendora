@@ -569,7 +569,7 @@ def test_service_write_runs_the_work_in_one_transaction_for_an_approved_ai_a_tok
 def test_service_write_rolls_back_when_the_work_fails_and_does_not_mark_the_write(store):
     cid = prepare(store, "approved")
 
-    def work(tx, ctx):  # noqa: ARG001
+    def work(tx, ctx):
         tx.query("CREATE (:Probe {k: 'x'})")
         raise RuntimeError("the work failed")
 
@@ -591,7 +591,7 @@ def test_last_write_at_moves_with_each_write_and_not_with_a_refused_one(store):
             via=f"ai:{cid}",
             connection=cid,
             work=lambda tx, ctx: None,  # noqa: ARG005
-            now=now,  # noqa: ARG005
+            now=now,
         )
 
     assert not by_id(store)[cid].get("last_write_at")
@@ -810,7 +810,7 @@ def test_the_token_is_in_one_response_and_nowhere_else(store, app, caplog):
 
 
 @pytest.mark.parametrize("operation", ["approve_connection", "revoke_ai", "connect_ai"])
-def test_a_token_pasted_where_an_id_or_a_name_goes_is_not_echoed_in_the_refusal(store, app, operation):  # noqa: ARG001
+def test_a_token_pasted_where_an_id_or_a_name_goes_is_not_echoed_in_the_refusal(store, app, operation):
     token = post(app, "connect_ai", {"name": "Claude Code"}).json()["result"]["token"]
     body = {"name": token} if operation == "connect_ai" else {"connection_id": token, "read_only": False}
     r = post(app, operation, body)

@@ -212,7 +212,7 @@ def block_kept(path, extra=()):
     for payload in extra:
         save(sitting.store, {"session": "block", "scope": hull, **payload}, sitting.who)
     assert sitting.keep("block", scope=hull)["kept"] is True
-    sitting._through.add("block:new:4.1.1")  # noqa: SLF001 (the helper's own memory of what is kept)
+    sitting._through.add("block:new:4.1.1")
     return sitting, hull
 
 

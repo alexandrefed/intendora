@@ -27,10 +27,10 @@ import sys
 import pytest
 from support_setup_app import pages  # noqa: F401
 from support_setup_app import service as private_service  # noqa: F401  (a fixture the tests take by name)
-from test_phone_browser import SQUARES, phone, served, sign_in, the_code  # noqa: F401,F811
+from test_phone_browser import SQUARES, phone, served, sign_in, the_code  # noqa: F401
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "service"))
-from support_signin import SHOWN  # noqa: E402
+from support_signin import SHOWN
 
 pytestmark = [
     pytest.mark.browser,
@@ -79,7 +79,7 @@ def test_settings_on_a_phone_session_has_a_sign_out_key_and_it_signs_the_phone_o
     assert page.url.endswith("/signin"), f"the next load did not land on sign-in: {page.url}"
 
 
-def test_settings_on_the_private_way_has_no_sign_out_key(tmp_path, private_service, pages):  # noqa: ARG001, F811
+def test_settings_on_the_private_way_has_no_sign_out_key(tmp_path, private_service, pages):  # noqa: F811
     from test_settings_rest import NOW
 
     from conftest import DEMO, mod
@@ -159,7 +159,7 @@ def test_settings_on_a_phone_session_hides_connect_your_ai_and_make_a_key(phone)
     )
 
 
-def test_settings_on_the_private_way_still_shows_connect_your_ai_and_make_a_key(tmp_path, private_service, pages):  # noqa: ARG001, F811
+def test_settings_on_the_private_way_still_shows_connect_your_ai_and_make_a_key(tmp_path, private_service, pages):  # noqa: F811
     from test_settings_rest import NOW
 
     from conftest import DEMO, mod

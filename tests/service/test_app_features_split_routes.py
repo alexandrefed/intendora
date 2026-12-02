@@ -201,7 +201,7 @@ def test_the_shell_links_only_the_three_styles_and_loads_only_main_as_a_script(c
     assert not re.search(r"<style\b", html, flags=re.I)
 
 
-def test_the_source_shell_is_the_same_in_the_file(store):  # noqa: ARG001
+def test_the_source_shell_is_the_same_in_the_file(store):
     text = (STATIC / "app.html").read_text(encoding="utf-8")
     assert "/app-features.css" in text
     assert "marked_ai.css" not in text, (

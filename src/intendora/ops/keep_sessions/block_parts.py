@@ -172,7 +172,7 @@ def _write_here(tx, ctx, entry, goal_id, h):
     else:
         nodes.put_node(tx, ctx, _props(spec), spec["type"], None, op=OP)
     link = _link(entry, goal_id)
-    kept_link = v2._live_link_between(tx, spec["id"], goal_id)  # noqa: SLF001
+    kept_link = v2._live_link_between(tx, spec["id"], goal_id)
     links_mod.put_link(tx, ctx, "SUPPORTS", spec["id"], goal_id, links_mod.link_properties(link), kept_link, op=OP)
     if entry["position"] is None:
         stored = tx.query(q.KEEP_SUPPORTS_BETWEEN, {"from_id": spec["id"], "to_id": goal_id})[0]["props"]
@@ -214,7 +214,7 @@ def _demote_holder(tx, ctx, goal_id, position, new_id):
 def _give_positions(h, entries, goal_id, used):
     """5.6 keeps its own position, then the others take the lowest free one in order; a node that finds none has no position."""
     for entry in entries:  # what an earlier Keep placed keeps its square (and a square it left waiting stays waiting)
-        kept = v2._live_link_between(h.tx, entry["spec"]["id"], goal_id) if entry["spec"].get("id") else None  # noqa: SLF001
+        kept = v2._live_link_between(h.tx, entry["spec"]["id"], goal_id) if entry["spec"].get("id") else None
         if kept is not None and entry.get("link") is not False:
             entry["kept_place"] = kept.get("position")
     for entry in entries:
@@ -317,7 +317,7 @@ def build_block(tx, ctx, drafts, lines, h):  # noqa: ARG001, C901
             wanted = first.get("position")
             wanted = wanted if isinstance(wanted, int) and not isinstance(wanted, bool) else None
             first_id = h.new_id("Step", "new:5.6.0")
-            kept_first = v2._live_link_between(tx, first_id, goal_id)  # noqa: SLF001
+            kept_first = v2._live_link_between(tx, first_id, goal_id)
             if kept_first is not None and kept_first.get("position") is not None:
                 used.discard(kept_first["position"])  # its own square is not in its way
             if wanted is not None and wanted in used and first.get("swap") is True:
@@ -432,7 +432,7 @@ def build_ongoing_target(tx, ctx, drafts, lines, h):  # noqa: ARG001
         "test_of_done": value["test_of_done"],
         "target_date": value["target_date"],
     }  # fmt: skip  (kept again, the Milestone it made is edited and keeps its square)
-    kept = v2._live_link_between(tx, spec["id"], goal_id)  # noqa: SLF001
+    kept = v2._live_link_between(tx, spec["id"], goal_id)
     place = (
         kept["position"]
         if kept is not None and kept.get("position") is not None

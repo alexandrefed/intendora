@@ -318,7 +318,7 @@ def test_the_page_pre_clip_wall_equals_colour_py_and_is_l_minus_the_amount(colou
         assert got[0] == pytest.approx(ref_to_lab(face)[0] - amount, abs=1e-9), (scheme, face)
 
 
-def test_the_page_clamps_the_level_like_the_oracle(colour):  # noqa: ARG001
+def test_the_page_clamps_the_level_like_the_oracle(colour):
     path = JS_DIR / "colour.js"
     assert path.is_file(), "src/intendora/web/static/js/colour.js is missing"
     start, end = token("i", "light")

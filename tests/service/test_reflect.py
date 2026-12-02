@@ -164,7 +164,7 @@ def test_an_all_blank_save_over_an_entry_writes_an_empty_entry(c25, store):
     assert lines_of(entry) == {"sleep": None, "went_well": None, "differently": None}
 
 
-def test_saving_the_morning_lines_changes_no_count(client, store, c25):  # noqa: ARG001
+def test_saving_the_morning_lines_changes_no_count(client, store, c25):
     nodes_before = without_seq(nodes_of(day_body(store, D25, at(D25))))
     yesterday_before = without_seq(nodes_of(day_body(store, D24, at(D25))))
     good(save(c25, sleep="ok", went_well="x", differently="y"))
@@ -198,7 +198,7 @@ def test_the_caller_cannot_set_the_day_it_is_about(c25, store, field):
     assert len(good(save(c25, sleep="ok"))["events"]) == 1  # must-allow twin
 
 
-def test_the_caller_never_sets_who(c25, store):  # noqa: ARG001
+def test_the_caller_never_sets_who(c25, store):
     bad(post(c25, "save_reflection", {"sleep": "ok", "actor": "agent:x", "idempotency_key": new_key()}), 422,
         "the_caller_never_sets_who_or_when")  # fmt: skip
 

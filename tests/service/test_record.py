@@ -585,7 +585,7 @@ def _second_projection_fails(mp, calls):
 
 
 def _append_fails(mp, calls):
-    def boom(*args, **kw):  # noqa: ARG001
+    def boom(*args, **kw):
         calls["n"] += 1
         raise RuntimeError("injected: the event append")
 

@@ -60,7 +60,7 @@ def world(tmp_path):
         for s in started:
             try:  # noqa: SIM105
                 s.kill() if hasattr(s, "kill") else s.close()
-            except BaseException:  # noqa: BLE001 - go on to the next one; the group of each is ended in its own finally
+            except BaseException:
                 pass
         stop_leftovers(bin_folder, start_folder)
 

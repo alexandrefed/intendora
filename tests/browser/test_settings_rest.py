@@ -39,9 +39,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from support_edit_node_link import (
-    events_on,  # noqa: E402  (tests/service is on the path once support_setup_app is imported)
+    events_on,
 )
-from support_keep_session import node as habit_of  # noqa: E402
+from support_keep_session import node as habit_of
 from support_polling import poll_until
 from support_setup_app import (  # noqa: F401
     BROWSER,
@@ -54,9 +54,9 @@ from support_setup_app import (  # noqa: F401
     service,
     settings_of,
 )
-from support_writes import NOTE  # noqa: E402
+from support_writes import NOTE
 
-from conftest import DEMO, mod  # noqa: E402
+from conftest import DEMO, mod
 
 pytestmark = [pytest.mark.browser, BROWSER]
 

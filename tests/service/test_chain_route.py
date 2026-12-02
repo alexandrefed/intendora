@@ -64,7 +64,7 @@ def test_an_unknown_node_is_not_found_and_a_known_one_is_answered(page):
 
 def test_an_agent_is_answered_through_the_ai_filter_while_the_why_is_off_and_not_filtered_out_once_it_is_on(
     page,
-    store,  # noqa: ARG001
+    store,
 ):
     first = page.get(f"/api/chain?node={NODE}")
     assert first.status_code == 200, first.text

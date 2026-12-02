@@ -74,7 +74,7 @@ def done_through(store, connection):
 # the page (features/settings_rest.js `build`) shows under the title. Every other test serves the app with a fixed clock, so none met it. The fix is
 # on the server: the route must use the real time when the app has no clock.
 @pytest.fixture
-def real_clock_world(tmp_path, monkeypatch, demo):  # noqa: ARG001
+def real_clock_world(tmp_path, monkeypatch, demo):
     """`make(with_backup)` -> (url, store, folder, connection): the demo grid served as `intendora serve` serves it (NO clock given), a ChatGPT
     connected by OAuth and approved, and, when asked, one backup in the service's backup folder."""
     uvicorn = pytest.importorskip("uvicorn")

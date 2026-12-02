@@ -66,7 +66,7 @@ def children_of(store, parent):
     )
 
 
-def propose(store, who, position=None, with_node=True):  # noqa: ARG001
+def propose(store, who, position=None, with_node=True):
     """A Step and the link that puts it under the hull (at `position` when given); returns `(step proposal id, link proposal id)`."""
     link = {"type": "SUPPORTS", "from": "a", "to": HULL, "suggested_reason": "It lets this goal move."}
     if position is not None:

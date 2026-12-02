@@ -188,7 +188,7 @@ def test_a_special_whose_lines_are_used_gives_way(c, clock, rw):
 
 
 # ---------------------------------------------------------------- never twice in 180 days
-def test_a_line_is_not_shown_again_within_180_days_and_an_undone_one_gives_it_back(c, store, clock, rw):  # noqa: ARG001
+def test_a_line_is_not_shown_again_within_180_days_and_an_undone_one_gives_it_back(c, store, clock, rw):
     rw.use(pool=[pool_line("p1"), pool_line("p2")])
     r = good(record(c, "done", "h-a"))
     assert r["result"]["reward"]["line_id"] == "p1"
@@ -209,7 +209,7 @@ def test_after_180_days_a_line_may_come_back(c, clock, rw):
 
 
 # ---------------------------------------------------------------- a gentle start
-def test_a_line_waits_for_its_min_seen(c, clock, rw):  # noqa: ARG001
+def test_a_line_waits_for_its_min_seen(c, clock, rw):
     rw.use(pool=[pool_line("later", min_seen=2), pool_line("p1"), pool_line("p2"), pool_line("p3")])
     rw.lucky(0.0)
     assert lines(c, 3) == ["p1", "p2", "later"]  # must-match: offered once two lines were shown

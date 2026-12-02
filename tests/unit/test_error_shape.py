@@ -73,7 +73,7 @@ def test_refused_keeps_its_old_arguments_and_gains_a_fix():
 
 
 @pytest.mark.parametrize("name,code", CLASSES)
-def test_the_five_classes_are_exceptions_with_the_same_attributes(name, code):  # noqa: ARG001
+def test_the_five_classes_are_exceptions_with_the_same_attributes(name, code):
     exc = getattr(ops(), name)("r", "m", path="p", fix="f")
     assert isinstance(exc, Exception)
     assert (exc.rule, exc.message, exc.path, exc.fix) == ("r", "m", "p", "f")

@@ -152,7 +152,7 @@ def _make_habits(tx, ctx, drafts, h, candidates, *, first_rank=None):
         place = None
         node_id = h.new_id("Habit", handle) if missing is None else None
         if missing is None:
-            kept_link = v2._live_link_between(tx, node_id, goal)  # noqa: SLF001  (a Habit made by an earlier Keep keeps its square)
+            kept_link = v2._live_link_between(tx, node_id, goal)
             if kept_link is not None and kept_link.get("position") is not None:
                 place = kept_link["position"]
             else:

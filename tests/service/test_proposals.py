@@ -41,7 +41,7 @@ from support_setup_drafts_and_tools import (
 )
 
 from conftest import day_grid, mod
-from intendora.ops import OpError  # noqa: F401  (the refusals are OpError)
+from intendora.ops import OpError
 
 PARENT = "g-b"  # a related goal with positions 2 and 4 to 8 free
 SESSION, QUESTION_ID = "block", "5.2"
@@ -431,7 +431,7 @@ def test_a_refusal_through_the_connector_is_the_one_error_shape(world):
     async def go(client):
         try:
             await client.call_tool("propose", propose_body(question="5.1", scope=GOAL))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return exc
         return None
 

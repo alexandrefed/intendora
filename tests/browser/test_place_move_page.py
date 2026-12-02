@@ -63,9 +63,9 @@ from support_polling import poll_until
 from test_move_between_blocks import goal_block, open_details
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "service"))
-from support_keepv2 import TITLES as SETUP_TITLES  # noqa: E402
-from support_keepv2 import seeded  # noqa: E402
-from support_place_move_retire import (  # noqa: E402
+from support_keepv2 import TITLES as SETUP_TITLES
+from support_keepv2 import seeded
+from support_place_move_retire import (
     NINTH,
     USED,
     link_count,
@@ -76,8 +76,8 @@ from support_place_move_retire import (  # noqa: E402
     set_live_limit,
     supports,
 )
-from support_setup_app import body, draft, eventually, pages, save, service  # noqa: E402, F401
-from test_setup_sitting_b_app import open_part  # noqa: E402
+from support_setup_app import body, draft, eventually, pages, save, service  # noqa: F401
+from test_setup_sitting_b_app import open_part
 
 pytestmark = browser_only
 
