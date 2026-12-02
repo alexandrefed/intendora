@@ -16,8 +16,8 @@ import importlib
 import json
 
 import pytest
-from conftest import mini_grid, mod
 
+from conftest import mini_grid, mod
 from intendora.ops.context import Ctx
 
 

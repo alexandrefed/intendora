@@ -11,9 +11,9 @@ Claude's apps ignore a server's `instructions`, so the connector's name and the 
 import re
 
 import pytest
-from support_5c import blank_store
-from support_msplit import connect, live_app, raw_post, rpc, run_client
+from support_connector_serve import connect, live_app, raw_post, rpc, run_client
 from support_onecmd import INIT
+from support_setup_drafts_and_tools import blank_store
 
 NUMBERED = re.compile(r"session\s*\d|\d\s*to\s*\d|sessions?\s+\d", re.IGNORECASE)
 INSTRUCTION = re.compile(r"\b(allowed|classifier|must|never|only|outcome)\b", re.IGNORECASE)
@@ -43,7 +43,7 @@ def described(world):
     return {t.name: t.description or "" for t in run_client(live, token, lambda c: c.list_tools())}
 
 
-def test_the_server_announces_its_name_as_exactly_Intendora(world):
+def test_the_server_announces_its_name_as_exactly_Intendora(world):  # noqa: N802
     live, token = world
     assert rpc(raw_post(live, INIT, token))["result"]["serverInfo"]["name"] == "Intendora"
 

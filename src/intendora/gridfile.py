@@ -5,18 +5,22 @@ Rule ids are plain-English sentences, the same style the database uses for its c
 """
 
 import json
+import re
 from datetime import date
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from intendora import model as m
 
 
-class GridFileInvalid(Exception):
+class GridFileInvalid(Exception):  # noqa: N818
     """The file broke one or more rules; `.problems` lists them all and nothing was written."""
 
     def __init__(self, problems):
         self.problems = problems
         super().__init__(format_problems(problems))
+
+
+_PHOTO_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}-[0-9a-f]{12}\.(jpg|png)$")  # ops/photo.py names a kept photo so
 
 
 def format_problems(problems):
@@ -31,7 +35,7 @@ class _Check:
         self.problems.append({"path": path, "rule": rule, "message": message})
 
     # ---- value kinds. Each returns True when the value is usable.
-    def text(self, value, path, required=False, rule=None):
+    def text(self, value, path, required=False, rule=None):  # noqa: ARG002
         if value is None:
             return False
         if not isinstance(value, str):
@@ -148,6 +152,12 @@ def _nodes(c, nodes):
             continue
         c.keys(n, m.COMMON_KEYS + m.TYPE_KEYS[typ], path)
         _common(c, n, path)
+        if n.get("image") is not None and not (isinstance(n["image"], str) and _PHOTO_NAME.fullmatch(n["image"])):
+            c.add(
+                f"{path}.image",
+                "a_photo_name_is_refused",
+                "A photo is named by its square and its content, as Intendora names it.",
+            )
         {"Goal": _goal, "Milestone": _milestone, "Quest": _quest, "Step": _step, "Habit": _habit}[typ](c, n, path)
         if "predecessor_id" in n:
             c.text(n["predecessor_id"], f"{path}.predecessor_id")
@@ -338,7 +348,7 @@ def _habit(c, n, path):
     if mode is not None and mode not in ("count", "time_slots", "slot"):
         c.add(f"{path}.mode", "a_mode_is_count_or_time_slots", "A mode is 'count' or 'time_slots'.")
     slots = n.get("time_slots")
-    if slots is not None:
+    if slots is not None:  # noqa: SIM102
         if not isinstance(slots, list) or not all(isinstance(s, str) and s.strip() for s in slots):
             c.add(f"{path}.time_slots", "time_slots_are_a_list_of_names", "Time slots are a list of names.")
     if mode in ("time_slots", "slot") and not (isinstance(slots, list) and slots):
@@ -399,7 +409,16 @@ def _centre(c, nodes):
 
 
 # ---------------------------------------------------------------- links
-def _links(c, links, index):
+def position_problem(position, path):
+    """`(path, rule, message)` when a link's position is not a whole number from 1 to 8, else None (the file's rule, shared with a proposed link)."""
+    if isinstance(position, bool) or not isinstance(position, int):
+        return (path, "a_value_has_the_wrong_type", "A position is a whole number, or null.")
+    if not 1 <= position <= 8:
+        return (path, "a_position_is_1_to_8", "A position is 1 to 8.")
+    return None
+
+
+def _links(c, links, index):  # noqa: C901
     seen = set()
     positions = {}
     places = {}
@@ -451,10 +470,9 @@ def _links(c, links, index):
             c.integer(link.get("rank"), f"{path}.rank")
             pos = link.get("position")
             if pos is not None:
-                if isinstance(pos, bool) or not isinstance(pos, int):
-                    c.add(f"{path}.position", "a_value_has_the_wrong_type", "A position is a whole number, or null.")
-                elif not 1 <= pos <= 8:
-                    c.add(f"{path}.position", "a_position_is_1_to_8", "A position is 1 to 8.")
+                problem = position_problem(pos, f"{path}.position")
+                if problem:
+                    c.add(*problem)
                 elif isinstance(link.get("to"), str):
                     first = positions.setdefault((link["to"], pos), i)
                     if first != i:
@@ -523,7 +541,7 @@ def _step_of(c, link, path, index, places, quest_of):
 
 
 # ---------------------------------------------------------------- reachability
-def _reachability(c, nodes, links, index):
+def _reachability(c, nodes, links, index):  # noqa: ARG001
     centre_ids = {
         n.get("id") for n in nodes if isinstance(n, dict) and n.get("type") == "Goal" and n.get("centre") is True
     }
@@ -552,7 +570,7 @@ def _reachability(c, nodes, links, index):
         if isinstance(x, dict) and x.get("type") == "SUPPORTS" and isinstance(x.get("from"), str)
     }
     for i, n in enumerate(nodes):
-        if isinstance(n, dict) and n.get("placement_reason") is not None and isinstance(n.get("placement_reason"), str):
+        if isinstance(n, dict) and n.get("placement_reason") is not None and isinstance(n.get("placement_reason"), str):  # noqa: SIM102
             if not n.get("predecessor_id") or n.get("id") in supports_from:
                 c.add(f"nodes[{i}].placement_reason", "a_placement_reason_is_only_for_a_waiting_successor",
                       "A placement reason belongs to a node that waits behind its predecessor and supports nothing yet.")  # fmt: skip
@@ -607,7 +625,7 @@ def _successors(c, nodes, index):
 
 
 # ---------------------------------------------------------------- settings
-def _settings(c, s, index, nodes):
+def _settings(c, s, index, nodes):  # noqa: C901
     if not isinstance(s, dict):
         return
     c.keys(s, m.SETTINGS_KEYS, "settings")
@@ -623,6 +641,12 @@ def _settings(c, s, index, nodes):
         v = s.get(key)
         if v is not None and not (isinstance(v, str) and m.CLOCK_FORM.match(v)):
             c.add(f"settings.{key}", "a_clock_time_is_hh_mm", "Write the time as HH:MM.")
+    if s.get("sharpest_hours") is not None and s["sharpest_hours"] not in m.SHARPEST_HOURS:
+        c.add(
+            "settings.sharpest_hours",
+            "sharpest_hours_are_one_of_the_choices",
+            "Choose morning, midday, afternoon, evening or it varies.",
+        )
     if "day_start" in s and s["day_start"] is None:
         pass  # null means not set: the default 04:00 applies
     for key in ("grid_time_and_place", "morning_sentence", "worst_day_note"):

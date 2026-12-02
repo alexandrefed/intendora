@@ -15,11 +15,8 @@ Removed as 1.5-only (version 2 ends them): the held-back goal with no test of do
 """
 
 import pytest
-from support_2d import day_body  # noqa: F401  (the cells helper reads it)
-from support_5c import MARK, body, refuse
-from support_12b import inner, keep, node_events, settings, written_state
+from support_keep_session import inner, keep, node_events, settings, written_state
 from support_keepv2 import (
-    save,
     BECAUSE,
     CENTRE,
     HULL_TEST,
@@ -34,10 +31,13 @@ from support_keepv2 import (
     goal_by,
     link,
     live_goals,
+    save,
     save_entries,
     seeded,
     state,
 )
+from support_record_and_patch import day_body  # noqa: F401  (the cells helper reads it)
+from support_setup_drafts_and_tools import MARK, body, refuse
 
 from intendora.ops import OpError
 

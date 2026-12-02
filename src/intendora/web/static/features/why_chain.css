@@ -1,0 +1,12 @@
+/* The Why chain in a square's details: one list per way up, the centre Goal at the top, 44 px keys, no sideways scroll. */
+.why { margin-bottom: var(--spacing-4); }
+.why h3 { margin: 0 0 var(--spacing-2); }
+.why-path { margin: 0 0 var(--spacing-4); padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--spacing-2); }
+.why-item { margin: 0; padding: 0; }
+.why-key { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.04); box-sizing: border-box; cursor: pointer; }
+.why-key:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.why-title { font-weight: 680; overflow-wrap: anywhere; }
+.why-label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.why-reason, .why-purpose { overflow-wrap: anywhere; }
+.why-source { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.why-loading, .why-none { color: var(--text-secondary); }

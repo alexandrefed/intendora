@@ -9,7 +9,6 @@ A source tree that has no installer file is not refused for it (the older releas
 import re
 
 import pytest
-
 from test_release_public import SCRIPT, World, git, needs_gitleaks
 
 SH = 'set -eu\nINTENDORA_RELEASE="{v}"\nmain() { :; }\nmain "$@"\n'
@@ -45,6 +44,7 @@ def said(proc):
 
 
 # ---------------------------------------------------------------- must-refuse, each beside its must-allow
+
 
 @needs_gitleaks
 def test_a_stale_install_sh_constant_refuses_names_the_file_and_pushes_nothing(world):

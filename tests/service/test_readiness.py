@@ -1,13 +1,12 @@
 """Slice 2h: when a Goal or Milestone is ready to confirm (9.1 Readiness, AD-7). Written by the tester; the builder never edits tests/.
 
-The grid, the names and the choices are in `support_2h.py`. Each must-refuse (a Milestone that is NOT ready) sits beside a
+The grid, the names and the choices are in `support_readiness_and_acknowledge.py`. Each must-refuse (a Milestone that is NOT ready) sits beside a
 must-allow twin (the same shape, ready). A test that passes today, before readiness exists, is a guard: it says so, and
 its twin is the test that fails today.
 """
 
 import pytest
-from support_2d import CLOCK_MON, CLOCK_TUE, NOW_MON, ORIGIN, counts, good, new_key, record
-from support_2h import (
+from support_readiness_and_acknowledge import (
     acknowledge,
     agent_done,
     ai_done,
@@ -22,6 +21,7 @@ from support_2h import (
     ready_grid,
     seen_mark,
 )
+from support_record_and_patch import CLOCK_MON, CLOCK_TUE, NOW_MON, ORIGIN, counts, good, new_key, record
 
 from conftest import mod
 
@@ -49,7 +49,7 @@ def all_ready(c):
 
 
 # ---------------------------------------------------------------- guard: the grid the tests stand on
-def test_the_grid_loads_and_every_milestone_of_the_tests_has_a_square(mon, store):
+def test_the_grid_loads_and_every_milestone_of_the_tests_has_a_square(mon, store):  # noqa: ARG001
     assert mod("gridfile").validate(ready_grid()) == []
     body = day_json(mon)
     for node_id in ("m-two", "m-agent", "m-ai", "m-skip", "g-hold", "m-habits", "m-empty", "m-skiponly", "m-quest-open",

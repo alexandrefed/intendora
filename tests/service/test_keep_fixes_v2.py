@@ -16,13 +16,9 @@ import re
 
 import pytest
 from starlette.testclient import TestClient
-from support_2d import CLOCK_MON, ORIGIN
-from support_5c import body_of
-from support_5c import open_ as open_part
-from support_5c import read as read_part
-from support_5c import save as plain_save
-from support_12b import inner, keep, settings
+from support_keep_session import inner, keep, settings
 from support_keepv2 import (
+    CENTRE,
     HULL,
     LEARN,
     PEOPLE,
@@ -31,7 +27,6 @@ from support_keepv2 import (
     TRAILER,
     Sitting,
     children,
-    CENTRE,
     drafts_by_status,
     entries,
     goal,
@@ -42,6 +37,11 @@ from support_keepv2 import (
     seeded,
     subst,
 )
+from support_record_and_patch import CLOCK_MON, ORIGIN
+from support_setup_drafts_and_tools import body_of
+from support_setup_drafts_and_tools import open_ as open_part
+from support_setup_drafts_and_tools import read as read_part
+from support_setup_drafts_and_tools import save as plain_save
 
 from conftest import mod
 

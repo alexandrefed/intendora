@@ -5,7 +5,7 @@
 #
 # Run from inside the source repository. It reads only the commit tagged v<version> (which must be on main),
 # never the working tree. What leaves is decided by `export-ignore` in .gitattributes. The exported tree is
-# scanned for secrets (gitleaks) and for personal data; any hit refuses the release, naming the file and the
+# scanned for secrets (gitleaks), personal data and private build names; any hit refuses the release, naming the file and the
 # rule, never the text found. The public repository (INTENDORA_PUBLIC_REMOTE) then gets ONE new commit,
 # "Intendora <version>", on top of its main, by a plain (never forced) push. --dry-run does all but the push.
 
@@ -74,11 +74,12 @@ if [ "$leaks" -ne 0 ]; then
   fi
 fi
 
-scan() { # scan <label> <extended regex>: name every exported file that matches, never the match
-  grep -rIlE -e "$2" "$export_dir" 2>/dev/null | sort | while IFS= read -r f; do
+scan() { # scan <label> <extended regex> [i]: name every exported file that matches (i: ignoring case), never the match
+  flag=""; [ "${3:-}" = i ] && flag="-i"
+  grep -rIlE $flag -e "$2" "$export_dir" 2>/dev/null | sort | while IFS= read -r f; do
     printf 'release-public: refused: %s  [%s]\n' "${f#"$export_dir"/}" "$1" >&2
   done || true
-  if grep -rIqE -e "$2" "$export_dir" 2>/dev/null; then problems=1; fi
+  if grep -rIqE $flag -e "$2" "$export_dir" 2>/dev/null; then problems=1; fi
 }
 
 inventedaddr="100.64.0.9"
@@ -93,8 +94,15 @@ done
 
 scan home-path '/(home/alex|Users/alex)'
 scan goal-text "Mu""tora serving 1 million users"
-scan task-id 'task [0-9a-f]{8}'
+scan task-id 'task [0-9a-f]{8}' i
 scan secrets-tool "infisical""-run"
+# The private build setup stays home: the agent that plans the build, and the paths into the private planning repository.
+scan internal-agent-name "ji""mmy" i
+scan private-planning-path '\.plan''ning/'
+scan private-spec-path '_bm''ad'
+scan private-user-data "user""-one"
+scan private-prompt-file "NEXT""-PROMPT"
+scan private-review-path "docs/revi""ews/"
 
 [ "$problems" -eq 0 ] || fail "nothing was pushed; fix the files named above (or mark their folder export-ignore) and cut the tag again."
 say "Scan clean: no secret and no personal data in the export of $tag."

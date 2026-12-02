@@ -2,15 +2,12 @@
 8.4, A-21, A-27). Written by the tester; the builder never edits tests/.
 
 Everything is pinned through the doors (GET /api/day, POST /api/ops/*; `read_day(actor=, via=)` for an AI or an agent reader).
-No test calls `header_of`, `project` or any private function. The grid, the names and the choices are in `support_2i.py`.
+No test calls `header_of`, `project` or any private function. The grid, the names and the choices are in `support_header.py`.
 Each must-refuse sits beside a must-allow twin. A test that passes today (before the builder) is a guard and says so.
 """
 
 import pytest
-from script_v2_walk import approved_v2, part
-from support_2d import CLOCK_MON, CLOCK_TUE, NOW_MON, ORIGIN, bad, counts, good, new_key
-from support_2h import AGENT, acknowledge, agent_done, ai_done, mark_seen, person_done, reverse_by_person
-from support_2i import (
+from support_header import (
     AGENT_X,
     AI_C_TEST,
     CLOCK_FRI,
@@ -38,6 +35,18 @@ from support_2i import (
     set_setting,
     without_seq,
 )
+from support_readiness_and_acknowledge import (
+    AGENT,
+    acknowledge,
+    agent_done,
+    ai_done,
+    mark_seen,
+    person_done,
+    reverse_by_person,
+)
+from support_record_and_patch import CLOCK_MON, CLOCK_TUE, NOW_MON, ORIGIN, bad, counts, good, new_key
+
+from script_v2_walk import approved_v2, part
 
 CENTRE_LABEL = part(approved_v2(), "centre")["label"]
 START_LABEL = part(approved_v2(), "start")["label"]
@@ -85,7 +94,13 @@ def test_the_empty_values_when_nothing_applies(tmp_path, client):
     assert h["marked_through_ai"] == [] and h["review_due_today"] == [] and h["obstacle_plans"] == []
     assert h["low_capacity"] == {"active": False, "list_empty": True, "worst_day_note": None}
     assert h["low_capacity_suggested"] is False
-    assert h["setup"] == {"complete": False, "next_session": "centre", "label": CENTRE_LABEL, "drafts_waiting": []}  # slice 5c, ported to script 2.0
+    assert h["setup"] == {
+        "complete": False,
+        "next_session": "centre",
+        "label": CENTRE_LABEL,
+        "drafts_waiting": [],
+        "parts": [{"id": "centre", "label": CENTRE_LABEL, "offered": True, "kept": False, "optional": False}],
+    }  # slice 5c, ported to script 2.0; `parts` from slice 12b7
     assert (h["proposals_waiting"], h["agent_work_waiting"]) == (0, 0)
     assert h["nothing_scheduled"] is False  # the twin of the empty values: Habits are due
     s.close()
@@ -108,7 +123,13 @@ def test_nothing_scheduled_is_true_only_when_no_square_has_a_target(tmp_path, cl
 def test_the_strip_lists_habits_that_had_a_target_yesterday_and_stayed_at_zero(mon):
     strip = header_of_door(mon)["morning_strip"]
     assert strip is not None
-    assert set(strip) == {"yesterday_open", "morning_sentence", "grid_time_and_place"}
+    assert set(strip) == {
+        "yesterday_open",
+        "morning_sentence",
+        "grid_time_and_place",
+        "first_today",
+        "setup_theme",
+    }  # 15a added the last
     assert sorted(ids_of(strip["yesterday_open"])) == ["h-o1", "h-o2", "h-w1", "h-w2"]  # Sunday's targets, none done
     assert {e["node_id"]: e["title"] for e in strip["yesterday_open"]} == {
         "h-w1": "Walk", "h-w2": "Stretch", "h-o1": "Read", "h-o2": "Write",
@@ -188,8 +209,9 @@ def test_only_the_unreversed_ai_done_above_the_mark_is_listed(client, store, mon
     good(cli_done(on(client, store, CLOCK_MON), "h-w2"))  # the person on the command line: not through an AI
     listed = header_of_door(mon)["marked_through_ai"]
     assert len(listed) == 1
-    assert set(listed[0]) == {"event_id", "node_id", "connection_name", "at"}
+    assert set(listed[0]) == {"event_id", "seq", "node_id", "connection_name", "at", "title"}
     assert (listed[0]["event_id"], listed[0]["node_id"], listed[0]["connection_name"]) == (b["id"], "h-o2", "c-test")
+    assert listed[0]["seq"] == b["seq"]  # the page closes the list with the newest listed seq as the seen mark
     assert at_of(listed[0]) == NOW_MON
 
 
@@ -469,9 +491,29 @@ def test_proposals_waiting_counts_only_the_waiting_ones(store, mon):
 # ---------------------------------------------------------------- the setup line
 def test_the_setup_line_names_the_next_part_and_its_label_from_the_file(store, mon):
     setup = header_of_door(mon)["setup"]
-    assert setup == {"complete": False, "next_session": "centre", "label": CENTRE_LABEL, "drafts_waiting": []}  # slice 5c, ported to script 2.0
+    assert setup == {
+        "complete": False,
+        "next_session": "centre",
+        "label": CENTRE_LABEL,
+        "drafts_waiting": [],
+        "parts": [{"id": "centre", "label": CENTRE_LABEL, "offered": True, "kept": False, "optional": False}],
+    }  # slice 5c, ported to script 2.0; `parts` from slice 12b7
     set_setting(store, "setup_kept", ["centre", "ring"])
-    assert header_of_door(mon)["setup"] == {"complete": False, "next_session": "start", "label": START_LABEL, "drafts_waiting": []}
+    after = header_of_door(mon)["setup"]
+    assert {k: v for k, v in after.items() if k != "parts"} == {
+        "complete": False,
+        "next_session": "start",
+        "label": START_LABEL,
+        "drafts_waiting": [],
+    }
+    shown = {
+        p["id"]: p for p in after["parts"]
+    }  # `centre` and `ring` kept, `start` (which needs the ring) offered; slice 12b7
+    assert (
+        shown["centre"]["kept"]
+        and shown["ring"]["kept"]
+        and shown["start"] == {"id": "start", "label": START_LABEL, "offered": True, "kept": False, "optional": False}
+    )
     set_setting(store, "setup_kept", ["ring", "start"])
     assert header_of_door(mon)["setup"]["next_session"] == "centre"  # the first one not kept, in the file's order
 
@@ -526,7 +568,10 @@ def test_set_low_capacity_with_an_empty_list_patches_the_banner_and_nothing_sche
     before = header_of_door(c)
     body = good(set_low(c))
     header_diff_ok(before, body, header_of_door(c))
-    assert set(body["patch"]["header"]) == {"low_capacity", "nothing_scheduled"}
+    # An empty low-capacity day leaves nothing suggested, so the strip's first line (first_today) changes with it.
+    assert set(body["patch"]["header"]) - {"morning_strip"} == {"low_capacity", "nothing_scheduled"}
+    strip = body["patch"]["header"].get("morning_strip")
+    assert strip is None or strip["first_today"] is None, strip
     s.close()
 
 
@@ -552,12 +597,14 @@ def test_a_done_yesterday_that_ends_the_quiet_run_also_patches_the_suggestion(mo
     assert body["patch"]["header"]["low_capacity_suggested"] is False
 
 
-def test_a_done_that_changes_nothing_in_the_header_has_an_empty_header_patch(mon):
+def test_a_done_that_changes_only_what_mattered_has_exactly_that_field_in_its_header_patch(mon):
     before = header_of_door(mon)
     body = good(person_done(mon, "h-o1"))
     assert body["patch"]["nodes"], "the square moved, so this check could not have been empty by a no-op"
-    assert body["patch"]["header"] == {}
-    assert header_of_door(mon) == before  # so empty is the exact difference
+    assert body["patch"]["header"] == {
+        "what_mattered_done": True
+    }  # h-o1 matters: the day's first Done that matters is the one change (step 7e)
+    assert header_of_door(mon) == {**before, "what_mattered_done": True}  # so the patch is the exact difference
 
 
 def test_an_agents_done_patches_only_the_waiting_count(mon):

@@ -9,8 +9,8 @@ Everything here is invented.
 import re
 
 import pytest
-from support_msplit import make_store
-from support_signin import EXPIRED, ASKS, open_page, page_client, page_world, read_page, start_sign_in
+from support_connector_serve import make_store
+from support_signin import ASKS, EXPIRED, open_page, page_client, page_world, read_page, start_sign_in
 
 
 @pytest.fixture
@@ -20,12 +20,12 @@ def world(tmp_path):
     store.close()
 
 
-def form_page(world, c):
+def form_page(world, c):  # noqa: ARG001
     _client, txn = start_sign_in(c)
     return read_page(open_page(c, txn), txn)
 
 
-def expired_html(world, c):
+def expired_html(world, c):  # noqa: ARG001
     r = open_page(c, "no-such-sign-in")
     assert r.status_code == 400 and EXPIRED in r.text
     return r.text
@@ -59,7 +59,9 @@ def test_the_two_actions_are_submit_buttons_connect_first(world):
             assert re.search(r"""\btype=["']?submit["']?""", attrs) and re.search(r"""\bname=["']?action["']?""", attrs)
         assert re.search(r"""\bvalue=["']?connect["']?""", first_attrs) and first_text == "Connect"
         assert re.search(r"""\bvalue=["']?deny["']?""", second_attrs) and second_text == "Deny"
-        assert not re.search(r"<input\b[^>]*type=[\"']?submit", page.html, flags=re.I)  # twin: no bare submit input remains
+        assert not re.search(
+            r"<input\b[^>]*type=[\"']?submit", page.html, flags=re.I
+        )  # twin: no bare submit input remains
 
 
 # ---------------------------------------------------------------- 2. the code field
@@ -68,7 +70,12 @@ def test_the_code_field_is_tuned_for_a_one_time_code(world):
         page = form_page(world, c)
         tag = tag_with(page.html, "id", "code")
         assert tag and re.search(r"""\bname=["']?code["']?""", tag), tag
-        for want in ('autocomplete="one-time-code"', 'autocapitalize="characters"', 'spellcheck="false"', 'enterkeyhint="go"'):
+        for want in (
+            'autocomplete="one-time-code"',
+            'autocapitalize="characters"',
+            'spellcheck="false"',
+            'enterkeyhint="go"',
+        ):
             assert want in tag, (want, tag)
         assert re.search(r"\bautofocus\b", tag), tag
         limit = re.search(r"""\bmaxlength=["']?(\d+)""", tag)
@@ -110,7 +117,9 @@ def test_the_message_pages_share_the_style_and_keep_the_heading(world):
         form_style = style_of(form_page(world, c).html)
         message = expired_html(world, c)
         assert style_of(message) == form_style
-        assert "prefers-color-scheme:dark" in re.sub(r"\s+", "", form_style)  # the shared style is the new look, not the bare one
+        assert "prefers-color-scheme:dark" in re.sub(
+            r"\s+", "", form_style
+        )  # the shared style is the new look, not the bare one
         assert "Sign in to Intendora" in re.search(r"<h1\b[^>]*>(.*?)</h1>", message, flags=re.S).group(1)
 
 

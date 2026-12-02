@@ -1,0 +1,25 @@
+/* Agent work waiting for the person: the block in a square's panel and the list from the menu. Keys are 44 px at least. */
+.ack-block { display: flex; flex-direction: column; gap: var(--spacing-2); margin: var(--spacing-2) 0; }
+.ack-said { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ack-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.ack-key {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--spacing-4);
+  border: 0;
+  border-radius: var(--rounded-key-low);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+}
+.ack-key.primary { flex: 1 1 100%; color: var(--text-primary); background: var(--surface-subtle); }
+.ack-evidence { margin: 0; padding-left: 10px; border-left: 3px solid var(--sheet-side); overflow-wrap: anywhere; white-space: pre-wrap; }
+.ack-list { padding: var(--spacing-3) var(--spacing-4); border-radius: var(--rounded-block-container); background: var(--surface-panel); box-shadow: inset 0 0 0 1px var(--border); }
+.ack-title { margin: 0 0 var(--spacing-3); font-family: var(--typography-heading-font-family); font-size: 21px; line-height: 1.25; font-weight: 680; }
+.ack-title:focus { outline: none; }
+.ack-rows { display: flex; flex-direction: column; gap: var(--spacing-3); margin-bottom: var(--spacing-3); }
+.ack-row { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.ack-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ack-evidence-text { color: var(--text-secondary); font-size: var(--typography-small-font-size); white-space: pre-wrap; }
+.ack-empty { margin: 0; color: var(--text-secondary); }

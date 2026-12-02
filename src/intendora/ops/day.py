@@ -13,10 +13,11 @@ from intendora import schedule, view
 from intendora.day import day_start_at
 from intendora.ops import Invalid, NotFound, run
 from intendora.ops import header as header_mod
+from intendora.ops import setup_position as session5_scope
 from intendora.ops.agent_work import waiting_rows
+from intendora.ops.context import Ctx  # noqa: F401  (re-exported for callers that build a context)
 from intendora.ops.low_capacity import kept_target
 from intendora.ops.readiness import readiness
-from intendora.ops.context import Ctx  # noqa: F401  (re-exported for callers that build a context)
 
 PRIORITY_ORDER = {"iu": 0, "i": 1, "u": 2, "n": 3}
 LATE = 10**9
@@ -68,6 +69,18 @@ def _body(query, ctx, day, centre_id=None):
 
 
 # ---------------------------------------------------------------- the projection
+def _offer_goal_grid(query, states, skip):
+    """Adds `open_goal_grid`, right after `open_block`, to each Goal of `states` that has a grandchild (but not to `skip`)."""
+    goals = [i for i, s in states.items() if s["type"] == "goal" and i not in skip]
+    if not goals:
+        return
+    have = {r["id"] for r in query(q.GOALS_WITH_GRANDCHILD, {"ids": goals})}
+    for node_id in goals:
+        actions = states[node_id]["actions"]
+        if node_id in have and "open_block" in actions and "open_goal_grid" not in actions:
+            actions.insert(actions.index("open_block") + 1, "open_goal_grid")
+
+
 def project(query, ctx, day, dones=None):
     """`{"cells": [81], "nodes": [states], "empty": bool, "inputs": ...}` for `day`; `query` runs Cypher (`store.query` or `tx.query`).
 
@@ -115,6 +128,12 @@ def project(query, ctx, day, dones=None):
         if has_work:
             open_ids.add(node_id)
     _mark_next(states, open_ids, placements)
+    _mark_not_broken_down(query, states)
+    for node_id, state in states.items():  # `Even just: [minimum]` on the square that is next, when it has a minimum
+        if state.get("suggested_next") and props[node_id].get("minimum"):
+            state["even_just"] = props[node_id]["minimum"]
+    _offer_goal_grid(query, states, {centre["id"]})
+    _limit_break_down(query, states)
     judged = [
         i
         for i, s in states.items()
@@ -253,6 +272,12 @@ def project_around(query, ctx, day, centre_id, main):
             node_id, props[node_id], types[node_id], root, inputs["live"], today, steps_of, resolved_before, day,
             low=low, worst=inputs["worst"], ack_event_id=_ack_event_id(waiting_on, node_id, types[node_id], steps_of),
         )  # fmt: skip
+    _mark_not_broken_down(query, states)  # the states taken from the main grid already carry it
+    for node_id, state in list(states.items()):
+        if node_id == centre_id and "open_goal_grid" in state["actions"]:  # a grid does not offer to open itself
+            states[node_id] = {**state, "actions": [a for a in state["actions"] if a != "open_goal_grid"]}
+    _offer_goal_grid(query, {i: s for i, s in states.items() if i not in on_main}, {centre_id})
+    _limit_break_down(query, {i: s for i, s in states.items() if i not in on_main})
     judged = [
         i
         for i, s in states.items()
@@ -273,6 +298,31 @@ def project_around(query, ctx, day, centre_id, main):
         "cells": [{"cell": c, "node_id": n} for c, n in cells.items()],
         "nodes": [states[i] for i in sorted(states)],
     }
+
+
+def _limit_break_down(query, states):
+    """Only a goal Session 5 accepts as its scope (one of the goals around the centre) lists `break_down`: one query for the projection."""
+    goals = [s for s in states.values() if s["type"] == "goal" and "break_down" in s["actions"]]
+    if not goals:
+        return
+    related = session5_scope._related(
+        query
+    )  # the same function the Session 5 scope check reads, so the rule lives once
+    for state in goals:
+        if state["node_id"] not in related:
+            state["actions"] = [a for a in state["actions"] if a != "break_down"]
+
+
+def _mark_not_broken_down(query, states):
+    """Each live Goal (never the centre: its block holds Goals) says whether nothing is under it yet: no Milestone and no Step. Nothing is stored; one query answers for them all."""
+    goals = [
+        i for i, s in states.items() if s["type"] == "goal" and s["state"] == "goal" and "not_broken_down" not in s
+    ]
+    if not goals:
+        return
+    broken = {r["id"] for r in query(q.GOALS_BROKEN_DOWN)}
+    for i in goals:
+        states[i]["not_broken_down"] = i not in broken
 
 
 def _all_cells():
@@ -409,12 +459,42 @@ def _state(
         e["kind"] == "done" and e["actor"] == "person" and (e["via"] or "").startswith("ai:") for e in events
     )
     mine = [e for e in events if e["kind"] == "done" and e["actor"] == "person"]
+    resolved = done + skipped if typ == "Step" else done  # a Step done or skipped today is resolved
+    open_slot = any(t["status"] == "pending" for t in time_slots)  # the same facts that paint each slot's segment
+    actions = _actions(
+        typ,
+        state,
+        target,
+        slot_mode=bool(time_slots),
+        waiting=waiting,
+        done=resolved,
+        undo=bool(mine),
+        open_slot=open_slot,
+    )
+    if (
+        typ == "Goal" and state == "goal" and "open_block" in actions
+    ):  # a live related Goal: Session 5 runs on it, right after the keys that open it
+        actions.insert(actions.index("open_block") + 1, "break_down")
+    if typ in ("Goal", "Milestone") and state not in ("achieved", "parked") and not props.get("ongoing"):
+        actions.insert(actions.index("details") if "details" in actions else len(actions), "confirm_achieved")
+    from intendora.ops import successors  # here, not at the top: successors reaches history, which reads this module
+
+    if (
+        typ in ("Goal", "Milestone") and successors.why_not_add(typ, props) is None
+    ):  # what comes next: offered by the rule `add_successor` raises
+        actions.insert(actions.index("details") if "details" in actions else len(actions), "add_successor")
+    ai_names = [
+        e["via"][len("ai:") :]
+        for e in events
+        if e["kind"] == "done" and e["actor"] == "person" and (e.get("via") or "").startswith("ai:")
+    ]
+    ai_name = ai_names[-1] if ai_names else None
     undo_event_id = max(mine, key=lambda e: e["seq"])["eid"] if mine else None
     out = view.node_state(
         node, target=target, done_today=done, state=state, time_slots=time_slots, next_step=next_step,
         waiting_ack=waiting, through_ai=through_ai, goal_colour=props.get("colour"),
-        actions=_actions(typ, state, target, slot_mode=bool(time_slots), waiting=waiting, done=done, undo=undo_event_id is not None),
-        undo_event_id=undo_event_id, ack_event_id=ack_event_id, seq=max((e["seq"] for e in events), default=0),
+        actions=actions,
+        ai_name=ai_name, undo_event_id=undo_event_id, ack_event_id=ack_event_id, seq=max((e["seq"] for e in events), default=0),
         icon=props.get("icon") or _ICON[typ],
     )  # fmt: skip
     return out, state == "active" and target > done + skipped  # and whether it still has work left
@@ -428,7 +508,13 @@ def _slot_names(habit, day):
     return named
 
 
-_ICON = {"Goal": "target", "Milestone": "flag", "Quest": "route", "Step": "check", "Habit": "repeat"}
+_ICON = {
+    "Goal": "target",
+    "Milestone": "flag",
+    "Quest": "list-numbers",
+    "Step": "check",
+    "Habit": "repeat",
+}  # Phosphor icons in the style of the others (1 Dec: a Quest is a series of steps in order; a Habit repeats)
 
 
 def _resolved_today(today, step_id):
@@ -445,19 +531,21 @@ def _container_state(node_id, props, typ, centre_id, parked):
     return "goal" if typ == "Goal" else "milestone"
 
 
-def _actions(typ, state, target, slot_mode, waiting=False, done=0, undo=False):
-    base = _base_actions(typ, state, target, slot_mode, waiting, done)
-    if typ == "Step" and "done" in base and done >= target > 0:
-        base.remove("done")  # a Step that is done looks done: nothing left to do
+def _actions(typ, state, target, slot_mode, waiting=False, done=0, undo=False, open_slot=True):
+    base = _base_actions(typ, state, target, slot_mode, waiting, done, open_slot)
+    if typ == "Step" and done >= target > 0:
+        base = [
+            a for a in base if a not in ("done", "skip")
+        ]  # a Step that is done or skipped looks resolved: nothing left to do or skip
     if undo and "undo" not in base:
         base.insert(base.index("done") + 1 if "done" in base else 0, "undo")
     return base
 
 
-def _base_actions(typ, state, target, slot_mode, waiting, done):
+def _base_actions(typ, state, target, slot_mode, waiting, done, open_slot=True):
     tail = ["details", "why", "history"]
     if waiting and typ in ("Step", "Quest", "Habit") and state != "parked":
-        rest = _actions(typ, state, target, slot_mode, done=done)
+        rest = _actions(typ, state, target, slot_mode, done=done, open_slot=open_slot)
         if typ in ("Step", "Quest"):
             rest = [a for a in rest if a != "done"]  # `record_event` refuses it while work waits
         return ["acknowledge", *rest]
@@ -469,7 +557,13 @@ def _base_actions(typ, state, target, slot_mode, waiting, done):
         return ["plan_for_today", "do_it_anyway", *tail]
     if typ == "Quest":
         return ["done", "mark_delivered", *tail]
-    return ["done", "skip_time_slot" if slot_mode else "skip", *tail]
+    if (
+        slot_mode
+    ):  # a slot already done or skipped today is not offered again: with every slot resolved only the reads are left
+        return ["done", "skip_time_slot", *tail] if open_slot else tail
+    if typ == "Habit":  # a Habit is skipped one time slot at a time: with no slot today it has nothing to skip
+        return ["done", *tail]
+    return ["done", "skip", *tail]
 
 
 def _mark_next(states, open_ids, placements):

@@ -18,19 +18,23 @@ EXIT = {
 STATUS_FOR_RULE = {
     "this_host_is_not_served": 421, "the_request_body_is_too_large": 413,
     "this_device_cannot_open_this_grid": 403, "a_write_names_its_door": 403,
-    "a_private_token_works_only_on_your_network": 403,
+    "a_private_token_works_only_on_your_network": 403, "only_the_person_writes_a_pause": 403,
+    "only_the_person_sets_a_photo": 403,
 }  # fmt: skip
 
 _CONSTRAINT = re.compile(r"`([a-z0-9_]+)`")
 
 
-def _body(code, rule, message, field="", fix=""):
-    return {
+def _body(code, rule, message, field="", fix="", detail=None):
+    body = {
         "ok": False,
         "error": {
             "code": code, "rule": rule, "message": message, "field": field, "fix": fix, "nothing_written": True,
         },
     }  # fmt: skip
+    if detail is not None:
+        body["error"]["detail"] = detail
+    return body
 
 
 def error_body(exc):
@@ -40,7 +44,7 @@ def error_body(exc):
     unexpected is `internal`, in words that do not blame the person and do not reveal how the program works inside.
     """
     if isinstance(exc, OpError):
-        return _body(exc.code, exc.rule, exc.message, exc.path, exc.fix)
+        return _body(exc.code, exc.rule, exc.message, exc.path, exc.fix, getattr(exc, "detail", None))
     if isinstance(exc, NothingMatched):
         return _body("refused", "nothing_matched", str(exc) or "What this needed was not found.")
     if isinstance(exc, relate.IntegrityError):

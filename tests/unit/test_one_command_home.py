@@ -55,22 +55,29 @@ def test_intendora_home_wins_over_the_platform_default(monkeypatch, tmp_path):
         assert pathlib.Path(data_home()) == tmp_path / "x"
 
 
-def test_the_demo_grid_in_the_package_is_the_ohtani_chart():
-    from importlib import resources
+def test_the_demo_grid_start_demo_serves_is_the_ohtani_chart():
+    # REWRITTEN (step 8 fix): the chart is `demo/ohtani-grid.json` (one source); it holds the chart of the Ohtani test fixture
+    # (the same nodes; the demo file has since gained reasons' sources and spread dates, so bytes no longer match).
+    import json
 
-    packaged = resources.files("intendora").joinpath("demo", "ohtani-grid.json").read_bytes()
-    assert packaged == (ROOT / "tests" / "fixtures" / "ohtani-grid.json").read_bytes()
+    served = json.loads((ROOT / "demo" / "ohtani-grid.json").read_text("utf-8"))
+    fixture = json.loads((ROOT / "tests" / "fixtures" / "ohtani-grid.json").read_text("utf-8"))
+    assert {n["id"] for n in served["nodes"]} == {n["id"] for n in fixture["nodes"]}
+    assert not (PKG / "demo" / "ohtani-grid.json").exists()  # must-refuse: no second, older copy inside the package
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not installed")
-def test_the_built_wheel_carries_the_demo_grid_the_page_files_and_the_content(tmp_path):
+def test_the_built_wheel_carries_what_start_demo_needs_the_page_files_and_the_content(tmp_path):
     done = subprocess.run(
         ["uv", "build", "--wheel", "--out-dir", str(tmp_path)], cwd=ROOT, capture_output=True, text=True, timeout=180
     )
     assert done.returncode == 0, done.stderr
     wheel = next(tmp_path.glob("intendora-*.whl"))
     names = set(zipfile.ZipFile(wheel).namelist())
-    assert "intendora/demo/ohtani-grid.json" in names
+    # REWRITTEN (step 8 fix): `start --demo` makes its copy from the committed Ohtani store and reads the grid file's settings, so
+    # the wheel must carry both, wherever it puts them (the old packaged grid file is gone).
+    assert any(n.endswith("store-ohtani/manifest.json") for n in names), "the wheel has no Ohtani demo store"
+    assert any(n.endswith("ohtani-grid.json") for n in names), "the wheel has no Ohtani grid file"
     wanted = [
         p.relative_to(PKG.parent).as_posix()
         for sub in ("web/static", "content")

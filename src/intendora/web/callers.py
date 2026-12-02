@@ -30,6 +30,11 @@ CONNECTOR_PATHS = frozenset(
         "/auth/callback",
     }
 )
+# The connector's logo (decision 0008), which the AI app shows beside the connector: the only files the public way also answers, to GET and HEAD.
+LOGO_FILES = frozenset(
+    {"/favicon.ico", "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/static/icons/icon-tab.svg"}
+)
+LOGO_METHODS = frozenset({"GET", "HEAD"})
 
 
 def normal(address):
@@ -62,6 +67,7 @@ class Callers:
         public_hosts=(),
         open_connector=False,
         public_port=None,
+        open_page=False,
     ):
         self.local_peers = frozenset(normal(p) for p in local_peers)
         self.person_devices = None if person_devices is None else frozenset(normal(d) for d in person_devices)
@@ -69,6 +75,9 @@ class Callers:
         self.public_hosts = frozenset(h.strip().lower() for h in public_hosts)
         self.open_connector = bool(open_connector)
         self.public_port = public_port
+        self.open_page = bool(
+            open_page
+        )  # phones on: any device is admitted on the public way; the phone door judges it there
 
     def device_of(self, scope):
         """`(device, through_proxy)` for a request scope."""
@@ -80,19 +89,21 @@ class Callers:
                 return normal(",".join(forwarded).split(",")[-1]), True
         return peer, False
 
-    def admits(self, device, through_proxy, path=None):
+    def admits(self, device, through_proxy, path=None, public=False):
         """True when the gate is off, or for this machine (a local peer, not through a proxy), or a listed device.
 
         A connector device is admitted on the eight connector paths only, whatever else lists it: a header can only lower trust.
         With `open_connector` (own sign-in) any device is admitted on those eight paths, as a cloud AI arrives through a tunnel
         from an address nobody listed; every other path keeps the rule above.
         """
-        if self.person_devices is None:
+        if self.person_devices is None or (self.open_page and public):
             return True
-        if self.open_connector and path in CONNECTOR_PATHS:
+        if self.open_connector and (path in CONNECTOR_PATHS or path in LOGO_FILES):
             return True
         if device in self.connector_devices:
-            return path in CONNECTOR_PATHS
+            return (
+                path in CONNECTOR_PATHS or path in LOGO_FILES
+            )  # the method is judged by PublicPaths: GET and HEAD only
         return device in self.person_devices or (not through_proxy and device in self.local_peers)
 
     def public_route(self, device, host, through_proxy=False, port=None):
@@ -126,6 +137,6 @@ class CallerGate:
         port = server[1] if server and len(server) > 1 else None
         public = self.callers.public_route(device, host, through_proxy, port)
         scope.setdefault("state", {}).update(device=device, through_proxy=through_proxy, public_route=public)
-        if not self.callers.admits(device, through_proxy, scope["path"]):
+        if not self.callers.admits(device, through_proxy, scope["path"], public):
             return await refusal_response(device)(scope, receive, send)
         return await self.app(scope, receive, send)

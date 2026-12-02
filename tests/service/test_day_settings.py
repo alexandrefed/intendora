@@ -15,7 +15,7 @@ Names the tests expect:
 from datetime import date, datetime
 
 import pytest
-from support_2d import (
+from support_record_and_patch import (
     ORIGIN,
     TZ,
     FixedClock,
@@ -97,13 +97,17 @@ def test_a_new_day_start_is_stored_as_pending_from_the_next_day_with_one_changed
 
 def test_an_event_at_04_30_the_next_morning_is_stamped_the_earlier_day_under_the_pending_day_start(app, store):
     good(set_settings(app(at(D24, 15)), day_start="05:00"))
-    assert day_of_event(store, app(at(D25, 4, 30))) == D24  # N is the 24th, below pending_from_day: O capped at the 24th
+    assert (
+        day_of_event(store, app(at(D25, 4, 30))) == D24
+    )  # N is the 24th, below pending_from_day: O capped at the 24th
     # must-allow twins: 05:30 is the new day, and the same minute with no pending change is the new day too
     assert day_of_event(store, app(at(D25, 5, 30))) == D25
     assert day_of_event(store, app(at(D24, 15))) == D24
 
 
-def test_the_same_minute_without_a_pending_change_is_stamped_the_new_day(tmp_path, client):  # the control of the test above
+def test_the_same_minute_without_a_pending_change_is_stamped_the_new_day(
+    tmp_path, client
+):  # the control of the test above
     s = fresh(tmp_path / "plain")
     try:
         assert day_of_event(s, client(s, allowed_origins=[ORIGIN], clock=at(D25, 4, 30))) == D25
@@ -166,7 +170,11 @@ def test_a_day_start_that_is_not_hours_and_minutes_is_422_and_writes_nothing(app
 
 def test_the_caller_never_sets_who_or_when_on_set_settings(app, store):  # derived
     before = counts(store)
-    r = post(app(at(D24, 15)), "set_settings", {"day_start": "05:00", "at": "2026-11-24T10:00:00", "idempotency_key": new_key()})
+    r = post(
+        app(at(D24, 15)),
+        "set_settings",
+        {"day_start": "05:00", "at": "2026-11-24T10:00:00", "idempotency_key": new_key()},
+    )
     bad(r, 422, "the_caller_never_sets_who_or_when")
     assert counts(store) == before
 
@@ -192,7 +200,7 @@ def test_a_date_in_the_request_still_wins_over_the_clock(app):  # guard
     assert get_day(app(at(date(2026, 12, 7), 10)), date="2026-12-09")["day"] == "2026-12-09"
 
 
-def test_what_the_clock_writes_is_what_the_clock_reads(app, store):
+def test_what_the_clock_writes_is_what_the_clock_reads(app, store):  # noqa: ARG001
     c = app(at(date(2026, 12, 7), 10))
     assert nodes_of(get_day(c))["h-daily"]["done_today"] == 0
     good(record(c, "done", "h-daily"))
@@ -209,9 +217,10 @@ def test_what_the_clock_writes_is_what_the_clock_reads(app, store):
     assert (morning["h-daily"]["done_today"], morning["h-count2"]["done_today"]) == (0, 0)
 
 
-
 # ---------------------------------------------------------------- Done yesterday (AD-6), at 09:00 on 25 Nov 2026 in Paris
-NOW25 = datetime(2026, 11, 25, 9, 0, tzinfo=TZ)  # a Wednesday: h-weekdays (Mon, Wed, Fri) has a target today, not yesterday
+NOW25 = datetime(
+    2026, 11, 25, 9, 0, tzinfo=TZ
+)  # a Wednesday: h-weekdays (Mon, Wed, Fri) has a target today, not yesterday
 BODY = {"kind": "done", "node_id": "h-daily", "done_yesterday": True}
 
 
@@ -223,7 +232,8 @@ def late_record(store, via="web", actor="person", **more):
 
 def late_row(store, event_id):
     rows = store.query(
-        "MATCH (e:Event {id: $id}) RETURN e.day AS day, e.recorded_late AS late, e.at AS at, e.kind AS kind", {"id": event_id}
+        "MATCH (e:Event {id: $id}) RETURN e.day AS day, e.recorded_late AS late, e.at AS at, e.kind AS kind",
+        {"id": event_id},
     )
     assert len(rows) == 1
     return rows[0]
@@ -241,7 +251,11 @@ def test_done_yesterday_writes_yesterdays_day_and_recorded_late_and_moves_only_y
 
 def test_a_done_without_done_yesterday_is_not_late_and_lands_on_today(store):  # the twin of the case above
     r = mod("ops.record").record_event(
-        store, {"kind": "done", "node_id": "h-daily", "idempotency_key": new_key()}, actor="person", via="web", now=NOW25
+        store,
+        {"kind": "done", "node_id": "h-daily", "idempotency_key": new_key()},
+        actor="person",
+        via="web",
+        now=NOW25,
     )
     row = late_row(store, r["events"][0]["id"])
     assert (row["day"], row["late"] in (None, False)) == (D25, True)
@@ -267,7 +281,11 @@ def test_done_yesterday_through_an_ai_is_refused(store):
     assert late_record(store, via="cli")["ok"] is True  # must-allow twins: the command line and the web
     assert late_record(store, via="web", node_id="h-count2")["ok"] is True
     ok_today = mod("ops.record").record_event(
-        store, {"kind": "done", "node_id": "h-slots", "idempotency_key": new_key()}, actor="person", via="ai:c-test", now=NOW25
+        store,
+        {"kind": "done", "node_id": "h-slots", "idempotency_key": new_key()},
+        actor="person",
+        via="ai:c-test",
+        now=NOW25,
     )
     assert ok_today["ok"] is True  # and through an AI, a Done for today is still fine
 

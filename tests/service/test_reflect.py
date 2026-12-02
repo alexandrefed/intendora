@@ -19,7 +19,19 @@ import json
 from datetime import date, datetime
 
 import pytest
-from support_2d import ORIGIN, TZ, FixedClock, bad, counts, day_body, good, new_key, nodes_of, post, without_seq
+from support_record_and_patch import (
+    ORIGIN,
+    TZ,
+    FixedClock,
+    bad,
+    counts,
+    day_body,
+    good,
+    new_key,
+    nodes_of,
+    post,
+    without_seq,
+)
 
 from conftest import day_grid, mod
 
@@ -93,7 +105,9 @@ def test_the_day_it_is_about_is_the_persons_yesterday_not_the_calendars(client, 
     assert reflections(store)[0]["about_day"] == "2026-12-06"
     day = client(store, allowed_origins=[ORIGIN], clock=at(date(2026, 12, 8), 10))
     good(save(day, sleep="ok"))
-    assert reflections(store)[1]["about_day"] == "2026-12-07"  # must-allow twin: from 04:00 on the 8th it is about the 7th
+    assert (
+        reflections(store)[1]["about_day"] == "2026-12-07"
+    )  # must-allow twin: from 04:00 on the 8th it is about the 7th
 
 
 def test_the_command_line_header_records_via_cli(c25, store):
@@ -150,7 +164,7 @@ def test_an_all_blank_save_over_an_entry_writes_an_empty_entry(c25, store):
     assert lines_of(entry) == {"sleep": None, "went_well": None, "differently": None}
 
 
-def test_saving_the_morning_lines_changes_no_count(client, store, c25):
+def test_saving_the_morning_lines_changes_no_count(client, store, c25):  # noqa: ARG001
     nodes_before = without_seq(nodes_of(day_body(store, D25, at(D25))))
     yesterday_before = without_seq(nodes_of(day_body(store, D24, at(D25))))
     good(save(c25, sleep="ok", went_well="x", differently="y"))
@@ -184,7 +198,7 @@ def test_the_caller_cannot_set_the_day_it_is_about(c25, store, field):
     assert len(good(save(c25, sleep="ok"))["events"]) == 1  # must-allow twin
 
 
-def test_the_caller_never_sets_who(c25, store):
+def test_the_caller_never_sets_who(c25, store):  # noqa: ARG001
     bad(post(c25, "save_reflection", {"sleep": "ok", "actor": "agent:x", "idempotency_key": new_key()}), 422,
         "the_caller_never_sets_who_or_when")  # fmt: skip
 

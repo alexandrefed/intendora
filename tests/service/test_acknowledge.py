@@ -1,13 +1,12 @@
 """Slice 2h: acknowledging an agent's work, the seen mark, no stacked agent dones, and the invariant check after a write
 (7.6 `acknowledged`, AD-7, AD-3 step 5, 8.2 `acknowledge` and `mark_ai_list_seen`, 8.4). Written by the tester; the builder never edits tests/.
 
-The grid, the names and the choices are in `support_2h.py`. Each must-refuse sits beside a must-allow twin. A test that passes
+The grid, the names and the choices are in `support_readiness_and_acknowledge.py`. Each must-refuse sits beside a must-allow twin. A test that passes
 today (before the operations exist) is a guard and says so.
 """
 
 import pytest
-from support_2d import CLOCK_MON, NOW_MON, ORIGIN, bad, counts, good, new_key
-from support_2h import (
+from support_readiness_and_acknowledge import (
     AGENT,
     CLI,
     OTHER_AGENT,
@@ -25,6 +24,7 @@ from support_2h import (
     reverse_by_person,
     seen_mark,
 )
+from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, bad, counts, good, new_key
 
 
 @pytest.fixture
@@ -113,7 +113,7 @@ def test_reopen_writes_reopened_the_done_never_counts_and_the_step_is_open_again
     assert ready(mon, "m-agent") is False
 
 
-def test_after_a_reopen_the_step_can_be_done_again_by_the_person_and_by_an_agent(mon, store):
+def test_after_a_reopen_the_step_can_be_done_again_by_the_person_and_by_an_agent(mon, store):  # noqa: ARG001
     done_id = agent_work(mon)
     good(acknowledge(mon, done_id, "reopen"))
     good(person_done(mon, "s-ag"))  # allowed: the reopened done is not a done
@@ -228,7 +228,7 @@ def test_a_second_done_by_an_agent_while_the_first_waits_is_refused(mon, store):
     assert first["events"][0]["kind"] == "done"
 
 
-def test_after_a_reopen_the_agent_may_record_the_step_again(mon, store):
+def test_after_a_reopen_the_agent_may_record_the_step_again(mon, store):  # noqa: ARG001
     done_id = agent_work(mon)
     bad(agent_done(mon, "s-ag"), 409, "this_step_already_has_work_waiting_for_acknowledgement")
     good(acknowledge(mon, done_id, "reopen"))

@@ -16,7 +16,7 @@ EVENT_KINDS = (
 
 FORMAT = "intendora-grid/1"
 SCHEMA_VERSION = 2
-RELATE_DB_VERSION = "1.3.0"  # the database library this program is built for
+RELATE_DB_VERSION = "1.5.0"  # the database library this program is built for
 DEFAULT_DAY_START = "04:00"
 
 ID_FORM = re.compile(r"^[a-z][a-z0-9-]{1,63}$")
@@ -40,7 +40,7 @@ READING_INDEX = {1: 0, 2: 1, 3: 2, 4: 5, 5: 8, 6: 7, 7: 6, 8: 3}
 CENTRE_CELL = 4
 
 # What the grid file may carry on a node, beside the keys every node has.
-COMMON_KEYS = ("id", "type", "title", "important", "urgent", "owner", "description", "title_original")
+COMMON_KEYS = ("id", "type", "title", "important", "urgent", "owner", "description", "title_original", "image")
 TYPE_KEYS = {
     "Goal": (
         "test_of_done", "told_as", "ongoing", "centre", "live", "target_date", "floor", "floor_date", "stretch", "colour", "icon",
@@ -63,8 +63,21 @@ LINK_KEYS = {
 }
 SETTINGS_KEYS = (
     "time_zone", "day_start", "daily_time", "worst_day", "review_weekday", "grid_time_and_place", "morning_sentence",
-    "worst_day_note", "agent_company",
+    "worst_day_note", "agent_company", "sharpest_hours",
 )  # fmt: skip
+SHARPEST_HOURS = ("morning", "midday", "afternoon", "evening", "it varies")  # 6.7c's choices (excellence brief 5)
+# What the connector's `read_settings` may show an AI: the settings the person sees on the page, never a secret, key or token.
+AI_SETTINGS_KEYS = (
+    *SETTINGS_KEYS,
+    "pending_time_zone",
+    "pending_day_start",
+    "pending_from_day",
+    "ai_reads_why",
+    "palette",
+)
+# The questions whose proposals are candidate Habits or Steps for related goals that Session 4 has not kept yet (architecture 8.3).
+SESSION_3_CANDIDATE_QUESTIONS = ("3.1", "3.7")
+PROPOSAL_STATUSES = ("waiting", "confirmed", "rejected", "depends_on_rejected")
 AGENT_COMPANY = ("daily_question", "weekly_review", "nothing")
 PURPOSE_KEYS = (
     "for_me_counted", "for_me_uncounted", "for_others_counted", "for_others_uncounted", "sentence_by_date",
@@ -80,6 +93,7 @@ EXTRA_NAMES = (
     "purposes.reasons",
     "links[].leverage",
     "parked_reason",
+    "parked_floor",
     "unfinished",
     "moved_most_on",
     *(f"look_back.still_possible.{k}" for k in STILL_POSSIBLE_KEYS),

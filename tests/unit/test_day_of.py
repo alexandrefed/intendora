@@ -7,10 +7,11 @@ N >= pending_from_day, and otherwise O capped at pending_from_day minus one day.
 Written by the tester; the builder never edits tests/. Expected values were worked out by hand and are in each comment.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
+
 from conftest import mod
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -44,16 +45,14 @@ def test_the_day_starts_at_the_stored_hour_not_at_midnight(at, expected):
 
 def test_the_same_moment_given_in_utc_or_in_a_fixed_offset_is_the_same_day():
     at = paris(25, 0, 30)  # 2026-11-24T23:30 UTC, 00:30+01:00
-    assert at.astimezone(timezone.utc).hour == 23
-    assert day_of(at.astimezone(timezone.utc), BASE) == date(2026, 11, 24)
+    assert at.astimezone(UTC).hour == 23
+    assert day_of(at.astimezone(UTC), BASE) == date(2026, 11, 24)
     assert day_of(at.astimezone(timezone(timedelta(hours=1))), BASE) == date(2026, 11, 24)
-    assert day_of(paris(25, 4, 0).astimezone(timezone.utc), BASE) == date(
-        2026, 11, 25
-    )  # twin: 03:00 UTC is 04:00 Paris
+    assert day_of(paris(25, 4, 0).astimezone(UTC), BASE) == date(2026, 11, 25)  # twin: 03:00 UTC is 04:00 Paris
 
 
 def test_the_time_zone_in_the_settings_decides_the_local_date():
-    at = datetime(2026, 11, 24, 3, 30, tzinfo=timezone.utc)  # 03:30 in Lisbon (UTC+0 in November), 04:30 in Paris
+    at = datetime(2026, 11, 24, 3, 30, tzinfo=UTC)  # 03:30 in Lisbon (UTC+0 in November), 04:30 in Paris
     assert day_of(at, {"time_zone": "Europe/Lisbon", "day_start": "04:00"}) == date(2026, 11, 23)
     assert day_of(at, {"time_zone": "Europe/Paris", "day_start": "04:00"}) == date(2026, 11, 24)
 

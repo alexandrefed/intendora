@@ -20,6 +20,7 @@ from key_value.aio.stores.filetree import (
 )
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 
+from intendora.mcp import _consent_page as consent_page
 from intendora.ops import Invalid, connections
 
 BASE_URL = "INTENDORA_PUBLIC_BASE_URL"
@@ -38,6 +39,15 @@ REGISTERED_CLIENT_CLAIM = "intendora_registered_client_id"
 
 class _Provider(GitHubProvider):
     """The GitHub sign-in, handing its tools the client that registered: the token the proxy returns names only the GitHub account."""
+
+    intendora_store = None  # set by build_auth: where a completed sign-in is recorded
+
+    async def exchange_authorization_code(self, client, authorization_code):
+        """The library's exchange, then the record that this registered client signed in now (what lets an AI come back after a Disconnect)."""
+        result = await super().exchange_authorization_code(client, authorization_code)
+        if self.intendora_store is not None:
+            await anyio.to_thread.run_sync(connections.record_sign_in, self.intendora_store, str(client.client_id))
+        return result
 
     async def load_access_token(self, token):
         result = await super().load_access_token(token)
@@ -146,8 +156,12 @@ def build_auth(store, *, env=os.environ, public_auth=None, owner_github_id=None,
                 "the_owner_github_id_is_digits", f"{OWNER} is the digits of a GitHub account id.", "environment"
             )
         server = _provider(env)
+        server.intendora_store = store
         _quiet_http_clients()
     # A private token carries no GitHub scope; the provider checks the scope of its own tokens when it verifies them.
     auth = MultiAuth(server=server, verifiers={"intendora-tokens": tokens}, required_scopes=[])
     auth.intendora_owner = owner
     return auth
+
+
+consent_page.install()  # the page an AI app's first connection shows is Intendora's (night plan E); the library keeps the flow

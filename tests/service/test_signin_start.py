@@ -141,9 +141,16 @@ def test_start_with_a_public_url_prints_the_four_lines_exactly_once_and_listens_
     assert r.lines.index(LINES[0]) < next(i for i, line in enumerate(r.lines) if TUNNEL.match(line))
     # the public port really listens, and answers only for the connector
     assert mcp_status_slow(public) == 401
-    assert httpx.get(f"http://127.0.0.1:{public}/api/health", timeout=CEILING).status_code == 404
-    assert on_public(public, "GET", "/api/health").status_code == 404
-    assert on_public(public, "GET", "/").status_code == 404
+    # since slice P5 the public port also serves a phone: with no session the page is the sign-in door's (401, and `/` goes to `/signin`), never the old 404
+    for answer in (
+        httpx.get(f"http://127.0.0.1:{public}/api/health", timeout=CEILING),
+        on_public(public, "GET", "/api/health"),
+    ):
+        assert answer.status_code == 401 and answer.json()["error"]["rule"] == "sign_in_on_this_phone", answer.text[
+            :200
+        ]
+    root = on_public(public, "GET", "/")
+    assert root.status_code == 303 and root.headers["location"] == "/signin", (root.status_code, root.headers)
     assert on_public(public, "POST", "/mcp", json=INIT, headers=MCP_HEADERS).status_code == 401
     # twin: this machine's own port still answers the page
     assert httpx.get(f"http://127.0.0.1:{local}/api/health", timeout=CEILING).status_code == 200
@@ -195,14 +202,50 @@ def test_http_on_loopback_is_allowed_beside_the_refusal_of_other_http_hosts(tmp_
     assert RULE not in r.text
 
 
+def started_on_own_ports(started, home, *flags):
+    """`start --public-url` on two ports chosen by the operating system, retried when the service stops with "Address already in use".
+
+    The command looks for a free port from 8771 upward and binds it later (it probes, then binds): every other copy of the suite, and any real service on the
+    machine, scans the same numbers, so on a busy machine two of them pick the same port in the same instant and one stops with exit 2. That is the machine, not
+    the sign-in state this test is about: take ports from the system's own range (nobody scans it) and, if one is still taken in the gap, try again, at most four times."""
+    last = None
+    for _ in range(4):
+        local = free_port()
+        public = free_port()
+        while public == local:
+            public = free_port()
+        r = started(
+            home,
+            "start",
+            "--no-browser",
+            *flags,
+            "--public-url",
+            URL,
+            "--port",
+            str(local),
+            "--public-port",
+            str(public),
+        )
+        try:
+            return r, wait_for_lines(r)
+        except AssertionError as e:
+            if "Address already in use" not in str(e) and "no_free_port" not in str(e):
+                raise
+            last = e
+            r.kill()
+    raise AssertionError(f"four starts in a row met a taken port: {last}")
+
+
 # ---------------------------------------------------------------- the state folder
 @pytest.mark.parametrize(
     ("flags", "kept", "absent"),
     [((), "signin-store", "signin-demo-store"), (("--demo",), "signin-demo-store", "signin-store")],
 )
 def test_the_sign_in_state_is_kept_beside_the_store_it_belongs_to(tmp_path, started, flags, kept, absent):
-    r = started(tmp_path, "start", "--no-browser", *flags, "--public-url", URL)
-    public = wait_for_lines(r)
+    r, public = started_on_own_ports(started, tmp_path, *flags)
+    # `wait_for_lines` returns once the public port ACCEPTS a connection, and the sockets accept (into the kernel's backlog) as soon as they are bound, before the
+    # server is serving: wait until the service itself answers, so the first request and the Ctrl-C below never meet a server that is still starting.
+    r.wait_for_page(CEILING)
     registered = on_public(
         public,
         "POST",
@@ -216,7 +259,11 @@ def test_the_sign_in_state_is_kept_beside_the_store_it_belongs_to(tmp_path, star
         },
     )
     assert registered.status_code == 201, registered.text
-    assert (tmp_path / kept).is_dir()
+    # polled with a bound that only catches a hang: the folder is looked for until it is there, not read once at the instant the answer arrived
+    end = time.time() + CEILING
+    while not (tmp_path / kept).is_dir() and time.time() < end:
+        time.sleep(0.05)
+    assert (tmp_path / kept).is_dir(), r.text
     assert not (tmp_path / absent).exists()
     assert r.interrupt(CEILING) == 0
 
@@ -331,8 +378,11 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
         public, "POST", "/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, headers={**bearer, **session}
     )
     assert listed.status_code == 200 and "save_draft" in listed.text, listed.text[:300]
-    # the token and the code are not the page's to use: the page and the API are still not there
-    assert on_public(public, "GET", "/api/day", headers={"Authorization": bearer["Authorization"]}).status_code == 404
+    # the token and the code are not the page's to use: an AI's bearer is refused on the page, valid or not
+    refused = on_public(public, "GET", "/api/day", headers={"Authorization": bearer["Authorization"]})
+    assert refused.status_code == 403 and refused.json()["error"]["rule"] == "an_ai_token_does_not_open_the_page", (
+        refused.text[:200]
+    )
 
     assert r.interrupt(CEILING) == 0
     assert snapshot(tmp_path, skip=("store", "signin-store")) == before, (

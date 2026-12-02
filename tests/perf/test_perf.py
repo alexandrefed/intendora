@@ -41,9 +41,9 @@ RUNS = 10
 @pytest.fixture(scope="session")
 def template(tmp_path_factory):
     """The 50,000-event store, built once, closed, and kept as the template every test copies."""
-    print(f"\nuptime at the start of the run: {uptime()}")
+    print(f"\nuptime at the start of the run: {uptime()}")  # noqa: T201
     info = build_store(tmp_path_factory.mktemp("perf-template") / "store")
-    print(describe(info))
+    print(describe(info))  # noqa: T201
     return info
 
 
@@ -93,7 +93,7 @@ def test_the_timing_helper_can_fail_and_can_pass():
 
 
 # ---------------------------------------------------------------- the data is really there
-def test_the_store_really_holds_two_years_of_history(template, store):
+def test_the_store_really_holds_two_years_of_history(template, store):  # noqa: ARG001
     """50,000 events over 700 days against the real store, today's squares, and a Quest with work done today."""
     n = store.query("MATCH (e:Event) RETURN count(e) AS n, min(e.day) AS first, max(e.day) AS last, max(e.seq) AS top")[
         0
@@ -144,10 +144,10 @@ def test_the_store_really_holds_two_years_of_history(template, store):
 
 
 # ---------------------------------------------------------------- the budgets
-def test_the_day_read_median_is_under_100_ms(template, store):
+def test_the_day_read_median_is_under_100_ms(template, store):  # noqa: ARG001
     seconds, bodies = measure_reads(store)
     median = median_ms(seconds)
-    print(
+    print(  # noqa: T201
         f"\nday read: median of {RUNS} = {median:.1f} ms (budget {READ_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
     )
     assert all(len(b["cells"]) == 81 and len(b["nodes"]) == 73 for b in bodies)
@@ -158,7 +158,7 @@ def test_a_write_with_its_patch_median_is_under_150_ms(template, store):
     before = store.query("MATCH (e:Event) RETURN count(e) AS n")[0]["n"]
     seconds, results = measure_writes(store, template["write_targets"])
     median = median_ms(seconds)
-    print(
+    print(  # noqa: T201
         f"\nrecord_event: median of {RUNS} = {median:.1f} ms (budget {WRITE_BUDGET_MS:.0f} ms), slowest {max(seconds) * 1000:.1f} ms"
     )
     assert all(r["ok"] and len(r["events"]) == 1 and "nodes" in r["patch"] for r in results)
@@ -174,6 +174,6 @@ def test_a_write_costs_no_more_than_2_5_times_a_read(template, store):
     write_seconds, _ = measure_writes(store, template["write_targets"])
     reads, writes = median_ms(read_seconds), median_ms(write_seconds)
     ratio = writes / reads
-    print(f"\nmedian write {writes:.1f} ms, median read {reads:.1f} ms, ratio {ratio:.2f} (limit {WRITE_OVER_READ})")
+    print(f"\nmedian write {writes:.1f} ms, median read {reads:.1f} ms, ratio {ratio:.2f} (limit {WRITE_OVER_READ})")  # noqa: T201
     assert reads > 0
     assert ratio <= WRITE_OVER_READ

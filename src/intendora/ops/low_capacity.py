@@ -29,7 +29,7 @@ def set_low_capacity(store, body, *, actor, via, now=None, connection=None, cent
         raise Refused("an_agent_does_not_set_the_low_capacity_day", "The low-capacity day is set by the person.", "on")
     command = {"on": on}
 
-    def work(tx, ctx, before):
+    def work(tx, ctx, before):  # noqa: ARG001
         marks = tx.query(q.LOW_CAPACITY_MARK_ON, {"day": ctx.today()})  # the marks nothing reverses, newest first
         if on == bool(marks):
             return {"replayed": False, "changed": False}, []

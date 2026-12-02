@@ -8,7 +8,7 @@ from intendora import queries as q
 from intendora.ops import ids
 
 
-class NothingMatched(Exception):
+class NothingMatched(Exception):  # noqa: N818
     """A statement that had to find a record found none (architecture AD-3 step 4)."""
 
 

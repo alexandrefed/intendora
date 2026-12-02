@@ -12,14 +12,14 @@ The contract (the lead's amendment of architecture 9.3, pinned here):
      patch of the `reverse_event` that undoes it holds the node with `done` back, no `undo`, `undo_event_id` null.
   E. `GET /api/day` on a fresh service instance over the same store ("after a reload") returns the same id and action.
 
-Grid: `ready_grid()` of support_2h (a superset of `day_grid()`), clock Monday 2026-12-07 10:00 Paris. Used: the Step `s-placed`
+Grid: `ready_grid()` of support_readiness_and_acknowledge (a superset of `day_grid()`), clock Monday 2026-12-07 10:00 Paris. Used: the Step `s-placed`
 (target 1), the Step `s-a`, the Habit `h-daily` (target 1, daily), the Quest `q-trip`. `GET /api/day?date=` is supported by the
 service, so the earlier-day twin is written. Items are the tester's reading of the lead's contract, not of the architecture alone.
 """
 
 import pytest
-from support_2d import CLOCK_MON, MON, NOW_MON, ORIGIN, TUE, good, record, reverse
-from support_2h import CLI, agent_done, ai_done, day_json, node_of, open_ready
+from support_readiness_and_acknowledge import CLI, agent_done, ai_done, day_json, node_of, open_ready
+from support_record_and_patch import CLOCK_MON, MON, NOW_MON, ORIGIN, TUE, good, record, reverse
 
 
 @pytest.fixture
@@ -167,8 +167,12 @@ def test_a_skip_is_not_a_done_so_it_gives_no_undo(mon):
 def test_a_done_of_an_earlier_day_gives_no_undo_on_another_day_and_does_on_its_own_day(mon):
     _body, event_id = done(mon, "h-daily")  # stamped Monday 2026-12-07
     on_tuesday = {n["node_id"]: n for n in mon.get(f"/api/day?date={TUE.isoformat()}").json()["nodes"]}["h-daily"]
-    assert on_tuesday["target"] == 1 and on_tuesday["done_today"] == 0  # guard: Tuesday really is another day, with a target
-    assert on_tuesday["undo_event_id"] is None and "undo" not in on_tuesday["actions"] and "done" in on_tuesday["actions"]
+    assert (
+        on_tuesday["target"] == 1 and on_tuesday["done_today"] == 0
+    )  # guard: Tuesday really is another day, with a target
+    assert (
+        on_tuesday["undo_event_id"] is None and "undo" not in on_tuesday["actions"] and "done" in on_tuesday["actions"]
+    )
     on_monday = {n["node_id"]: n for n in mon.get(f"/api/day?date={MON.isoformat()}").json()["nodes"]}["h-daily"]
     assert on_monday["undo_event_id"] == event_id and "undo" in on_monday["actions"]  # the twin
 
@@ -217,4 +221,3 @@ def test_a_reversed_done_is_gone_after_a_reload_too(client, store, mon):  # twin
     reloaded = client(store, allowed_origins=[ORIGIN], clock=CLOCK_MON)
     s = node_of(reloaded, "s-placed")
     assert s["undo_event_id"] is None and "undo" not in s["actions"] and "done" in s["actions"]
-

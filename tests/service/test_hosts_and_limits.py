@@ -16,8 +16,8 @@ import json
 
 import pytest
 from starlette.testclient import TestClient
-from support_2d import ORIGIN, CLOCK_MON, bad, counts, good, new_key, post, record
-from support_2f import loaded_path
+from support_cli import loaded_path
+from support_record_and_patch import CLOCK_MON, ORIGIN, bad, counts, good, new_key, post, record
 
 from conftest import mod
 
@@ -38,7 +38,7 @@ ROUTES = [
 
 @pytest.fixture
 def store(tmp_path):
-    from support_2d import open_loaded
+    from support_record_and_patch import open_loaded
 
     s = open_loaded(tmp_path / "s")
     yield s

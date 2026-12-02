@@ -34,11 +34,11 @@ def test_start_and_share_print_the_exact_stop_line():
         assert STOP_LINE in texts[name], f"{name} does not print the exact stop line"
 
 
-# ---- the installers (release 0.1.2): `intendora start` prints the stop key, so the installers must not say it too
+# ---- the installers (release 0.2.0): `intendora start` prints the stop key, so the installers must not say it too
 
 INSTALLERS = {"install.sh": ROOT / "install.sh", "install.ps1": ROOT / "install.ps1"}
-STARTING_LINE = "Starting Intendora. To start it later, run: intendora start"
-RELEASE_FOR_THIS_SLICE = "0.1.2"
+STARTING_LINE = "Starting Intendora. Next time, run: intendora"
+RELEASE_FOR_THIS_SLICE = "0.2.0"
 
 
 def installer_text(name):
@@ -56,7 +56,9 @@ def test_each_installer_prints_the_exact_starting_line():
         assert len(lines) == 1, f"{name}: expected one 'Starting Intendora' line, found {lines}"
         assert STARTING_LINE in lines[0], f"{name}: wrong line: {lines[0]}"
         # the line carries no stop key: exactly the sentence, then the closing quote of the command
-        assert lines[0].rstrip().rstrip("\"'").endswith(STARTING_LINE), f"{name}: extra words after the line: {lines[0]}"
+        assert lines[0].rstrip().rstrip("\"'").endswith(STARTING_LINE), (
+            f"{name}: extra words after the line: {lines[0]}"
+        )
 
 
 def test_neither_installer_mentions_a_stop_key_at_all():
@@ -68,11 +70,12 @@ def test_neither_installer_mentions_a_stop_key_at_all():
 
 def test_the_installers_still_end_by_starting_the_app():
     # must-allow beside the refusals: a script emptied of the line would pass the checks above
-    assert "intendora start" in installer_text("install.sh")
-    assert "intendora start" in installer_text("install.ps1")
+    assert "intendora start" in installer_text("install.sh")  # the no-terminal branch
+    ps1 = [ln for ln in installer_text("install.ps1").splitlines() if "& $exe" in ln]
+    assert ps1 and all("start" not in ln for ln in ps1), ps1  # the guide, with no `start`
 
 
-def test_the_release_is_0_1_2():
+def test_the_release_is_0_2_0():
     import tomllib
 
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
@@ -110,7 +113,9 @@ def _uv_assignment(name):
 def test_the_renovate_marker_sits_directly_above_each_uv_version_assignment():
     for name in INSTALLERS:
         lines, i, _ = _uv_assignment(name)
-        assert i > 0 and lines[i - 1] == RENOVATE_MARKER, f"{name}: line above the assignment is {lines[i - 1] if i else None!r}"
+        assert i > 0 and lines[i - 1] == RENOVATE_MARKER, (
+            f"{name}: line above the assignment is {lines[i - 1] if i else None!r}"
+        )
 
 
 def test_each_uv_version_is_still_a_plain_version_string():

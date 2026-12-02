@@ -176,7 +176,7 @@ def _at(rnd, day, low, high):
     )
 
 
-def plan_events(plan, rnd, total, days, loaded_events):
+def plan_events(plan, rnd, total, days, loaded_events):  # noqa: C901
     """Every event as a dict, before `seq` is known. Exactly `total - loaded_events` of them."""
     need = total - loaded_events
     n_rev, n_agent, n_ack, n_ai = round(total * 0.02), round(total * 0.008), round(total * 0.004), round(total * 0.006)

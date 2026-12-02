@@ -7,12 +7,14 @@ shape. No tool's result reaches the client any other way.
 """
 
 import importlib
+import inspect
 import json
 import pkgutil
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import urlparse
 
 import anyio.to_thread
@@ -24,7 +26,7 @@ from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.skills.provider import SkillsDirectoryProvider
 from fastmcp.tools import Tool as FastTool
 from fastmcp.tools import ToolResult
-from mcp.types import TextContent
+from mcp.types import Icon, TextContent
 
 from intendora import content, view
 from intendora import queries as q
@@ -33,6 +35,19 @@ from intendora.ops import Refused, connections
 from intendora.ops.result import error_body
 
 SKIPPED = frozenset({"__init__", "auth"})
+# The order the tool modules are listed in: the order the file names sorted in before they were named by what they do.
+# A module not listed here comes after the listed ones, by name.
+TOOL_ORDER = (
+    "day_tools",
+    "node_tools",
+    "history_tools",
+    "rules_tools",
+    "record_tools",
+    "question_tools",
+    "proposal_tools",
+    "guide_tools",
+    "setup_tools",
+)
 SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
 OWNER_REFUSAL = "This connector belongs to one person."
 
@@ -50,6 +65,12 @@ class Tool:
     writes: bool
     annotations: dict | None = None
     parameters: dict | None = None
+
+
+def takes_now(run):
+    """True when the tool's function names a `now` parameter of its own: it is then given the app's clock, never a client's value."""
+    found = inspect.signature(run).parameters.get("now")
+    return found is not None and found.kind is not inspect.Parameter.VAR_KEYWORD
 
 
 def _connection(store, connection_id):
@@ -79,20 +100,22 @@ def _client_of(token):
 
 def _signed_in_connection(store, token):
     """The stored connection of a signed-in token, as it is now; None when this AI has not made a call yet."""
-    rows = store.query(
-        q.GET_OAUTH_CONNECTION, {"client_id": _client_of(token), "subject": str(_claims(token).get("sub"))}
-    )
-    return rows[0]["props"] if rows else None
+    return connections.oauth_connection_of(store.query, _client_of(token), str(_claims(token).get("sub")))
 
 
-async def _registered_name(auth, token):
-    """The name the AI registered under, for a signed-in token; None when the sign-in keeps no such record."""
+async def _registered_client(auth, token):
+    """What the AI registered when it signed in (its name and redirect addresses); None when the sign-in keeps no such record."""
     get_client = getattr(getattr(auth, "server", None), "get_client", None)
     if token is None or _claims(token).get("intendora_connection") or not callable(get_client):
         return None
     try:
-        client = await get_client(_client_of(token))
+        return await get_client(_client_of(token))
     except Exception:  # noqa: BLE001 - a name is only a label: the host of the client id serves
+        return None
+
+
+def _name_of(client):
+    if client is None:
         return None
     name = re.sub(r"[^\w .:@()-]", "", str(getattr(client, "client_name", None) or "")).strip()[:60]
     if name:
@@ -104,7 +127,12 @@ async def _registered_name(auth, token):
     return None
 
 
-def _caller_of(store, registered_name=None):
+async def _registered_name(auth, token):
+    """The name the AI registered under, for a signed-in token; None when the sign-in keeps no such record."""
+    return _name_of(await _registered_client(auth, token))
+
+
+def _caller_of(store, registered_name=None, registered_app=None):
     """`{connection, actor, via}` from the access token of this call; never the token itself.
 
     A signed-in token names no connection: the first call of the owner makes one, read-only and waiting for approval.
@@ -122,6 +150,7 @@ def _caller_of(store, registered_name=None):
             subject=str(_claims(token).get("sub")),
             name=name,
             provider=connections.provider_for(client_id, name),
+            app=registered_app,
         )
         if found.get("revoked_at"):
             raise Refused("this_connection_was_disconnected", connections.DISCONNECTED_TEXT)
@@ -154,11 +183,23 @@ class _Wrapped(FastTool):
         token = get_access_token()
         if not _is_owner(token, self.owner):
             raise ToolError(OWNER_REFUSAL)
-        registered = await _registered_name(self.provider, token)
+        client = await _registered_client(self.provider, token)
+        registered = _name_of(client)
+        registered_app = (
+            connections.app_of_addresses(getattr(client, "redirect_uris", None)) if client is not None else None
+        )
 
         def work():
-            caller = _caller_of(store, registered)
-            result = declared.run(store, caller, **arguments)
+            caller = _caller_of(store, registered, registered_app)
+            given = dict(arguments)
+            given.pop("now", None)  # the clock is the app's, never a client's
+            now = self.clock() if callable(self.clock) else self.clock
+            # a tool that reads or writes a day is given the app's clock as its own argument
+            if takes_now(declared.run):
+                given["now"] = now
+            result = declared.run(store, caller, **given)
+            if not declared.writes:  # B8: a successful read stamps when this connection last read
+                connections.mark_read(store, caller["connection"], now)
             settings = store.query(q.GET_SETTINGS)
             stored = settings[0]["props"].get("ai_reads_why") if settings else None
             reads_why = True if stored is None else bool(stored)
@@ -173,7 +214,7 @@ class _Wrapped(FastTool):
         return ToolResult(content=[TextContent(type="text", text=json.dumps(filtered))], structured_content=filtered)
 
 
-def _connection_key(context):
+def _connection_key(context):  # noqa: ARG001
     """The rate limit's bucket: the caller's connection id (never the token itself, which a refusal message would repeat)."""
     token = get_access_token()
     if token is None:
@@ -207,7 +248,10 @@ def load_tools(tools_package):
     """Every `Tool` of the package's modules, in file-name order; a name declared twice refuses the build."""
     package = importlib.import_module(tools_package)
     found, owner = [], {}
-    for info in sorted(pkgutil.iter_modules(package.__path__), key=lambda i: i.name):
+    for info in sorted(
+        pkgutil.iter_modules(package.__path__),
+        key=lambda i: (TOOL_ORDER.index(i.name) if i.name in TOOL_ORDER else len(TOOL_ORDER), i.name),
+    ):
         if info.name in SKIPPED or info.name.startswith("_"):
             continue
         module = importlib.import_module(f"{tools_package}.{info.name}")
@@ -222,7 +266,19 @@ def load_tools(tools_package):
     return found
 
 
-def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None):
+def _logo(public_base):
+    """The app icon (decision 0008) as the AI app may show it, PNG first (clients pick a raster for an avatar); none without a public base."""
+    if not public_base:
+        return None
+    icons = (
+        ("icon-192.png", "image/png", "192x192"),
+        ("icon-512.png", "image/png", "512x512"),
+        ("icon-tab.svg", "image/svg+xml", "any"),
+    )
+    return [Icon(src=f"{public_base}/static/icons/{name}", mimeType=kind, sizes=[size]) for name, kind, size in icons]
+
+
+def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None, public_base=None):
     tools = load_tools(tools_package)
     owner = owner_of(auth)
 
@@ -235,6 +291,8 @@ def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None):
         "Intendora",
         auth=auth,
         instructions=content.connector_text(),
+        icons=_logo(public_base),
+        website_url=public_base,
         middleware=[
             AuthMiddleware(auth=owner_only),
             RateLimitingMiddleware(max_requests_per_second=5, burst_capacity=20, get_client_id=_connection_key),

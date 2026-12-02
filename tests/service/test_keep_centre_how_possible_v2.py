@@ -8,12 +8,12 @@ Derived: how `purpose_reasons` is stored (a list of the mapped keys, or its JSON
 import json
 
 import pytest
-from script_v2_walk import approved_v2, question_index
-from support_5c import ANSWERS, body, body_of, save
-from support_12b import ai_store, centre, everything_stored, inner, keep, look_back
+from support_keep_session import ai_store, centre, everything_stored, inner, keep, look_back
 from support_keepv2 import seeded, with_kept_keys
+from support_setup_drafts_and_tools import ANSWERS, body, body_of, save
 
 from intendora.ops import OpError
+from script_v2_walk import approved_v2, question_index
 
 INDEX = question_index(approved_v2())
 REASONS = {

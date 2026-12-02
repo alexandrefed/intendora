@@ -14,7 +14,7 @@ import threading
 import relate
 
 
-class StoreLocked(Exception):
+class StoreLocked(Exception):  # noqa: N818
     """Another process holds the store folder."""
 
 

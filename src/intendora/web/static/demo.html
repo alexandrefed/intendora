@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Intendora demo</title>
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/demo.css">
+</head><body>
+<main class="shell entry">
+<header class="top"><h1>Choose how to start</h1></header>
+<div class="entry-board">
+<form class="choice" method="post" action="/demo/choose" data-id="build">
+<input type="hidden" name="grid" value="build">
+<div class="preview" role="img" aria-label="A small 3 by 3 grid with the centre goal and four of its squares coloured"><i></i><i class="a"></i><i></i><i class="a"></i><i class="c"></i><i></i><i class="a"></i><i></i><i class="a"></i></div>
+<p class="tag">Demo data</p>
+<h2>Building Intendora</h2>
+<p>The project’s own grid, as it was built. The events in it are synthetic.</p>
+<button type="submit" class="key">Open this demo</button>
+</form>
+<form class="choice" method="post" action="/demo/choose" data-id="ohtani">
+<input type="hidden" name="grid" value="ohtani">
+<div class="preview" role="img" aria-label="A small 3 by 3 grid with the centre goal and a diagonal of squares coloured"><i class="b"></i><i></i><i></i><i></i><i class="c"></i><i class="b"></i><i></i><i class="b"></i><i class="b"></i></div>
+<p class="tag">Demo data</p>
+<h2>Ohtani’s 2010 chart</h2>
+<p>An illustrative reconstruction of Shohei Ohtani’s 2010 chart. The events in it are synthetic.</p>
+<button type="submit" class="key">Open this demo</button>
+</form>
+<form class="choice" method="post" action="/demo/choose" data-id="blank">
+<input type="hidden" name="grid" value="blank">
+<div class="preview" role="img" aria-label="A small empty 3 by 3 grid with a plus in the centre"><i></i><i></i><i></i><i></i><i class="p"></i><i></i><i></i><i></i><i></i></div>
+<h2>Blank start</h2>
+<p>An empty grid, to try it with your own goal.</p>
+<button type="submit" class="key low">Start empty</button>
+</form>
+</div>
+</main>
+<script type="module" src="/static/js/demo.js"></script>
+</body></html>

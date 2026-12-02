@@ -1,11 +1,11 @@
 """Step c-tokens: `design/tokens.json` holds the look's design values, extracted once, word for word.
 
 Written by the tester; the builder never edits tests/. EXPECTED below is a frozen copy of the values in the look document
-(DESIGN.md version 1.1.0) frontmatter: the groups colors, typography, rounded, spacing, relief, motion and components.
+(DESIGN.md version 1.2.0) frontmatter: the groups colors, typography, rounded, spacing, relief, motion and components, and the top-level `palette`.
 The look document itself is not in this repository, so this test checks the file's own shape and values against that frozen copy.
 
 What the builder must produce: `design/tokens.json` at the repository root, valid JSON, a top-level object with
-    "version": "1.1.0", "source": a string naming DESIGN.md, and exactly the seven groups above (no other key),
+    "version": "1.2.0", "source": a string naming DESIGN.md, "palette" (the default palette the document names, `ember`), and exactly the seven groups above (no other key),
 each group equal to EXPECTED[group]: same keys, same values, same types (numbers stay numbers, strings stay strings, and the
 component references such as "{rounded.square}" are kept as written).
 """
@@ -81,7 +81,11 @@ EXPECTED = json.loads(r"""
   "focus-ring": "#1E4F75",
   "focus-ring-dark": "#B3DEFA",
   "notice": "#684D32",
-  "notice-dark": "#F6D5AA"
+  "notice-dark": "#F6D5AA",
+  "square-empty-line": "#6A787B",
+  "square-empty-line-dark": "#7A8788",
+  "square-resting-line": "#6A787B",
+  "square-resting-line-dark": "#7A8788"
  },
  "typography": {
   "display": {
@@ -193,7 +197,8 @@ EXPECTED = json.loads(r"""
   "goal-travel": "340ms",
   "sheet-response": "0.32s",
   "sheet-damping-flick": 0.86,
-  "sheet-damping-tap": 1.0
+  "sheet-damping-tap": 1.0,
+  "square-press": "60ms"
  },
  "components": {
   "square-base": {
@@ -349,10 +354,21 @@ EXPECTED = json.loads(r"""
    "backgroundColor": "{colors.surface-page}",
    "textColor": "{colors.text-primary}",
    "padding": "{spacing.5}"
+  },
+  "square-goal-main": {
+   "borderWidth": "3px"
+  },
+  "square-mark-diamond": {
+   "borderWidth": "1.5px"
   }
  }
 }
 """)
+
+
+PALETTE = (
+    "ember"  # the document's top-level `palette` (frontmatter 1.2.0): the default palette until Settings changes it
+)
 
 
 def load():
@@ -362,7 +378,8 @@ def load():
 def test_the_frozen_copy_is_itself_sound():
     # A check that cannot refuse is worthless: the frozen copy must hold all seven groups and real colours.
     assert tuple(EXPECTED) == GROUPS
-    assert len(EXPECTED["colors"]) == 58
+    assert len(EXPECTED["colors"]) == 62
+    assert PALETTE == "ember" and {"square-empty-line", "square-resting-line-dark"} <= set(EXPECTED["colors"])
     assert all(HEX.match(v) for v in EXPECTED["colors"].values())
     assert EXPECTED["relief"]["side-across-per-down"] == 0.8
 
@@ -374,13 +391,17 @@ def test_the_file_exists_and_is_valid_json():
 
 def test_version_and_source():
     data = load()
-    assert data["version"] == "1.1.0"
+    assert data["version"] == "1.2.0"
     assert isinstance(data["source"], str) and "DESIGN.md" in data["source"]
 
 
 def test_no_key_the_look_document_lacks_and_none_missing():
     data = load()
-    assert set(data) == {"version", "source", *GROUPS}
+    assert set(data) == {"version", "source", "palette", *GROUPS}
+
+
+def test_the_default_palette_is_the_documents():
+    assert load()["palette"] == PALETTE
 
 
 @pytest.mark.parametrize("group", GROUPS)

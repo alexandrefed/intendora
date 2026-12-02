@@ -1,0 +1,16 @@
+/* The deep dive: rows of the graph, each after its parent. Colours and spacing come from the tokens only; the keys are the page's own (`skey`). */
+.deep { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.deep-cap { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
+.deep-sub { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.deep-audits { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.deep-audit { margin: 0; overflow-wrap: anywhere; }
+.deep-list { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.deep-node { display: flex; flex-direction: column; gap: var(--spacing-2); padding: var(--spacing-3); border-radius: var(--rounded-pit); box-shadow: inset 0 0 0 1px var(--border); min-width: 0; }
+.deep-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing-2); }
+.deep-title { margin: 0; overflow-wrap: anywhere; }
+.deep-type { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.deep-link { margin: 0; overflow-wrap: anywhere; }
+.deep-kind { color: var(--text-secondary); }
+.deep-history { margin: 0; padding-left: var(--spacing-4, 1.2em); font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.deep-history:empty { display: none; }
+.deep-keys { position: static; flex-direction: row; flex-wrap: wrap; }

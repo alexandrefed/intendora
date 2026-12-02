@@ -2,7 +2,7 @@
 
 Written by the tester; the builder never edits tests/.
 
-Names the tests expect the builder to implement (spec .planning/2026-11-27-own-signin.md, sections 2.4 and 3):
+Names the tests expect the builder to implement (the own-sign-in spec, sections 2.4 and 3):
 
     intendora.signin                 OwnSignin(base_url, state_dir, show=<prints one line, flushed>, redirect_hosts=DEFAULT_REDIRECT_HOSTS,
                                                clock=time.time), a frozen dataclass

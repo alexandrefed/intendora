@@ -1,0 +1,1411 @@
+{
+  "config": {
+    "schema_version": "2.0",
+    "repeat_guard_days": 180,
+    "daily_min_on_mattering_done": 1,
+    "daily_max": 3,
+    "base_probability_after_first": 0.35,
+    "event_triggers_up_to_daily_max": [
+      "first_done",
+      "worst_day",
+      "late_night",
+      "early_morning",
+      "ai_suggested",
+      "milestone_moved"
+    ],
+    "notes": {
+      "ai_willpower_arc": "If 'ai_suggested' is not persisted on the node yet, rewards.py can treat requires_tag as optional after min_seen >= 5.",
+      "judge_safety": "Lines with min_seen > 0 will not fire on a fresh demo session until the user has seen earlier lines."
+    }
+  },
+  "special": {
+    "first_done": {
+      "id": "spec_first_done",
+      "text": "The first one. Everything on this grid started as a sentence you wrote.",
+      "safe_on_low_day": true
+    },
+    "worst_day": [
+      {
+        "id": "worst_01",
+        "text": "On a day like this, that was the whole job. Done.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_02",
+        "text": "Low tide. Still moved a stone.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_03",
+        "text": "Enough for today. More than enough, given the weather.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_04",
+        "text": "You kept the pilot light on. That counts.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_05",
+        "text": "Minimum viable Tuesday. Logged with respect.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_06",
+        "text": "Heavy day, honest square. Nothing else required.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_07",
+        "text": "Small oar, still steered.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_08",
+        "text": "Not every day is for heroics. This one is handled.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_09",
+        "text": "You did the one thing that held the floor. Rest.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "worst_10",
+        "text": "Quiet survival, quietly recorded.",
+        "safe_on_low_day": true
+      }
+    ],
+    "late_night": [
+      {
+        "id": "late_01",
+        "text": "Late hour. The grid does not judge, it only records.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_02",
+        "text": "Finished under the wire. Tomorrow owes you a quiet morning.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_03",
+        "text": "Night shift logged. Please turn off the glowing rectangles soon.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_04",
+        "text": "The city is mostly asleep, and yet here is a green square.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_05",
+        "text": "After hours. Filed quietly so we do not wake the rest of the plan.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_06",
+        "text": "Late work still counts at full value. Sleep is allowed now.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_07",
+        "text": "Midnight competence. Unnecessary, slightly impressive.",
+        "time_window": [
+          23,
+          4
+        ],
+        "safe_on_low_day": false
+      },
+      {
+        "id": "late_08",
+        "text": "Done before the clock resets. The ledger tips its hat.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_09",
+        "text": "One last thing put to bed. Your turn next.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "late_10",
+        "text": "Owls get things done too. Recorded.",
+        "time_window": [
+          22,
+          4
+        ],
+        "safe_on_low_day": true
+      }
+    ],
+    "early_morning": [
+      {
+        "id": "early_01",
+        "text": "Before the noise starts. Clean work.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "early_02",
+        "text": "Early hour, sharp move. The rest of the day is already lighter.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "early_03",
+        "text": "You beat most of the continent to a green square.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "early_04",
+        "text": "Dawn patrol. Quietly logged.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "early_05",
+        "text": "Done while the day is still mostly rumour.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      },
+      {
+        "id": "early_06",
+        "text": "Early start. Nobody needs to know how awake you actually are.",
+        "time_window": [
+          4,
+          7
+        ],
+        "safe_on_low_day": true
+      }
+    ],
+    "first_of_day": [
+      {
+        "id": "fod_01",
+        "text": "First mark on the page today. The rest has a shape now.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_02",
+        "text": "Opening move made. The day is no longer theoretical.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_03",
+        "text": "Today has earned at least one honest sentence. This is it.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_04",
+        "text": "The first hinge turned. Everything else swings easier.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_05",
+        "text": "Morning ledger opened properly.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_06",
+        "text": "One real thing on the board before the day drifts.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_07",
+        "text": "Started. That is usually half the argument.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "fod_08",
+        "text": "A clean first square. No ceremony needed.",
+        "safe_on_low_day": true
+      }
+    ]
+  },
+  "arcs": [
+    {
+      "arc_id": "beverage_investigation",
+      "description": "Running gag: coffee vs. tea vs. neither, escalating into statistical defeat.",
+      "min_seen": 3,
+      "min_days_between": 3,
+      "safe_on_low_day": true,
+      "steps": [
+        {
+          "id": "bev_01",
+          "text": "Good. Go enjoy your coffee."
+        },
+        {
+          "id": "bev_02",
+          "text": "Done. Though perhaps you are not a coffee guy. Or girl. No assumptions here."
+        },
+        {
+          "id": "bev_03",
+          "text": "Quiet work, quietly finished. Tea is permitted, if that is your camp."
+        },
+        {
+          "id": "bev_04",
+          "text": "You know, roughly a third of adults drink neither coffee nor tea daily. Statistically, I have been projecting."
+        },
+        {
+          "id": "bev_05",
+          "text": "Square logged. Enjoy your lukewarm water, or whatever actually fuels this."
+        },
+        {
+          "id": "bev_06",
+          "text": "For the record, tea still beats coffee globally by volume, mostly because water is involved. Anyway, done."
+        },
+        {
+          "id": "bev_07",
+          "text": "I have stopped guessing your beverage. Hydrate according to your own conscience."
+        },
+        {
+          "id": "bev_08",
+          "text": "At this point I am picturing you drinking espresso out of a teapot just to confuse the ledger."
+        },
+        {
+          "id": "bev_09",
+          "text": "Done. Kettle status: unresolved. Coffee machine status: unconfirmed."
+        },
+        {
+          "id": "bev_10",
+          "text": "Beverage investigation closed due to total lack of cooperation. Square is green."
+        }
+      ]
+    },
+    {
+      "arc_id": "ai_willpower",
+      "description": "Gentle, escalating teasing about trusting an AI to write your life goals.",
+      "requires_tag": "ai_suggested",
+      "min_seen": 2,
+      "min_days_between": 2,
+      "safe_on_low_day": false,
+      "steps": [
+        {
+          "id": "ai_01",
+          "text": "Are we really doing this. You asked a predictive text model what your week should look like."
+        },
+        {
+          "id": "ai_02",
+          "text": "Just to be clear, an algorithm suggested this and you actually went and did it. Concerning for both of us."
+        },
+        {
+          "id": "ai_03",
+          "text": "Are we really doing this, part two. Somewhere, a philosopher is revising his thesis on free will."
+        },
+        {
+          "id": "ai_04",
+          "text": "A machine drew a box, and a human ticked it. Pavlov would have taken notes."
+        },
+        {
+          "id": "ai_05",
+          "text": "At this point I am basically middle management, and I do not even get dental."
+        },
+        {
+          "id": "ai_06",
+          "text": "You outsourced the ambition to silicon and kept the sweat for yourself. Curious delegation."
+        },
+        {
+          "id": "ai_07",
+          "text": "Quick question. If the AI writes the goal and you do the work, who gets the credit at the review."
+        },
+        {
+          "id": "ai_08",
+          "text": "Are we still doing this. Apparently yes, and annoyingly, it seems to be working."
+        },
+        {
+          "id": "ai_09",
+          "text": "Legally I must remind you I am just matrix multiplication in a trench coat. Solid work though."
+        },
+        {
+          "id": "ai_10",
+          "text": "Fine. The machine proposed it, the human built it. We are co-conspirators now."
+        }
+      ]
+    },
+    {
+      "arc_id": "stakhanovite_ministry",
+      "description": "Deadpan Soviet industrial heroism contrasted with ticking a single box.",
+      "min_seen": 4,
+      "min_days_between": 4,
+      "safe_on_low_day": false,
+      "steps": [
+        {
+          "id": "stak_01",
+          "text": "In 1935, Alexei Stakhanov mined 102 tons of coal in one shift. You ticked a box. Both are in the record."
+        },
+        {
+          "id": "stak_02",
+          "text": "The Central Committee of Your Own Grid has reviewed this output. Adequately Stakhanovite."
+        },
+        {
+          "id": "stak_03",
+          "text": "Careful. Keep this pace up and they will put your face on a commemorative stamp."
+        },
+        {
+          "id": "stak_04",
+          "text": "Historical note: Stakhanov had a team propping up the tunnel while he swung the pick. You did this solo."
+        },
+        {
+          "id": "stak_05",
+          "text": "Five-Year Plan status: quietly ahead of schedule. Nobody tell the inspectors."
+        },
+        {
+          "id": "stak_06",
+          "text": "Form 4B stamped in triplicate. Filed under: Unexpected Competence."
+        },
+        {
+          "id": "stak_07",
+          "text": "The Ministry of Quiet Progress has raised one eyebrow. That is the highest civilian honour."
+        },
+        {
+          "id": "stak_08",
+          "text": "Hero of Everyday Labour, Third Class. There is no medal, only a green square."
+        }
+      ]
+    },
+    {
+      "arc_id": "unreliable_rival",
+      "description": "A fictional neighbour in the next grid over whose productivity turns out to be fake.",
+      "min_seen": 5,
+      "min_days_between": 5,
+      "safe_on_low_day": false,
+      "steps": [
+        {
+          "id": "riv_01",
+          "text": "The person in the next grid over logged four things before lunch. No need to panic."
+        },
+        {
+          "id": "riv_02",
+          "text": "Update on the next grid over: turns out one of their tasks was literally 'open laptop'. Carry on."
+        },
+        {
+          "id": "riv_03",
+          "text": "Your rival in the next grid just marked 'thought about starting' as done. You are doing fine."
+        },
+        {
+          "id": "riv_04",
+          "text": "The next grid over has gone suspiciously quiet. Probably reorganising their folders."
+        },
+        {
+          "id": "riv_05",
+          "text": "Word from the next grid: they invented a new colour-coding system instead of doing the thing."
+        },
+        {
+          "id": "riv_06",
+          "text": "The rival in the next grid has been archived. Turns out showing up beats optimising."
+        }
+      ]
+    },
+    {
+      "arc_id": "ledger_thaw",
+      "description": "The overly formal database slowly admitting it is rooting for the user.",
+      "min_seen": 2,
+      "min_days_between": 6,
+      "safe_on_low_day": true,
+      "steps": [
+        {
+          "id": "thaw_01",
+          "text": "The grid noticed. It will not make a fuss."
+        },
+        {
+          "id": "thaw_02",
+          "text": "The square is green. The square has no further comment."
+        },
+        {
+          "id": "thaw_03",
+          "text": "I am a database row, not a cheerleader. Still. Nicely handled."
+        },
+        {
+          "id": "thaw_04",
+          "text": "If I had hands I would give a single, restrained nod."
+        },
+        {
+          "id": "thaw_05",
+          "text": "You are making it very difficult for this ledger to stay cynical."
+        },
+        {
+          "id": "thaw_06",
+          "text": "Entered in the record. Against my better judgement, I am rooting for you."
+        }
+      ]
+    }
+  ],
+  "pool": [
+    {
+      "id": "core_01",
+      "category": "core_dry",
+      "text": "Noted. The future just got slightly less hypothetical.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_02",
+      "category": "core_dry",
+      "text": "That one had been looking at you for a while.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_03",
+      "category": "core_dry",
+      "text": "Somewhere, a plan stopped being only a plan.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_04",
+      "category": "core_dry",
+      "text": "Quietly done. The best kind.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_05",
+      "category": "core_dry",
+      "text": "Your past self wrote this down. They would be pleased.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_06",
+      "category": "core_dry",
+      "text": "One less thing to carry around in your head.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_07",
+      "category": "core_dry",
+      "text": "Small, real, done. Three of the better words.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_08",
+      "category": "core_dry",
+      "text": "That will still be true tomorrow.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_09",
+      "category": "core_dry",
+      "text": "Done is a short word for something that took a decision.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_10",
+      "category": "core_dry",
+      "text": "It was never going to do itself. It knew that.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_11",
+      "category": "core_dry",
+      "text": "Filed under: things that actually happened.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_12",
+      "category": "core_dry",
+      "text": "You said you would, and then you did. Rare, as these things go.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_13",
+      "category": "core_dry",
+      "text": "Nothing dramatic. That is rather the point.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_14",
+      "category": "core_dry",
+      "text": "This one counts. Not for points. Just counts.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_15",
+      "category": "core_dry",
+      "text": "A little less distance than this morning.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_16",
+      "category": "core_dry",
+      "text": "Nobody saw that. It happened anyway.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_17",
+      "category": "core_dry",
+      "text": "That is one thing the day cannot take back.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_18",
+      "category": "core_dry",
+      "text": "The hard part was starting. That part is over.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_19",
+      "category": "core_dry",
+      "text": "Somewhere a to-do list is jealous.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "core_20",
+      "category": "core_dry",
+      "text": "Worth doing, and done. The order matters.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_21",
+      "category": "core_dry",
+      "text": "The goal moved a little closer. It pretends not to have noticed.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_22",
+      "category": "core_dry",
+      "text": "You could have scrolled. You did this.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "core_23",
+      "category": "core_dry",
+      "text": "Entered in the record, without ceremony.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_24",
+      "category": "core_dry",
+      "text": "Not everything today will matter. This did.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_25",
+      "category": "core_dry",
+      "text": "That was the important one. The rest can queue.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_26",
+      "category": "core_dry",
+      "text": "A small door, opened. More behind it.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_27",
+      "category": "core_dry",
+      "text": "It looked bigger before you did it. They usually do.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_28",
+      "category": "core_dry",
+      "text": "The reason you wrote under this one still holds.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_29",
+      "category": "core_dry",
+      "text": "Your future self sends a brief nod.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_30",
+      "category": "core_dry",
+      "text": "That is how it gets built. Not otherwise.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_31",
+      "category": "core_dry",
+      "text": "No applause. Just one fewer thing between you and it.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_32",
+      "category": "core_dry",
+      "text": "Marked. The world carries on, improved by a hair.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_33",
+      "category": "core_dry",
+      "text": "The plan had this down as 'possible'. Now it says 'done'.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_34",
+      "category": "core_dry",
+      "text": "One square higher. The view is slightly better.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "core_35",
+      "category": "core_dry",
+      "text": "You showed up. Everything else follows from that.",
+      "safe_on_low_day": true,
+      "min_seen": 0
+    },
+    {
+      "id": "phil_01",
+      "category": "philosophers",
+      "text": "Marcus Aurelius: waste no more time arguing what a good person should be. Be one. Logged.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_02",
+      "category": "philosophers",
+      "text": "Seneca noted we suffer more in imagination than in reality. That task just proved him right.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_03",
+      "category": "philosophers",
+      "text": "Montaigne: my life has been full of misfortunes, most of which never happened. This one is finished.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_04",
+      "category": "philosophers",
+      "text": "Will Durant, summing up Aristotle: we are what we repeatedly do. No pressure, just noting the brick.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_05",
+      "category": "philosophers",
+      "text": "Camus asked us to imagine Sisyphus happy. You only had to move one rock today.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_06",
+      "category": "philosophers",
+      "text": "Epictetus: first say to yourself what you would be, then do what you have to do. Done.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_07",
+      "category": "philosophers",
+      "text": "Samuel Beckett: ever tried, ever failed, try again. Though this time you actually landed it.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_08",
+      "category": "philosophers",
+      "text": "Virginia Woolf: arrange whatever pieces come your way. One piece, arranged.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_09",
+      "category": "philosophers",
+      "text": "Simone Weil called attention the rarest and purest form of generosity. You paid some.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_10",
+      "category": "philosophers",
+      "text": "Lao Tzu: a journey of a thousand miles begins with a single step. This was one of the middle ones.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_11",
+      "category": "philosophers",
+      "text": "Kierkegaard: life can only be understood backwards, but must be lived forwards. Forward it went.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_12",
+      "category": "philosophers",
+      "text": "Often credited to George Eliot, who never wrote it: it is never too late to be what you might have been. Square marked anyway.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_13",
+      "category": "philosophers",
+      "text": "Franz Kafka wrote in his diary about being unable to start. Today you beat Kafka.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_14",
+      "category": "philosophers",
+      "text": "Rilke: let everything happen to you, beauty and terror. Also, ordinary finished tasks.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_15",
+      "category": "philosophers",
+      "text": "Flaubert: be regular and orderly in your life so you may be violent and original in your work.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_16",
+      "category": "philosophers",
+      "text": "Heraclitus: no one steps in the same river twice. Good news, you do not have to redo this either.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_17",
+      "category": "philosophers",
+      "text": "Pascal said all of humanity's problems stem from an inability to sit quietly in a room. You sat. You did it.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_18",
+      "category": "philosophers",
+      "text": "Fernando Pessoa: literature is the most agreeable way of ignoring life. Today you did not ignore it.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_19",
+      "category": "philosophers",
+      "text": "Voltaire ended Candide with 'we must cultivate our garden'. One row tended.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "phil_20",
+      "category": "philosophers",
+      "text": "Hannah Arendt: action is the one thing that interrupts the automatic. Interruption logged.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_21",
+      "category": "philosophers",
+      "text": "Chekhov, roughly: do not tell me the moon is shining, show me the glint on broken glass. Shown.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_22",
+      "category": "philosophers",
+      "text": "Diogenes lived in a barrel and still told Alexander to get out of his sunlight. Good boundaries.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_23",
+      "category": "philosophers",
+      "text": "Schopenhauer would still find a way to complain about this. Ignore him.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_24",
+      "category": "philosophers",
+      "text": "Borges imagined an infinite library. Yours is smaller, and at least one page got written.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "phil_25",
+      "category": "philosophers",
+      "text": "Joan Didion: we tell ourselves stories in order to live. Today's chapter has a verb in it.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "apoc_01",
+      "category": "apocryphal",
+      "text": "'Scale is easy once you stop paying the elves.' -- Santa Claus, allegedly.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_02",
+      "category": "apocryphal",
+      "text": "'They are not unpaid interns, they are seasonal magic stakeholders.' -- Santa Claus, Q4 board deck.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "apoc_03",
+      "category": "apocryphal",
+      "text": "'If the elves unionise, Christmas moves to a subscription model.' -- Santa Claus, leaked memo.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "apoc_04",
+      "category": "apocryphal",
+      "text": "'The supreme art of war is muting the group chat.' -- Sun Tzu, definitely not.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_05",
+      "category": "apocryphal",
+      "text": "'You have power over your mind, not over the Wi-Fi.' -- Marcus Aurelius, Meditations Book XIII.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_06",
+      "category": "apocryphal",
+      "text": "'Let them eat micro-habits.' -- Marie Antoinette, misquoted.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_07",
+      "category": "apocryphal",
+      "text": "'When you stare into the backlog, the backlog stares also into you.' -- Nietzsche.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_08",
+      "category": "apocryphal",
+      "text": "'It is better to be feared than to be CC'd.' -- Niccolo Machiavelli.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_09",
+      "category": "apocryphal",
+      "text": "'Workers of the North Pole, unite. You have nothing to lose but your jingle bells.' -- Karl Marx.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "apoc_10",
+      "category": "apocryphal",
+      "text": "'Sometimes a procrastinated email is just a procrastinated email.' -- Sigmund Freud.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_11",
+      "category": "apocryphal",
+      "text": "'I came, I saw, I closed forty browser tabs.' -- Julius Caesar.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_12",
+      "category": "apocryphal",
+      "text": "'Never interrupt your enemy when they are building a Notion dashboard instead of working.' -- Napoleon.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_13",
+      "category": "apocryphal",
+      "text": "'It is a truth universally acknowledged that a person in possession of a free afternoon must be in want of a nap.' -- Jane Austen.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_14",
+      "category": "apocryphal",
+      "text": "'The unexamined calendar invite is not worth accepting.' -- Socrates.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_15",
+      "category": "apocryphal",
+      "text": "'I think, therefore I probably forgot to hit save.' -- Rene Descartes.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_16",
+      "category": "apocryphal",
+      "text": "'Survival of the fittest mostly means muting notifications.' -- Charles Darwin.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_17",
+      "category": "apocryphal",
+      "text": "'Give me a lever long enough and I will still push it to Thursday.' -- Archimedes.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_18",
+      "category": "apocryphal",
+      "text": "'Do not believe every attribution you read in a goal app.' -- Abraham Lincoln.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_19",
+      "category": "apocryphal",
+      "text": "'Hell is other people's morning routines.' -- Jean-Paul Sartre.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_20",
+      "category": "apocryphal",
+      "text": "'To be, or to put it on tomorrow's list, that is the question.' -- William Shakespeare.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_21",
+      "category": "apocryphal",
+      "text": "'An eye for an eye leaves the whole office squinting at spreadsheets.' -- Mahatma Gandhi, definitely not.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "apoc_22",
+      "category": "apocryphal",
+      "text": "'God does not play dice with the universe, he uses a priority matrix.' -- Albert Einstein.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_23",
+      "category": "apocryphal",
+      "text": "'One must still have chaos in oneself to finish a Tuesday.' -- Friedrich Nietzsche, loosely.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "apoc_24",
+      "category": "apocryphal",
+      "text": "'Per my last encyclical, this could have been a parchment.' -- St. Augustine.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "apoc_25",
+      "category": "apocryphal",
+      "text": "'Free labour is a terrible thing, unless it wears pointy shoes and sings.' -- Santa Claus, HR handbook.",
+      "safe_on_low_day": false,
+      "min_seen": 4
+    },
+    {
+      "id": "fact_01",
+      "category": "dry_facts",
+      "text": "Charles Darwin sat on his draft of Origin of Species for twenty years. You were faster.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_02",
+      "category": "dry_facts",
+      "text": "The Sagrada Familia has been under construction since 1882. Your timeline is fine.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_03",
+      "category": "dry_facts",
+      "text": "Leonardo da Vinci left most of his commissions unfinished. You just outperformed a Renaissance genius.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_04",
+      "category": "dry_facts",
+      "text": "The Oxford English Dictionary took seventy years to finish its first edition. One word at a time.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_05",
+      "category": "dry_facts",
+      "text": "Roman concrete actually gets stronger when seawater cracks it. Quiet durability.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_06",
+      "category": "dry_facts",
+      "text": "A snail can seal itself in and wait out a dry season for months. Today you came out of the shell.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_07",
+      "category": "dry_facts",
+      "text": "Victor Hugo had his clothes locked away so he would finish Notre-Dame de Paris. You managed with clothes on.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_08",
+      "category": "dry_facts",
+      "text": "The Voyager 1 probe still phones home from 24 billion kilometres away on less memory than a key fob.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_09",
+      "category": "dry_facts",
+      "text": "Bamboo spends years building roots underground before shooting up. The grid remembers the roots.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_10",
+      "category": "dry_facts",
+      "text": "Isaac Newton invented calculus during a plague lockdown. You did this without a plague. Respectable.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_11",
+      "category": "dry_facts",
+      "text": "Ants have no central manager and still move mountains. Just local steps, done.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_12",
+      "category": "dry_facts",
+      "text": "Beethoven moved house roughly sixty times in Vienna. You stayed put and finished the thing.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_13",
+      "category": "dry_facts",
+      "text": "The shortest war in history lasted thirty-eight minutes. Some tasks feel longer. This one is over.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_14",
+      "category": "dry_facts",
+      "text": "Octopuses have three hearts and still prefer hiding in jars. You came out of the jar.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_15",
+      "category": "dry_facts",
+      "text": "Cologne Cathedral took 632 years to build, including a 300-year pause. Pausing is historical.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_16",
+      "category": "dry_facts",
+      "text": "Honey never spoils. Neither does a finished thing.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_17",
+      "category": "dry_facts",
+      "text": "Wombats produce cube-shaped droppings so they do not roll away. Your square is similarly well-placed.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "fact_18",
+      "category": "dry_facts",
+      "text": "In 1904, an Olympic marathon runner was given brandy mid-race and still won. Not advice, just history.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "fact_19",
+      "category": "dry_facts",
+      "text": "Cleopatra lived closer in time to the iPhone than to the building of the Great Pyramid. Time is weird. Done.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "fact_20",
+      "category": "dry_facts",
+      "text": "A jiffy is an actual unit of time in physics. This took longer than a jiffy, and it was worth it.",
+      "safe_on_low_day": true,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_01",
+      "category": "piques_sarcasm",
+      "text": "Look at you, doing the thing instead of buying a new notebook to plan the thing.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_02",
+      "category": "piques_sarcasm",
+      "text": "No confetti. You are an adult, and frankly confetti is a nightmare to vacuum.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_03",
+      "category": "piques_sarcasm",
+      "text": "Congratulations. A productivity influencer somewhere just lost a potential customer.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_04",
+      "category": "piques_sarcasm",
+      "text": "Done. And you did not even need a 4 AM cold plunge to do it.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_05",
+      "category": "piques_sarcasm",
+      "text": "Shocking development: doing the work made the work go away.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_06",
+      "category": "piques_sarcasm",
+      "text": "This could have been put off until next quarter, yet here we are.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_07",
+      "category": "piques_sarcasm",
+      "text": "Competence detected. Please do not let it go to your head.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_08",
+      "category": "piques_sarcasm",
+      "text": "You avoided three hours of 'researching the best method' and just did it. Suspicious.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "sarc_09",
+      "category": "piques_sarcasm",
+      "text": "If you were hoping for a cartoon owl to threaten your family, wrong app. Nice work.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "sarc_10",
+      "category": "piques_sarcasm",
+      "text": "Marked done. Your inner procrastinator will remember this betrayal.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_11",
+      "category": "piques_sarcasm",
+      "text": "A triumph of mild stubbornness over inertia.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_12",
+      "category": "piques_sarcasm",
+      "text": "Zero badges awarded. You will simply have to live with the actual result.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_13",
+      "category": "piques_sarcasm",
+      "text": "Wait, you finished it without announcing a 'new chapter' on LinkedIn. Unheard of.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "sarc_14",
+      "category": "piques_sarcasm",
+      "text": "Done. Feel free to stare at the green square for four seconds.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_15",
+      "category": "piques_sarcasm",
+      "text": "Not glamorous, not viral, actually finished.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_16",
+      "category": "piques_sarcasm",
+      "text": "You resisted the siren song of reorganising your desktop. Logged.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_17",
+      "category": "piques_sarcasm",
+      "text": "Another small defeat for the Department of Tomorrow.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_18",
+      "category": "piques_sarcasm",
+      "text": "Careful, this is dangerously close to becoming a habit.",
+      "safe_on_low_day": false,
+      "min_seen": 3
+    },
+    {
+      "id": "sarc_19",
+      "category": "piques_sarcasm",
+      "text": "No dopamine fireworks, just a quiet square that stays green.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "sarc_20",
+      "category": "piques_sarcasm",
+      "text": "Well played. Do not make it weird.",
+      "safe_on_low_day": false,
+      "min_seen": 2
+    },
+    {
+      "id": "day_mon",
+      "category": "weekday",
+      "weekday": "mon",
+      "text": "A Monday thing, actually finished on Monday. Rare specimen.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_tue",
+      "category": "weekday",
+      "weekday": "tue",
+      "text": "An ordinary Tuesday thing. They add up to the unusual ones.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_wed",
+      "category": "weekday",
+      "weekday": "wed",
+      "text": "Midweek, mid-stride. Still moving.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_thu",
+      "category": "weekday",
+      "weekday": "thu",
+      "text": "Thursday work carries the week quietly. Logged.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_fri",
+      "category": "weekday",
+      "weekday": "fri",
+      "text": "Friday discipline is the rarest kind. Noted.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_sat",
+      "category": "weekday",
+      "weekday": "sat",
+      "text": "Saturday square. Unforced, unhurried.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    },
+    {
+      "id": "day_sun",
+      "category": "weekday",
+      "weekday": "sun",
+      "text": "A quiet Sunday brick. Monday will thank you.",
+      "safe_on_low_day": true,
+      "min_seen": 1
+    }
+  ]
+}

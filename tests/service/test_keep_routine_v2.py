@@ -14,10 +14,8 @@ Removed as 1.5-only: the test that Keep of Session 6 needs Session 5 (now `this_
 """
 
 import pytest
-from support_5c import body, body_of, refuse
-from support_12b import inner, keep, node_events, settings, written_state
+from support_keep_session import inner, keep, node_events, settings, written_state
 from support_keepv2 import (
-    save,
     CENTRE,
     HULL,
     HULL_SCOPE,
@@ -33,11 +31,13 @@ from support_keepv2 import (
     goal_by,
     link,
     live_goals,
+    save,
     say_once,
     seeded,
     state,
     subst,
 )
+from support_setup_drafts_and_tools import body, body_of, refuse
 
 PROPOSED = "Keeps the plan true to what is happening"
 WEEKLY_MINIMUM = "Look at one live goal and say keep, change or park."

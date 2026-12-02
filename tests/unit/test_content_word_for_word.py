@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 
 CONTENT = Path(__file__).resolve().parents[2] / "src" / "intendora" / "content"
-SESSIONS_SHA256 = "958c73dee406319b8b790b82e91ff4fdbd5e93d6278bcd88ad361980098208c8"  # the approved 2.0.3 file (question 1.1b, the goal's short name; 6.1's answer_shape names items by number or exact title)
-GUIDE_SHA256 = "fb4275a4607acae5dbc27274fdd3ead9aa82ce6fb32293a676725a7947053839"  # the approved 2.0 guide
+SESSIONS_SHA256 = "e3fc23d38078c9c31e314c2585f730b8189e37a6a3d5a407135bb52ce4435c0a"  # the approved 2.0.11 file: each question's why, how and ai_note (A2, 30 Nov) and 6.7c, the sharpest hours (excellence brief 5), 6.4 asks once what goes out of reach (brief 2), 4.8b the least kept up for a waiting foundation (brief 3), 6.8 the worst-day list in the first sitting (brief 1), 4.7 and 4.5 point at When the choice is hard, 1.d4 1.1b 1.d2 sharpened (goal-finding), Habit never daily action (decision 0018), the no-goal path walked (2.0.11)
+GUIDE_SHA256 = "ebaec8994b3ab186a720696a8de8fcc56e34f75aa685bfa1a4af2f52b58dda82"  # the approved guide with the sharpest hours (section 8) and the pause after a reached goal (section 10), excellence briefs 5 and 4, and the cue bullet asking once what goes out of reach (brief 2), the least kept up for a waiting foundation and the planned rest day (brief 3), the worst-day list asked in the first sitting (brief 1), section 5 ending on When the choice is hard (5/25), section 3 ending on the three goal-finding bullets, section 8 The Habits (decision 0018)
 
 
 def sha(name):
@@ -54,18 +54,18 @@ def test_the_guide_is_utf8_text_with_a_title():
 
 
 # The served files are version 2; the -v2 copies beside them are the same bytes and stay until they are retired.
-SESSIONS_V2_SHA256 = "958c73dee406319b8b790b82e91ff4fdbd5e93d6278bcd88ad361980098208c8"
-GUIDE_V2_SHA256 = "fb4275a4607acae5dbc27274fdd3ead9aa82ce6fb32293a676725a7947053839"
+SESSIONS_V2_SHA256 = "e3fc23d38078c9c31e314c2585f730b8189e37a6a3d5a407135bb52ce4435c0a"
+GUIDE_V2_SHA256 = "ebaec8994b3ab186a720696a8de8fcc56e34f75aa685bfa1a4af2f52b58dda82"
 
 
 def test_the_version_2_guide_is_byte_for_byte_the_approved_file():
     assert sha("guide-v2.md") == GUIDE_V2_SHA256
 
 
-def test_the_version_2_script_is_format_2_version_2_0_3():
+def test_the_version_2_script_is_format_2_version_2_0_11():
     doc = json.loads((CONTENT / "sessions-v2.json").read_text(encoding="utf-8"))
     assert doc["format"] == "intendora-setup-sessions/2"
-    assert doc["version"] == "2.0.3"
+    assert doc["version"] == "2.0.11"
 
 
 def test_the_version_2_instructions_name_the_five_tools_and_the_keep_sentence():
@@ -98,10 +98,10 @@ def served_script():
     return json.loads((CONTENT / "sessions.json").read_text(encoding="utf-8"))
 
 
-def test_the_served_script_is_format_2_version_2_0_3():
+def test_the_served_script_is_format_2_version_2_0_11():
     doc = served_script()
     assert doc["format"] == "intendora-setup-sessions/2"
-    assert doc["version"] == "2.0.3"
+    assert doc["version"] == "2.0.11"
 
 
 def test_question_1_1b_sits_right_after_1_1_in_the_centre_and_is_the_optional_short_name():
@@ -134,8 +134,9 @@ def test_the_detour_for_no_goal_yet_replaces_1_1b_too():
 
 def test_the_served_instructions_name_the_two_app_words_and_the_short_name():
     text = (CONTENT / "connector.md").read_text(encoding="utf-8")
-    assert "Connected AIs" in text and "Refresh tools" in text
-    assert "1.1b" in text
+    assert (
+        "Connected AIs" in text and "Refresh tools" in text
+    )  # 1.1b's short name is said by that question's own ai_note now (one step at a time)
     assert len(text.split()) <= 1700
 
 

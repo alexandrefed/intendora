@@ -1,0 +1,16 @@
+/* What comes next: the add form, the chain in the details, the change form and the remove question. The page's own pits and keys, 16 px text, 44 px keys. */
+.followups-form, .followups-form-inline { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.followups-form-inline { margin-top: 12px; }
+.followups-row { display: flex; flex-direction: column; gap: 6px; }
+.followups-row[hidden] { display: none; }
+.followups-row label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.followups-row textarea.pit { min-height: 96px; }
+.followups-alert { margin: 0; padding: 10px 14px; border-radius: 14px; white-space: pre-line; color: var(--notice); background: rgba(0, 0, 0, 0.06); }
+.followups-item { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.followups-by { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.followups-open, .followups-add, .followups-keys .low { min-height: 44px; }
+.followups-add { margin-top: 10px; }
+.followups-keys { display: flex; gap: var(--spacing-3); margin-top: 12px; }
+.followups-keys[hidden] { display: none; }
+.followups-ask { margin-top: 12px; display: flex; flex-direction: column; gap: var(--spacing-3); }
+.followups-form .pit, .followups-form-inline .pit { font-size: 16px; }

@@ -1,14 +1,13 @@
 """Slice 2l: the day read around any Goal or Milestone (`GET /api/day?centre=<id>`; architecture 8.2 `read_day`, 9.1 "the 9x9 around
 another centre", 9.3; FR-3, FR-47, FR-20). Written by the tester; the builder never edits tests/.
 
-The grid, the names and the choices are in `support_2l.py` (and `ready_grid()` of `support_2h.py`). Each must-refuse sits beside a
+The grid, the names and the choices are in `support_around_centre.py` (and `ready_grid()` of `support_readiness_and_acknowledge.py`). Each must-refuse sits beside a
 must-allow twin. A test that passes today (before the builder) is a GUARD and says so; every other test fails today because
 `centre` is ignored (the answer is the centre Goal's 9x9) or refused nowhere.
 """
 
 import pytest
-from conftest import mod
-from support_2l import (
+from support_around_centre import (
     CLOCK_MON,
     HOLD_DEEP,
     HOLD_NODES,
@@ -27,6 +26,8 @@ from support_2l import (
     open_ready,
 )
 
+from conftest import mod
+
 
 @pytest.fixture
 def store(tmp_path):
@@ -43,7 +44,7 @@ def mon(client, store):
 def expected_cells_around_hold():
     """The filled cells of the 9x9 around g-hold, worked out from the fixture's own links and the formula of Appendix C, B10,
     written here independently of the service (`intendora.view.cell_of` and `intendora.model.READING_INDEX`)."""
-    from support_2h import ready_grid
+    from support_readiness_and_acknowledge import ready_grid
 
     cell_of, ri = mod("view").cell_of, mod("model").READING_INDEX
     links = [x for x in ready_grid()["links"] if x["type"] == "SUPPORTS" and x["position"] is not None]
@@ -104,7 +105,11 @@ def test_a_node_on_both_grids_has_the_same_state_in_every_key(mon):
     assert len(shared) >= 9, shared
     assert set(shared) >= {"g-hold", *HOLD_RING}
     for node_id in shared:
-        assert hold[node_id] == main[node_id], node_id  # every key, `seq` and `label` included
+        got, want = dict(hold[node_id]), dict(main[node_id])
+        if node_id == "g-hold":  # actions depend on the view: a grid's own centre does not offer open_goal_grid
+            for d in (got, want):
+                d["actions"] = [x for x in d["actions"] if x != "open_goal_grid"]
+        assert got == want, node_id  # every key, `seq` and `label` included
     assert len(set(hold) - set(main)) == len(HOLD_DEEP)  # and the twin: six squares exist only around g-hold
 
 

@@ -26,7 +26,7 @@ SCOPE = "intendora"
 
 
 def print_line(line: str) -> None:
-    print(line, flush=True)
+    print(line, flush=True)  # noqa: T201
 
 
 @dataclass(frozen=True)

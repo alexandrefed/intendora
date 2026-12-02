@@ -1,0 +1,4 @@
+/* Ask my AI from an empty square: the key is a row of the panel (48 px), the line under it is small secondary text. */
+.sheet .rows .ask-key { min-height: 48px; }
+.ask-hint, .ask-status { margin: var(--spacing-3) 0 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
+.ask-status { margin-top: var(--spacing-2); }

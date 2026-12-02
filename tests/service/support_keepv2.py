@@ -28,10 +28,10 @@ Names the builder must implement (derived from the version-2 note, rules N1, N13
 
 import re
 
-from support_2d import LOADED_AT, day_body
-from support_5c import ANSWERS, body, body_of, connect_who, set_setting
-from support_5c import save as _save
-from support_12b import REPLAY, ai_store, inner, keep, settings
+from support_keep_session import REPLAY, ai_store, inner, keep, settings
+from support_record_and_patch import LOADED_AT, day_body
+from support_setup_drafts_and_tools import ANSWERS, body, body_of, connect_who, set_setting
+from support_setup_drafts_and_tools import save as _save
 
 from conftest import mod
 

@@ -4,7 +4,7 @@
 #   curl -LsSf https://raw.githubusercontent.com/alexandrefed/intendora/main/install.sh | sh
 #
 # It installs uv (Astral's own installer, pinned to one version) when uv is missing, installs
-# Intendora with `uv tool install`, and starts it. It never asks for administrator rights.
+# Intendora with `uv tool install`, and starts it (the few questions on a terminal, `intendora start` otherwise). It never asks for administrator rights.
 #
 # Options (or the variables beside them):
 #   --version <x>    INTENDORA_VERSION=<x>   install exactly that release
@@ -15,7 +15,7 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.1.2"
+INTENDORA_RELEASE="0.2.0"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
 # renovate: datasource=github-releases depName=astral-sh/uv
 UV_VERSION="0.12.23"
@@ -119,10 +119,22 @@ main() {
   "$uv_cmd" tool install --upgrade "$package"
   "$uv_cmd" tool update-shell || say "Could not update your shell's PATH; open a new terminal or add \$HOME/.local/bin to PATH."
 
-  say "Starting Intendora. To start it later, run: intendora start"
+  say "Starting Intendora. Next time, run: intendora"
   if [ -x "$HOME/.local/bin/intendora" ]; then
-    # shellcheck disable=SC2086
-    exec "$HOME/.local/bin/intendora" start $no_browser
+    intendora_cmd="$HOME/.local/bin/intendora"
+  else
+    intendora_cmd=""
+  fi
+  # On a terminal (this script's own input is the pipe, so the terminal is named), run the guide; otherwise, or with --no-browser, start.
+  if [ -z "$no_browser" ] && [ -t 1 ] && [ -r /dev/tty ]; then
+    if [ -n "$intendora_cmd" ]; then
+      exec "$intendora_cmd" </dev/tty
+    fi
+    exec "$uv_cmd" tool run intendora </dev/tty
+  fi
+  # shellcheck disable=SC2086
+  if [ -n "$intendora_cmd" ]; then
+    exec "$intendora_cmd" start $no_browser
   fi
   # shellcheck disable=SC2086
   exec "$uv_cmd" tool run intendora start $no_browser

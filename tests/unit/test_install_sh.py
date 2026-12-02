@@ -20,8 +20,34 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SCRIPT = ROOT / "install.sh"
 BASICS = (
-    "sh", "mkdir", "chmod", "cat", "rm", "mktemp", "dirname", "basename", "tr", "sed", "grep", "head", "tail",
-    "id", "env", "ln", "cp", "mv", "touch", "awk", "cut", "sort", "expr", "date", "sleep", "wc", "tee", "test",
+    "sh",
+    "mkdir",
+    "chmod",
+    "cat",
+    "rm",
+    "mktemp",
+    "dirname",
+    "basename",
+    "tr",
+    "sed",
+    "grep",
+    "head",
+    "tail",
+    "id",
+    "env",
+    "ln",
+    "cp",
+    "mv",
+    "touch",
+    "awk",
+    "cut",
+    "sort",
+    "expr",
+    "date",
+    "sleep",
+    "wc",
+    "tee",
+    "test",
 )
 
 FAKE_UV_INSTALLER = """#!/bin/sh
@@ -95,7 +121,11 @@ class Rig:
         self.ldd_glibc()
 
     def uname(self, system, machine):
-        stub(self.bin, "uname", f'case "$1" in -s) echo {system};; -m) echo {machine};; -sm) echo "{system} {machine}";; *) echo {system};; esac\n')
+        stub(
+            self.bin,
+            "uname",
+            f'case "$1" in -s) echo {system};; -m) echo {machine};; -sm) echo "{system} {machine}";; *) echo {system};; esac\n',
+        )
 
     def ldd_glibc(self):
         stub(self.bin, "ldd", 'echo "ldd (GNU libc) 2.36"\n')
@@ -113,7 +143,7 @@ class Rig:
         proc = subprocess.run(
             ["/bin/sh", str(SCRIPT), *args], env=full, capture_output=True, text=True, timeout=60, cwd=str(self.home)
         )
-        return proc
+        return proc  # noqa: RET504
 
     def lines(self):
         return [line for line in self.log.read_text().splitlines() if line.strip()]
@@ -137,12 +167,17 @@ def rig(tmp_path):
 def test_the_stub_rig_itself_records_calls_and_runs_the_fake_installer(rig):
     """Guards the checks below: a rig that never records would make every 'not called' pass."""
     rig.uv_on_path()
-    subprocess.run(["uv", "tool", "install", "x"], env={"PATH": str(rig.bin), "HOME": str(rig.home), "STUB_LOG": str(rig.log)}, check=True)
+    subprocess.run(
+        ["uv", "tool", "install", "x"],
+        env={"PATH": str(rig.bin), "HOME": str(rig.home), "STUB_LOG": str(rig.log)},
+        check=True,
+    )
     assert rig.uv_calls() == [f"uv[{rig.bin}/uv] tool install x"]
     assert (rig.home / ".local" / "bin" / "intendora").exists()
 
 
 # ---------------------------------------------------------------- shape of the file
+
 
 def text():
     assert SCRIPT.exists(), "install.sh is not at the repository root"
@@ -201,6 +236,7 @@ def test_after_installing_uv_it_names_uv_by_its_full_path():
 
 # ---------------------------------------------------------------- behaviour
 
+
 def test_uv_already_there_means_no_uv_download_and_the_package_is_installed_then_started(rig):
     rig.uv_on_path()
     proc = rig.run()
@@ -211,7 +247,7 @@ def test_uv_already_there_means_no_uv_download_and_the_package_is_installed_then
     assert any(" tool update-shell" in line for line in rig.uv_calls_plain())
     lines = rig.lines()
     install_at = next(i for i, line in enumerate(lines) if " tool install " in line)
-    assert any(re.search(r"intendora\b.*\bstart\b", line) for line in lines[install_at + 1:]), lines
+    assert any(re.search(r"intendora\b.*\bstart\b", line) for line in lines[install_at + 1 :]), lines
 
 
 def test_no_uv_means_astrals_installer_is_fetched_and_uv_is_called_by_full_path(rig):
@@ -249,7 +285,9 @@ def test_with_neither_curl_nor_wget_it_refuses_plainly_and_installs_nothing(rig)
         ("FreeBSD", "x86_64", False, "FreeBSD"),
     ],
 )
-def test_an_unsupported_platform_is_refused_by_name_with_the_manual_route_and_nothing_is_installed(rig, system, machine, musl, word):
+def test_an_unsupported_platform_is_refused_by_name_with_the_manual_route_and_nothing_is_installed(
+    rig, system, machine, musl, word
+):
     rig.uname(system, machine)
     if musl:
         rig.ldd_musl()
@@ -279,14 +317,18 @@ def test_the_version_variable_pins_the_package(rig):
     rig.uv_on_path()
     proc = rig.run(env={"INTENDORA_VERSION": "1.2.3"})
     assert proc.returncode == 0, proc.stderr
-    assert any(line.endswith(f" tool install {archive('1.2.3')}") for line in rig.uv_calls_plain()), rig.uv_calls_plain()
+    assert any(line.endswith(f" tool install {archive('1.2.3')}") for line in rig.uv_calls_plain()), (
+        rig.uv_calls_plain()
+    )
 
 
 def test_the_version_argument_pins_the_package_too(rig):
     rig.uv_on_path()
     proc = rig.run("--version", "1.2.3")
     assert proc.returncode == 0, proc.stderr
-    assert any(line.endswith(f" tool install {archive('1.2.3')}") for line in rig.uv_calls_plain()), rig.uv_calls_plain()
+    assert any(line.endswith(f" tool install {archive('1.2.3')}") for line in rig.uv_calls_plain()), (
+        rig.uv_calls_plain()
+    )
 
 
 def test_the_source_variable_replaces_the_package_for_use_before_publication(rig):
@@ -322,6 +364,7 @@ def test_a_failing_uv_install_stops_the_script_with_a_non_zero_exit(rig):
 
 # ---------------------------------------------------------------- running the one line again updates (release-public slice)
 
+
 def test_the_install_is_an_upgrade_so_the_same_line_updates_an_existing_install():
     assert re.search(r"tool install\s+--upgrade\b", text()), "install.sh must call `uv tool install --upgrade`"
 
@@ -349,6 +392,7 @@ def test_upgrade_comes_with_a_pinned_version_and_with_a_source(rig):
 
 
 # ---------------------------------------------------------------- install from GitHub, not PyPI (finish-public slice)
+
 
 def test_install_sh_holds_one_release_constant_equal_to_the_package_version():
     import tomllib
@@ -381,7 +425,9 @@ def test_the_source_variable_still_wins_over_the_version_and_the_release(rig):
     proc = rig.run("--version", "9.8.7", env={"INTENDORA_SOURCE": "git+https://example.invalid/x.git"})
     assert proc.returncode == 0, proc.stderr
     installs = [line for line in rig.uv_calls() if " tool install " in line]
-    assert len(installs) == 1 and installs[0].endswith(" tool install --upgrade git+https://example.invalid/x.git"), installs
+    assert len(installs) == 1 and installs[0].endswith(" tool install --upgrade git+https://example.invalid/x.git"), (
+        installs
+    )
 
 
 def test_the_script_text_never_names_the_bare_package_to_install():

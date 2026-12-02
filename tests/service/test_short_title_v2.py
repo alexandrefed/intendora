@@ -11,10 +11,10 @@ fails each test on its own, never the whole collection):
 """
 
 import pytest
-from support_5apos import AI, PAGE, at, blank, pos, put, read, walk
-from support_5c import MARK, body, draft_count, fixture_value, refuse, save
-from support_12b import centre, everything_stored
+from support_keep_session import centre, everything_stored
 from support_keepv2 import Sitting
+from support_setup_drafts_and_tools import MARK, body, draft_count, fixture_value, refuse, save
+from support_setup_position import AI, PAGE, at, blank, pos, put, read, walk
 
 NOT_YET = "not_yet_known_is_not_an_answer_here"
 SHORT = "Sail the Wren to Cawsand"
@@ -46,7 +46,9 @@ def sitting(tmp_path):
 
 def keep_centre(sitting, short=None, skipped=False):
     """The centre answered as the first sitting does, with 1.1b saved between 1.1 and 1.2 (or not), then kept. Returns the Keep's result."""
-    sitting.save("centre", skip=("1.1b",))  # the fixture now carries 1.1b; each test says for itself whether it is answered
+    sitting.save(
+        "centre", skip=("1.1b",)
+    )  # the fixture now carries 1.1b; each test says for itself whether it is answered
     if short is not None:
         save(sitting.store, short_body(short), sitting.who)
     if skipped:
@@ -127,8 +129,9 @@ def test_the_no_goal_detour_never_asks_1_1b(empty):
     put(empty, "1.1", "0", NO_GOAL)
     asked, _ = walk(empty, session="centre")
     ids = [q for q, _ in asked]
-    assert "1.1b" not in ids
-    assert ids[:4] == ["1.d1", "1.d2", "1.d3", "1.d4"]  # the twin: the detour goes straight on after 1.1
+    back = ids.index("1.1")  # after the detour the person writes their goal at 1.1 (the no-goal dead end fix)
+    assert ids[:back] == ["1.d1", "1.d2", "1.d3", "1.d4"]  # the detour goes straight on after 1.1 and asks no 1.1b
+    assert ids[back + 1] == "1.1b"  # the twin: once a goal is written at 1.1, its short name is asked
 
 
 # ================================================================ (e) no answer is left behind

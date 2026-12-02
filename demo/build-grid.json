@@ -284,7 +284,7 @@
       "urgent": false,
       "owner": "agent:orchestrator",
       "minimum": "Mark one finished thing done.",
-      "daily_target": 1,
+      "daily_target": 2,
       "mode": "count",
       "time_slots": [],
       "schedule": {

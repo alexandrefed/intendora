@@ -1,6 +1,6 @@
 {
  "format": "intendora-grid/1",
- "note": "Draft of 24 Nov 2026 by the orchestrator session, for the owner to read and correct before it is loaded. The reasons and tests of done are proposals in plain words; the centre goal's purposes, look back and obstacles are left out on purpose, because only the person writes those. Dates after 27 Nov are estimates for jimmy to correct. No private data: this grid is approved as a public demo.",
+ "note": "Draft of 24 Nov 2026 by the orchestrator session, for the owner to read and correct before it is loaded. The reasons and tests of done are proposals in plain words; the centre goal's purposes, look back and obstacles are left out on purpose, because only the person writes those. Dates after 27 Nov are estimates for the lead to correct. No private data: this grid is approved as a public demo.",
  "settings": {
   "time_zone": "Europe/Paris",
   "day_start": "04:00",
@@ -149,7 +149,7 @@
    "title": "Architecture agreed",
    "important": true,
    "urgent": true,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "The architecture document is in the repository and the owner has answered the decisions listed at its top.",
    "target_date": "2026-11-25",
    "predecessor_id": "m-ux",
@@ -161,7 +161,7 @@
    "title": "Epics and stories ready",
    "important": false,
    "urgent": false,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "Every requirement of the PRD maps to a story with acceptance checks, and the readiness check passes.",
    "target_date": "2026-11-27",
    "predecessor_id": "m-arch",
@@ -189,7 +189,7 @@
    "title": "A grid loads into the real store",
    "important": true,
    "urgent": true,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "`intendora load` writes this file into Relate, loading it twice changes nothing, and a wrong file is refused with the place of the fault.",
    "target_date": "2026-11-25"
   },
@@ -199,7 +199,7 @@
    "title": "A done is recorded and today's counts come back",
    "important": false,
    "urgent": false,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "`intendora done <id>` adds one event with the person's day, and the day's 81 squares come from one query.",
    "target_date": "2026-11-26",
    "predecessor_id": "m-load",
@@ -211,7 +211,7 @@
    "title": "It runs on the server and a phone reaches it",
    "important": false,
    "urgent": false,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "The service runs on the server after a restart and the owner opens today's grid on his phone.",
    "target_date": "2026-11-27",
    "predecessor_id": "m-done",
@@ -223,7 +223,7 @@
    "title": "Build step 1: data model, schema and loader",
    "important": true,
    "urgent": true,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "result": "The tester's failing tests for step 1 pass and the demo grid loads."
   },
   {
@@ -232,7 +232,7 @@
    "title": "Write the failing tests for step 1",
    "important": true,
    "urgent": true,
-   "owner": "agent:jimmy"
+   "owner": "agent:builder"
   },
   {
    "id": "s-build1",
@@ -240,7 +240,7 @@
    "title": "Build the model, the schema and the loader",
    "important": true,
    "urgent": true,
-   "owner": "agent:jimmy"
+   "owner": "agent:builder"
   },
   {
    "id": "s-load-grid",
@@ -256,7 +256,7 @@
    "title": "A working grid page in Quiet relief",
    "important": true,
    "urgent": false,
-   "owner": "agent:jimmy",
+   "owner": "agent:builder",
    "test_of_done": "Today's grid shows on a phone in the decided look, one square rises on Done, and Undo brings it back.",
    "target_date": "2026-11-30"
   },

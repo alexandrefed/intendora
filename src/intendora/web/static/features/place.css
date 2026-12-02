@@ -1,0 +1,13 @@
+/* Placing, moving and retiring: the empty square's words, the Add here form, the hint while a node is moved. */
+.tile.sq.empty { cursor: pointer; gap: 6px; }
+.tile.sq.empty .add { font-size: var(--typography-small-font-size); font-weight: 650; color: var(--text-secondary); }
+.place-form { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.place-row { display: flex; flex-direction: column; gap: 6px; }
+.place-row label, .place-ask { margin: 0; font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.place-row textarea.pit { min-height: 96px; }
+.place-extra { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.place-choices { display: flex; flex-direction: column; gap: var(--spacing-key-gap); }
+.place-choices:empty { display: none; }
+.place-alert { margin: 0; padding: 10px 14px; border-radius: 14px; white-space: pre-line; color: var(--notice); background: rgba(0, 0, 0, 0.06); }
+.move-hint { margin: var(--spacing-2) 0 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.sheet .panel > .place-alert { margin-top: var(--spacing-3); }

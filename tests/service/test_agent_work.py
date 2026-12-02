@@ -2,7 +2,7 @@
 day and any grid, with or without a square (architecture 9.1 amended, 9.3 amended; H1, A-28, FR-30). Written by the tester; the
 builder never edits tests/.
 
-The grid, the names and the choices are in `support_2l.py` (and `ready_grid()` of `support_2h.py`). Each must-refuse sits beside a
+The grid, the names and the choices are in `support_around_centre.py` (and `ready_grid()` of `support_readiness_and_acknowledge.py`). Each must-refuse sits beside a
 must-allow twin; every count is checked against a number that could have been different. A test that passes today (before the
 builder) is a GUARD and says so.
 """
@@ -10,9 +10,7 @@ builder) is a GUARD and says so.
 from datetime import datetime
 
 import pytest
-from conftest import mod
-from support_2i import HEADER_KEYS
-from support_2l import (
+from support_around_centre import (
     AGENT,
     CLOCK_MON,
     CLOCK_TUE,
@@ -35,7 +33,10 @@ from support_2l import (
     person_done,
     wait_on,
 )
-from support_2h import reverse_by_person
+from support_header import HEADER_KEYS
+from support_readiness_and_acknowledge import reverse_by_person
+
+from conftest import mod
 
 ITEM_KEYS = {"event_id", "node_id", "title", "type", "agent", "day", "at", "evidence", "note"}
 RULE = "this_step_already_has_work_waiting_for_acknowledgement"
@@ -91,7 +92,9 @@ def test_the_twin_a_persons_done_on_the_same_kind_of_step_is_not_counted(mon):
     assert agent_work(mon)["items"] == []
 
 
-def test_the_header_keeps_its_ten_keys(mon):  # GUARD: passes today, must keep passing
+def test_the_header_keeps_its_keys(
+    mon,
+):  # GUARD: the ten of 9.3 and step 7e's `what_mattered_done`; an agent's work adds none
     assert set(main_day(mon)["header"]) == HEADER_KEYS
     good(agent_done(mon, "s-shared"))
     assert set(main_day(mon)["header"]) == HEADER_KEYS
@@ -185,8 +188,13 @@ def test_work_waiting_on_an_archived_node_is_not_counted_and_on_a_live_one_it_is
 def test_the_list_carries_exactly_the_item_keys_and_the_recorded_text(mon):
     body = mon.post(
         "/api/ops/record_event",
-        json={"kind": "done", "node_id": "s-og", "idempotency_key": "k-list-1", "note": "Booked it.",
-              "evidence": "https://example.test/proof"},  # fmt: skip
+        json={
+            "kind": "done",
+            "node_id": "s-og",
+            "idempotency_key": "k-list-1",
+            "note": "Booked it.",
+            "evidence": "https://example.test/proof",
+        },  # fmt: skip
         headers=AGENT,
     )
     done_id = good(body)["events"][0]["id"]

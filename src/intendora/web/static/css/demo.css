@@ -1,0 +1,71 @@
+/* ---------- the demo entry: choices as low keys on the slab, the board wash behind ---------- */
+.entry-board {
+  display: grid;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border-radius: var(--rounded-grid-surface);
+  background: linear-gradient(160deg, var(--board-wash-start) 0%, var(--board-wash-mid) 55%, var(--board-wash-end) 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.choice {
+  margin: 0;
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-block-container);
+  background: var(--surface-panel);
+  box-shadow: 0 var(--relief-key-low-side) 0 var(--ground);
+}
+.choice h2 { margin: 0 0 var(--spacing-1); font-size: var(--typography-heading-font-size); font-weight: var(--typography-heading-font-weight); }
+.choice p { margin: 0 0 var(--spacing-3); color: var(--text-secondary); font-size: var(--typography-small-font-size); }
+.choice .tag { margin: 0 0 var(--spacing-1); color: var(--notice); font-weight: 600; }
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--spacing-4);
+  border: 0;
+  border-radius: var(--rounded-key-low);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 var(--relief-key-low-side) 0 var(--ground);
+}
+.key:active { transform: translateY(var(--relief-key-low-side)); box-shadow: none; }
+.key:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 700px) {
+  .entry-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-board .choice[data-id="blank"] { grid-column: 1 / -1; }
+}
+
+/* the preview on each entry card: a drawn 3x3, decorative beside the card's own name and key */
+.preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-grid-gap);
+  width: 48px;
+  height: 48px;
+  margin: 0 0 var(--spacing-3);
+}
+.preview i {
+  display: block;
+  border-radius: var(--rounded-square-overview);
+  background: var(--surface-subtle);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.preview .a { background: var(--sunrise-end); }
+.preview .b { background: var(--sunrise-u); }
+.preview .c { background: var(--sunrise-i); }
+.preview .p { position: relative; }
+.preview .p::before, .preview .p::after {
+  content: "";
+  position: absolute;
+  inset: 50% 25% auto;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--text-secondary);
+}
+.preview .p::after { inset: 25% auto 25% 50%; width: 2px; height: auto; margin: 0 0 0 -1px; }

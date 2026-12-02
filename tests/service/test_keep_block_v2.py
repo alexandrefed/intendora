@@ -20,22 +20,19 @@ still there. These tests follow the fixture and 1.5: after the block the `repeat
 """
 
 import pytest
-from support_2d import day_body, nodes_of
-from support_5c import ANSWERS, MARK, body, refuse
-from support_12b import inner, keep, node_events, settings, written_state
+from support_keep_session import inner, keep, node_events, settings, written_state
 from support_keepv2 import (
-    save,
     CENTRE,
-    HULL_SCOPE,
     HULL,
+    HULL_SCOPE,
     LEARN,
     LEARN_TEST,
     SAILS,
     SAND,
     SEED_IDS,
     TRAILER,
-    children,
     block_items,
+    children,
     drafts_by_status,
     entries,
     fx,
@@ -43,11 +40,14 @@ from support_keepv2 import (
     goal_by,
     link,
     live_goals,
+    save,
     save_entries,
     say_once,
     seeded,
     state,
 )
+from support_record_and_patch import day_body, nodes_of
+from support_setup_drafts_and_tools import ANSWERS, MARK, body, refuse
 
 ITEM = block_items()  # "1" to "6"
 M = {n: fx("5.3", str(n))["title"] for n in (1, 2, 3)}  # the three Milestones, item 3 the nearest
@@ -66,7 +66,9 @@ def hull_block(path, *, second_reason=True):
     """The hull's block drafts saved through the AI on a store where `start` is kept."""
     store, who = seeded(path, "start")
     ents = entries("block", scope="new:4.1.1")
-    if not second_reason:  # the fixture now gives item 2 a 5.r too: leave it out so the Milestone has no reason of its own
+    if (
+        not second_reason
+    ):  # the fixture now gives item 2 a 5.r too: leave it out so the Milestone has no reason of its own
         ents = [e for e in ents if not (e["id"] == "5.r" and e.get("draft_item") == "new:5.3.2")]
     save_entries(store, ents, SEED_IDS, who)
     if second_reason:

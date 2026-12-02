@@ -7,7 +7,7 @@ passes today (before the builder) is a GUARD and says so; the others fail today 
 """
 
 import pytest
-from support_2l import (
+from support_around_centre import (
     AGENT,
     CLOCK_MON,
     HOLD_NODES,
@@ -46,7 +46,9 @@ def mon(client, store):
 # ---------------------------------------------------------------- a Done on a Step one hop deeper
 def test_a_done_around_g_hold_patches_exactly_the_squares_of_that_grid_that_changed(mon, store):
     before = around(mon, "g-hold")
-    assert "s-shared" in by_id(before) and by_id(before)["s-shared"]["done_today"] == 0  # guard: the square exists to be patched
+    assert (
+        "s-shared" in by_id(before) and by_id(before)["s-shared"]["done_today"] == 0
+    )  # guard: the square exists to be patched
     n0 = counts(store)
     body = good(done_around(mon, "s-shared", "g-hold"))
     assert counts(store) == (n0[0] + 1, n0[1] + 1)
@@ -80,7 +82,9 @@ def test_the_header_of_that_patch_is_the_difference_of_the_days_header(mon):
     assert body["patch"]["header"] == {}  # a Done by the person changes no header field here
 
 
-def test_guard_without_a_centre_the_patch_is_the_main_sheets_and_has_no_square_for_s_shared(tmp_path, client):  # GUARD: passes today
+def test_guard_without_a_centre_the_patch_is_the_main_sheets_and_has_no_square_for_s_shared(
+    tmp_path, client
+):  # GUARD: passes today
     s = open_ready(tmp_path / "fresh")
     c = client(s, allowed_origins=[ORIGIN], clock=CLOCK_MON)
     before = main_day(c)
@@ -134,7 +138,9 @@ def test_a_habit_or_a_quest_as_centre_on_a_write_is_refused_and_nothing_is_writt
 def test_a_centre_in_the_body_is_an_unknown_field_and_the_query_parameter_is_the_twin(mon, store):
     n0 = counts(store)
     body = {"kind": "done", "node_id": "s-shared", "centre": "g-hold", "idempotency_key": new_key()}
-    err = bad(mon.post("/api/ops/record_event", json=body, headers={"Origin": ORIGIN}), 422, "an_unknown_field_is_refused")
+    err = bad(
+        mon.post("/api/ops/record_event", json=body, headers={"Origin": ORIGIN}), 422, "an_unknown_field_is_refused"
+    )
     assert err["nothing_written"] is True and counts(store) == n0
     twin = good(done_around(mon, "s-shared", "g-hold"))  # the same command, the centre where it belongs
     assert "s-shared" in {n["node_id"] for n in twin["patch"]["nodes"]}
@@ -154,7 +160,9 @@ def test_acknowledge_around_g_hold_patches_the_square_and_the_count(mon):
     assert by_id(before)["s-og"]["waiting_ack"] is True and by_id(before)["s-og"]["ack_event_id"] == event_id
     assert main_day(mon)["header"]["agent_work_waiting"] == 1
     body = good(
-        post_around(mon, "acknowledge", {"event_id": event_id, "outcome": "accept", "idempotency_key": new_key()}, "g-hold")
+        post_around(
+            mon, "acknowledge", {"event_id": event_id, "outcome": "accept", "idempotency_key": new_key()}, "g-hold"
+        )
     )
     after = around(mon, "g-hold")
     got = {n["node_id"]: n for n in body["patch"]["nodes"]}
@@ -175,7 +183,9 @@ def test_the_twin_acknowledge_without_a_centre_still_works_and_zeroes_the_count(
 def test_a_retry_with_the_same_key_and_centre_replays_with_an_empty_patch(mon, store):
     k = new_key()
     first = good(done_around(mon, "s-shared", "g-hold", k=k))
-    assert "s-shared" in {n["node_id"] for n in first["patch"]["nodes"]}  # the first answer was a real patch around g-hold
+    assert "s-shared" in {
+        n["node_id"] for n in first["patch"]["nodes"]
+    }  # the first answer was a real patch around g-hold
     n0 = counts(store)
     again = good(done_around(mon, "s-shared", "g-hold", k=k))
     assert again["result"]["replayed"] is True and again["events"] == first["events"]
@@ -188,7 +198,11 @@ def test_set_low_capacity_takes_a_centre(mon, store):
     n0 = counts(store)
     body = good(post_around(mon, "set_low_capacity", {"on": True, "idempotency_key": new_key()}, "g-hold"))
     assert counts(store)[0] == n0[0] + 1 and body["events"]
-    bad(post_around(mon, "set_low_capacity", {"on": False, "idempotency_key": new_key()}, "no-such"), 404, "no_such_node")
+    bad(
+        post_around(mon, "set_low_capacity", {"on": False, "idempotency_key": new_key()}, "no-such"),
+        404,
+        "no_such_node",
+    )
     assert counts(store)[0] == n0[0] + 1  # the twin: the refused one wrote nothing
 
 
@@ -202,7 +216,7 @@ def test_reverse_event_takes_a_centre_and_patches_that_grid(mon):
     assert got["s-shared"]["done_today"] == 0 and got["m-p1"]["ready"] is False
 
 
-def test_an_agents_done_around_a_centre_is_still_recorded_as_the_agent(mon, store):
+def test_an_agents_done_around_a_centre_is_still_recorded_as_the_agent(mon, store):  # noqa: ARG001
     k = new_key()
     body = good(
         post_around(
@@ -221,7 +235,9 @@ def test_a_write_on_the_top_sheet_then_a_write_with_a_centre_patches_the_nested_
     after = around(mon, "m-p1")
     got = {n["node_id"]: n for n in body["patch"]["nodes"]}
     assert got == difference(before, after)
-    assert "s-shared" in got and got["s-shared"]["done_today"] == 1  # a nested square, which the top sheet's projection lacks
+    assert (
+        "s-shared" in got and got["s-shared"]["done_today"] == 1
+    )  # a nested square, which the top sheet's projection lacks
 
 
 def test_a_write_with_a_centre_then_a_write_on_the_top_sheet_patches_the_top_sheet_exactly(mon):

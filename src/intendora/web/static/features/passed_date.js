@@ -1,0 +1,151 @@
+// The calm question for a passed date, and a research Step's yes or no (Story 10.4; experience/04-daily-use.md "When a date passes"). On the
+// details of a Goal, Milestone or Step whose date has passed, once: the question in the story's own words, its choices, and `Recorded. Undo`
+// after an answer. The service decides what an answer does (`answer_date_question`, `answer_research`); the page asks once because it notes the
+// question when it paints it (`note_shown`), and the square keeps its look: no mark, no red.
+// biome-ignore lint/correctness/noUnusedImports: existing finding, ratchet of 30 Nov
+import { read } from "/static/js/api.js";
+
+const WORDS = {
+  milestone: "The target date has passed. Change the plan, re-date with a reason, shrink it, or drop it?",
+  centre: "The target date has passed. Change the plan, re-date with a reason, shrink it, or rethink the goal?",
+  research: "Time is up: what is the yes or no?",
+  needsReason: "Write a reason before saving the new date.",
+  needsDate: "Choose the new date before saving.",
+  save: "Save the new date",
+  dateLabel: "New date",
+  reasonLabel: "Why does the date move?",
+};
+const CHOICES = {
+  change_plan: "Change the plan",
+  redate: "Re-date",
+  shrink: "Shrink",
+  drop: "Drop",
+  rethink: "Rethink the goal",
+  yes: "Yes",
+  no: "No",
+};
+
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const day = (value) => (value ? String(value).slice(0, 10) : null);
+
+export async function mount(app) {
+  const lastCtx = () => app.trail[app.trail.length - 1];
+
+  // What the node says about itself decides whether it is asked: a date that has passed, not asked for that date yet.
+  function kindOf(node) {
+    const today = app.day.day;
+    if (node.archived_at || node.status === "achieved") return null;
+    if ((node.type === "Goal" || node.type === "Milestone") && node.target_date) {
+      if (day(node.target_date) >= today || day(node.date_question_for) === day(node.target_date)) return null;
+      return "date";
+    }
+    if (node.type === "Step" && node.decision && node.due_date) {
+      if (day(node.due_date) >= today || node.decision_answer || day(node.date_question_for) === day(node.due_date)) return null;
+      return "research";
+    }
+    return null;
+  }
+
+  // biome-ignore lint/correctness/noUnusedFunctionParameters: existing finding, ratchet of 30 Nov
+  async function answer(view, node, operation, body, after) {
+    app.notice.clearProblem();
+    const out = await app.write(operation, { node_id: node.id, ...body }, lastCtx().centre);
+    if (!out.ok) return app.notice.problem(out.message);
+    app.applyPatch(lastCtx(), out.answer.patch);
+    const event = (out.answer.events || [])[0];
+    const refresh = () => {
+      const open = document.querySelector(`[data-view="square"][data-node="${node.id}"]`);
+      if (open) lastCtx().views.openDetails(node.id);
+    };
+    if (event) {
+      app.notice.recorded(async () => {
+        const back = await app.write("reverse_event", { event_id: event.id }, lastCtx().centre);
+        if (!back.ok) return app.notice.problem(back.message);
+        app.applyPatch(lastCtx(), back.answer.patch);
+        refresh();
+      });
+    }
+    if (after) return after();
+    refresh();
+  }
+
+  function redateForm(view, node, block) {
+    const form = el("div", "pd-redate");
+    const date = el("input");
+    date.type = "date";
+    date.id = `pd-date-${node.id}`;
+    const dateLabel = el("label", "", WORDS.dateLabel);
+    dateLabel.htmlFor = date.id;
+    const reason = el("textarea", "pit");
+    reason.id = `pd-reason-${node.id}`;
+    reason.rows = 3;
+    reason.setAttribute("enterkeyhint", "done");
+    const reasonLabel = el("label", "", WORDS.reasonLabel);
+    reasonLabel.htmlFor = reason.id;
+    const save = el("button", "low go", WORDS.save);
+    save.type = "button";
+    save.dataset.action = "save-redate";
+    let alert = null;
+    const say = (text) => {
+      if (alert) alert.remove();
+      alert = el("p", "pd-alert", text);
+      alert.setAttribute("role", "alert");
+      form.prepend(alert);
+    };
+    save.addEventListener("click", () => {
+      if (alert) alert.remove();
+      alert = null;
+      if (!reason.value.trim()) return say(WORDS.needsReason);
+      if (!date.value) return say(WORDS.needsDate);
+      answer(view, node, "answer_date_question", { answer: "redate", reason: reason.value.trim(), date: date.value });
+    });
+    form.append(dateLabel, date, reasonLabel, reason, save);
+    block.append(form);
+    date.focus({ preventScroll: true });
+  }
+
+  app.decorate("details", async (view, data) => {
+    const node = data.node;
+    const kind = kindOf(node);
+    if (!kind) return;
+    const centre = node.centre === true;
+    const block = el("section", "pd-question");
+    block.dataset.question = kind;
+    const asks = kind === "research" ? WORDS.research : centre ? WORDS.centre : WORDS.milestone;
+    block.append(el("p", "pd-ask", asks));
+    if (kind === "research") block.append(el("p", "pd-decision", node.decision));
+    const order = kind === "research" ? ["yes", "no"] : ["change_plan", "redate", "shrink", centre ? "rethink" : "drop"];
+    const keys = el("div", "pd-keys");
+    for (const choice of order) {
+      const b = el("button", "low", CHOICES[choice]);
+      b.type = "button";
+      b.dataset.answer = choice;
+      b.addEventListener("click", () => {
+        if (choice === "redate") {
+          if (!block.querySelector(".pd-redate")) redateForm(view, node, block);
+          return;
+        }
+        if (kind === "research") return answer(view, node, "answer_research", { answer: choice });
+        if (choice === "change_plan") {
+          return answer(view, node, "answer_date_question", { answer: choice }, async () => {
+            await app.openGrid(node.id);
+            const ctx = lastCtx();
+            if (ctx.centre === node.id) ctx.views.openBlock(node.id, null);
+          });
+        }
+        return answer(view, node, "answer_date_question", { answer: choice });
+      });
+      keys.append(b);
+    }
+    block.append(keys);
+    const details = view.querySelector(".details");
+    (details || view).append(block);
+    // Painting the question notes it, so that it is asked once: the answer needs nothing painted.
+    app.write("note_shown", { what: kind === "research" ? "research_question" : "date_question", targets: [node.id] });
+  });
+}

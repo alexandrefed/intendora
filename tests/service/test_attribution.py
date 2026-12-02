@@ -15,7 +15,7 @@ and the level moves at once. (The day read already derives it; these two checks 
 """
 
 import pytest
-from support_2d import (
+from support_record_and_patch import (
     CLOCK_MON,
     MON,
     NOW_MON,
@@ -159,9 +159,7 @@ def test_the_body_still_never_sets_who(mon, store):  # derived: the header is th
 # ---------------------------------------------------------------- through an AI (guards: the day read derives it)
 def test_the_persons_report_through_an_ai_is_marked_and_moves_the_level_at_once(store):
     ops = mod("ops.record")
-    r = ops.record_event(
-        store, body_of(), actor="person", via="ai:c-test", now=NOW_MON
-    )
+    r = ops.record_event(store, body_of(), actor="person", via="ai:c-test", now=NOW_MON)
     h = h_daily(r)
     assert (h["through_ai"], h["level"], h["done_today"], h["waiting_ack"]) == (True, 1.0, 1, False)
     assert stored(store, r["events"][0]["id"])["via"] == "ai:c-test"

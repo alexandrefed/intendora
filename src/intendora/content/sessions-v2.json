@@ -1,10 +1,10 @@
 {
   "format": "intendora-setup-sessions/2",
-  "version": "2.0.3",
-  "status": "Final. Accepted by the owner on 25 Nov 2026 with four changes (docs/decisions/0012-the-first-sitting-centre-ring-one-block.md, last section): the AI knows how to break a goal down and proposes on request; nothing is locked to a day; any number of goals can be broken down in the first sitting; the cue names a physical thing. Served once the orchestrator packages it as app/src/intendora/content/sessions.json; until then 1.5 stays served. Question ids keep their 1.5 numbers; parts (sessions) have names, in this order. 2.0.2 (26 Nov 2026): question 1.1b, an optional short name for the centre goal, added after the rehearsal in ChatGPT showed 1.1's whole sentence in the middle of the grid and in every question that names the centre goal (decision 0012, section \"Added after the rehearsal\"). 2.0.3 (26 Nov 2026): 6.1 names a repeated item by its number or exact title, not by a draft key, after ChatGPT's safety layer flagged the draft keys as an opaque payload in the rehearsal.",
+  "version": "2.0.11",
+  "status": "Final. Accepted by the owner on 25 Nov 2026 with four changes (decision 0012, last section): the AI knows how to break a goal down and proposes on request; nothing is locked to a day; any number of goals can be broken down in the first sitting; the cue names a physical thing. Served once packaged as src/intendora/content/sessions.json; until then 1.5 stays served. Question ids keep their 1.5 numbers; parts (sessions) have names, in this order. 2.0.2 (26 Nov 2026): question 1.1b, an optional short name for the centre goal, added after the rehearsal in ChatGPT showed 1.1's whole sentence in the middle of the grid and in every question that names the centre goal (decision 0012, section \"Added after the rehearsal\"). 2.0.3 (26 Nov 2026): 6.1 names a repeated item by its number or exact title, not by a draft key, after ChatGPT's safety layer flagged the draft keys as an opaque payload in the rehearsal. 2.0.4 (30 Nov 2026): 6.7c asks after a week which hours the person feels sharpest, kept as the setting sharpest_hours, and the AI offers once to move the first-ranked Habit there (excellence brief 5, decision 0015). 2.0.5 (1 Dec 2026): 6.4 asks once, where the cue falls at a phone or feed moment, what the person will put out of reach, kept in the same answer (excellence brief 2, decision 0015); 6.7c's offer is in its ai_note. 2.0.6 (1 Dec 2026): 4.8b asks of each waiting foundation or ongoing goal the least the person will still keep up, kept as parked_floor; the ring marks 4.2 title picks foundation: true; 6.5b asks once for a planned rest day (excellence brief 3, decision 0015). 2.0.7 (1 Dec 2026): the worst-day list (6.8) is asked in the first sitting, in routine after 6.5b, each goal adding its Habits; quiet-day re-offers it only when the list is empty or it was left Not yet known (excellence brief 1, decision 0015). 2.0.8 (1 Dec 2026): the guide's section 5 ends on the optional offer `When the choice is hard` (write down what pulls at your time, mark the few that matter most now, the others wait on purpose); 4.7 and 4.5 point at it. 2.0.9 (1 Dec 2026): goal-finding sharpened (a test as a first, checkable goal; a direction kept as said with one dated line as the goal; up to three lines of different kinds when asked), in the words of the review page Alexandre said yes to. 2.0.10 (1 Dec 2026): one word list (decision 0018): Habit everywhere a person or the AI reads, never daily action; routine out of every text read as prose (the part id stays); the guide's section 8 is The Habits. 2.0.11 (1 Dec 2026): the no-goal path walked through the AI route: the alternative answer saved exactly, help with ideas asked first and kept in the chat, a date or sentence already given read back, 1.d4's why points at the first question.",
   "source_version": "built from setup-sessions-v2-draft.json (2.0-draft, accepted on 25 Nov 2026) by applying the owner's four changes; every question text is the draft's except 6.4. The draft was built from setup-sessions-v1.json 1.5.",
-  "decision_page": "docs/reviews/2026-11-26-setup-version-2-for-your-yes.md",
-  "build_impact": ".planning/2026-11-26-script-v2-build-impact.md",
+  "decision_page": "the owner's decision page of 26 Nov 2026",
+  "build_impact": "kept with the build plan",
   "names_from_1_5": {
     "Session 1": "centre (with the morning parts and how-possible)",
     "Session 2": "centre, morning-3, cost-and-obstacles",
@@ -64,7 +64,7 @@
     {
       "id": 10,
       "new_in_2": true,
-      "text": "No limit on live goals. Live means being worked on now: a related Goal becomes live when the person picks it to start with (4.7), when its breakdown is kept (the `block` part, however it was opened), or when it is ticked at 4.5, 4.9 or 6.n3. In practice a goal is live once it is broken down; a goal ticked at 4.5 or 4.9 and not broken down yet shows `Not broken down yet` until it is. One goal broken down is the least the first sitting needs; after its daily actions the sitting offers `Break down another goal now, or go to your grid?` (4.11) and repeats the breakdown for each goal the person picks, as many as they want. The first time a choice would make more than three goals live (`live_limit`, default 3, is now only that threshold), the app says once, beside the choice: `Few at a time works better; it is your choice.` It never refuses and never says it again. Goals not live stay in their squares, visible but quiet. 4.5 still records which goals the person means to work on first.",
+      "text": "No limit on live goals. Live means being worked on now: a related Goal becomes live when the person picks it to start with (4.7), when its breakdown is kept (the `block` part, however it was opened), or when it is ticked at 4.5, 4.9 or 6.n3. In practice a goal is live once it is broken down; a goal ticked at 4.5 or 4.9 and not broken down yet shows `Not broken down yet` until it is. One goal broken down is the least the first sitting needs; after its Habits the sitting offers `Break down another goal now, or go to your grid?` (4.11) and repeats the breakdown for each goal the person picks, as many as they want. The first time a choice would make more than three goals live (`live_limit`, default 3, is now only that threshold), the app says once, beside the choice: `Few at a time works better; it is your choice.` It never refuses and never says it again. Goals not live stay in their squares, visible but quiet. 4.5 still records which goals the person means to work on first.",
       "changed_in_2": "The cap of three is removed; it becomes advice said once (owner's change 3, decision 0012)."
     },
     {
@@ -180,6 +180,7 @@
       "label": "First sitting · 1 of 6",
       "title": "Your goal and why it is yours",
       "moment": "first_sitting",
+      "method": ["setting-a-goal"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -193,6 +194,9 @@
       "questions": [
         {
           "id": "1.1",
+          "why": "Everything in your grid grows out of this one sentence, so it starts in your own words, said the way you would say it to a friend.",
+          "how": ["who-decides-what#1"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here. If they say they have no goal yet, in any words, save exactly `I do not have a goal yet` (the question's alternative answer) and follow the step you are given next. If they came back from the path for having no goal yet, you may remind them once of the test they picked; never write the goal for them.",
           "text": "What do you want to have achieved? Write it the way you would tell a friend.",
           "kind": "text",
           "choices": null,
@@ -234,6 +238,9 @@
         },
         {
           "id": "1.1b",
+          "why": "This goal will sit in the middle of your grid, where you will see it every day. A few words of your own make it easy to read at a glance; you can also leave it as it is. If what you wrote is a way you want to live rather than something you finish, put here one thing that would show you are going that way.",
+          "how": ["setting-a-goal#9"],
+          "ai_note": "Ask this one question alone, in the script's words. It is optional: an empty answer is fine and is saved as passed. Offer one short form of their goal only if they ask for one, and save it only after an explicit yes to those exact words. If 1.1 is a direction rather than a finish, say once that it sounds like something they will keep up and that it is kept as said, then ask: `What one thing, true by a date, would show you are going that way?`",
           "text": "A short name for it, a few words, as it will sit in the middle of your grid.",
           "kind": "text",
           "choices": null,
@@ -263,6 +270,9 @@
         },
         {
           "id": "1.2",
+          "why": "A date gives you something to work back from. It can change later; for now it gives every step a place in time.",
+          "how": ["setting-a-goal#4"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the date they give, and no other; never advise a date. `Not yet known` is an ordinary answer. If their goal already names a date, read that date back and save it on their yes; do not ask for it again.",
           "text": "By when?",
           "kind": "date",
           "choices": null,
@@ -290,6 +300,8 @@
         },
         {
           "id": "1.3a",
+          "why": "Saying the goal and the date in one sentence that starts with \"I will\" turns it into something you can read back to yourself.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Do not write the sentence for them from their earlier answers; if one of their answers already is that sentence, read it back and save it on their yes.",
           "text": "Write it again as one sentence: By [date], I will ___.",
           "kind": "sentence_with_blanks",
           "choices": null,
@@ -317,6 +329,9 @@
         },
         {
           "id": "1.4a",
+          "why": "If someone else could see that it is done, you will never have to wonder whether you got there. This one line is what you will check on the day.",
+          "how": ["setting-a-goal#3"],
+          "ai_note": "Ask this one question alone, in the script's words. If their line is not something another person could check, say so once, plainly, and ask whether they want to rewrite it; if they keep it, save it as it is. Offer two or three checkable wordings only after their own line or if they ask, labelled as suggestions, and save one only after an explicit yes to those exact words.",
           "text": "Imagine it is done. What would someone else see that tells them it is done? One line.",
           "kind": "text",
           "choices": null,
@@ -344,6 +359,9 @@
         },
         {
           "id": "1.4b",
+          "why": "This is a quick check that the line you wrote really is the finish. If it is not quite it, you rewrite it now, while it is fresh.",
+          "how": ["setting-a-goal#3"],
+          "ai_note": "Do not ask or answer this one: the person confirms it in Intendora. Say once that this confirmation waits for them there, then go on to the step you are given.",
           "text": "If this line is true on [date], is it done?",
           "kind": "choice",
           "choices": [
@@ -375,6 +393,9 @@
         },
         {
           "id": "1.8a",
+          "why": "A goal you chose holds up better on hard days than one someone handed you. Either answer is fine; it simply helps to know which this is.",
+          "how": ["setting-a-goal#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Give the two choices as written and save the one they pick, verbatim. Do not comment on the choice.",
           "text": "Is this goal yours, or one someone expects of you?",
           "kind": "choice",
           "choices": [
@@ -409,6 +430,9 @@
         },
         {
           "id": "1.8b",
+          "why": "Even when a goal comes from someone else, there is usually something in it that you want for yourself. Naming it gives you something of your own to hold on to.",
+          "how": ["setting-a-goal#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here.",
           "text": "What part of it is yours?",
           "kind": "text",
           "choices": null,
@@ -441,6 +465,9 @@
         },
         {
           "id": "1.9",
+          "why": "People want things for several reasons at once, and all of them are allowed. Knowing which are true for you shows what will carry you when it gets hard. Nothing here is added up.",
+          "how": ["setting-a-goal#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Read out the four choices as written and save the ones they tick, verbatim; none is an ordinary answer. Do not rank the reasons or comment on them.",
           "text": "Why do you want this? Tick any that are true.",
           "kind": "tick_list",
           "choices": [
@@ -481,6 +508,9 @@
         },
         {
           "id": "2.1",
+          "why": "On a slow day it helps to remember what reaching this will put in your hands. This is the side of your why that you can see or count.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` once. Never write a why and never propose one.",
           "text": "When you reach it, what will you have or be able to do that you cannot today?",
           "kind": "text",
           "choices": null,
@@ -508,6 +538,9 @@
         },
         {
           "id": "2.2",
+          "why": "Some of what a goal gives you cannot be counted. Writing it down now, while the goal is fresh, gives you something to reread later.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` once. Never write a why and never propose one.",
           "text": "How will you feel, or who will you have become?",
           "kind": "text",
           "choices": null,
@@ -535,6 +568,9 @@
         },
         {
           "id": "2.6",
+          "why": "Your time could go to many things. Saying why this one comes first makes it easier to protect when something else asks for the same hours.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Ask for no number. Never write a why and never propose one.",
           "text": "What makes this matter more than the other things you could do with that time?",
           "kind": "text",
           "choices": null,
@@ -578,6 +614,8 @@
           "questions": [
             {
               "id": "1.d1",
+              "why": "Not having a goal yet is a fine place to start. What you loved doing, and what people come to you for, are good clues to a goal that would suit you.",
+              "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here.",
               "text": "What did you love doing when you were young, and what do people ask you for help with?",
               "kind": "text",
               "choices": null,
@@ -607,6 +645,9 @@
             },
             {
               "id": "1.d2",
+              "why": "A goal often begins where something you are good at meets something someone needs. A few rough ideas are enough; none of them has to be the one.",
+              "how": ["setting-a-goal#10"],
+              "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Up to five, theirs first. Only if they ask for help after their own list, offer up to three lines built only from what they wrote, differing in kind, each with its small test, labelled as suggestions; never pick for them. Before you save their list, ask once whether they would like help with ideas. Your lines stay in the chat, offered together; a line they keep is saved in their words as one of theirs.",
               "text": "Where could that help someone? Write up to five goals.",
               "kind": "text",
               "choices": null,
@@ -636,6 +677,8 @@
             },
             {
               "id": "1.d3",
+              "why": "You do not have to choose for life. Picking one to test is how you find out whether it is yours.",
+              "ai_note": "Ask this one question alone, in the script's words. Show their own list as they wrote it and save the one they pick. Never pick for them.",
               "text": "Pick the one you most want to test.",
               "kind": "pick_from_list",
               "choices": null,
@@ -666,6 +709,9 @@
             },
             {
               "id": "1.d4",
+              "why": "A small test this weekend will tell you more than a month of thinking. It only needs to be small enough to really happen. If you like, this test can be your first goal: you can write it that way when you come back to the first question.",
+              "how": ["setting-a-goal#8"],
+              "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here.",
               "text": "What small test could you run this weekend?",
               "kind": "text",
               "choices": null,
@@ -714,6 +760,7 @@
       "label": "First sitting · 2 of 6",
       "title": "A first draft of the goals around it",
       "moment": "first_sitting",
+      "method": ["the-goals-around-the-centre"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -726,6 +773,9 @@
       "questions": [
         {
           "id": "4.1",
+          "why": "A big goal is made of a few large pieces. Naming them shows you the whole of it, and your own list comes first because you know this goal better than anyone.",
+          "how": ["the-goals-around-the-centre#1", "who-decides-what#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Take one item per message and save each exactly as typed. Their own list comes first: if they ask for ideas before writing anything, ask once for even one of their own, saying why in one line; only then offer candidates, labelled as suggestions. Save a candidate only after an explicit yes to those exact words.",
           "text": "What are the main parts of the goal itself that you will have to build, learn or get done?",
           "kind": "text",
           "choices": null,
@@ -764,6 +814,9 @@
         },
         {
           "id": "4.2",
+          "why": "Most goals rest on a few basics, such as your body, your rest or your money. Naming the ones that could stop you lets you look after them before they do.",
+          "how": ["the-goals-around-the-centre#1"],
+          "ai_note": "Ask this one question alone, in the script's words. Read out the list as written and save their choices in the order they give. None is imposed and none is an ordinary answer; do not argue for one they left out.",
           "text": "Here are foundations most goals depend on. Which of them, if it went badly, would stop you? Put them in order.",
           "kind": "rank_list",
           "choices": [
@@ -800,7 +853,7 @@
             {
               "writes": "node",
               "on": "related Goal",
-              "note": "for each foundation picked, `unfinished: true`, `live: false`"
+              "note": "for each foundation picked, `unfinished: true`, `live: false`, `foundation: true`"
             },
             {
               "writes": "property",
@@ -816,6 +869,9 @@
         },
         {
           "id": "4.3",
+          "why": "A goal keeps its place around the centre because of what it does for your main goal. Writing that link in your own words is what will make sense of it months from now.",
+          "how": ["the-goals-around-the-centre#3"],
+          "ai_note": "Ask it once for each goal, naming the goal in their words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never write or propose the reason.",
           "text": "How does this help [centre goal]?",
           "kind": "text",
           "choices": null,
@@ -845,6 +901,9 @@
         },
         {
           "id": "4.6",
+          "why": "This is your grid, so you decide where each goal sits. Put them where they make sense to your eye; an empty square is fine.",
+          "how": ["the-goals-around-the-centre#2"],
+          "ai_note": "Ask this one question alone, in the script's words. List the squares in plain words (top left, top middle, and so on), not as a drawing. Save the place they name for each goal; never place one yourself, and say nothing about empty squares.",
           "text": "Where should each one sit around the centre?",
           "kind": "place_on_block",
           "choices": null,
@@ -880,6 +939,9 @@
           "questions": [
             {
               "id": "4.b1",
+              "why": "Eight goals fit around the centre. When there are more, some usually belong inside another, and seeing that makes the whole thing simpler.",
+              "how": ["the-goals-around-the-centre#7"],
+              "ai_note": "Ask this one question alone, in the script's words. Show their own names as they wrote them and save what they choose. Do not decide which goal goes inside which.",
               "text": "Eight fit around the centre. Which of these belong inside another one?",
               "kind": "pick_from_list",
               "choices": null,
@@ -936,6 +998,7 @@
       "label": "First sitting · 3 of 6",
       "title": "The one to start with",
       "moment": "first_sitting",
+      "method": ["the-goals-around-the-centre"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -948,6 +1011,9 @@
       "questions": [
         {
           "id": "4.7",
+          "why": "You cannot start everything at once, and you do not need to. One of these goals will make the others easier, and that is the one worth starting with.",
+          "how": ["the-goals-around-the-centre#4", "the-goals-around-the-centre#8"],
+          "ai_note": "Ask this one question alone, in the script's words. Show their goals by the names they gave. You may ask what each would change for the others. Never pick and never recommend one; if they add a line of why, save it exactly as typed. If they hesitate over which goal comes first, you may make the guide's offer `When the choice is hard` once, and only if they want it.",
           "text": "If only one of these went well this year, which would make the others easier or unnecessary?",
           "kind": "pick_from_list",
           "choices": null,
@@ -986,6 +1052,9 @@
         },
         {
           "id": "4.4",
+          "why": "Some goals have a finish line and some are things you keep up, like health or rest. Knowing which this is decides how you will work on it.",
+          "how": ["the-goals-around-the-centre#5", "setting-a-goal#3"],
+          "ai_note": "Ask this one question alone, in the script's words. Save either their one line that someone else could check, exactly as typed, or `ongoing`. Offer checkable wordings only after their own line or if they ask, and save one only after an explicit yes to those exact words.",
           "text": "Does this have an end you could check, or is it something you keep up?",
           "kind": "text",
           "choices": null,
@@ -1043,6 +1112,7 @@
       "label_later_runs": "Breaking down [related goal]",
       "title": "One goal, broken down",
       "moment": "first_sitting",
+      "method": ["breaking-a-goal-down"],
       "repeat": "per_live_goal",
       "scope": "live_goal",
       "from_1_5": [
@@ -1055,6 +1125,9 @@
       "questions": [
         {
           "id": "5.1",
+          "why": "Before choosing what to do, it helps to see everything you could do. Three minutes of writing without sorting gives you the material to choose from.",
+          "how": ["splitting-a-live-goal#2", "breaking-a-goal-down#26", "breaking-a-goal-down#27", "breaking-a-goal-down#30"],
+          "ai_note": "Ask this one question alone. Take one item per message and save each exactly as typed, with its lead-in and its capitals. Do not split, sort or comment while they are listing. Offer candidates only once their list is in or if they ask outright; a candidate is saved only after an explicit yes to those exact words, and a yes to a narrowing question never changes a line they already gave.",
           "text": "In three minutes, write everything you could do for [related goal].",
           "kind": "text",
           "choices": null,
@@ -1093,6 +1166,9 @@
         },
         {
           "id": "5.1b",
+          "why": "Not everything on a list moves you forward. Crossing out what you would do anyway, or what would change nothing, leaves the things that count.",
+          "how": ["splitting-a-live-goal#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Read back their list word for word. They cross out, never you; say which could go only if they ask, each with one line of why. What is crossed out is kept aside, not lost: say so if they hesitate.",
           "text": "Cross out anything here you would do anyway, or that would change nothing if dropped.",
           "kind": "tick_list",
           "choices": null,
@@ -1127,6 +1203,9 @@
         },
         {
           "id": "5.2",
+          "why": "Something you do once and something you repeat are worked on differently. Sorting them now decides which become steps and which become Habits.",
+          "how": ["splitting-a-live-goal#3", "breaking-a-goal-down#22"],
+          "ai_note": "Ask it for each item still on the list, naming the item in their exact words, and save `once` or `repeated` as they say. If one item is both, offer once to split it; do not split it yourself.",
           "text": "Which of these happen once, and which do you repeat?",
           "kind": "choice",
           "choices": [
@@ -1163,6 +1242,9 @@
         },
         {
           "id": "5.3",
+          "why": "Working backwards from the finish shows you the stages on the way. Each one is something you can check, so you always know where you stand.",
+          "how": ["splitting-a-live-goal#4", "breaking-a-goal-down#3", "breaking-a-goal-down#6", "breaking-a-goal-down#27"],
+          "ai_note": "Ask this one question alone, in the script's words. Take one milestone per message and save each exactly as typed: do not cut the lead-in, change the capitals or add a year or a date they did not say. If one is an activity or holds two states, offer one split, as a question. Propose a ladder only if they ask, and save a proposed line only after an explicit yes to those exact words.",
           "text": "What has to be true just before [test of done] is true? And just before that?",
           "kind": "text",
           "choices": null,
@@ -1228,6 +1310,9 @@
         },
         {
           "id": "5.4",
+          "why": "When every stage waits on someone else, you can get stuck through nothing you did. One stage that depends only on you keeps you moving.",
+          "how": ["splitting-a-live-goal#5", "breaking-a-goal-down#7"],
+          "ai_note": "Ask this one question alone, in the script's words. Read back their milestones word for word and save the one they name. If none depends only on them, offer one that does, as a suggestion; it is saved only after an explicit yes to those exact words.",
           "text": "Which of these milestones depends only on you?",
           "kind": "text",
           "choices": null,
@@ -1259,6 +1344,9 @@
         },
         {
           "id": "5.6",
+          "why": "The hardest thing about any goal is starting. A first step of under ten minutes is small enough to do today.",
+          "how": ["splitting-a-live-goal#7", "breaking-a-goal-down#9", "breaking-a-goal-down#10", "breaking-a-goal-down#11", "breaking-a-goal-down#12", "breaking-a-goal-down#20"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If the step fails one of the tests, offer once to peel off its first action, as a question; if they say keep it as it is, keep it as it is. Ask where it sits in plain words (top left, top middle, and so on), not with a drawing. Do not say which candidate you would start with.",
           "text": "For the nearest milestone: what is the first thing you could do in under ten minutes?",
           "kind": "text",
           "choices": null,
@@ -1301,6 +1389,9 @@
         },
         {
           "id": "5.9",
+          "why": "Choosing what you start this week, each with a date, turns the list into a plan. The order you pick is the order you will see them in.",
+          "how": ["ranking-and-what-comes-next#2", "breaking-a-goal-down#16", "breaking-a-goal-down#7"],
+          "ai_note": "Ask this one question alone, in the script's words. Read back their items word for word; save the ones they pick in their order, each with the date they say. Never narrow or rewrite an item while saving it, and never supply a date. If all the dates sit at the end, ask once whether they want to spread them.",
           "text": "Which of these will you start this week, and by when will each be done?",
           "kind": "pick_from_list",
           "choices": null,
@@ -1338,6 +1429,9 @@
         },
         {
           "id": "5.r",
+          "why": "Each thing you add is there because it helps this goal. Writing how, in a line of your own, is what lets you decide later whether it still belongs.",
+          "how": ["splitting-a-live-goal#10", "ranking-and-what-comes-next#1"],
+          "ai_note": "Ask it once for each new thing, naming it in their exact words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If they ask you to propose a reason, offer one, labelled as a suggestion, and expect them to rewrite it; save it only after an explicit yes to those exact words.",
           "text": "How does this help [related goal]?",
           "kind": "text",
           "choices": null,
@@ -1458,9 +1552,10 @@
     {
       "id": "routine",
       "label": "First sitting · 5 of 6",
-      "label_later_runs": "Daily actions for [related goal]",
-      "title": "Its daily actions",
+      "label_later_runs": "Habits for [related goal]",
+      "title": "Its Habits",
       "moment": "first_sitting",
+      "method": ["the-habits"],
       "repeat": "per_live_goal",
       "scope": "live_goal",
       "from_1_5": [
@@ -1473,6 +1568,9 @@
       "questions": [
         {
           "id": "6.1",
+          "why": "What you do every day carries a goal further than any single big effort. A few Habits, the most important first, are enough to begin with.",
+          "how": ["the-habits#1"],
+          "ai_note": "Ask this one question alone, in the script's words. List their repeated items by number and exact title; save the ones they pick, in their order, and any new one in the words they typed. Do not rename an action, and do not add one.",
           "text": "Which of the things you repeat matter most? Pick a few to start, most important first; you can add more next month.",
           "kind": "rank_list",
           "choices": null,
@@ -1511,6 +1609,9 @@
         },
         {
           "id": "6.3",
+          "why": "Some days will be bad days. A smallest version, written in advance, means that even then you can do something that counts.",
+          "how": ["the-habits#2"],
+          "ai_note": "Ask it once for each Habit, naming the action in their exact words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If they ask, or have no answer, you may offer one minimum, labelled as a suggestion; save it only after an explicit yes to those exact words. If their answer belongs to another question, say so and ask this one again; do not save it here.",
           "text": "What is the smallest version that still counts on a bad day?",
           "kind": "text",
           "choices": null,
@@ -1543,6 +1644,9 @@
         },
         {
           "id": "6.4",
+          "why": "A Habit happens more easily when something reminds you at the right moment. A time, a place and one thing you will see do that for you.",
+          "how": ["the-habits#3"],
+          "ai_note": "Ask it once for each Habit, naming the action in their exact words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If the answer names no physical thing, ask once for one; if there truly is none, ask for the moment written exactly. Never add a thing yourself. Then, only if the moment or place they named is one where they usually reach for a phone or a feed, ask once: \"What will you put out of reach while you do it?\" Take \"nothing\" as an answer. Save both replies in this answer, each as they typed it, one under the other.",
           "text": "What will tell you it is time? Name the moment or the time, the place, and one physical thing you will leave where you cannot miss it: a note, the shoes by the door, the book on the pillow.",
           "kind": "text",
           "choices": null,
@@ -1563,7 +1667,7 @@
           "ai": "save_and_suggest",
           "check_of": null,
           "value_map": null,
-          "answer_shape": "one call per Habit, item = its handle as in 6.2: a text, the person's words naming the moment or time, the place and the thing left in sight, kept as one `when_where`; never {\"not_yet_known\": true}",
+          "answer_shape": "one call per Habit, item = its handle as in 6.2: a text, the person's words naming the moment or time, the place and the thing left in sight, then, if asked, what they will put out of reach, one under the other, kept as one `when_where`; never {\"not_yet_known\": true}",
           "answer_shape_1_5": "one call per Habit, item = its handle as in 6.2: a text, the whole sentence `After I ___, I will ___.` with both blanks filled, kept as one `when_where`; never {\"not_yet_known\": true}",
           "used_later": "Read back in the morning minute's first line when this Habit is first today (`First today: [Habit]. Even just: [minimum]. [when_where]`), and shown on the Habit's panel above `Done`.",
           "text_1_5": "When and where? Finish: After I ___, I will ___.",
@@ -1580,6 +1684,8 @@
         },
         {
           "id": "6.5a",
+          "why": "How often you mean to do this, and when, is what your grid will show you each day. Say it the way it really fits your day.",
+          "ai_note": "Ask it once for each Habit. Save what they said and nothing else: \"Once, Sunday morning\" stays \"Once, Sunday morning\". Confirm in their words, not a summary of them.",
           "text": "How many times a day? At set times such as morning or evening, or any time?",
           "kind": "text",
           "choices": null,
@@ -1629,6 +1735,8 @@
         },
         {
           "id": "6.5b",
+          "why": "Not everything belongs on every day. Choosing the days now means your grid asks only for what you intended.",
+          "ai_note": "Ask it once for each Habit, even if an earlier answer already named a day. Save the days in their words; do not infer them. If every Habit is set for every day, ask once: \"Which day, or part of a day, will have none of these?\" Leave that weekday out of each Habit's days.",
           "text": "Every day, or on which days?",
           "kind": "text",
           "choices": null,
@@ -1659,7 +1767,49 @@
           ]
         },
         {
+          "id": "6.8",
+          "why": "Everyone has days when very little is possible. Choosing in advance what still counts on such a day means it can still be a day that counts.",
+          "how": ["the-habits#5", "who-decides-what#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Say nothing about yesterday or about what was not done. Read back their Habits with their minimums, word for word; save the ones they tick and any line they add, exactly as typed, then say in their words what you saved. In the first sitting, list only this goal's Habits, by the names the person gave them.",
+          "text": "On your worst day, which of these still count, at their minimum?",
+          "kind": "tick_list",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.worst_day",
+          "note": "Asked in the first sitting, once each Habit has its minimum (excellence brief 1); `quiet-day` re-offers it. The Habits are shown as a list to tick; a line of free text can be added. This is the worst-day list.",
+          "stores_also": [
+            "settings.worst_day_note"
+          ],
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": {
+            "entity_count": "habit",
+            "greater_than": 0
+          },
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call, item `\"0\"`: {\"ticked\": [habit handle, ...], \"note\": text or null}; in `routine` the handles are this goal's Habits as 6.3 names them, and Keep ADDS their ids to `settings.worst_day` (another goal's stay); at the re-offer (`quiet-day`) the handles are the Habits' ids and Keep stores the list as given; the note is `settings.worst_day_note`, the last one said",
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "worst_day"
+            },
+            {
+              "writes": "setting",
+              "field": "worst_day_note"
+            }
+          ]
+        },
+        {
           "id": "6.9",
+          "why": "Once a week you will look back over the week and adjust. Choosing the day now gives that look a regular place.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the weekday they name. Do not recommend a day.",
           "text": "Which day of the week will you look back over the week?",
           "kind": "choice",
           "choices": [
@@ -1718,6 +1868,8 @@
           "questions": [
             {
               "id": "6.n1",
+              "why": "Every Habit is there for one of your goals. Saying which one keeps it tied to something you care about.",
+              "ai_note": "Ask this one question alone, in the script's words. Show their goals by the names they gave and save the one they pick. Never pick for them.",
               "text": "Which goal does this serve?",
               "kind": "pick_from_list",
               "choices": null,
@@ -1745,6 +1897,9 @@
             },
             {
               "id": "6.n2",
+              "why": "Writing how this action helps the goal, in your own words, is what will remind you later why you do it.",
+              "how": ["splitting-a-live-goal#10"],
+              "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never write or propose the reason.",
               "text": "How does this help [goal]?",
               "kind": "text",
               "choices": null,
@@ -1773,6 +1928,9 @@
             },
             {
               "id": "6.n3",
+              "why": "This action belongs to a goal you are not working on yet. You choose whether to start that goal now, move the action under a goal you are working on, or keep it quietly where it is.",
+              "how": ["the-goals-around-the-centre#6"],
+              "ai_note": "Ask this one question alone, in the script's words. Give the three choices as written, with the goal's name in their words, and save the one they pick. Do not recommend one.",
               "text": "Make [Goal] live, place this under a live Goal, or keep it under [Goal], quiet?",
               "kind": "choice",
               "choices": [
@@ -1877,7 +2035,7 @@
         "kept_same_scope": [
           "block"
         ],
-        "why": "the daily actions come from this goal's breakdown (5.2's repeated items)"
+        "why": "the Habits come from this goal's breakdown (5.2's repeated items)"
       }
     },
     {
@@ -1885,6 +2043,7 @@
       "label": "Another goal?",
       "title": "Break down another goal now?",
       "moment": "first_sitting",
+      "method": ["breaking-a-goal-down"],
       "suggested_from": {
         "after": "routine",
         "note": "after each run of `routine` kept in the first sitting, until 4.11 is answered `Go to my grid`"
@@ -1892,7 +2051,7 @@
       "repeat": null,
       "scope": "centre",
       "from_1_5": [],
-      "minutes": "under a minute; each further goal then takes about 25 to 40 minutes (its breakdown and daily actions)",
+      "minutes": "under a minute; each further goal then takes about 25 to 40 minutes (its breakdown and Habits)",
       "optional": false,
       "keep": "none",
       "purpose": "One goal broken down is the least; the person may break down as many more as they want, now, in the same sitting (owner's change 3).",
@@ -1904,6 +2063,9 @@
       "questions": [
         {
           "id": "4.11",
+          "why": "One goal broken down is enough to begin. If you have the time and the wish, you can break down another now; otherwise your grid is ready.",
+          "how": ["the-setup#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Show the goals not yet broken down by their names, and `Go to my grid`. Save their choice. Do not encourage either way, and do not hold them back from doing more.",
           "text": "Break down another goal now, or go to your grid?",
           "kind": "pick_from_list",
           "choices": [
@@ -1913,7 +2075,7 @@
           "accepts_not_yet_known": false,
           "required_for_good_enough": false,
           "stores": null,
-          "note": "Owner's change 3 (decision 0012). Offered once after the first goal's daily actions, and again after each goal broken down from it, until the person chooses `Go to my grid`. The list shows the goals around the centre not broken down yet, in their own words, with `Go to my grid` below it. The first time a pick would make more than three goals live, the advice line of rule 10 shows once under the list.",
+          "note": "Owner's change 3 (decision 0012). Offered once after the first goal's Habits, and again after each goal broken down from it, until the person chooses `Go to my grid`. The list shows the goals around the centre not broken down yet, in their own words, with `Go to my grid` below it. The first time a pick would make more than three goals live, the advice line of rule 10 shows once under the list.",
           "entity": "related_goal",
           "for_each": null,
           "repeat_min": null,
@@ -1939,7 +2101,7 @@
         "kept": [
           "routine"
         ],
-        "why": "offered after a goal's breakdown and daily actions"
+        "why": "offered after a goal's breakdown and Habits"
       }
     },
     {
@@ -1947,6 +2109,7 @@
       "label": "First sitting · 6 of 6",
       "title": "The first day",
       "moment": "first_sitting",
+      "method": ["the-habits"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -1960,6 +2123,9 @@
       "questions": [
         {
           "id": "8.5",
+          "why": "Your grid helps on the days you look at it. Deciding when and where you will look tomorrow makes it likely that you do.",
+          "how": ["the-habits#3"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. It sets no alarm: do not offer a reminder of your own. After it, say in one sentence that the other questions come at their moment (the next three mornings, the first weekly review) and can be answered sooner under Setup questions in Intendora or here, and ask whether they want to go on or stop.",
           "text": "When will you look at your grid tomorrow, and where?",
           "kind": "text",
           "choices": null,
@@ -2030,6 +2196,9 @@
       "questions": [
         {
           "id": "1.5",
+          "why": "You are probably not starting from nothing. What you have already done that comes close shows what you can build on.",
+          "how": ["looking-back-and-ahead#1"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. After saving, do not add your own reading of the answer and do not ask a question of your own.",
           "text": "What have you already done that comes closest to this?",
           "kind": "text",
           "choices": null,
@@ -2058,6 +2227,9 @@
         },
         {
           "id": "3.1",
+          "why": "You have reached hard things before. What made it work then is likely to help again, so it is worth writing down.",
+          "how": ["looking-back-and-ahead#2"],
+          "ai_note": "Ask this one question alone, in the script's words. One success per message. Save the person's words exactly as typed: no tidying, no shortening, nothing added. After saving, do not add your own reading of the answer and do not ask a question of your own. Do not say what pattern you see in it.",
           "text": "Think of a time you reached something hard. What was it, and what did you do that made it work?",
           "kind": "text",
           "choices": null,
@@ -2086,6 +2258,9 @@
         },
         {
           "id": "3.2",
+          "why": "Knowing what that success leaned on most tells you what to lean on this time.",
+          "how": ["looking-back-and-ahead#2"],
+          "ai_note": "Ask it once for each success, naming the success in their words. Read out the list as written and save the one they pick. Suggest one only if they ask.",
           "text": "Which of these did it lean on most?",
           "kind": "choice",
           "choices": [
@@ -2106,7 +2281,7 @@
           "stores": "look_back.successes[].area",
           "note": null,
           "entity": "centre",
-          "for_each": null,
+          "for_each": "success",
           "repeat_min": null,
           "repeat_max": 3,
           "when": null,
@@ -2184,6 +2359,9 @@
       "questions": [
         {
           "id": "3.3",
+          "why": "Things that did not work out are useful material. Telling what happened, in order, is enough; this is not about what you did wrong.",
+          "how": ["looking-back-and-ahead#3", "who-decides-what#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What happened next?` Never name a cause, never judge, never console at length. `Not yet known` is an ordinary answer and is not pressed.",
           "text": "Think of a time something you wanted did not work out. What happened, in order?",
           "kind": "text",
           "choices": null,
@@ -2212,6 +2390,9 @@
         },
         {
           "id": "3.4",
+          "why": "Some of what happened was in your hands and some was not. Separating the two shows you what is worth changing, and what you can set down.",
+          "how": ["looking-back-and-ahead#3"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never say which parts were in their control, and never propose what to change.",
           "text": "Look at what happened. Which parts were in your control, and which were not? For the ones that were, what will you change?",
           "kind": "text",
           "choices": null,
@@ -2277,6 +2458,9 @@
       "questions": [
         {
           "id": "1.3b",
+          "why": "A goal often matters to more people than the one who reaches it. Saying what it will have done for others adds a reason that reaches beyond you.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Do not write the sentence for them. Never write a why and never propose one.",
           "text": "And by that date, what will it have done for other people? By [date], ___.",
           "kind": "sentence_with_blanks",
           "choices": null,
@@ -2304,6 +2488,9 @@
         },
         {
           "id": "2.3",
+          "why": "Naming who else gains, and what they will have, makes that reason concrete. This is the side you can see or count.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` once. Never write a why and never propose one.",
           "text": "Who else benefits, and what will they have that they do not have now?",
           "kind": "text",
           "choices": null,
@@ -2331,6 +2518,9 @@
         },
         {
           "id": "2.4",
+          "why": "Some of what changes for other people cannot be counted. It is worth writing down all the same.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. `Not yet known` is an ordinary answer. Never write a why and never propose one.",
           "text": "What will change for them that cannot be counted?",
           "kind": "text",
           "choices": null,
@@ -2358,6 +2548,9 @@
         },
         {
           "id": "2.5",
+          "why": "One real person is easier to keep in mind than \"other people\". Their name is something to come back to on a hard day.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If your own app asks the person to allow the save because the answer holds a name, tell them this is normal and that allowing once is right.",
           "text": "Name one real person this is for.",
           "kind": "text",
           "choices": null,
@@ -2406,6 +2599,7 @@
       "label": "First weekly review · 1 of 6",
       "title": "What it costs and what gets in the way",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
@@ -2420,6 +2614,9 @@
       "questions": [
         {
           "id": "2.7a",
+          "why": "After a week you can see what this goal really asks of you. Saying what you will give up for it is how you make room for it on purpose.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save their answer exactly as typed before anything else: do not restate it in your words, and do not go on to the next question until it is saved.",
           "text": "What will you say no to, to make room for this? Time, money, things you give up.",
           "kind": "text",
           "choices": null,
@@ -2449,6 +2646,9 @@
         },
         {
           "id": "2.7b",
+          "why": "Now that the price is written, you can choose the goal with open eyes. Any answer is a good one, including not being sure yet.",
+          "how": ["setting-a-goal#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Give the three choices as written and save the one they pick at once. `Not sure yet` is a complete answer: do not ask what makes them unsure, and do not argue for the goal.",
           "text": "Knowing that, do you still choose it?",
           "kind": "choice",
           "choices": [
@@ -2491,6 +2691,9 @@
         },
         {
           "id": "3.5",
+          "why": "Some of today's habits pull against this goal. Naming them, and what you will do in their place, is easier than relying on willpower in the moment.",
+          "how": ["looking-back-and-ahead#4"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never name a habit of theirs for them, and say nothing about the ones they name.",
           "text": "Which of your habits today get in the way, in any of the foundations below? For each, what will you do instead?",
           "kind": "text",
           "choices": null,
@@ -2525,6 +2728,9 @@
         },
         {
           "id": "3.6",
+          "why": "Imagining that the goal was not reached shows the likely obstacles while there is still time to plan for them. It is a way of preparing, not a prediction.",
+          "how": ["looking-back-and-ahead#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never supply the story or add an obstacle of your own.",
           "text": "Imagine it is [target date] and the goal was not reached. What is the most likely story of why?",
           "kind": "text",
           "choices": null,
@@ -2563,6 +2769,9 @@
         },
         {
           "id": "3.7",
+          "why": "A plan made in advance for the most likely obstacle means you do not have to decide in the moment. One sentence is enough: when this happens, I will do that.",
+          "how": ["looking-back-and-ahead#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Keep the shape `When ___, I will ___` and save their sentence exactly as typed. If they ask, you may propose one wording built from their own story, labelled as a suggestion; save it only after an explicit yes to those exact words.",
           "text": "Take the most likely reason. When it happens, what will you do? Finish the sentence: When ___, I will ___.",
           "kind": "sentence_with_blanks",
           "choices": null,
@@ -2616,6 +2825,7 @@
       "label": "First weekly review · 2 of 6",
       "title": "How far, and how possible",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
@@ -2629,6 +2839,9 @@
       "questions": [
         {
           "id": "1.6a",
+          "why": "Knowing the least result that would still count gives you something solid to stand on if things go slower than you hoped.",
+          "how": ["setting-a-goal#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here. `Not yet known` is an ordinary answer.",
           "text": "What is the least that would still count as a real result by that date?",
           "kind": "text",
           "choices": null,
@@ -2656,6 +2869,9 @@
         },
         {
           "id": "1.7",
+          "why": "It also helps to know what a remarkable result would look like. It shows how far this could go, with no obligation to get there.",
+          "how": ["setting-a-goal#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Offer no suggestion here. Do not push for a bigger answer.",
           "text": "What would be a remarkable result by the same date?",
           "kind": "text",
           "choices": null,
@@ -2683,6 +2899,9 @@
         },
         {
           "id": "3.9",
+          "why": "With the obstacles written down, your sense of what is possible is better informed. An honest answer now lets you adjust in good time.",
+          "how": ["looking-back-and-ahead#5"],
+          "ai_note": "Ask this one question alone, in the script's words. Give the choices as written, with `Not yet known` beside them and none as the default. Save the one they pick. Never say how possible you think it is.",
           "text": "Having written the obstacles, how possible does this feel by [date]?",
           "kind": "choice",
           "choices": [
@@ -2728,6 +2947,8 @@
         },
         {
           "id": "3.9b",
+          "why": "If something has to change, you choose what. Moving the date, starting from the least result, or keeping it as it is are all fair choices.",
+          "ai_note": "Ask this one question alone, in the script's words. Give the choices as written and save the one they pick. Never advise a date and never recommend a choice.",
           "text": "What would you change?",
           "kind": "choice",
           "choices": [
@@ -2739,7 +2960,7 @@
           "accepts_not_yet_known": true,
           "required_for_good_enough": false,
           "stores": "look_back.still_possible.change",
-          "note": "Addition 3 of the research, its second screen. The three choices are the research's words; the question line is the orchestrator's. `Take the goal's floor as the goal for now` is offered only when 1.6a has an answer.",
+          "note": "Addition 3 of the research, its second screen. The three choices are the research's words; the question line is the builder's. `Take the goal's floor as the goal for now` is offered only when 1.6a has an answer.",
           "entity": "centre",
           "for_each": null,
           "repeat_min": null,
@@ -2803,8 +3024,9 @@
     {
       "id": "routine-after-a-week",
       "label": "First weekly review · 3 of 6",
-      "title": "Your daily actions after a week",
+      "title": "Your Habits after a week",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
@@ -2814,10 +3036,13 @@
       "minutes": "about 6 minutes",
       "optional": false,
       "keep": "own",
-      "purpose": "After a week of the routine: what each Habit should bring in a month, one small act for others, and whether the time matches the day.",
+      "purpose": "After a week of your Habits: what each Habit should bring in a month, one small act for others, and whether the time matches the day.",
       "questions": [
         {
           "id": "6.2",
+          "why": "After a week of a Habit, you can say what you expect it to bring in a month. That gives you something to look back at when the month is up; it is never turned into a number.",
+          "how": ["the-habits#4"],
+          "ai_note": "Ask it once for each Habit named in this step, and for no other, naming each in their exact words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never turn the answer into a count or a target.",
           "text": "What result do you expect from it within a month?",
           "kind": "text",
           "choices": null,
@@ -2850,6 +3075,9 @@
         },
         {
           "id": "6.6",
+          "why": "A goal is easier to live with when the people around you gain something too. One small daily thing for them is offered once; skipping it is a fine answer.",
+          "how": ["the-habits#6"],
+          "ai_note": "Ask this one question alone, in the script's words. It is offered once: `Skip` is an ordinary answer, for home, for work or for both. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Do not suggest an act.",
           "text": "Is there one small thing you will do each day for the people at home? And one at work, or wherever you spend your day?",
           "kind": "text",
           "choices": null,
@@ -2882,6 +3110,8 @@
         },
         {
           "id": "6.7a",
+          "why": "Your Habits have to fit inside a real day. Saying how much time you can give lets you see whether what you planned fits.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may note, once and without advice, when the day's actions add up to more than the time they gave.",
           "text": "On an ordinary day, how much time can you give all of this?",
           "kind": "text",
           "choices": null,
@@ -2909,6 +3139,9 @@
         },
         {
           "id": "6.7b",
+          "why": "If the plan asks for more time than you have, starting with fewer is a sound choice. You decide which it is.",
+          "how": ["the-habits#1"],
+          "ai_note": "Do not ask or answer this one: the person chooses it in Intendora. Say once that this choice waits for them there, then go on to the step you are given.",
           "text": "Keep all of these, or start with fewer?",
           "kind": "choice",
           "choices": [
@@ -2930,12 +3163,51 @@
           "ai": "none",
           "check_of": "6.7a",
           "value_map": null,
-          "stores_nothing_because": "It acts at once: `start with fewer` opens the routine of a live goal (its daily-actions part) to lower or rest a Habit, as the weekly review's `Change` does.",
+          "stores_nothing_because": "It acts at once: `start with fewer` opens the Habits part of a live goal to lower or rest a Habit, as the weekly review's `Change` does.",
           "used_later": "Acts at once; nothing is stored.",
           "keep_writes": [
             {
               "writes": "acts_at_once",
-              "note": "`start with fewer` opens a live goal's daily-actions part to lower or rest a Habit."
+              "note": "`start with fewer` opens a live goal's Habits part to lower or rest a Habit."
+            }
+          ]
+        },
+        {
+          "id": "6.7c",
+          "why": "Your hardest Habit goes better when your energy is highest; knowing those hours lets it sit there, if you want.",
+          "how": [
+            "the-habits#7"
+          ],
+          "ai_note": "Ask this one question alone, in the script's words, and offer the five choices. It is optional: Not yet known is a full answer. If the first-ranked Habit's time or cue falls outside their answer, offer once to move it; take their answer, whatever it is. Never move it yourself.",
+          "text": "Which hours of the day do you feel sharpest?",
+          "kind": "choice",
+          "choices": [
+            "morning",
+            "midday",
+            "afternoon",
+            "evening",
+            "it varies"
+          ],
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "settings.sharpest_hours",
+          "note": "Excellence brief 5 (decision 0015, 29 Nov 2026).",
+          "entity": "settings",
+          "for_each": null,
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "ai_guidance": "If the first-ranked Habit's time or cue falls outside their answer, offer once to move it; take their answer, whatever it is. Never move it yourself.",
+          "used_later": "Shown in Settings next to the daily time; `it varies` and `Not yet known` lead to no offer.",
+          "keep_writes": [
+            {
+              "writes": "setting",
+              "field": "sharpest_hours"
             }
           ]
         }
@@ -2980,6 +3252,7 @@
       },
       "title": "Do the goals around it still look right?",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": "per_moment",
       "scope": "centre",
       "offered_at": "the first weekly review, then the first monthly revision, before their choices of live goals",
@@ -2991,6 +3264,9 @@
       "questions": [
         {
           "id": "4.10",
+          "why": "The goals around your main goal were a first try, expected to change. Now that you have lived with them, you can change one, add one or leave them as they are.",
+          "how": ["the-goals-around-the-centre#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Read back their goals by the names they gave. Give the three choices as written and save the one they pick; for a change or an addition, save the name in their words. Propose a goal only after their own answer, labelled as a suggestion.",
           "text": "Do the goals around [centre goal] still look right?",
           "kind": "choice",
           "choices": [
@@ -3091,6 +3367,7 @@
       "label": "First weekly review · 5 of 6",
       "title": "Which goals you work on first",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
@@ -3104,6 +3381,9 @@
       "questions": [
         {
           "id": "4.5",
+          "why": "Working on a few goals at a time goes better than working on all of them. Choosing which come first lets the others wait without weighing on you.",
+          "how": ["the-goals-around-the-centre#6", "the-goals-around-the-centre#8"],
+          "ai_note": "Ask this one question alone, in the script's words. Show every goal by its name, the ones already being worked on marked as such. Save what they tick; `three` is the question's word, not a limit, so never refuse a fourth and never count for them. If they hesitate over which goal comes first, you may make the guide's offer `When the choice is hard` once, and only if they want it.",
           "text": "Which three will you work on first? The others wait, visible but quiet.",
           "kind": "pick_from_list",
           "choices": null,
@@ -3159,6 +3439,7 @@
       "label": "First weekly review · 6 of 6",
       "title": "What waits",
       "moment": "first_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first weekly review, before its own steps, on the weekday of 6.9; the weekly review Habit is on the morning strip that day",
@@ -3170,6 +3451,9 @@
       "questions": [
         {
           "id": "4.8",
+          "why": "Saying no to a goal for now is easier when you know what that no makes room for. The goal stays in its square and waits for its turn.",
+          "how": ["the-goals-around-the-centre#6"],
+          "ai_note": "Ask it once for each goal that waits, with the goal's name in their words in the sentence. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` The wording is `for now`: never say avoid, drop or give up.",
           "text": "For now I will say no to [goal], so that ___.",
           "kind": "sentence_with_blanks",
           "choices": null,
@@ -3195,6 +3479,40 @@
               "writes": "property",
               "on": "related Goal",
               "field": "parked_reason"
+            }
+          ]
+        },
+        {
+          "id": "4.8b",
+          "why": "A goal that waits can still keep a small hold on your life. Naming the least you will keep up for it stops it going stale while the others take your time.",
+          "how": [
+            "the-goals-around-the-centre#6"
+          ],
+          "ai_note": "Ask it once for each waiting goal that is a foundation or kept up, with the goal's name in their words. Save the person's words exactly as typed. `Nothing` is an answer: save it as said. Never suggest an answer, and never turn it into a Habit or a square.",
+          "text": "What is the least you will still keep up for [goal] while it waits? Nothing is a fine answer.",
+          "kind": "text",
+          "choices": null,
+          "repeat": null,
+          "accepts_not_yet_known": true,
+          "required_for_good_enough": false,
+          "stores": "parked_floor",
+          "note": "Excellence brief 3, Part A (decision 0015, 29 Nov 2026): the smallest keep-up of a waiting foundation or ongoing goal.",
+          "entity": "related_goal",
+          "for_each": "parked_foundation_or_ongoing_goal",
+          "repeat_min": null,
+          "repeat_max": null,
+          "when": null,
+          "brainstorm_first": false,
+          "ai": "save",
+          "check_of": null,
+          "value_map": null,
+          "answer_shape": "one call per waiting related Goal that is a foundation or ongoing and has no `parked_floor`, item = its id: a text, the person's words (`Nothing` included)",
+          "used_later": "Shown at the weekly review's `Still parked?` as `The least you keep up: [text]`, with no count, no tick and no question about whether it was done (Part B).",
+          "keep_writes": [
+            {
+              "writes": "property",
+              "on": "related Goal",
+              "field": "parked_floor"
             }
           ]
         }
@@ -3224,6 +3542,7 @@
       "label": "Second weekly review · 1 of 3",
       "title": "Two weeks in",
       "moment": "second_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the second weekly review, before its own steps",
@@ -3238,6 +3557,9 @@
       "questions": [
         {
           "id": "3.8",
+          "why": "Someone who did something like this is a useful measure of how long it really takes. Their time is information, nothing more.",
+          "how": ["looking-back-and-ahead#6"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. `Not yet known` is an ordinary answer. Never advise on their date.",
           "text": "Do you know someone who did something like this? How long did it take them?",
           "kind": "text",
           "choices": null,
@@ -3266,6 +3588,9 @@
         },
         {
           "id": "3.8b",
+          "why": "Seeing your date beside their time lets you decide with both in front of you. Keeping your date and changing it are both fine.",
+          "how": ["looking-back-and-ahead#6"],
+          "ai_note": "Do not ask or answer this one: the person chooses it in Intendora, where both dates are shown side by side. Say once that this choice waits for them there, and do not advise.",
           "text": null,
           "kind": "choice",
           "choices": [
@@ -3303,6 +3628,8 @@
         },
         {
           "id": "6.10",
+          "why": "A sentence of your own, read each morning, brings you back to why you are doing this. It can be anything that speaks to you.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Do not write or polish the sentence, and do not offer one.",
           "text": "A short sentence you would like to read each morning.",
           "kind": "text",
           "choices": null,
@@ -3350,6 +3677,7 @@
       "label": "Second weekly review · 2 of 3",
       "title": "Help",
       "moment": "second_weekly_review",
+      "method": ["who-decides-what"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the second weekly review, before its own steps",
@@ -3363,6 +3691,8 @@
       "questions": [
         {
           "id": "7.1",
+          "why": "Few goals are reached alone. Naming the help you will need makes it easier to ask for when the moment comes.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` once. Propose nothing here.",
           "text": "What help will you need: information, advice, someone to check in?",
           "kind": "text",
           "choices": null,
@@ -3391,6 +3721,8 @@
         },
         {
           "id": "7.2",
+          "why": "Help becomes real when it has a name. Thinking of who could give it is the first step towards asking them.",
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Propose nobody. If your own app asks the person to allow the save because the answer holds a name, tell them this is normal and that allowing once is right.",
           "text": "Who could give it?",
           "kind": "text",
           "choices": null,
@@ -3421,6 +3753,8 @@
         },
         {
           "id": "7.3",
+          "why": "Your AI can keep you company on this as much or as little as you like. You choose how often it checks in, and nothing at all is a fine answer.",
+          "ai_note": "Ask this one question alone, in the script's words. Give the three choices as written and save the one they pick. Do not argue for yourself: `nothing` is a complete answer.",
           "text": "Which of your AI agents should keep you company on this, and how: one question a day, a weekly review, or nothing?",
           "kind": "choice",
           "choices": [
@@ -3475,6 +3809,7 @@
       "label": "After [related goal]",
       "title": "What comes after this goal",
       "moment": "second_weekly_review",
+      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": "per_live_goal",
       "scope": "live_goal",
       "offered_at": "the first weekly review at least seven days after this goal's block was kept (for the first goal, the second weekly review)",
@@ -3488,6 +3823,9 @@
       "questions": [
         {
           "id": "5.5",
+          "why": "When this goal is reached, its square will be free. Deciding now what takes its place means that reaching it leads on to something.",
+          "how": ["re-arranging-as-things-move#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. `Not yet known` is an ordinary answer. Propose a successor only if they ask, labelled as a suggestion, and save it only after an explicit yes to those exact words.",
           "text": "When [related goal] is reached, what should take its place around [centre goal]?",
           "kind": "text",
           "choices": null,
@@ -3549,6 +3887,7 @@
       "label": "First monthly revision · 2 of 3",
       "title": "This month's choice",
       "moment": "first_monthly_revision",
+      "method": ["looking-back-and-ahead", "re-arranging-as-things-move"],
       "repeat": null,
       "scope": "centre",
       "offered_at": "the first monthly revision, before its step 5 (`Which goal becomes live next?`)",
@@ -3560,6 +3899,9 @@
       "questions": [
         {
           "id": "4.9",
+          "why": "A month in, you can see which goal did the most for your main goal. It is a good moment to ask whether one that is waiting now deserves a turn.",
+          "how": ["re-arranging-as-things-move#5"],
+          "ai_note": "Ask this one question alone, in the script's words. You may lay out the month's dated events for each goal being worked on, as recorded, without comment. Save their answer; `No change` is an ordinary one. Never answer for them and never recommend a swap.",
           "text": "Which live goal moved [centre goal] most this month? Is a waiting goal now worth more than a live one?",
           "kind": "pick_and_swap",
           "choices": null,
@@ -3606,6 +3948,9 @@
         },
         {
           "id": "L.1",
+          "why": "You set these ideas aside so that they would not distract you. Now is the moment to look at each one and decide whether it has a place, keeps waiting, or can go.",
+          "how": ["re-arranging-as-things-move#5"],
+          "ai_note": "Ask it once for each idea, reading the idea back word for word, with the three choices as written. Save the one they pick. Give no count of the ideas and no opinion on any of them.",
           "text": "You set these aside for later. For each one: place it now, keep it for later, or let it go.",
           "kind": "choice",
           "choices": [
@@ -3617,7 +3962,7 @@
           "accepts_not_yet_known": true,
           "required_for_good_enough": false,
           "stores": "draft_only",
-          "note": "Addition 8 of the research (section 6): the reading of the `Not now, later` list. Asked only when the list holds something; the question line and its three choices are the orchestrator's words.",
+          "note": "Addition 8 of the research (section 6): the reading of the `Not now, later` list. Asked only when the list holds something; the question line and its three choices are the builder's words.",
           "entity": "later_idea",
           "for_each": "later_idea",
           "repeat_min": null,
@@ -3681,6 +4026,7 @@
       "label": "First monthly revision · 3 of 3",
       "title": "Something checkable for an ongoing goal",
       "moment": "first_monthly_revision",
+      "method": ["looking-back-and-ahead", "re-arranging-as-things-move"],
       "repeat": "per_live_ongoing_goal",
       "scope": "live_goal",
       "offered_at": "the first monthly revision, before its step 5 (`Which goal becomes live next?`)",
@@ -3694,6 +4040,9 @@
       "questions": [
         {
           "id": "5.o1",
+          "why": "A goal you keep up has no finish line, but after a month it can help to have something to aim at. This is an offer; no is a fine answer.",
+          "how": ["splitting-a-live-goal#9"],
+          "ai_note": "Ask this one question alone, in the script's words. It is offered once and a no is saved as it is. On a yes, ask for their own line that someone else could check, and its date; propose one only if they ask, and save it only after an explicit yes to those exact words.",
           "text": "Is there something checkable you want to reach here in the next one to three months?",
           "kind": "choice",
           "choices": [
@@ -3776,6 +4125,9 @@
       "questions": [
         {
           "id": "5.7",
+          "why": "When the next step is not clear, it is often because several steps belong together. Naming the one result they lead to puts them in order.",
+          "how": ["splitting-a-live-goal#3", "splitting-a-live-goal#7"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. `No` is an ordinary answer. Propose an order only if they ask, and only for steps they already named; add no step of your own.",
           "text": "Is any of this a series that ends with one result? What is the result, in one line?",
           "kind": "text",
           "choices": null,
@@ -3824,6 +4176,9 @@
         },
         {
           "id": "5.8a",
+          "why": "Sometimes what stops you is something you do not know yet. Naming it turns a vague block into a question you can answer.",
+          "how": ["splitting-a-live-goal#8", "breaking-a-goal-down#21"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Do not answer the unknown for them, even if you know the answer: the step is theirs to find out, unless they ask you to.",
           "text": "What do you not know yet that blocks the next step?",
           "kind": "text",
           "choices": null,
@@ -3855,6 +4210,9 @@
         },
         {
           "id": "5.8b",
+          "why": "Finding out can go on for a long time if it has no end. A limit keeps it short and gets you back to doing.",
+          "how": ["splitting-a-live-goal#8"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the date or the length of time they give, and no other. Suggest a limit only if they ask.",
           "text": "How long will you give yourself to find out?",
           "kind": "date",
           "choices": null,
@@ -3886,6 +4244,9 @@
         },
         {
           "id": "5.8c",
+          "why": "You are finding this out in order to decide something. Naming the yes or no it will settle tells you when you know enough.",
+          "how": ["splitting-a-live-goal#8"],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If the answer is not a yes-or-no question, ask once whether they can put it as one; if they ask, propose a wording, saved only after an explicit yes to those exact words.",
           "text": "What yes or no will the answer let you decide?",
           "kind": "text",
           "choices": null,
@@ -3943,7 +4304,7 @@
       "moment": "on_trigger",
       "repeat": null,
       "scope": "centre",
-      "offered_at": "the morning after the first quiet day, where the low-capacity suggestion would show (it cannot show while the worst-day list is empty); if no quiet day came first, at the first weekly review",
+      "offered_at": "the morning after the first quiet day, only when the worst-day list is still empty or 6.8 was left `Not yet known` in the first sitting",
       "from_1_5": [
         6
       ],
@@ -3951,45 +4312,8 @@
       "optional": false,
       "keep": "own",
       "purpose": "After a day when nothing got done, decide what still counts on the worst day, at its minimum.",
-      "questions": [
-        {
-          "id": "6.8",
-          "text": "On your worst day, which of these still count, at their minimum?",
-          "kind": "tick_list",
-          "choices": null,
-          "repeat": null,
-          "accepts_not_yet_known": true,
-          "required_for_good_enough": true,
-          "stores": "settings.worst_day",
-          "note": "The Habits just created are shown as a list to tick; a line of free text can be added. This is the worst-day list.",
-          "stores_also": [
-            "settings.worst_day_note"
-          ],
-          "entity": "settings",
-          "for_each": null,
-          "repeat_min": null,
-          "repeat_max": null,
-          "when": {
-            "entity_count": "habit",
-            "greater_than": 0
-          },
-          "brainstorm_first": false,
-          "ai": "save",
-          "check_of": null,
-          "value_map": null,
-          "answer_shape": "one call, item `\"0\"`: {\"ticked\": [habit handle, ...], \"note\": text or null}; Keep stores the ticked Habits' ids as `settings.worst_day` and the note as `settings.worst_day_note`; an empty list means `None`",
-          "keep_writes": [
-            {
-              "writes": "setting",
-              "field": "worst_day"
-            },
-            {
-              "writes": "setting",
-              "field": "worst_day_note"
-            }
-          ]
-        }
-      ],
+      "questions": [],
+      "asks_also": {"questions": ["6.8"], "for": "the re-offer of the worst-day list, once a quiet day has passed, only when the list is still empty or 6.8 was left `Not yet known` in the first sitting"},
       "branches": [],
       "good_enough": "At least one Habit ticked, or `None`, or `Not yet known`.",
       "person_decides": "The person decides the list.",
@@ -4067,7 +4391,7 @@
       "by": "rule 10 (4.5, 4.9, 4.11, a goal's panel)"
     }
   ],
-  "decision": "docs/decisions/0012-the-first-sitting-centre-ring-one-block.md",
+  "decision": "decision 0012, the first sitting: centre, ring, one block",
   "method_guide": "method-guide-v2.md (version 2.0)",
   "moments_are_defaults": "Every moment below is the default time a part is offered by itself. None is a lock: the person can open any part earlier with `Do this now` once its `needs` hold (rule 9).",
   "suggested_from_forms": {

@@ -5,6 +5,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     if: github.server_url == 'https://github.com' && github.repository == 'alexandrefed/intendora'

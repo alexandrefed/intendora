@@ -1,0 +1,14 @@
+/* The Proposals queue: one proposal at a time above the board. Colours and spacing come from the tokens only; the keys are the page's own (`skey`). */
+.pq { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.pq-body { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.pq-card { display: flex; flex-direction: column; gap: var(--spacing-3); min-width: 0; }
+.pq-mark { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.pq-title { margin: 0; overflow-wrap: anywhere; }
+.pq-cap, .pq-suggested { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
+.pq-problem { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.pq-field { display: flex; flex-direction: column; gap: var(--spacing-1, 4px); }
+.pq-extras { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.pq-input { font: inherit; padding: var(--spacing-2) var(--spacing-3); border-radius: var(--rounded-pit); border: 0; box-shadow: inset 0 0 0 1px var(--border); background: transparent; color: var(--text-primary); min-height: 44px; min-width: 0; }
+.pq-input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.pq-keys { display: flex; flex-direction: column; gap: var(--spacing-key-gap); }
+.pq .skey { min-height: 44px; }

@@ -18,6 +18,7 @@ import sys
 
 import pytest
 import relate
+
 from conftest import DEMO, mod
 
 SENTINEL = "sentinel-note-text-7731"
@@ -299,7 +300,7 @@ def test_changing_a_setting_adds_exactly_one_event_on_the_settings_record(store,
     assert (new[0]["kind"], new[0]["actor"], new[0]["via"]) == ("changed", "person", "loader")
     assert json.loads(new[0]["before"])["time_zone"] == "Europe/Lisbon"
     assert json.loads(new[0]["after"])["time_zone"] == "Europe/Paris"
-    assert count(store, "(e:Event {seq:%d})-[:ON]->(s:Settings)" % new[0]["seq"]) == 1
+    assert count(store, "(e:Event {seq:%d})-[:ON]->(s:Settings)" % new[0]["seq"]) == 1  # noqa: UP031
 
 
 def test_every_event_is_changed_by_the_person_via_the_loader(loaded):
@@ -552,7 +553,7 @@ def test_the_project_build_grid_loads_and_its_centre_is_the_flagged_node(store, 
     assert node_props(store, "h-weekly")["p"]["role"] == "weekly_review"
     assert node_props(store, "h-monthly")["p"]["role"] == "monthly_revision"
     assert node_props(store, "m-arch")["p"]["predecessor_id"] == "m-ux"
-    assert node_props(store, "m-arch")["p"]["owner"] == "agent:jimmy"
+    assert node_props(store, "m-arch")["p"]["owner"] == "agent:builder"
     assert "position" not in link_props(store, "h-weekly", "g-released")["k"]
     assert (
         link_props(store, "m-ux", "g-plan")["p"]["rank"]

@@ -13,10 +13,11 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 
 from intendora import model, queries
 from intendora.ops import Invalid, OpError, Refused, Unavailable
+from intendora.ops.photo import images_dir_of
 from intendora.store import open_store
 
 CHECK_FILE = "restore-check.json"
@@ -29,6 +30,11 @@ DATED = re.compile(r"^\d{8}T\d{6}Z$")
 LABEL = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 EXPORT_NAME = re.compile(r"^intendora-export-\d{8}\.json$")
 LEASE_FILES = (".cypherlite.writer",)  # a copy carries no lease of the store it was copied from
+LEGACY_MARKERS = (
+    ".cypherlite.lock",
+    ".cypherlite.writer",
+)  # a store written by relate-db 1.3.0 or older, not yet adopted by 1.5.0
+IMAGES = "images"  # the photos of the store, beside it as <store>-images, copied into a backup as images/
 
 
 # ---------------------------------------------------------------- counts
@@ -51,8 +57,8 @@ def counts(query):
 
 # ---------------------------------------------------------------- shared helpers
 def _utc(now):
-    now = now or datetime.now(timezone.utc)
-    return now.astimezone(timezone.utc) if now.tzinfo else now.replace(tzinfo=timezone.utc)
+    now = now or datetime.now(UTC)
+    return now.astimezone(UTC) if now.tzinfo else now.replace(tzinfo=UTC)
 
 
 def _stamp(now):
@@ -63,7 +69,7 @@ def _tree_size(folder):
     total = 0
     for root, _dirs, files in os.walk(folder):
         for name in files:
-            try:
+            try:  # noqa: SIM105
                 total += os.path.getsize(os.path.join(root, name))
             except OSError:
                 pass
@@ -79,6 +85,12 @@ def _existing_ancestor(path):
 
 def _ignore_leases(_folder, names):
     return [n for n in names if n in LEASE_FILES]
+
+
+def _photo_count(folder):
+    """How many photos `folder` holds (a half-written `.part` file is not one); 0 when there is no such folder."""
+    folder = pathlib.Path(folder)
+    return sum(1 for p in folder.iterdir() if p.is_file() and not p.name.startswith(".")) if folder.is_dir() else 0
 
 
 def _check_copy(folder):
@@ -101,6 +113,14 @@ def _check_copy(folder):
         return json.loads(done.stdout)
     except ValueError as e:
         raise Unavailable("the_backup_could_not_be_checked", "The check of the copy printed no counts.") from e
+
+
+def _write_private(path, data):
+    """Write `data` to a file readable by its owner only (0600) from the moment it exists, whatever the umask (security review of 1 Dec, 2b)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(data)
 
 
 def _write_json(path, body):
@@ -146,8 +166,10 @@ def backup(store, backup_dir, *, keep=DEFAULT_KEEP, label=None, now=None):
                 "Wait a second, or use another label.",
             )
 
+    photos = images_dir_of(store.path)
+
     def copy_it(tx):
-        size = _tree_size(store.path)
+        size = _tree_size(store.path) + (_tree_size(photos) if photos.is_dir() else 0)
         free = shutil.disk_usage(_existing_ancestor(root)).free
         if free < 2 * size + GIB:
             raise Unavailable(
@@ -157,23 +179,31 @@ def backup(store, backup_dir, *, keep=DEFAULT_KEEP, label=None, now=None):
             )
         live = counts(tx.query)
         shutil.copytree(store.path, part / "store", ignore=_ignore_leases)
-        return live
+        if photos.is_dir():  # in the same job: a photo is written on this thread, so none lands inside the copy
+            shutil.copytree(photos, part / IMAGES, ignore=shutil.ignore_patterns(".*"))
+        return live, _photo_count(photos)
 
-    live = store.flushed(copy_it)
+    live, live_photos = store.flushed(copy_it)
     try:
         copy = _check_copy(part / "store")
     except OpError:
         part.rename(failed)
         raise
-    if copy != live:
-        _write_json(part / CHECK_FILE, {"ok": False, "at": _utc(now).isoformat(), "live": live, "copy": copy})
+    copy_photos = _photo_count(part / IMAGES)
+    if copy != live or copy_photos != live_photos:
+        _write_json(
+            part / CHECK_FILE,
+            {"ok": False, "at": _utc(now).isoformat(), "live": live, "copy": copy, "images": copy_photos},
+        )
         part.rename(failed)
         raise Unavailable(
             "the_backup_did_not_open_the_same",
-            f"The copy opened with {json.dumps(copy, sort_keys=True)} but the live store held "
-            f"{json.dumps(live, sort_keys=True)}. The copy was kept as {failed.name}.",
+            f"The copy opened with {json.dumps(copy, sort_keys=True)} and {copy_photos} photos but the live store held "
+            f"{json.dumps(live, sort_keys=True)} and {live_photos} photos. The copy was kept as {failed.name}.",
         )
-    _write_json(part / CHECK_FILE, {"ok": True, "at": _utc(now).isoformat(), "live": live, "copy": copy})
+    _write_json(
+        part / CHECK_FILE, {"ok": True, "at": _utc(now).isoformat(), "live": live, "copy": copy, "images": copy_photos}
+    )
     part.rename(final)
     _thin(root, keep)
     return {"ok": True, "path": str(final), "counts": live}
@@ -230,6 +260,7 @@ def restore(folder, store_path, *, now=None):
             "the_backup_could_not_be_copied_in", f"Copying the backup failed ({e}).", fix=_undo_hint(previous, target)
         ) from e
     try:
+        _adopt(target)
         copy = _check_copy(target)
     except OpError as e:
         raise Refused(e.rule, e.message, fix=_undo_hint(previous, target)) from e
@@ -240,7 +271,46 @@ def restore(folder, store_path, *, now=None):
             f"{json.dumps(check['copy'], sort_keys=True)}.",
             fix=_undo_hint(previous, target),
         )
+    _restore_photos(folder, target, now)
     return {"ok": True, "path": str(target), "previous": str(previous) if previous else None, "counts": copy}
+
+
+def _adopt(target):
+    """A backup taken under relate-db 1.3.0 carries the old markers, and 1.5.0 refuses to open such a store read-only until a writable open has
+    adopted it; the restored copy is nobody's yet, so it is opened writable once here, before the read-only check. Nothing else changes."""
+    if any((target / name).exists() for name in LEGACY_MARKERS):
+        try:
+            open_store(str(target)).close()
+        except Exception as e:  # any failure to open is reported as the check's own refusal
+            raise Unavailable(
+                "the_backup_could_not_be_checked", f"The restored copy could not be opened to adopt it ({e})."
+            ) from e
+
+
+def _restore_photos(folder, target, now):
+    """Put the backup's photos at `<store>-images`; the folder that was there is set aside, never deleted. A backup without photos
+    (taken before photos were backed up) leaves the photos as they are."""
+    source = folder / IMAGES
+    if not source.is_dir():
+        return
+    photos = images_dir_of(target)
+    if photos.exists():
+        aside = photos.parent / f"{photos.name}.before-restore-{_stamp(now)}"
+        if aside.exists():
+            raise Refused(
+                "a_photo_folder_was_already_set_aside_under_this_name",
+                f"There is already a folder '{aside.name}'. The store is restored; its photos are not.",
+                fix="Move that folder away and run this again.",
+            )
+        photos.rename(aside)
+    try:
+        shutil.copytree(source, photos)
+    except OSError as e:
+        raise Refused(
+            "the_backup_photos_could_not_be_copied_in",
+            f"Copying the photos failed ({e}). The store is restored; its photos are not.",
+            fix="Copy the backup's images folder to the store's -images folder by hand.",
+        ) from e
 
 
 def _undo_hint(previous, target):
@@ -307,7 +377,7 @@ def write_export(document, out_dir, *, keep=8, now=None):
     out.mkdir(parents=True, exist_ok=True)
     name = f"intendora-export-{_utc(now):%Y%m%d}.json"
     part = out / (name + ".part")
-    part.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    _write_private(part, json.dumps(document, ensure_ascii=False).encode("utf-8"))
     part.replace(out / name)
     files = sorted(p for p in out.iterdir() if EXPORT_NAME.match(p.name) and p.is_file())
     removed = files[: max(0, len(files) - keep)]

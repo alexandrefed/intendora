@@ -20,8 +20,17 @@ Every refusal sits beside the twin that must stay allowed. Everything here is in
 import socket
 
 import pytest
-from support_11b1 import CONNECTOR, DEVICE_RULE, PERSON, PRIVATE_RULE, STRANGER, initialize, mcp_headers, rule_of
-from support_msplit import connect, make_store
+from support_connector_serve import connect, make_store
+from support_public_sign_in import (
+    CONNECTOR,
+    DEVICE_RULE,
+    PERSON,
+    PRIVATE_RULE,
+    STRANGER,
+    initialize,
+    mcp_headers,
+    rule_of,
+)
 from support_signin import BASE, page_client, page_world
 
 from conftest import mod
@@ -203,7 +212,7 @@ def test_a_port_alone_is_not_the_public_way_when_no_public_port_was_given():
 
 
 def test_the_hosted_app_is_unchanged_a_stranger_forwarded_to_the_connector_is_refused(tmp_path):
-    from support_11b1 import door_app, door_client
+    from support_public_sign_in import door_app, door_client
 
     store = make_store(tmp_path / "store")
     try:
@@ -217,7 +226,7 @@ def test_the_hosted_app_is_unchanged_a_stranger_forwarded_to_the_connector_is_re
 
 
 # ---------------------------------------------------------------- 6: serve binds a second loopback socket only when asked
-class Raised(Exception):
+class Raised(Exception):  # noqa: N818
     pass
 
 
@@ -238,10 +247,10 @@ def uvicorn_probe(monkeypatch):
     uv = mod("web.app").uvicorn
     seen = {"run": [], "server": []}
 
-    def fake_run(app, **kw):
+    def fake_run(app, **kw):  # noqa: ARG001
         seen["run"].append(kw)
 
-    def fake_server_run(self, sockets=None):
+    def fake_server_run(self, sockets=None):  # noqa: ARG001
         seen["server"].append(
             [
                 {
@@ -262,11 +271,11 @@ def uvicorn_probe(monkeypatch):
 
 
 def settings_for(tmp_path):
-    return mod("signin").OwnSignin(base_url=BASE, state_dir=tmp_path / "signin", show=lambda line: None)
+    return mod("signin").OwnSignin(base_url=BASE, state_dir=tmp_path / "signin", show=lambda line: None)  # noqa: ARG005
 
 
 def test_serve_with_a_public_port_binds_two_loopback_sockets_and_closes_them_after(uvicorn_probe, tmp_path):
-    from support_2f import loaded_path
+    from support_cli import loaded_path
 
     local, public = free_ports(2)
     mod("web.app").serve(
@@ -288,7 +297,7 @@ def test_serve_with_a_public_port_binds_two_loopback_sockets_and_closes_them_aft
 
 
 def test_serve_without_a_public_port_is_the_one_socket_call_it_was(uvicorn_probe, tmp_path):
-    from support_2f import loaded_path
+    from support_cli import loaded_path
 
     (port,) = free_ports(1)
     mod("web.app").serve(str(loaded_path(tmp_path)), "127.0.0.1", port, "Direct", [], [], announce=False)
@@ -298,7 +307,7 @@ def test_serve_without_a_public_port_is_the_one_socket_call_it_was(uvicorn_probe
 
 
 def test_serve_with_own_signin_but_no_public_port_binds_no_second_socket(uvicorn_probe, tmp_path):
-    from support_2f import loaded_path
+    from support_cli import loaded_path
 
     (port,) = free_ports(1)
     mod("web.app").serve(

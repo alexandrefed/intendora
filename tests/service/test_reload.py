@@ -11,6 +11,7 @@ import json
 
 import pytest
 import relate
+
 from conftest import DEMO, mod
 
 

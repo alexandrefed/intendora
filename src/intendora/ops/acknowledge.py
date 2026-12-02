@@ -25,7 +25,7 @@ def acknowledge(store, body, *, actor, via, now=None, connection=None, centre=No
         )
     command = {"event_id": event_id, "outcome": outcome, "note": note}
 
-    def work(tx, ctx, before):
+    def work(tx, ctx, before):  # noqa: ARG001
         rows = tx.query(q.EVENT_FOR_UNDO, {"id": event_id})
         if not rows:
             raise NotFound("no_such_event", f"There is no event '{event_id}'.", "event_id")

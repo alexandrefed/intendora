@@ -14,10 +14,11 @@ by the person, are both "someone else".
 """
 
 import pytest
-from support_2d import (
+from support_cli import loaded_path, node_of, record_events, run, today_body
+from support_record_and_patch import (
+    CLOCK_MON,
     NOW_MON,
     ORIGIN,
-    CLOCK_MON,
     bad,
     counts,
     day_body,
@@ -28,7 +29,6 @@ from support_2d import (
     post,
     record,
 )
-from support_2f import loaded_path, node_of, record_events, run, today_body
 
 from conftest import mod
 
@@ -79,13 +79,13 @@ def test_an_agent_cannot_undo_the_persons_event_over_http(mon, store):
     assert done_today(store) == 0
 
 
-def test_an_agent_undoes_its_own_event_over_http(mon, store):
+def test_an_agent_undoes_its_own_event_over_http(mon, store):  # noqa: ARG001
     event = done_by(mon, "bot")["events"][0]["id"]
     out = good(undo_by(mon, "bot", event))
     assert [e["kind"] for e in out["events"]] == ["undone"]
 
 
-def test_the_person_may_undo_an_agents_event(mon, store):
+def test_the_person_may_undo_an_agents_event(mon, store):  # noqa: ARG001
     event = done_by(mon, "bot")["events"][0]["id"]
     out = good(undo_by(mon, "person", event))
     assert [e["kind"] for e in out["events"]] == ["undone"]

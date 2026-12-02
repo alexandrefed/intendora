@@ -1,13 +1,13 @@
 """Slice 2d: the patch that every write returns (architecture 9.3, AD-10). Written by the tester; the builder never edits tests/.
 
-The contract, the names and the tester's choices are in the docstring of `support_2d.py`. The patch is the exact difference
+The contract, the names and the tester's choices are in the docstring of `support_record_and_patch.py`. The patch is the exact difference
 between the day read before the write and the day read after it, so each test here computes that difference itself, from
 two `read_day` calls with the same fixed `now`, and compares the patch with it. None of the three operations of 2d can
 change a cell or a header field, so `cells` and `header` are pinned empty (a patch that carries the whole header fails).
 """
 
 import pytest
-from support_2d import (
+from support_record_and_patch import (
     CLOCK_MON,
     CLOCK_TUE,
     MON,
@@ -51,8 +51,11 @@ def changed_ids(before, after):
     return sorted(i for i in a if a[i] != b[i])
 
 
-def assert_exact_patch(patch, before, after):
-    """`patch.nodes` is exactly the changed nodes, in their full new state, and applying it to `before` gives `after`."""
+def assert_exact_patch(patch, before, after, first_today=None):
+    """`patch.nodes` is exactly the changed nodes, in their full new state, and applying it to `before` gives `after`.
+
+    `first_today` (a node id) is for a write that moves the suggested square: the morning strip's `first_today` (the suggested square with its minimum) really changes then, so the patch header holds exactly `morning_strip`,
+    its `first_today` naming that node and being the only part of the strip that differs, and nothing else in the header changes. Any other write changes no header (`{}`)."""
     expected = changed_ids(before, after)
     assert expected, "the write changed no square, so this check could not have failed"
     got = {n["node_id"]: n for n in patch["nodes"]}
@@ -62,8 +65,26 @@ def assert_exact_patch(patch, before, after):
     assert all(got[i] == after_nodes[i] for i in expected)
     assert len(expected) < len(after_nodes)  # the patch is a difference, not the whole day
     assert {**nodes_of(before), **got} == after_nodes
-    assert patch["cells"] == [] and patch["header"] == {}
-    assert after["cells"] == before["cells"] and after["header"] == before["header"]  # so empty is the exact difference
+    moved = {k: v for k, v in after["header"].items() if before["header"].get(k) != v}
+    wm = {
+        "what_mattered_done"
+    }  # the one other header field a Done may move (step 7e): when the day's first Done that matters is recorded
+    assert patch["cells"] == []
+    assert after["cells"] == before["cells"]
+    if first_today is None:
+        assert set(moved) <= wm, moved
+        assert patch["header"] == moved  # so the patch is the exact difference
+        return
+    assert set(moved) <= {"morning_strip"} | wm, moved
+    assert (
+        patch["header"] == moved and patch["header"]["morning_strip"] == after["header"]["morning_strip"]
+    )  # the strip, and at most 7e's field
+    assert after["header"]["morning_strip"]["first_today"]["node_id"] == first_today
+    assert before["header"]["morning_strip"]["first_today"]["node_id"] != first_today
+    others = lambda h: {k: v for k, v in h.items() if k not in ({"morning_strip"} | wm)}  # noqa: E731
+    assert others(after["header"]) == others(before["header"])
+    strip = lambda h: {k: v for k, v in h["morning_strip"].items() if k != "first_today"}  # noqa: E731
+    assert strip(after["header"]) == strip(before["header"])  # the rest of the strip is as it was
 
 
 # ---------------------------------------------------------------- base_seq
@@ -139,7 +160,7 @@ def test_finishing_the_suggested_square_puts_it_and_the_new_suggested_square_in_
     assert by_id["h-slots"]["suggested_next"] is False and by_id["h-slots"]["done_today"] == 2
     assert by_id["h-count2"]["suggested_next"] is True
     assert [i for i, n in nodes_of(after).items() if n["suggested_next"]] == ["h-count2"]
-    assert_exact_patch(finish["patch"], middle, after)
+    assert_exact_patch(finish["patch"], middle, after, first_today="h-count2")
     assert finish["patch"]["base_seq"] == half["seq"]
 
 
@@ -153,7 +174,7 @@ def test_undoing_the_finishing_done_hands_the_suggested_square_back_in_the_patch
     assert sorted(n["node_id"] for n in undo["patch"]["nodes"]) == ["h-count2", "h-slots"]
     assert [i for i, n in nodes_of(after).items() if n["suggested_next"]] == ["h-slots"]
     assert undo["patch"]["base_seq"] == finish["seq"]
-    assert_exact_patch(undo["patch"], before, after)
+    assert_exact_patch(undo["patch"], before, after, first_today="h-slots")
 
 
 # ---------------------------------------------------------------- what is not a write has no patch

@@ -1,4 +1,8 @@
-"""Slice one-message (README): the section "Use it with your AI". Written by the tester; the builder never edits tests/."""
+"""The README tells a person the one message and each local app's exact command, in Start here (plan 7, decision 0017).
+
+`## Use it with your AI` and `intendora share` are gone; the local apps and the web AIs now sit in Start here, in the fold
+"What it does for each AI app". Written by the tester; the builder never edits tests/.
+"""
 
 import pathlib
 import re
@@ -15,44 +19,55 @@ APPS = {
 }
 
 
-def section():
-    text = README.read_text(encoding="utf-8")
-    start = re.search(r"^## Use it with your AI\s*$", text, re.MULTILINE)
-    assert start, "the README has no section titled 'Use it with your AI'"
-    nxt = re.search(r"^## ", text[start.end() :], re.MULTILINE)
-    return text, start.start(), text[start.end() : start.end() + nxt.start()] if nxt else text[start.end() :]
+def readme():
+    return README.read_text(encoding="utf-8")
 
 
-def test_the_section_comes_after_start_here_and_before_the_commands():
-    text, at, _ = section()
-    assert text.index("## Start here") < at < text.index("## Commands")
+def start_here():
+    m = re.search(r"^## Start here\s*\n(.*?)(?=^## )", readme(), re.M | re.S)
+    assert m, "the README has no '## Start here' section"
+    return m.group(1)
+
+
+def fold():
+    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", start_here(), re.S):
+        if "what it does for each ai app" in m.group(1).lower():
+            return m.group(2)
+    raise AssertionError('Start here has no fold "What it does for each AI app"')
+
+
+def test_start_here_comes_before_the_commands():
+    text = readme()
+    assert text.index("## Start here") < text.index("## Commands")
 
 
 @pytest.mark.parametrize("app", sorted(APPS))
 def test_each_local_app_is_listed_with_its_exact_command(app):
-    _, _, body = section()
-    assert app in body and f"`{APPS[app]}`" in body, (app, APPS[app])
+    """The app's name, and its connect key: the full command, or the key in backticks in the paragraph of `intendora connect`."""
+    body = start_here()
+    command = APPS[app]
+    key = command.rsplit(" ", 1)[1]
+    paragraph = next((b for b in body.split("\n\n") if "`intendora connect " in b), "")
+    assert app in body, app
+    assert f"`{command}`" in body or f"`{key}`" in paragraph, (app, command)
+    assert "`intendora connect " in paragraph, "no paragraph in Start here names an `intendora connect <app>` command"
 
 
 def test_it_gives_the_one_message():
-    _, _, body = section()
-    assert "Set up my Intendora" in body
+    assert "Set up my Intendora" in start_here()
 
 
-def test_it_sends_the_cloud_apps_to_share_and_names_those_that_cannot_take_a_connector():
-    _, _, body = section()
-    for cloud in ("Claude on the web", "ChatGPT", "Gemini", "Grok"):
+def test_the_web_ais_are_named_in_the_fold_and_share_is_nowhere():
+    body = fold()
+    for cloud in ("Claude", "ChatGPT", "Gemini", "Grok"):
         assert cloud in body, cloud
-    assert "intendora share" in body and "(coming)" not in body
-    assert (
-        re.search(r"cloud apps?[^.\n]*`intendora share`|`intendora share`[^.\n]*cloud", body, re.I | re.S)
-        or "ngrok" in body
-    )
+    assert "(coming)" not in readme()
+    assert not re.search(r"\bintendora share\b", readme())
     assert "ChatGPT Free" in body and "Copilot" in body
 
 
-def test_the_section_is_not_a_copy_of_nothing_twin():
-    """Twin: the section check really fails on a README without it."""
+def test_the_checks_fail_on_a_readme_without_them():
+    """Twin: the section and share checks really fail on a README that lacks the fold or still has share."""
     with pytest.raises(AssertionError):
-        text = "# Intendora\n\n## Start here\n\nx\n\n## Commands\n"
-        assert re.search(r"^## Use it with your AI\s*$", text, re.MULTILINE), "missing"
+        assert re.search(r"^## Start here\s*\n(.*?)(?=^## )", "# Intendora\n\n## Commands\n", re.M | re.S), "missing"
+    assert re.search(r"\bintendora share\b", "run `intendora share` now")

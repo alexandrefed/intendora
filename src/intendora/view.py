@@ -3,10 +3,16 @@
 The wording lives here and nowhere else, so it is unit-tested in one place.
 """
 
+COUNTED = frozenset({"habit", "step", "quest"})  # the types whose square shows a count (square.js has the same set)
+
 
 def label(state):
     """The accessible name: "Read, Habit, 1 of 2 today, Morning skipped, Evening done"."""
-    parts = [state["title"], state["type"].capitalize(), f"{state['done_today']} of {state['target']} today"]
+    parts = [state["title"], state["type"].capitalize()]
+    if (
+        state["type"].lower() in COUNTED and state["target"] > 0
+    ):  # a Goal, a Milestone or a square due 0 times has no count
+        parts.append(f"{state['done_today']} of {state['target']} today")
     parts += [f"{slot['name']} {slot['status']}" for slot in state.get("time_slots") or []]
     return ", ".join(parts)
 
@@ -32,7 +38,11 @@ def node_state(node, *, target, done_today, state, **more):
         "type": node["type"].lower(),
         "state": state,
         "title": node["title"],
+        "owner": node.get("owner") or "person",
         "icon": more.get("icon", node.get("icon")),
+        "image": node.get(
+            "image"
+        ),  # the name of the photo in place of the icon, if the person set one (never its bytes)
         "priority": priority(node),
         "target": target,
         "done_today": done_today,
@@ -43,6 +53,8 @@ def node_state(node, *, target, done_today, state, **more):
         "ready": more.get("ready", False),
         "waiting_ack": more.get("waiting_ack", False),
         "through_ai": more.get("through_ai", False),
+        "ai_name": more.get("ai_name"),
+        "even_just": more.get("even_just"),
         "suggested_next": more.get("suggested_next", False),
         "goal_colour": more.get("goal_colour"),
         "actions": more.get("actions", []),

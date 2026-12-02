@@ -7,14 +7,13 @@ Intendora showed on its terminal, types it and hands back the answer. Nothing se
 Everything here is invented; every secret-looking value is made at run time.
 """
 
+import httpx2 as httpx
 import pytest
-from support_11b1 import INIT, mcp_headers
-from support_msplit import make_store
+from support_connector_serve import make_store
+from support_public_sign_in import INIT, mcp_headers
 from support_signin import DebugLogs, every_file_bytes, oauth_connections, sdk_sign_in, start_own_live
 
 from conftest import mod
-
-import httpx2 as httpx
 
 CLIENT_SIDE = ("httpx", "httpx2", "httpcore", "httpcore2", "mcp.client", "fastmcp.client", "asyncio")
 

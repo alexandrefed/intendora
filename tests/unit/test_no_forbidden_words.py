@@ -47,6 +47,8 @@ PRIVATE_PATTERNS = {
     "a sibling product name": re.compile("sur" + "sora", re.IGNORECASE),
     "a task id": re.compile(r"task [0-9a-f]{8}"),
 }
+# The one public address of the sibling's domain that may be published (Alexandre accepted it on 1 Dec): exactly this host, as a whole host.
+PUBLIC_HOST = re.compile(r"(?<![\w.-])intendora\." + "sur" + r"sora\.com(?![\w-]|\.\w)", re.IGNORECASE)
 BUILD_FIXTURE = ROOT / "tests" / "fixtures" / "build-grid.json"
 SCANNED = ("src", "tests", "README.md", "pyproject.toml", "run")
 
@@ -61,9 +63,11 @@ def private_hits(*paths, skip=(BUILD_FIXTURE,)):
             if not path.is_file() or SKIP_DIRS & set(path.parts) or path.suffix in BINARY or path in skip:
                 continue
             for number, line in enumerate(path.read_bytes().decode("utf-8", errors="ignore").splitlines(), 1):
+                public = [h.span() for h in PUBLIC_HOST.finditer(line)]
                 for what, pattern in PRIVATE_PATTERNS.items():
                     for m in pattern.finditer(line):
-                        if m.group(0) != INVENTED_ADDRESS:
+                        inside_public = any(a <= m.start() and m.end() <= b for a, b in public)
+                        if m.group(0) != INVENTED_ADDRESS and not inside_public:
                             found.append((str(path), number, what))
     return found
 
@@ -80,6 +84,32 @@ def test_the_private_scan_finds_each_kind_and_lets_the_invented_address_pass(tmp
     assert [(pathlib.Path(p).name, n) for p, n, _ in got] == [("bad.py", i) for i in range(1, 7)]
     assert {w for _, _, w in got} == set(PRIVATE_PATTERNS)
     assert private_hits(ok) == []  # must-allow: the one invented address and plain words
+
+
+def test_the_public_address_passes_and_every_other_mention_of_the_domain_does_not(tmp_path):
+    name = "sur" + "sora"
+    ok = tmp_path / "ok.md"
+    ok.write_text(
+        f"curl -LsSf https://intendora.{name}.com/install.sh | sh\n"
+        f"irm https://intendora.{name}.com/install.ps1 | iex\n"
+        f"Open https://Intendora.{name.capitalize()}.com, then sign in.\n"
+    )
+    assert private_hits(ok) == []  # must-allow: exactly the public host, whatever follows its path
+    bad = tmp_path / "bad.md"
+    bad.write_text(
+        f"https://api.{name}.com\nhttps://{name}.com\n{name.capitalize()} is the sibling\nhttps://myintendora.{name}.com\n"
+        f"https://intendora.{name}.com.example.org\nhttps://intendora.{name}.co\nintendora.{name}.com and also {name}\n"
+    )
+    got = private_hits(bad)
+    assert [n for _, n, _ in got] == [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+    ]  # must-match: every other host, the bare name, and a second mention
 
 
 def test_the_scan_skips_the_build_fixture_only(tmp_path):

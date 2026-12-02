@@ -4,13 +4,16 @@ Forms pinned, all as one JSON document on stdout (hints go to stderr and never c
   cursor          {"mcpServers": {NAME: {"url": ".../mcp", "headers": {"Authorization": "Bearer T"}}}}         for ~/.cursor/mcp.json
   vscode          {"servers": {NAME: {"type": "http", "url": ".../mcp", "headers": {...}}}}                       for .vscode/mcp.json
   gemini-cli      {"mcpServers": {NAME: {"httpUrl": ".../mcp", "headers": {...}}}}                               for ~/.gemini/settings.json
-  claude-desktop  {"mcpServers": {NAME: {"command": "npx", "args": ["-y", "mcp-remote", URL, "--allow-http", "--header", "Authorization:Bearer T"]}}}
+  claude-desktop  {"mcpServers": {NAME: {"command": "<absolute path of npx>", "args": ["-y", "mcp-remote@0.16.6", URL, "--allow-http", "--header", "Authorization:${AUTH_HEADER}"], "env": {"PATH": "<its folder>:/usr/bin:/bin", "AUTH_HEADER": "Bearer T"}}}}
+                  (changed 1 Dec: the bare word `npx` is not found by an app started from the Dock; the guide's own PATH is where the npx is looked up)
                   for claude_desktop_config.json: Claude's apps refuse a local or plain-http connector address, so the `mcp-remote` bridge carries the bearer header.
 The address is the running service's real port, the token works on /mcp, an unknown app exits 2 listing the known ones, `connect --list` names them.
 """
 
 import json
+import os
 import re
+import stat
 
 import pytest
 from support_onecmd import Running, free_port, mcp_status, run
@@ -34,6 +37,18 @@ def started():
         r.kill()
 
 
+@pytest.fixture(autouse=True)
+def stub_npx(tmp_path, monkeypatch):
+    """A stub `npx` at the front of the PATH every child gets (the real one is not needed and may not exist)."""
+    folder = tmp_path / "stubbin"
+    folder.mkdir()
+    npx = folder / "npx"
+    npx.write_text("#!/bin/sh\nexit 0\n")
+    npx.chmod(npx.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ['PATH']}")
+    return npx
+
+
 def server_entry(doc, key):
     servers = doc[key]
     assert isinstance(servers, dict) and len(servers) == 1, servers
@@ -54,10 +69,17 @@ def parse(app, stdout):
         e = server_entry(doc, "mcpServers")
         return e["httpUrl"], BEARER.fullmatch(e["headers"]["Authorization"]).group(1), e
     e = server_entry(doc, "mcpServers")  # claude-desktop
-    assert e["command"] == "npx" and "mcp-remote" in e["args"] and "--allow-http" in e["args"], e
+    # Claude Desktop is started from the Dock and does not see the terminal's PATH: the command is the absolute npx the guide found
+    assert os.path.isabs(e["command"]) and os.path.basename(e["command"]) == "npx" and os.path.isfile(e["command"]), e
+    assert e["env"]["PATH"] == f"{os.path.dirname(e['command'])}:/usr/bin:/bin", e
+    assert "mcp-remote@0.16.6" in e["args"] and "--allow-http" in e["args"], e
     url = next(a for a in e["args"] if a.startswith("http://"))
-    header = next(a for a in e["args"] if a.startswith("Authorization:"))
-    return url, re.fullmatch(r"Authorization:\s?Bearer (\S+)", header).group(1), e
+    # pinned change (slice 1 follow-up, review finding 3): the token is in the entry's environment, never in an argument
+    # (a process listing shows arguments); the argument names the variable
+    assert e["args"][e["args"].index("--header") + 1] == "Authorization:${AUTH_HEADER}", e["args"]
+    token = BEARER.fullmatch(e["env"]["AUTH_HEADER"]).group(1)
+    assert not any(token in a for a in e["args"]), "the token is in an argument"
+    return url, token, e
 
 
 @pytest.mark.parametrize("app", NEW)
@@ -89,7 +111,7 @@ def test_the_token_goes_only_to_stdout_never_to_stderr_or_a_file(tmp_path, start
             assert token.encode() not in path.read_bytes(), f"the token is in {path}"
 
 
-def test_with_no_service_running_the_form_names_the_default_port_and_the_token_still_works_later(tmp_path, started):
+def test_with_no_service_running_the_form_names_the_default_port_and_the_token_still_works_later(tmp_path, started):  # noqa: ARG001
     # must-allow twin: no service yet
     out = run(tmp_path, "connect", "cursor")
     assert out.returncode == 0, out.stderr

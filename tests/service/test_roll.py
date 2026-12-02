@@ -29,8 +29,7 @@ Each must-refuse sits beside a must-allow twin; a test that passes today (before
 from datetime import date, datetime
 
 import pytest
-from conftest import mod, roll_grid
-from support_2d import (
+from support_record_and_patch import (
     CLOCK_MON,
     CLOCK_TUE,
     LOADED_AT,
@@ -49,6 +48,8 @@ from support_2d import (
     record,
     reverse,
 )
+
+from conftest import mod, roll_grid
 
 MON, TUE, WED, THU = date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 9), date(2026, 12, 10)
 WAITING_LINKS = (("s-wait-a", "m-roll"), ("s-wait-b", "m-roll"), ("s-waits", "g-b"), ("s-wait-nopos", "g-a"))
@@ -200,9 +201,9 @@ def test_the_grid_the_roll_tests_stand_on_is_what_they_say(store):
 
 # ---------------------------------------------------------------- A. a Step done on D leaves its square on D+1
 TRIGGERS = {
-    "read_day_function": (lambda store, app: mod("ops.day").read_day(store, now=NOW_TUE), 0),
-    "get_api_day": (lambda store, app: app(CLOCK_TUE).get("/api/day"), 0),
-    "a_write": (lambda store, app: good(record(app(CLOCK_TUE), "done", "h-daily")), 1),
+    "read_day_function": (lambda store, app: mod("ops.day").read_day(store, now=NOW_TUE), 0),  # noqa: ARG005
+    "get_api_day": (lambda store, app: app(CLOCK_TUE).get("/api/day"), 0),  # noqa: ARG005
+    "a_write": (lambda store, app: good(record(app(CLOCK_TUE), "done", "h-daily")), 1),  # noqa: ARG005
 }
 
 
@@ -644,7 +645,7 @@ def test_read_node_as_the_first_operation_of_a_day_rolls_first(store, app):
     first_roll_effects(store, n0)
 
 
-def test_an_unknown_node_is_a_404_in_the_one_error_shape(store, app):
+def test_an_unknown_node_is_a_404_in_the_one_error_shape(store, app):  # noqa: ARG001
     c = app(CLOCK_TUE)
     bad(c.get("/api/node/no-such-node"), 404, "no_such_node")
     assert c.get("/api/node/m-roll").status_code == 200  # twin

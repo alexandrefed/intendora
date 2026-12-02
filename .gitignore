@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 tmp/
+var/
+# a cypherlite store's lock and writer marks are made at run time, never kept
+.cypherlite.lock
+.cypherlite.writer

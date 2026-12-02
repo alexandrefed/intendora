@@ -11,8 +11,7 @@ import json
 import re
 
 import pytest
-from conftest import mini_grid, mod
-from test_load_1b import (
+from test_loader_stores import (
     count,
     events_after,
     link_props,
@@ -22,6 +21,8 @@ from test_load_1b import (
     snapshot,
     without,
 )
+
+from conftest import mini_grid, mod
 
 
 @pytest.fixture

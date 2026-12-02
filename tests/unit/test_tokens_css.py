@@ -25,7 +25,12 @@ Output format (fixed here):
         spacing      --spacing-<name>
         relief       --relief-<name>
         motion       --motion-<name>
-    A number is written as its number (0.8, 680, 1.45); a string is written as it is. "components" is not emitted.
+    A number is written as its number (0.8, 680, 1.45); a string is written as it is.
+        components   --components-<name>-<prop>      e.g. --components-panel-width: 720px;  A reference {group.name} is written as
+                                                     var(--name) for colours and var(--group-name) for rounded, spacing, relief,
+                                                     motion; a reference to a typography token has no property and is left out.
+        palette      --start-iu, --start-i, --start-u, --start-n, --start-end   var(--<palette>-<key>) in light and dark
+                                                     ("palette" key of the tokens, "ember" when absent).
   - Light values on :root. Dark values (the "-dark" colours, under the name without "-dark") twice: inside
     @media (prefers-color-scheme: dark) { :root ... } and on :root[data-theme="dark"]. Within each block the
     declarations are sorted by property name, so generating is deterministic whatever the order of keys in the input.
@@ -38,8 +43,6 @@ import re
 import shutil
 import subprocess
 import sys
-
-import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SCRIPT = ROOT / "scripts" / "gen_tokens.py"
@@ -128,9 +131,9 @@ def blocks(css):
     light = [b for s, b in top if s == ":root"]
     media = [b for s, b in top if s.startswith("@media") and "prefers-color-scheme: dark" in s]
     attr = [b for s, b in top if '[data-theme="dark"]' in s and not s.startswith("@media")]
-    assert len(light) == 1, "need exactly one plain :root block, found %d" % len(light)
-    assert len(media) == 1, "need exactly one @media (prefers-color-scheme: dark) block, found %d" % len(media)
-    assert len(attr) == 1, 'need exactly one :root[data-theme="dark"] block, found %d' % len(attr)
+    assert len(light) == 1, "need exactly one plain :root block, found %d" % len(light)  # noqa: UP031
+    assert len(media) == 1, "need exactly one @media (prefers-color-scheme: dark) block, found %d" % len(media)  # noqa: UP031
+    assert len(attr) == 1, 'need exactly one :root[data-theme="dark"] block, found %d' % len(attr)  # noqa: UP031
     inner = rules(media[0])
     assert len(inner) == 1 and ":root" in inner[0][0], "the media block must hold one :root rule"
     return declarations(light[0]), declarations(inner[0][1]), declarations(attr[0])
@@ -145,7 +148,7 @@ def prop(group, key, sub=None):
     return name
 
 
-def expected_light_and_dark(tokens):
+def _expected_core(tokens):
     light, dark = {}, {}
     for key, value in tokens["colors"].items():
         (dark if key.endswith("-dark") else light)[prop("colors", key.removesuffix("-dark"))] = value
@@ -156,6 +159,31 @@ def expected_light_and_dark(tokens):
                     light[prop(group, key, sub)] = v
             else:
                 light[prop(group, key)] = value
+    return light, dark
+
+
+def component_value(value):
+    m = re.fullmatch(r"\{(\w+)\.([\w-]+)\}", value)
+    if not m:
+        return value
+    group, name = m.groups()
+    if group == "colors":
+        return "var(--%s)" % name  # noqa: UP031
+    if group == "typography":
+        return None
+    return "var(%s%s)" % (PREFIX[group], name)  # noqa: UP031
+
+
+def expected_light_and_dark(tokens):
+    light, dark = _expected_core(tokens)
+    for key, props in tokens["components"].items():
+        for sub, v in props.items():
+            shown = component_value(v)
+            if shown is not None:
+                light["--components-%s-%s" % (key, re.sub(r"([A-Z])", lambda m: "-" + m.group(1).lower(), sub))] = shown  # noqa: UP031
+    palette = tokens.get("palette", "ember")
+    for key in ("iu", "i", "u", "n", "end"):
+        light["--start-" + key] = dark["--start-" + key] = "var(--%s-%s)" % (palette, key)  # noqa: UP031
     return light, dark
 
 
@@ -227,7 +255,7 @@ def test_every_light_token_has_one_property_with_its_value():
 def test_the_dark_colours_are_in_both_dark_blocks_exactly_once():
     tokens = json.loads(TOKENS_JSON.read_text(encoding="utf-8"))
     _, dark_want = expected_light_and_dark(tokens)
-    assert len(dark_want) == 29
+    assert len(dark_want) == 31 + 5  # 31 dark colours (palettes included) and the five --start names
     _, media, attr = blocks(TOKENS_CSS.read_text(encoding="utf-8"))
     for label, block in (("media", media), ("data-theme", attr)):
         names = [n for n, _ in block]
@@ -270,7 +298,12 @@ def test_a_small_input_gives_the_fixed_property_names_and_blocks(tmp_path):
     assert dict(light)["--typography-body-font-family"] == "system-ui, 'Segoe UI', sans-serif"
     assert dict(light)["--zeta"] == "#112233" and dict(media)["--zeta"] == "#EEDDCC"
     assert [n for n, _ in light] == sorted(n for n, _ in light)
-    assert "{" not in dict(light)["--typography-body-font-size"] and "panel" not in produced.decode("utf-8")
+    assert not re.search(r"\{\w+\.", produced.decode("utf-8")), (
+        "a component reference must be written as var(), never left as {group.name}"
+    )
+    assert dict(light)["--components-panel-background-color"] == "var(--zeta)"
+    assert dict(light)["--components-panel-rounded"] == "var(--rounded-sm)"
+    assert dict(light)["--start-iu"] == "var(--ember-iu)" and dict(media)["--start-iu"] == "var(--ember-iu)"
 
 
 def test_output_does_not_depend_on_the_order_of_keys_in_the_input(tmp_path):
@@ -349,9 +382,3 @@ def test_no_other_file_in_the_css_folder_hard_codes_a_token_colour():
     assert TOKENS_CSS.is_file(), "css/tokens.css is missing, so there is nothing to compare with"
     colours = {v.upper() for v in tokens["colors"].values()}
     assert hard_coded(CSS_DIR, colours, {"tokens.css"}) == []
-
-
-@pytest.mark.parametrize("name", ["page.css"])
-def test_page_css_is_left_alone_by_this_step(name):
-    # page.css stays where it is and may keep its own colours; only the new css/ folder is held to the rule above.
-    assert (ROOT / "src" / "intendora" / "web" / "static" / name).is_file()

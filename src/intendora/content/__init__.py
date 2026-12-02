@@ -91,6 +91,61 @@ def guide_text():
     return _packaged("guide.md").read_text(encoding="utf-8")
 
 
+def guide_body():
+    """The guide after its frontmatter's closing `---` line."""
+    lines = guide_text().split("\n")
+    if lines and lines[0] == "---" and "---" in lines[1:]:
+        lines = lines[lines.index("---", 1) + 1 :]
+    return "\n".join(lines).lstrip("\n")
+
+
+def heading_slug(heading):
+    """A guide heading's name for a part to cite: its text without the number, cut at the first `:` or `,`, lower-cased, hyphenated."""
+    short = re.split(r"[:,]", re.sub(r"^\d+\.\s*", "", heading), maxsplit=1)[0]
+    return re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-")
+
+
+def guide_sections():
+    """`{slug: the section's own text}` in the guide's order: each from its `## ` heading line to the next one, trimmed."""
+    lines = guide_body().split("\n")
+    starts = [i for i, line in enumerate(lines) if line.startswith("## ")]
+    return {
+        heading_slug(lines[a][3:]): "\n".join(lines[a:b]).strip()
+        for a, b in zip(starts, [*starts[1:], len(lines)], strict=True)
+    }
+
+
+def method_for(part):
+    """`[{"section": slug, "text": the guide's words}]` for the sections a part names, in its order; a slug the guide lacks is an error."""
+    sections = guide_sections()
+    missing = [slug for slug in part.get("method") or [] if slug not in sections]
+    if missing:
+        raise ValueError(f"part {part.get('id')} names no guide heading: {missing}")
+    return [{"section": slug, "text": sections[slug]} for slug in part.get("method") or []]
+
+
+def how_for(question):
+    """`[{"section": slug, "text": the guide's words}]` for the anchors a question's `how` names, in its order, byte for byte the guide's own.
+
+    An anchor is a guide heading's slug, optionally followed by `#` and a paragraph anchor; the whole section is served. A question with no
+    `how` serves `[]`: nothing is invented. An unknown anchor is a load error (check_script), so here it is skipped, never guessed.
+    """
+    sections = guide_sections()
+    out = []
+    for anchor in (question or {}).get("how") or []:
+        slug, _, para = str(anchor).partition("#")
+        if slug not in sections:
+            continue
+        text = sections[slug]
+        if para:  # the n-th non-empty line after the heading, from 1, HTML comments not counted: that paragraph alone
+            lines = [x for x in text.split("\n")[1:] if x.strip() and not x.strip().startswith("<!--")]
+            if not (para.isdigit() and 1 <= int(para) <= len(lines)):
+                continue
+            text = lines[int(para) - 1]
+        out.append({"section": slug, "text": text})
+    return out
+
+
 def connector_text():
     path = _packaged("connector.md")
     return path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -169,11 +224,35 @@ def _part_problems(script, ids):
     return problems
 
 
-def check_script(script):
+def check_script(script):  # noqa: C901
     """One line per problem in the script; `[]` when it is good. The script is not changed."""
     problems = _part_problems(script, {q["id"] for _, q in _walk(script)})
+    known = guide_sections()
+    for part in script["sessions"]:
+        problems += [
+            f"{part['id']} method: a_method_names_no_guide_heading {s}"
+            for s in part.get("method") or []
+            if s not in known
+        ]
     found = list(_walk(script))
     ids = {q["id"] for _, q in found}
+    for _, q in found:  # the one-step read serves a question's own `why` (words) and `how` (anchors into the guide)
+        if "why" in q and not (isinstance(q["why"], str) and q["why"].strip()):
+            problems.append(f"{q['id']} why: a_why_is_words")
+        how = q.get("how", [])
+        if not isinstance(how, list):
+            problems.append(f"{q['id']} how: a_how_is_a_list_of_guide_anchors")
+            continue
+        problems += [
+            f"{q['id']} how: a_how_names_no_guide_heading {a}"
+            for a in how
+            if not isinstance(a, str) or a.split("#", 1)[0] not in known
+        ]
+        problems += [
+            f"{q['id']} how: a_how_names_no_paragraph {a}"
+            for a in how
+            if isinstance(a, str) and "#" in a and a.split("#", 1)[0] in known and not how_for({"how": [a]})
+        ]
     forms = {k for k in script.get("keep_writes_forms") or {} if k not in _FORM_NOTES}
     covered = {}
     for _, q in found:

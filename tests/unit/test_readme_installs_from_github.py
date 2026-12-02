@@ -8,7 +8,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 README = ROOT / "README.md"
 RELEASE = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 ARCHIVE_FORM = f"archive/refs/tags/v{RELEASE}.tar.gz"
-RAW = "https://raw.githubusercontent.com/alexandrefed/intendora/main/"
+INSTALL_BASE = (
+    "https://intendora.sursora.com/"  # redirects to the scripts at the repository root (public-host-allowed, 1 Dec)
+)
 
 
 def text():
@@ -32,23 +34,26 @@ def test_no_command_installs_the_bare_package_name_from_an_index():
     assert not re.search(r"uv tool install intendora(?![\w@ /.-])", t), "bare `uv tool install intendora`"
     assert not re.search(r"uv tool install intendora\s*[`\n]", t)
     assert "pip install intendora" not in t
-    for m in re.finditer(r"uvx intendora", t):
-        assert "--from" in t[max(0, m.start() - 20) : m.end() + 120] or False, "uvx intendora without --from a GitHub archive"
+    # `uvx intendora` alone is right since the package is on PyPI (owner, 1 Dec); a `--from` still names an archive or a path.
     for m in re.finditer(r"uvx\b[^\n`]*\bintendora\b", t):
         line = m.group(0)
-        assert "--from" in line and ("github.com/alexandrefed/intendora/archive" in line or "." in line.split("--from")[1].split()[0]), line
+        if "--from" in line:
+            assert "github.com/alexandrefed/intendora/archive" in line or "." in line.split("--from")[1].split()[0], (
+                line
+            )
 
 
 def test_the_first_screen_has_both_one_line_installers():
     s = first_screen()
-    assert RAW + "install.sh" in s and RAW + "install.ps1" in s
+    assert INSTALL_BASE + "install.sh" in s and INSTALL_BASE + "install.ps1" in s
 
 
-def test_the_first_screen_has_connect_share_and_the_one_message():
+def test_the_first_screen_has_connect_and_the_one_message_and_never_share():
+    """Plan 7 and decision 0017 point 2: the word `share` leaves the README; `intendora connect` and the one message stay."""
     s = first_screen()
     assert "intendora connect" in s
-    assert "intendora share" in s
     assert "Set up my Intendora" in s
+    assert not re.search(r"\bintendora share\b", s), "the first screen still names `intendora share`"
 
 
 def test_the_manual_route_uses_the_archive_of_the_current_release():

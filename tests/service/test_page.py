@@ -7,10 +7,12 @@ Contract pinned here:
         positionless children and waiting successors in no cell; an unknown node_id raises KeyError).
     intendora.web.app.create_app(store, *, label="Goal grid", allowed_origins=(), clock=None) -> an ASGI app. The tests use
         Starlette's TestClient (the `client(store, **kw)` fixture of conftest.py), so no port is opened.
-    GET /  200 text/html: an element id="grid", exactly one script and it is <script src="/static/page.js"> with no
-        inline body, no inline style, no inline event handler, the stylesheet at /static/page.css, the label HTML-escaped
-        in the title and the heading, and the header Content-Security-Policy containing default-src 'self'.
-    GET /static/page.js (a JavaScript content type) and /static/page.css (text/css): 200, no http:// or https:// URL.
+    GET /  200 text/html: the shell. Two scripts: the embedded day (`type="application/json"`, `id="day"`) and
+        <script src="/static/js/main.js"> with no inline body, no inline style, no inline event handler, the stylesheets
+        at /static/css/tokens.css and /static/css/app.css, the label HTML-escaped in the title (`Intendora` by default),
+        and the header Content-Security-Policy containing default-src 'self'.
+    GET /static/js/main.js (a JavaScript content type) and /static/css/app.css (text/css): 200, no http:// or https:// URL.
+        The old page's files (/static/page.js, /static/page.css) are not served.
     GET /api/grid and /api/grid/<id>: 200 JSON equal to page_grid(...).
     Every refusal is the one error shape (see tests/unit/test_error_shape.py): an unknown node is 404 `not_found` / rule
     `no_such_node`; an unknown route (also a missing static file) is 404 `not_found` / rule `no_such_route`; a store that
@@ -30,6 +32,7 @@ import json
 import re
 
 import pytest
+
 from conftest import mod
 
 CENTRE = "A kitchen I cook in every day"
@@ -281,30 +284,39 @@ def test_a_store_that_raises_is_a_500_in_the_error_shape_and_the_next_request_is
 
 
 # ---------------------------------------------------------------- the page shell
+JSON_BLOCK = re.compile(
+    r'<script\b(?=[^>]*\btype="application/json")(?=[^>]*\bid="day")[^>]*>(.*?)</script\s*>', re.I | re.S
+)
+
+
 def shell(c):
     r = c.get("/")
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
     return r
 
 
-def test_root_serves_a_page_with_a_grid_container_and_its_one_script_from_static(store, client):
+def test_root_serves_the_shell_with_its_day_block_and_its_one_script_from_static(store, client):
     html = shell(client(store)).text
-    assert re.search(r"""id\s*=\s*["']grid["']""", html)
     scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, flags=re.I | re.S)
-    assert len(scripts) == 2, scripts  # r-split: the page script and the page-modules script; nothing else runs
-    attrs, body = scripts[0]
-    assert re.search(r"""\bsrc\s*=\s*["']/static/page\.js["']""", attrs), attrs
-    assert re.search(r"""\bsrc\s*=\s*["']/page-modules\.js["']""", scripts[1][0]), scripts[1]
-    assert all(b.strip() == "" for _a, b in scripts)  # no inline script: the CSP forbids it
+    assert len(scripts) == 2, scripts  # the embedded day (data) and the shell's module; nothing else runs
     assert html.lower().count("<script") == 2
+    data = [s for s in scripts if re.search(r"""\btype\s*=\s*["']application/json["']""", s[0])]
+    assert len(data) == 1 and re.search(r"""\bid\s*=\s*["']day["']""", data[0][0]), scripts
+    (code,) = [s for s in scripts if s not in data]
+    assert re.search(r"""\bsrc\s*=\s*["']/static/js/main\.js["']""", code[0]), code
+    assert code[1].strip() == ""  # no inline script: the CSP forbids it
+    assert not re.search(r"/static/page\.js|/page-modules\.js", html)  # must-refuse: nothing of the old page
+    assert not re.search(r"""id\s*=\s*["']grid["']""", html)
 
 
-def test_the_shell_has_no_inline_style_and_no_inline_handler_and_links_its_stylesheet(store, client):  # derived
+def test_the_shell_has_no_inline_style_and_no_inline_handler_and_links_its_stylesheets(store, client):  # derived
     html = shell(client(store)).text
     assert not re.search(r"<style\b", html, flags=re.I)  # default-src 'self' forbids inline style too
     assert not re.search(r"<[^>]*\sstyle\s*=", html, flags=re.I)
     assert not re.search(r"<[^>]*\son[a-z]+\s*=", html, flags=re.I)
-    assert re.search(r"""<link\b[^>]*href\s*=\s*["']/static/page\.css["']""", html, flags=re.I)
+    for sheet in ("/static/css/tokens.css", "/static/css/app.css"):
+        assert re.search(rf"""<link\b[^>]*href\s*=\s*["']{re.escape(sheet)}["']""", html, flags=re.I), sheet
+    assert not re.search(r"""<link\b[^>]*href\s*=\s*["']/static/page\.css["']""", html, flags=re.I)
 
 
 def test_the_page_forbids_everything_that_is_not_its_own_origin(store, client):
@@ -322,37 +334,32 @@ def test_head_on_the_root_shows_the_policy_too(store, client):  # derived: `curl
 
 def test_the_static_files_are_served_with_the_right_types(store, client):
     c = client(store)
-    js = c.get("/static/page.js")
+    js = c.get("/static/js/main.js")
     assert js.status_code == 200 and "javascript" in js.headers["content-type"]
     assert js.text.strip()
-    css = c.get("/static/page.css")
+    css = c.get("/static/css/app.css")
     assert css.status_code == 200 and "text/css" in css.headers["content-type"]
     assert css.text.strip()
-
-
-def test_the_script_still_loads_the_grid_from_the_same_origin(store, client):
-    js = client(store).get("/static/page.js").text
-    assert "/api/grid" in js  # it fetches the grid it draws, and only by a path on its own origin
-    assert "getElementById" in js or "querySelector" in js
+    for gone in ("/static/page.js", "/static/page.css"):  # must-refuse: the old page's files are not served
+        assert c.get(gone).status_code == 404, gone
 
 
 def test_nothing_in_the_shell_the_script_or_the_stylesheet_leaves_the_origin(store, client):
     c = client(store)
-    for path in ("/", "/static/page.js", "/static/page.css"):
-        text = c.get(path).text
+    for path in ("/", "/static/js/main.js", "/static/css/app.css"):
+        text = JSON_BLOCK.sub("", c.get(path).text)  # the embedded day is the person's data, not the page's references
         assert not re.search(r"https?://", text, flags=re.I), (path, re.findall(r".{20}https?://.{20}", text)[:3])
         assert "cdn" not in text.lower(), path
 
 
-def test_the_label_is_the_title_and_the_heading_and_is_escaped(store, client):
+def test_the_label_is_the_title_and_is_escaped_and_the_default_is_the_product_name(store, client):
     html = shell(client(store)).text  # must-allow: the default
-    assert "<title>Goal grid</title>" in html
-    assert re.search(r"<h1[^>]*>\s*Goal grid\s*</h1>", html)
+    assert "<title>Intendora</title>" in html
     nasty = '<script>alert(1)</script> & "co"'
     html = shell(client(store, label=nasty)).text
     assert "<script>alert(1)" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html and "&amp;" in html
-    assert html.lower().count("<script") == 2  # still only the two external ones (page.js, /page-modules.js)
-    assert shell(client(store, label="My chart")).text.count("My chart") >= 2  # title and heading
+    assert html.lower().count("<script") == 2  # still only the day block and the one module
+    assert "<title>My chart</title>" in shell(client(store, label="My chart")).text
 
 
 # ---------------------------------------------------------------- a read changes nothing
@@ -361,7 +368,7 @@ def test_a_get_changes_no_counts(store, client):
     assert before[0] > 19 and before[1] > 19  # the grid and its events are really there
     assert before[2] == 36
     c = client(store)
-    for path in ("/", "/static/page.js", "/static/page.css", "/api/grid", "/api/grid/g-meals",
+    for path in ("/", "/app", "/static/js/main.js", "/static/css/app.css", "/api/grid", "/api/grid/g-meals",
                  "/api/grid/no-such-id", "/nope"):  # fmt: skip
         c.get(path)
     assert counts(store) == before

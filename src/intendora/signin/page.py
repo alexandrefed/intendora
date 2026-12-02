@@ -117,6 +117,20 @@ def _origin_of(base_url):
     return f"{parts.scheme}://{parts.netloc}"
 
 
+def came_from_elsewhere(request, base):
+    """True when a POST did not come from this address: the `Origin` is another one, `Sec-Fetch-Site` is not `same-origin`, or the
+    `Origin` is `null` without the browser's own `Sec-Fetch-Site: same-origin` (a top-level navigation from another site can arrive
+    with `Origin: null`). Both sign-in pages call it, so the rule is written once."""
+    origin = request.headers.get("origin")
+    fetch_site = request.headers.get("sec-fetch-site")
+    foreign = (fetch_site is not None and fetch_site != "same-origin") or (
+        origin is not None and origin != "null" and origin != _origin_of(base)
+    )
+    if origin == "null" and fetch_site != "same-origin":
+        foreign = True
+    return foreign
+
+
 def routes(provider):
     base = provider.settings.base_url.rstrip("/")
     secure = base.startswith("https://")
@@ -146,16 +160,9 @@ def routes(provider):
         asker = provider.asker(txn_id)
         if asker is None:
             return _plain(400, EXPIRED)
-        origin = request.headers.get("origin")
-        fetch_site = request.headers.get("sec-fetch-site")
         sent = request.cookies.get(cookie_name, "")
         same = bool(token) and bool(sent) and hmac.compare_digest(token.encode(), sent.encode())
-        # A top-level navigation from another site can arrive with `Origin: null`: accepted only when the browser itself says same-origin.
-        foreign = (fetch_site is not None and fetch_site != "same-origin") or (
-            origin is not None and origin != "null" and origin != _origin_of(base)
-        )
-        if origin == "null" and fetch_site != "same-origin":
-            foreign = True
+        foreign = came_from_elsewhere(request, base)
         if foreign or not same or not provider.csrf_ok(txn_id, token):
             return _plain(403, FORGED)
         if field("action") == "deny":

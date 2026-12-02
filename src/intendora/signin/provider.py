@@ -41,8 +41,8 @@ from starlette.routing import Route
 
 from intendora import queries as q
 from intendora import signin
-from intendora.signin import page
 from intendora.ops import connections
+from intendora.signin import page
 from intendora.signin.code import CodeBook
 
 HOUR = 3600
@@ -353,6 +353,7 @@ class PairingProvider(OAuthProvider):
             name=found.name,
             provider=connections.provider_for(str(found.params.redirect_uri), found.name),
             read_only=read_only,
+            app=connections.app_of_address(found.params.redirect_uri),
         )
         params = found.params
         grant = {

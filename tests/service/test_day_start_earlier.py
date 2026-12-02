@@ -16,7 +16,7 @@ Real-clock reads are tested by replacing `intendora.ops.context.now_in`, the one
 from datetime import date, datetime
 
 import pytest
-from support_2d import (
+from support_record_and_patch import (
     ORIGIN,
     TZ,
     FixedClock,

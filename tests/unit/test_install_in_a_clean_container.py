@@ -28,7 +28,8 @@ def test_a_clean_debian_with_only_curl_gets_a_running_intendora_from_install_sh(
     name = "intendora-it-" + uuid.uuid4().hex[:8]
     subprocess.run(
         ["docker", "run", "-d", "--name", name, "-v", f"{ROOT}:/repo:ro", "debian:stable-slim", "sleep", "infinity"],
-        check=True, capture_output=True,
+        check=True,
+        capture_output=True,
     )
     try:
         assert sh(name, "apt-get update -qq && apt-get install -y -qq curl ca-certificates").returncode == 0

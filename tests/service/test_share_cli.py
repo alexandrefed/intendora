@@ -27,9 +27,9 @@ from support_share import (
     make_bin,
     make_start,
     run_share,
+    share_env,
     stop_leftovers,
     stopped,
-    share_env,
     wait_until,
 )
 
@@ -54,13 +54,15 @@ def world(tmp_path):
     w.env = lambda **more: share_env(home, bin_folder, start_command, **more)
     w.share = lambda *args, **more: started.append(Share(w.env(**more), *args)) or started[-1]
     w.terminal = lambda *args, **more: started.append(Terminal(w.env(**more), *args)) or started[-1]
-    yield w
-    for s in started:
-        if hasattr(s, "kill"):
-            s.kill()
-        else:
-            s.close()
-    stop_leftovers(bin_folder, start_folder)
+    try:
+        yield w
+    finally:  # unconditional: every process is ended even when one of them refuses, and the recorded stubs last
+        for s in started:
+            try:  # noqa: SIM105
+                s.kill() if hasattr(s, "kill") else s.close()
+            except BaseException:  # noqa: BLE001 - go on to the next one; the group of each is ended in its own finally
+                pass
+        stop_leftovers(bin_folder, start_folder)
 
 
 def ngrok_call(w, wait=True):
@@ -122,6 +124,7 @@ def test_with_ngrok_present_the_same_setup_goes_on_to_start_both(world):
 
 # ---------------------------------------------------------------- 1: the setup (must refuse first, then allow)
 def test_with_no_setup_and_no_terminal_it_exits_2_naming_the_variables_and_runs_nothing(world):
+    world.bin.joinpath("tailscale").unlink()  # no ready Tailscale: with one, share would use it and ask for nothing
     out = run_share(world.env())
     text = out.stdout + out.stderr
     assert out.returncode == 2, text
@@ -187,9 +190,12 @@ def test_reset_with_nothing_saved_is_not_an_error(world):
 
 
 def test_first_run_on_a_terminal_asks_without_echoing_the_token_and_saves_it(world):
+    world.bin.joinpath("tailscale").unlink()  # no ready Tailscale: with one, share would use it and ask for nothing
     t = world.terminal()
     assert t.read_until(r"dashboard\.ngrok\.com/get-started/your-authtoken"), t.out
-    assert "dashboard.ngrok.com/domains" in t.out, f"the prompt does not say where to get the domain:\n{t.out}"
+    # The domain line is a SEPARATE write after the authtoken line: matching the first does not mean the second has been read yet (a loaded machine splits
+    # them across reads), so it is waited for like every other line, never asserted on whatever has arrived so far.
+    assert t.read_until(r"dashboard\.ngrok\.com/domains"), f"the prompt does not say where to get the domain:\n{t.out}"
     # Each answer is written only after its own prompt is on the screen; the token only once the terminal is not echoing.
     assert t.read_until(r"ngrok authtoken \(not shown\): "), t.out
     assert t.wait_for_echo_off(), f"the terminal still echoes while the token is asked for:\n{t.out}"
@@ -214,7 +220,10 @@ def test_it_starts_intendora_in_own_sign_in_mode_then_ngrok_on_the_same_public_p
     assert flag_value(start, "--public-url") == f"https://{DOMAIN}"
     port = flag_value(start, "--public-port")
     assert port and port.isdigit() and 1024 <= int(port) <= 65535
-    assert ngrok_call(world)["argv"] == ["http", f"--url={DOMAIN}", f"127.0.0.1:{port}"]
+    argv = ngrok_call(world)["argv"]
+    # the plan adds ngrok's JSON log to every run, so the address can be announced on its "started tunnel" line and not after a fixed wait
+    assert argv[:2] == ["http", f"--url={DOMAIN}"] and argv[-1] == f"127.0.0.1:{port}"
+    assert sorted(argv[2:-1]) == ["--log-format=json", "--log=stdout"], argv
     s.interrupt()
 
 
@@ -285,7 +294,7 @@ def test_when_ngrok_refuses_the_token_share_stops_intendora_prints_the_reason_an
     assert code not in (0, None), s.text
     assert wait_until(lambda: stopped(world.start_folder, "start")), "Intendora was left running"
     assert "ERR_NGROK_105" in s.text, f"ngrok's reason is not shown:\n{s.text}"
-    assert "intendora share --reset" in s.text, "it does not say what to do"
+    assert "intendora connect --reset" in s.text, "it does not say what to do"
     assert TOKEN not in s.text
 
 
@@ -318,8 +327,13 @@ def test_tailscale_uses_funnel_and_the_ts_net_name_and_needs_no_ngrok_setup(worl
         "the name keeps its trailing dot or is not the ts.net name"
     )
     port = flag_value(start, "--public-port")
-    funnel = wait_until(lambda: main_call(world.bin, "tailscale", "funnel"))
-    assert funnel and funnel["argv"][-1] == port, funnel
+    # `funnel status` may come first: the call that matters is the one that carries the port.
+    funnel = wait_until(
+        lambda: next(
+            (c for c in calls(world.bin, "tailscale") if c["argv"][:1] == ["funnel"] and c["argv"][-1] == port), None
+        )
+    )
+    assert funnel, calls(world.bin, "tailscale")
     assert main_call(world.bin, "tailscale", "status")["argv"] == ["status", "--json"]
     assert not (world.home / "share.json").exists()
     pid, start_pid = funnel["pid"], start_call(world)["pid"]
@@ -330,7 +344,10 @@ def test_tailscale_uses_funnel_and_the_ts_net_name_and_needs_no_ngrok_setup(worl
 def test_tailscale_absent_is_one_line_and_exit_2_and_starts_nothing(world):
     world.bin.joinpath("tailscale").unlink()
     out = run_share(world.env(), "--tailscale")
-    text = (out.stdout + out.stderr).strip()
+    renamed = (
+        "`intendora share` is now part of `intendora connect`."  # the alias's own notice is not part of the reason
+    )
+    text = "\n".join(ln for ln in (out.stdout + out.stderr).strip().splitlines() if ln != renamed)
     assert out.returncode == 2, text
     assert "tailscale" in text.lower()
     assert len(text.splitlines()) == 1, f"not one line:\n{text}"
@@ -348,7 +365,7 @@ def test_tailscale_with_funnel_not_enabled_is_exit_2_and_leaves_nothing_running(
 
 # ---------------------------------------------------------------- S4: the real start behind share
 def test_the_real_start_answers_on_the_public_port_share_gives_it(world):
-    """S4: share without the seam runs the real `start --public-url`; the public port serves only the connector."""
+    """S4: share without the seam runs the real `start --public-url`; the public port serves the connector and the phone sign-in, and answers a request with no session with 401."""
     saved_setup(world)
     env = share_env(world.home, world.bin)  # no fake start
     s = Share(env, "--save")
@@ -369,7 +386,11 @@ def test_the_real_start_answers_on_the_public_port_share_gives_it(world):
         }
         headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
         assert httpx.post(f"http://127.0.0.1:{port}/mcp", json=init, headers=headers, timeout=30).status_code == 401
-        assert httpx.get(f"http://127.0.0.1:{port}/api/health", timeout=30).status_code == 404
+        # with phones on the public port also serves a phone: a request with no session is the sign-in door's answer (401), never the old 404
+        refused = httpx.get(f"http://127.0.0.1:{port}/api/health", timeout=30)
+        assert refused.status_code == 401 and refused.json()["error"]["rule"] == "sign_in_on_this_phone", refused.text[
+            :200
+        ]
         page = re.search(r"http://127\.0\.0\.1:(\d+)/", s.text)
         assert page and httpx.get(f"http://127.0.0.1:{page.group(1)}/api/health", timeout=30).status_code == 200
     finally:

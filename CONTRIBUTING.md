@@ -1,0 +1,71 @@
+# Contributing to Intendora
+
+Thank you for helping. This page tells you how to run Intendora, how to run the checks a pull request must pass, where things are, and gives you a few small first issues.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/). From a copy of this repository:
+
+```
+uv run intendora start
+```
+
+It opens in your browser. `uv run intendora demo` opens a finished example grid that never touches a grid of your own. Stop either with Control-C. The README has the rest (connecting an AI app, where your data lives).
+
+## Run the checks
+
+These are the checks the pull-request workflow (`.github/workflows/checks.yml`) runs:
+
+```
+uv run ruff check .
+uv run pytest tests/unit tests/service -q
+```
+
+It also runs these two, which keep the code uniform; run them before you push:
+
+```
+uv run ruff format --check .
+npx --yes @biomejs/biome@2.6.8 lint src/intendora/web/static
+```
+
+The browser tests are optional. They need Playwright (`uv run playwright install chromium`) and `INTENDORA_BROWSER=1`:
+
+```
+INTENDORA_BROWSER=1 uv run pytest tests/browser -q
+```
+
+## The rules a pull request is held to
+
+Read these, do not look for them restated here:
+
+- [docs/coding-standards.md](docs/coding-standards.md): the rules a reviewer checks by reading.
+- [docs/GLOSSARY.md](docs/GLOSSARY.md): the words the code and the page use, and what each means.
+- [docs/adr/](docs/adr/): the decisions behind the bigger rules.
+
+A change that touches how something looks or behaves comes with a test that would fail without it.
+
+## Where things are
+
+- `src/intendora/web/routes/`: one file per route family.
+- `src/intendora/mcp/`: the tools your AI app calls.
+- `src/intendora/ops/`: the operations that change the grid (every write goes through one).
+- `src/intendora/queries/`: the reads.
+- `src/intendora/web/static/js/`: the page's own code. `square.js` draws a square: change `paintSquare` there to redraw it, and nothing else.
+- `src/intendora/web/static/features/`: one file per feature, picked up automatically (the contract is in section 1 of the coding standards).
+- `tests/unit`, `tests/service`, `tests/browser`: tests by kind.
+
+## Security
+
+For anything that could be a security problem, do not open a public issue: follow [SECURITY.md](SECURITY.md).
+
+## First issues
+
+Small, self-contained, each in one file. Each is a lint finding that is switched off today by a `biome-ignore` comment; the fix is to make the code clean and delete the comment, then run the Biome check above.
+
+1. Remove the unused import `write` in `src/intendora/web/static/features/acknowledge.js` (line 4).
+2. Remove the unused import in `src/intendora/web/static/features/passed_date.js` (line 5).
+3. Replace the string joins with template strings in `src/intendora/web/static/js/colour.js` (line 37) and `src/intendora/web/static/js/sheet.js` (line 10).
+4. Remove or use the unused `setup` variable in `src/intendora/web/static/features/weekly_review.js` (line 250).
+5. Remove the unused parameter `row` of `reversing` in `src/intendora/web/static/features/history.js` (line 108).
+
+Open an issue to say you are taking one, so two people do not do the same.

@@ -1,0 +1,12 @@
+/* The question about a passed date: calm, in the details, no red and no count. */
+.pd-question { margin-top: var(--spacing-4); padding: var(--spacing-3) var(--spacing-4); border-radius: 14px; background: rgba(0, 0, 0, 0.05); }
+.pd-question p { margin: 0 0 var(--spacing-2); overflow-wrap: anywhere; }
+.pd-ask { font-weight: 650; }
+.pd-decision { color: var(--text-secondary); }
+.pd-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.pd-question button { min-height: 44px; min-width: 44px; }
+.pd-redate { display: flex; flex-direction: column; gap: var(--spacing-2); margin-top: var(--spacing-3); }
+.pd-redate label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.pd-redate input[type="date"] { min-height: 44px; font-size: 16px; }
+.pd-redate textarea { font-size: 16px; min-height: 80px; }
+.pd-alert { color: var(--notice); }

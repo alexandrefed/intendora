@@ -4,19 +4,22 @@
 worked out from the script's own data (a part's `needs`, a branch's `when` and `replaces_questions`, a question's `when`, `repeat`,
 `answer_shape` and `for_each`) and the drafts: a question with a draft, a skip included, is not asked again; a question the person
 answers only in the app is named for an AI, not asked. A part is named by its id, as text; with none named the read is of the next
-part of the setup (the first sitting's loop is in `setup_position_5c`).
+part of the setup (the first sitting's loop is in `setup_position`).
 
 A question asked once for each thing (`for_each`) is asked per handle, in the order its things were named; a repeated question
 is asked for item 1, 2, and so on, until its end mark, its maximum or a bare `choice` that ends it.
 """
 
+import datetime
 import json
 import re
 
 from intendora import queries as q
-from intendora.content import connector_text, load_script, private_questions, questions
+from intendora import schedule
+from intendora.content import connector_text, load_script, method_for, private_questions, questions
+from intendora.model import NOT_YET_KNOWN
 from intendora.ops import NotFound, run
-from intendora.ops import setup_position_5c as position
+from intendora.ops import setup_position as position
 
 MARKER_TEXT = "Not yet known"
 _EXPRESSION = re.compile(
@@ -95,9 +98,12 @@ def _unfinished(props):
 class _Facts:
     """What a `when`, the handles and the placeholders look at: the drafts of one scope, the kept centre Goal and the store's goals."""
 
-    def __init__(self, drafts, scope, centre, scope_node, *, related, habits, first_run, index, part):
+    def __init__(
+        self, drafts, scope, centre, scope_node, *, related, habits, first_run, index, part, drafts_scope=None
+    ):
         self.all_drafts = drafts
-        self.drafts = [d for d in drafts if d["scope"] == scope]
+        # a part at each moment keeps its answers under its run ("1", "2"...) while its facts are the centre's (write and Keep use the run)
+        self.drafts = [d for d in drafts if d["scope"] == (drafts_scope or scope)]
         self.centre = centre
         self.scope = scope
         self.scope_node = scope_node
@@ -244,7 +250,33 @@ class _Facts:
         if self.answer("5.6") is not None:
             handles.append("new:5.6.0")
         again = [d["item"] for d in self.of("5.2") if d["value"] == "repeated"]
+        made = {
+            q_["id"] for q_ in self.part["questions"]
+        }  # what this part itself creates: the Quest of 5.7 and the research Step of 5.8a
+        successor = (
+            self.answer("5.5") if "5.5" in made else None
+        )  # what comes after this goal (after-this-goal): its reason is asked too
+        if isinstance(successor, str) and successor.strip() and successor != NOT_YET_KNOWN:
+            handles.append("new:5.5.0")
+        if "5.7" in made and isinstance(self.answer("5.7"), dict) and self.answer("5.7").get("title"):
+            handles.append("new:5.7.0")
+        research = self.answer("5.8a") if "5.8a" in made else None
+        if isinstance(research, str) and research.strip():
+            handles.append("new:5.8a.0")
         return handles + [h for h in again if h.startswith("new:5.1.")]
+
+    def _named_here(self):
+        """The things this part names that its `asks_also` is asked of: the act for others of 6.6 (not `Skip`), each goal 4.10 adds."""
+        if self.part["id"] == "routine-after-a-week":
+            act = self.answer("6.6")
+            return [ACT_FOR_OTHERS] if isinstance(act, str) and act.strip() and act.strip() != "Skip" else []
+        if self.part["id"] == "ring-check":
+            return [
+                f"new:4.10.{d['item']}"
+                for d in sorted(self.of("4.10"), key=_item_order)
+                if isinstance(d["value"], dict) and d["value"].get("choice") == "Add one"
+            ]
+        return []
 
     def _made_live(self):
         """The goals this part makes live that have no test of done yet: the one of its own start pick, or those its lists name."""
@@ -262,6 +294,14 @@ class _Facts:
 
     def _parked(self):
         return [g for g, p in self.related.items() if p.get("live") is False and not p.get("parked_reason")]
+
+    def _parked_foundations(self):
+        """4.8b: the waiting goals that are a foundation (a 4.2 title pick) or ongoing (4.4) and have no `parked_floor` yet."""
+        return [
+            g
+            for g, p in self.related.items()
+            if p.get("live") is False and (p.get("foundation") or p.get("ongoing")) and not p.get("parked_floor")
+        ]
 
     def _ideas(self):
         return [
@@ -281,12 +321,22 @@ class _Facts:
             return self._made_live()
         if kind == "parked_related_goal":
             return self._parked()
+        if kind == "parked_foundation_or_ongoing_goal":
+            return self._parked_foundations()
         if kind == "later_idea":
             return self._ideas()
         if kind == "habit":
             return self._new_habits() if question["id"].startswith("6.n") else self._habit_handles()
         if kind == "any new node":
             return self._new_nodes()
+        if kind == "named_here":
+            return self._named_here()
+        if kind == "success":  # 3.2: one area per success 3.1 holds, with the same item (what Keep reads)
+            return [
+                d["item"]
+                for d in sorted(self.of("3.1"), key=_item_order)
+                if d["item"].isdigit() and _holds_an_answer(d)
+            ]
         return None
 
     # ---- conditions
@@ -298,6 +348,21 @@ class _Facts:
         if kind == "habit":
             return len(self._habit_handles())
         return 0
+
+    def detour_done(self, branch):
+        """A branch whose `when` is `{question, equals}` and which replaces that same question is a detour: it is done once it holds and
+        each of its own questions holds an answer. The question it left is then asked again, and the branch no longer applies."""
+        when = branch.get("when") or {}
+        if set(when) != {"question", "equals"} or when["question"] not in (branch.get("replaces_questions") or []):
+            return False
+        extra = branch.get("questions") or []
+        if not extra or not self.holds(when):
+            return False
+        return all((d := self.one(x["id"])) is not None and _holds_an_answer(d) for x in extra)
+
+    def reopened(self, qid):
+        """Whether a finished detour sends the person back to this question (its answer there is the detour's own, so it counts as not given)."""
+        return any(b["when"]["question"] == qid for b in (self.part or {}).get("branches", []) if self.detour_done(b))
 
     def holds(self, cond, item=None):
         if not cond:
@@ -349,16 +414,17 @@ class _Facts:
         if date is not None:
             out["date"] = out["target date"] = date
         test = self.centre.get("test_of_done")
-        if self.scope != "centre":  # a goal's own block and routine quote the goal's own test of done and name it as the related goal
+        if (
+            self.scope != "centre"
+        ):  # a goal's own block and routine quote the goal's own test of done and name it as the related goal
             own = (self.scope_node or {}).get("test_of_done")
             if own is None:
                 held = next((d["value"] for d in self.of("4.4") if self.resolve(d["item"]) == self.scope), None)
                 own = held if isinstance(held, str) and held != "ongoing" else None
             if (self.scope_node or {}).get("title"):
                 out["related goal"] = self.scope_node["title"]
-            if own is not None:
-                test = own
-        if test is None:
+            test = own  # a goal's block names the goal's own test of done, never the centre's: with none yet the sentence cannot be said
+        if test is None and self.scope == "centre":
             value = self.answer("1.4a")
             test = value if isinstance(value, str) else None
         if test is not None:
@@ -369,6 +435,8 @@ class _Facts:
 def where(question, facts):
     """`(answered, item)` for one question: whether it is done and, when not, the item its next answer takes."""
     qid = question["id"]
+    if facts.reopened(qid):
+        return False, "0"
     items = [d for d in facts.of(qid) if d["item"] != "end" and _holds_an_answer(d)]
     ended = any(d["item"] == "end" for d in facts.of(qid))
     if question.get("for_each"):
@@ -409,12 +477,17 @@ def _reminder(order, upto, facts, hidden):
     return None
 
 
-def _ordered(part, facts, index, scope):
+# the parts whose `asks_also` is asked of a thing they name, and the question that names it (the script's `asks_also.for`)
+NAMED_HERE = {"routine-after-a-week": "6.6", "ring-check": "4.10"}
+ACT_FOR_OTHERS = "new:6.6.0"  # the item of the act for others 6.6 names (keep_sessions/routine_parts.ACT_HANDLE)
+
+
+def _ordered(part, facts, index, scope):  # noqa: ARG001
     """The part's questions in the order they are asked: its branches in, what they replace out, the questions it asks also."""
     main = list(part["questions"])
     for branch in part.get("branches", []):
         extra = branch.get("questions") or []
-        if not extra or not facts.holds(branch.get("when")):
+        if not extra or not facts.holds(branch.get("when")) or facts.detour_done(branch):
             continue
         replaced = set(branch.get("replaces_questions") or [])
         if replaced:
@@ -427,6 +500,18 @@ def _ordered(part, facts, index, scope):
     also = (part.get("asks_also") or {}).get("questions") or []
     for qid in also:
         asked = index.get(qid)
+        if asked is not None and asked.get("for_each") in ("any new node", None):
+            main.append(
+                asked
+            )  # the reason for each new thing this part makes (5.7, 5.8a); a question asked once (6.8, re-offered by quiet-day)
+            continue
+        if (
+            asked is not None and part["id"] in NAMED_HERE
+        ):  # asked of the thing this part names, right after the question that names it
+            after = next((i for i, x in enumerate(main) if x["id"] == NAMED_HERE[part["id"]]), len(main) - 1)
+            done_also = sum(1 for x in main[after + 1 :] if x.get("for_each") == "named_here")
+            main.insert(after + 1 + done_also, {**asked, "for_each": "named_here"})
+            continue
         if asked is None or asked.get("for_each") != "related_goal_made_live":
             continue
         if position.is_for_a_goal(part):
@@ -435,6 +520,30 @@ def _ordered(part, facts, index, scope):
         else:
             main.append(asked)
     return main
+
+
+def _in_asked_order(drafts, part, facts, index, scope):
+    """The drafts in the order the part asks them: by question (its branches and what it asks also in their places), then, for a question asked
+    of each thing, in the order of its things, else by item; a draft of no question asked here (the ideas set aside) comes last."""
+    asked = _ordered(part, facts, index, scope)
+    rank, by_id = {}, {}
+    for i, q_ in enumerate(asked):
+        rank.setdefault(q_["id"], i)
+        by_id.setdefault(q_["id"], q_)
+    handles = {}
+
+    def key(d):
+        question = by_id.get(d["question"])
+        at = 0
+        if question is not None and question.get("for_each"):
+            if d["question"] not in handles:
+                handles[d["question"]] = facts.handles(question) or []
+            things = handles[d["question"]]
+            item = facts.resolve(d["item"])
+            at = things.index(item) if item in things else len(things)
+        return (rank.get(d["question"], len(asked)), at, _item_order(d))
+
+    return sorted(drafts, key=key)
 
 
 def _position(part, scope, facts, ai, hidden, script, index, run=None, goal_title=None):
@@ -465,6 +574,84 @@ def _position(part, scope, facts, ai, hidden, script, index, run=None, goal_titl
         "reminder": _reminder(order, at, facts, hidden),
         "to_answer_in_app": waiting,
     }
+
+
+GOAL_PICKERS = ("4.7", "4.11")  # the questions whose tiles the page draws from a list the service gives
+
+
+def _with_goal_offers(questions, related, query, settings):
+    """4.7 and 4.11 carry `offered`, a list of `{id, title}` of related goals, in the order the ring kept them (their link rank).
+
+    4.7 offers every related goal the ring kept (the centre is never one of them). 4.11 offers those not broken down yet, live or not: the day's own rule
+    (`GOALS_BROKEN_DOWN`, one query) says which have a Milestone or a Step under them. 4.11 also carries `say_once` while the advice line of rule 10 has not been
+    said and three or more related goals are live (the next pick would make more than three). No other question carries either.
+    """
+    if not any(x["id"] in GOAL_PICKERS for x in questions):
+        return questions
+    from intendora.ops.keep_sessions._v2 import (  # the one advice line and its number, as a Keep applies them
+        ADVICE,
+        THRESHOLD,
+    )
+
+    kept = [{"id": g, "title": p.get("title")} for g, p in related.items()]
+    broken = {r["id"] for r in query(q.GOALS_BROKEN_DOWN)}
+    waiting = [o for o in kept if o["id"] not in broken]
+    live = sum(1 for p in related.values() if p.get("live") is True)
+    out = []
+    for x in questions:
+        if x["id"] == "4.7":
+            x = {**x, "offered": kept}
+        elif x["id"] == "4.11":
+            x = {**x, "offered": waiting}
+            if settings.get("few_at_a_time_said_on") is None and live >= THRESHOLD:
+                x["say_once"] = ADVICE
+        out.append(x)
+    return out
+
+
+def _line(text):
+    """A stored line shown as written; the marker `Not yet known` and an empty line are no line."""
+    from intendora.model import NOT_YET_KNOWN
+
+    return text if isinstance(text, str) and text.strip() and text != NOT_YET_KNOWN else None
+
+
+def _foundations(centre):
+    """The distinct areas the person named as past successes (3.2), in the order first named; None when none was named."""
+    raw = (centre or {}).get("look_back_json")
+    try:
+        look_back = json.loads(raw) if isinstance(raw, str) else (raw or {})
+    except ValueError:
+        return None
+    areas = [s.get("area") for s in (look_back.get("successes") or []) if isinstance(s, dict)]
+    return list(dict.fromkeys(a for a in areas if isinstance(a, str) and a.strip())) or None
+
+
+def _with_month_choice(questions, related, centre):
+    """4.9 carries `offered`, the goals Keep accepts for the month's choice (`choosable_goals`, the keep's own rule) in rank order, and `foundations` once.
+
+    A live goal shows its 4.7 leverage line, a waiting goal its 4.8 `parked_reason`; a goal with no line says None. No other question carries either.
+    """
+    if not any(x["id"] == "4.9" for x in questions):
+        return questions
+    from intendora.ops.keep_sessions.ring_parts import choosable_goals
+
+    offered = []
+    for gid in choosable_goals(related):
+        props = related[gid]
+        live = props.get("live") is True
+        offered.append(
+            {
+                "id": gid,
+                "title": props.get("title"),
+                "live": live,
+                "leverage": _line(props.get("_leverage")) if live else None,
+                "say_no": None if live else _line(props.get("parked_reason")),
+            }
+        )
+    return [
+        {**x, "offered": offered, "foundations": _foundations(centre)} if x["id"] == "4.9" else x for x in questions
+    ]
 
 
 def _start_goal(script, facts, related):
@@ -499,14 +686,99 @@ def _finished_on(script, query):
     return _iso(found) if found is not None else None
 
 
-def _waiting_part(script, settings, query, today):
-    """After the first sitting: the first part waiting at its moment (a morning theme from the day after), else None."""
+QUIET_DAY_PART = "quiet-day"  # the part the script's trigger `first_quiet_day` offers (its moment is on_trigger)
+QUIET_DAY_LOOK_BACK = 62  # days after the first sitting the trigger looks at, at most
+
+
+# the setup's review moments (the script's `moments`): (moment, the review Habit's role, days after the first sitting at least, the moment it follows)
+REVIEW_MOMENTS = (
+    ("first_weekly_review", "weekly_review", 5, None),
+    ("second_weekly_review", "weekly_review", 12, "first_weekly_review"),
+    ("first_monthly_revision", "monthly_revision", 14, None),
+)
+
+
+def _review_due(query, role, today):
+    """Is a live review Habit of this role scheduled today (schedule.habit_target, the rule the header's review_due_today reads)?"""
+    day = datetime.date.fromisoformat(_iso(today))
+    return any(
+        r["props"].get("role") == role
+        and r["props"].get("archived_at") is None
+        and schedule.habit_target(r["props"], day) > 0
+        for r in query(q.ROLE_HABITS)
+    )
+
+
+def _had_a_quiet_day(query, done_on, today):
+    """The trigger `first_quiet_day`: a local day after the first sitting and before today on which a Habit was there to do and the person
+    recorded no Done."""
+    if not query(q.ALL_HABITS):
+        return False
+    day = datetime.date.fromisoformat(done_on) + datetime.timedelta(days=1)
+    last = datetime.date.fromisoformat(_iso(today))
+    for _ in range(QUIET_DAY_LOOK_BACK):
+        if day >= last:
+            return False
+        if not query(q.PERSON_DONES_OF_DAY, {"day": day}):
+            return True
+        day += datetime.timedelta(days=1)
+    return False
+
+
+def _worst_day_wanted(settings, query):
+    """quiet-day re-offers 6.8 (brief 1) only when the worst-day list is still empty, or a goal's routine left 6.8 `Not yet known`."""
+    if not settings.get("worst_day"):
+        return True
+    for row in query(q.GET_DRAFTS_OF_QUESTION_ITEM, {"question": "6.8", "item": "0"}):
+        props = row["props"]
+        if props.get("session") == "routine" and json.loads(props.get("value_json") or "null") == NOT_YET_KNOWN:
+            return True
+    return False
+
+
+def waiting_part(script, settings, query, today):
+    """After the first sitting: the first part waiting at its moment (a morning theme from the day after), then the worst-day list once a quiet
+    day has passed (the trigger first_quiet_day), else None."""
     done_on = _finished_on(script, query)
     if done_on is None or _iso(today) <= done_on:
         return None
     for part in script["sessions"]:
         if part.get("moment") == "morning_day_1_to_3" and not position.is_done(part, settings):
             return part if position.missing(part, "centre", settings, query) is None else None
+    quiet = next((p for p in script["sessions"] if p["id"] == QUIET_DAY_PART), None)
+    if (
+        quiet is not None
+        and not position.is_done(quiet, settings)
+        and position.missing(quiet, "centre", settings, query) is None
+        and _worst_day_wanted(settings, query)
+        and _had_a_quiet_day(query, done_on, today)
+    ):
+        return quiet
+    days_on = (datetime.date.fromisoformat(_iso(today)) - datetime.date.fromisoformat(done_on)).days
+    for moment, role, at_least, after in REVIEW_MOMENTS:
+        if days_on < at_least or not _review_due(query, role, today):
+            continue
+        if after and not all(position.is_done(p, settings) for p in script["sessions"] if p.get("moment") == after):
+            continue
+        for part in script["sessions"]:
+            if part.get("moment") != moment:
+                continue
+            if position.is_for_a_goal(
+                part
+            ):  # one run per goal: waiting while a goal's run is not kept and its needs hold
+                if waiting_goal(part, settings, query) is not None:
+                    return part
+            elif not position.is_done(part, settings) and position.missing(part, "centre", settings, query) is None:
+                return part
+    return None
+
+
+def waiting_goal(part, settings, query):
+    """The first goal a part for one goal waits for: its run not kept and its needs holding (the rule `Setup questions` lists by); else None."""
+    kept = set(position.kept_keys(settings))
+    for gid in position._related(query):  # noqa: SLF001  (the ring's goals, in the ring's order, as the header lists them)
+        if f"{part['id']}:{gid}" not in kept and position.missing(part, gid, settings, query) is None:
+            return gid
     return None
 
 
@@ -534,15 +806,68 @@ def _first_sitting_done(script):
     }
 
 
-def read_session_script(store, *, actor, via, session=None, scope=None, now=None, connection=None):
-    """The part (the setup's next one when none is named) with its questions, drafts, position and placeholders."""
-    script = load_script()
+def question_index(script):
+    """Every question of the file by id: the parts' own, their branches' and the captures'."""
     index = {
         x["id"]: x
         for part in script["sessions"]
         for x in part["questions"] + [y for b in part.get("branches", []) for y in b.get("questions", [])]
     }
     index.update({x["id"]: x for x in script.get("captures", [])})
+    return index
+
+
+def fill_placeholders(text, placeholders):
+    """The question's words with each `[placeholder]` replaced by what the store holds for it, or None when one has no value yet (the
+    sentence cannot be said). A text with no placeholder is returned as it is."""
+    missing = False
+
+    def put(found):
+        nonlocal missing
+        value = placeholders.get(found.group(1))
+        if value is None:
+            missing = True
+            return found.group(0)
+        return str(value)
+
+    out = re.sub(r"\[([a-z][a-z ]+)\]", put, text or "")
+    return None if missing else out
+
+
+def placeholders_in(query, part_id, scope):
+    """`(placeholders, titles)` of a part for a scope: what `[centre goal]`, `[related goal]`, `[target date]` and `[test of done]` stand for and what each
+    handle stands for, exactly as the page's read serves them, but for any part (no position or needs check). `query` reads inside a job."""
+    script = load_script()
+    part = _part(script, part_id)
+    drafts = [_draft(r["props"]) for r in query(q.ALL_DRAFTS)]
+    rows = query(q.PAGE_CENTRE)
+    centre = (query(q.NODE_BY_ID, {"id": rows[0]["id"]}) or [{"props": {}}])[0]["props"] if rows else {}
+    related = {r["id"]: {**r["props"], "_leverage": r["leverage"]} for r in query(q.RELATED_GOALS_OF_THE_CENTRE)}
+    node = None
+    if scope != "centre":
+        found = query(q.NODE_BY_ID, {"id": scope})
+        node = found[0]["props"] if found else None
+    facts = _Facts(
+        drafts, scope, centre, node, related=related, habits=[], first_run=True, index=question_index(script), part=part
+    )  # fmt: skip
+    return facts.placeholders(), facts.titles()
+
+
+def words_for(store, part_id, scope, *, now=None):
+    """`placeholders_in` as a read job of its own, for a caller that has only the store."""
+    return run.read(
+        store,
+        actor="person",
+        via="web",
+        work=lambda query, ctx: placeholders_in(query, part_id, scope),  # noqa: ARG005
+        now=now,  # noqa: ARG005
+    )
+
+
+def read_session_script(store, *, actor, via, session=None, scope=None, now=None, connection=None):
+    """The part (the setup's next one when none is named) with its questions, drafts, position and placeholders."""
+    script = load_script()
+    index = question_index(script)
     named = _part(script, session) if session is not None else None
     ai = _is_ai(actor, via)
     private = private_questions(script)
@@ -577,7 +902,10 @@ def read_session_script(store, *, actor, via, session=None, scope=None, now=None
         step = None
         if named is None:
             step = position.next_step(ctx.settings, script, offers)
-            chosen = step["part"] if step else _waiting_part(script, ctx.settings, query, ctx.today())
+            chosen = step["part"] if step else waiting_part(script, ctx.settings, query, ctx.today())
+            from_moment = (
+                step is None
+            )  # a part waiting at its moment: a part for one goal is asked of the goal it waits for
             if chosen is None:
                 return {**_first_sitting_done(script), "ai_reads_why": reads_why}
         else:
@@ -586,6 +914,8 @@ def read_session_script(store, *, actor, via, session=None, scope=None, now=None
         chosen_scope = scope
         facts_scope = scope
         if position.is_for_a_goal(chosen):
+            if chosen_scope is None and named is None and from_moment:
+                chosen_scope = waiting_goal(chosen, ctx.settings, query)
             if chosen_scope is None:
                 run_no = position.kept_runs(chosen, ctx.settings) if run_no is None else run_no
                 chosen_scope = (
@@ -610,7 +940,7 @@ def read_session_script(store, *, actor, via, session=None, scope=None, now=None
             found = query(q.NODE_BY_ID, {"id": facts_scope})
             node = found[0]["props"] if found else None
         habit_rows = (
-            query(q.HABITS_UNDER_A_GOAL, {"id": facts_scope}) if facts_scope != "centre" else query(q.ALL_HABITS)
+            query(q.HABITS_UNDER_A_GOAL, {"id": facts_scope}) if facts_scope != "centre" else query(q.PERSON_HABITS)
         )
         mine_kept = [
             k for k in position.kept_keys(ctx.settings) if k == chosen["id"] or k.startswith(chosen["id"] + ":")
@@ -619,19 +949,35 @@ def read_session_script(store, *, actor, via, session=None, scope=None, now=None
         facts = _Facts(
             drafts, facts_scope, centre, node, related=related, habits=[r["id"] for r in habit_rows],
             first_run=first_run, index=index, part=chosen,
+            drafts_scope=chosen_scope if chosen.get("repeat") == "per_moment" else None,
         )  # fmt: skip
         hidden = private if (ai and not reads_why) else frozenset()
+        asks_later = any(x["id"] == "L.1" for x in questions(script, chosen["id"]))
+        for_a_goal = position.is_for_a_goal(chosen)  # the part that asks what to do with the ideas set aside
         mine = [
             {**d, "value": facts.named(d["value"])} if d["question"] == "6.1" else d
             for d in drafts
-            if d["session"] == chosen["id"] and d["question"] not in hidden
-        ]
+            if (
+                (d["session"] == chosen["id"] and (not for_a_goal or d["scope"] == chosen_scope))
+                or (asks_later and d["question"] == "L.0")
+            )
+            and d["question"] not in hidden
+        ]  # a part about one goal serves that goal's drafts only, the set Keep keeps (LIST_DRAFTS_OF_SESSION_SCOPE); the ideas ride along, so the screen that asks about each has its words at once
+        mine = _in_asked_order(mine, chosen, facts, index, chosen_scope)
         title = (node or {}).get("title")
         where_now = _position(chosen, chosen_scope, facts, ai, hidden, script, index, run_no, title)
         where_now["reminder"] = facts.named(where_now["reminder"])
         shown_questions = questions(script, chosen["id"])
+        for asked in (chosen.get("asks_also") or {}).get(
+            "questions"
+        ) or []:  # what the part asks also is served too, once, after its own
+            question = index.get(asked)
+            if question is not None and all(x["id"] != asked for x in shown_questions):
+                shown_questions = [*shown_questions, question]
         offered = [{"number": n, "title": t} for n, t in facts.repeated_items()]
         shown_questions = [{**x, "offered_items": offered} if x["id"] == "6.1" else x for x in shown_questions]
+        shown_questions = _with_goal_offers(shown_questions, related, query, ctx.settings)
+        shown_questions = _with_month_choice(shown_questions, related, centre)
         placeholders = facts.placeholders()
         item_node = related.get(where_now["item"]) if where_now["item"] else None
         shown = item_node or node
@@ -641,7 +987,10 @@ def read_session_script(store, *, actor, via, session=None, scope=None, now=None
             "ok": True,
             "script_version": script["version"],
             "rules": script["rules"],
-            "session": {k: v for k, v in chosen.items() if k != "questions"},
+            "session": {
+                k: v for k, v in chosen.items() if k != "questions"
+            },  # the part as the file has it, its `method` slugs too
+            "method": method_for(chosen),
             "questions": shown_questions,
             "position": where_now,
             "drafts": mine,

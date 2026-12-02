@@ -35,7 +35,14 @@ UNDOABLE = ("done", "skipped", "planned_today", "extra", "delivered", "acknowled
 
 def _handle(event):
     """The undo handle of a write: only what `reverse_event` can undo (not an undo, not the morning lines)."""
-    return {"operation": "reverse_event", "event_id": event["id"]} if event["kind"] in UNDOABLE else None
+    from intendora.ops import swap
+
+    undoable = (
+        event["kind"] in UNDOABLE
+        or event.get("op") in ("answer_date_question", "let_it_go")
+        or swap.recorded(event.get("after_json")) is not None
+    )  # its `changed` event restores `before_json`; a swap's event puts the swap back
+    return {"operation": "reverse_event", "event_id": event["id"]} if undoable else None
 
 
 def _meta_seq(tx):
@@ -77,7 +84,7 @@ def _replay(tx, key, op, command, matches=None, actor=None, day=None):
         "ok": True,
         "result": {"replayed": True},
         "events": [event],
-        "undo": _handle(event),
+        "undo": _handle({**event, "op": first["op"]}),
         "patch": {"base_seq": seq, "nodes": [], "cells": [], "header": {}},
         "seq": seq,
         "day": (first["day"] or day).isoformat(),  # the day of the first answer, not the clock's
@@ -146,9 +153,9 @@ def write(
     event cannot carry it (the morning lines). The patch is the difference between the day projected before and after.
     `centre` (a Goal or Milestone id) names the grid the caller shows: the patch's nodes and cells are that grid's, the header the day's.
     """
+    from intendora.ops import connections, roll, setup_write
     from intendora.ops import day as day_mod  # not at import: the day read itself runs through this module
     from intendora.ops import header as header_mod
-    from intendora.ops import connections, roll, setup_write
 
     def job(tx):
         ctx = context_for(tx.query, actor, via, now=now, connection=connection)
@@ -181,7 +188,9 @@ def write(
         ctx = context_for(
             tx.query, actor, via, now=ctx.clock(), connection=connection
         )  # the settings as the write left them
-        if setup_write.check_complete(tx, ctx):  # the first write after which the four tests of 8.3 hold completes the setup
+        if setup_write.check_complete(
+            tx, ctx
+        ):  # the first write after which the four tests of 8.3 hold completes the setup
             ctx = context_for(tx.query, actor, via, now=ctx.clock(), connection=connection)
         same_dones = (
             before["inputs"]["dones"] if before["inputs"] and _same_other_days(written, before_day, day) else None
@@ -198,7 +207,7 @@ def write(
             "ok": True,
             "result": result,
             "events": events,
-            "undo": _handle(events[0]) if len(events) == 1 else None,
+            "undo": _handle(written[0]) if len(events) == 1 else None,
             "patch": _patch(base_seq, before_view, after_view, header_before, header_after),
             "seq": final_seq,
             "day": day.isoformat(),  # the day the write ended on: a page on another day re-reads instead of patching
@@ -214,6 +223,12 @@ def write(
             key,
             *copy.deepcopy((projection, view)),
         )  # a copy: nobody holding the patch can change what is kept
+    if actor.startswith("agent:") and result.get("ok") and not (result.get("result") or {}).get("replayed"):
+        from intendora.ops import (
+            audits,
+        )  # after the commit: the audits only report, and nothing here can undo the write
+
+        audits.after_agent_write(store, result["seq"])
     return result
 
 

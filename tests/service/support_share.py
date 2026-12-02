@@ -46,14 +46,17 @@ TS_NAME = "mybox.tail1234.ts.net"
 NGROK_SRC = """#!{py}
 import json, os, signal, sys, time, pathlib
 here = pathlib.Path(__file__).resolve().parent
+STARTED, MAX_LIFE = time.time(), 600  # a stub whose parent is gone (adopted by init) or that is 10 minutes old ends itself
 args = sys.argv[1:]
 if args[:1] in (["version"], ["--version"]):
-    print("ngrok version 3.0.0"); sys.exit(0)
+    print("ngrok version 3.39.13"); sys.exit(0)
 with open(here / "ngrok.calls", "a") as f:
     f.write(json.dumps({{"argv": args, "pid": os.getpid(), "env": {{k: os.environ.get(k) for k in ("NGROK_AUTHTOKEN", "NGROK_API_KEY")}}}}) + "\\n")
 mode = os.environ.get("STUB_MODE", "run")
+JSON = "--log-format=json" in args
 if mode == "badtoken":
-    print("ERR_NGROK_105: The authtoken you specified does not look like a proper ngrok authtoken.", file=sys.stderr, flush=True)
+    text = "ERR_NGROK_105: The authtoken you specified does not look like a proper ngrok authtoken."
+    print(json.dumps({{"lvl": "eror", "msg": "command failed", "err": text}}) if JSON else text, file=None if JSON else sys.stderr, flush=True)
     sys.exit(1)
 if mode == "exits":
     time.sleep(0.3); sys.exit(1)
@@ -61,14 +64,18 @@ def stop(*_):
     (here / "ngrok.stopped").write_text("stopped")
     sys.exit(0)
 signal.signal(signal.SIGTERM, stop); signal.signal(signal.SIGINT, stop)
-print("Session Status online", flush=True)
+url = next((a.split("=", 1)[1] for a in args if a.startswith("--url=")), "")
+print(json.dumps({{"lvl": "info", "msg": "started tunnel", "url": "https://" + url.replace("https://", "")}}) if JSON else "Session Status online", flush=True)
 while True:
     time.sleep(0.1)
+    if os.getppid() == 1 or time.time() - STARTED > MAX_LIFE:
+        sys.exit(0)
 """
 
 TAILSCALE_SRC = """#!{py}
 import json, os, signal, sys, time, pathlib
 here = pathlib.Path(__file__).resolve().parent
+STARTED, MAX_LIFE = time.time(), 600  # a stub whose parent is gone (adopted by init) or that is 10 minutes old ends itself
 args = sys.argv[1:]
 if args[:1] in (["version"], ["--version"]):
     print("1.80.0"); sys.exit(0)
@@ -87,12 +94,15 @@ if args[:1] == ["funnel"]:
     print("Available on the internet", flush=True)
     while True:
         time.sleep(0.1)
+        if os.getppid() == 1 or time.time() - STARTED > MAX_LIFE:
+            sys.exit(0)
 sys.exit(0)
 """
 
 START_SRC = """#!{py}
 import json, os, signal, sys, time, pathlib
 here = pathlib.Path(__file__).resolve().parent
+STARTED, MAX_LIFE = time.time(), 600  # a stub whose parent is gone (adopted by init) or that is 10 minutes old ends itself
 args = sys.argv[1:]
 with open(here / "start.calls", "a") as f:
     f.write(json.dumps({{"argv": args, "pid": os.getpid(), "env": {{k: os.environ.get(k) for k in ("NGROK_AUTHTOKEN", "INTENDORA_NGROK_AUTHTOKEN")}}}}) + "\\n")
@@ -116,9 +126,24 @@ if os.environ.get("START_STUB_MODE") == "fails":
     time.sleep(0.3); print("start_failed: the store is held by another process.", flush=True); sys.exit(3)
 time.sleep(0.4)
 print("{code}", flush=True)
+print("Connected: " + os.environ.get("START_STUB_AI", "ChatGPT (chatgpt.com)") + ". Disconnect it any time on the page, under Connected AIs.", flush=True)
 while True:
     time.sleep(0.1)
+    if os.getppid() == 1 or time.time() - STARTED > MAX_LIFE:
+        sys.exit(0)
 """
+
+
+def end_group(proc):
+    """Unconditionally end `proc` and everything it started: its whole process group gets SIGKILL, then it is reaped.
+
+    The tunnel stubs and the fake start are children of `share`, in the group `share` leads (each child is started in its own session, so the
+    group id is the child's pid). Killing the group, not the one pid, is what leaves no stub behind when `share` itself is killed.
+    """
+    with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
+        os.killpg(proc.pid, signal.SIGKILL)
+    with contextlib.suppress(subprocess.TimeoutExpired, OSError):
+        proc.wait(timeout=10)
 
 
 def _write(path, text):
@@ -194,6 +219,9 @@ def share_env(home, bin_folder, start_command=None, **more):
     env = child_env(home, PATH=str(bin_folder), **more)
     for key in ("INTENDORA_NGROK_AUTHTOKEN", "INTENDORA_NGROK_DOMAIN", "NGROK_AUTHTOKEN"):
         env.pop(key, None)
+    env["INTENDORA_TAILSCALE_APP_BINARY"] = str(
+        pathlib.Path(home) / "no-tailscale-app"
+    )  # the real Tailscale app on a Mac is never reached
     env.update(more)
     if start_command:
         env["INTENDORA_SHARE_START_COMMAND"] = start_command
@@ -212,6 +240,10 @@ class Share:
             stderr=subprocess.STDOUT,
             text=True,
             cwd=ROOT,
+            start_new_session=True,  # its own group: `end_group` reaches the stubs it started
+            preexec_fn=lambda: signal.signal(
+                signal.SIGINT, signal.SIG_DFL
+            ),  # see Terminal: a backgrounded suite hands down an ignored SIGINT
         )
         self.lines = []
         threading.Thread(target=self._read, daemon=True).start()
@@ -253,27 +285,41 @@ class Share:
         return code
 
     def kill(self):
-        """Stop the share this object started: Control-C first so it stops its own children, then the hard way."""
-        if self.proc.poll() is None:
-            self.proc.send_signal(signal.SIGINT)
-            try:
-                self.proc.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
-                self.proc.wait(timeout=10)
+        """Stop the share this object started: Control-C first so it stops its own children, then, always, the whole group."""
+        try:
+            if self.proc.poll() is None:
+                self.proc.send_signal(signal.SIGINT)
+                try:  # noqa: SIM105
+                    self.proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            end_group(self.proc)
 
 
 def run_share(env, *args, timeout=90):
-    """A share that is expected to end on its own: returns the finished process (text output, no terminal)."""
-    return subprocess.run(
+    """A share that is expected to end on its own: returns the finished process (text output, no terminal).
+
+    Started in its own session, and its whole group is ended whatever happens (a timeout, an interrupt of the suite), so no stub outlives it.
+    """
+    proc = subprocess.Popen(
         command("share", *args),
         env=env,
         stdin=subprocess.DEVNULL,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
-        timeout=timeout,
         cwd=ROOT,
+        start_new_session=True,
     )
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except BaseException:
+        end_group(proc)
+        raise
+    finally:
+        end_group(proc)
+    return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
 
 
 class Terminal:
@@ -283,6 +329,9 @@ class Terminal:
         master, slave = os.openpty()
 
         def become_the_terminal_owner():
+            # A suite started in the background (`nohup ... &`, a job runner) inherits SIGINT as IGNORED, and Python then installs no Ctrl-C handler:
+            # `intendora share` would never see the interrupt the test sends. The child gets the default back, whatever the suite was launched with.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
             os.setsid()
             fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
@@ -350,15 +399,17 @@ class Terminal:
         return self.proc.wait(timeout=timeout)
 
     def close(self):
-        if self.proc.poll() is None:
-            self.proc.send_signal(signal.SIGINT)
-            try:
-                self.proc.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
-                self.proc.wait(timeout=10)
-        with contextlib.suppress(OSError):
-            os.close(self.master)
+        try:
+            if self.proc.poll() is None:
+                self.proc.send_signal(signal.SIGINT)
+                try:  # noqa: SIM105
+                    self.proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            end_group(self.proc)  # the share leads its own session (setsid above): its group is its pid
+            with contextlib.suppress(OSError):
+                os.close(self.master)
 
 
 def files_holding(folder, needle):

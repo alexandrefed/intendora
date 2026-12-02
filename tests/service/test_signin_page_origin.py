@@ -7,7 +7,7 @@ double-submit token and cookie. Each refusal sits beside the case that must be a
 """
 
 import pytest
-from support_msplit import make_store
+from support_connector_serve import make_store
 from support_signin import (
     BASE,
     CHATGPT,

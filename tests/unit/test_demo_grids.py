@@ -1,8 +1,7 @@
 """Build-graph node c-demo-grids: the two public demo grids live in the app under `demo/`. Written by the tester.
 
 Files the builder creates (repo root, architecture section 15): `demo/build-grid.json`, `demo/ohtani-grid.json`.
-Left alone on purpose (existing tests pin them byte for byte / by default source): `src/intendora/demo/ohtani-grid.json`
-(what `intendora start --demo` loads) and `tests/fixtures/*`.
+Left alone on purpose: `tests/fixtures/*`. (`src/intendora/demo/ohtani-grid.json` was removed in the step 8 fix: `start --demo` serves a copy of `demo/store-ohtani`.)
 
 Derived choices:
 - Ohtani links carry `suggested:system`: the source file's own note says the titles come from the public chart and
@@ -120,19 +119,36 @@ def test_every_ohtani_link_says_its_reason_is_the_systems_illustration_not_his_w
     assert wrong_sources(data, "suggested:system") == []  # refuses 'person' and a missing source alike
 
 
-def test_the_ohtani_grid_still_has_the_chart_the_packaged_demo_loads():
-    # same chart as the one `start --demo` loads, so the two copies cannot drift apart unnoticed
-    ours, packaged = load(OHTANI_FILE), load(PACKAGED_OHTANI)
-    assert sorted(n["id"] for n in ours["nodes"]) == sorted(n["id"] for n in packaged["nodes"])
-    assert sorted((link["from"], link["to"], link["type"]) for link in ours["links"]) == sorted(
-        (link["from"], link["to"], link["type"]) for link in packaged["links"]
-    )
+def test_the_ohtani_grid_file_and_the_committed_ohtani_store_that_start_demo_serves_hold_the_same_chart():
+    # REWRITTEN (step 8 fix): `start --demo` no longer loads a packaged copy. It serves a copy of `demo/store-ohtani`, so the grid
+    # file and that store must hold the same chart (a third, drifting copy would be a finding again).
+    from intendora.store import open_store
+
+    ours = load(OHTANI_FILE)
+    s = open_store(str(DEMO / "store-ohtani"), read_only=True)
+    try:
+        ids = sorted(r["i"] for r in s.query("MATCH (n:Node) RETURN n.id AS i"))
+        links = sorted(
+            (r["a"], r["b"], r["t"])
+            for r in s.query(
+                "MATCH (a:Node)-[r:SUPPORTS|REQUIRES|BLOCKS]->(b:Node) RETURN a.id AS a, b.id AS b, type(r) AS t"
+            )
+        )
+    finally:
+        s.close()
+    assert ids == sorted(n["id"] for n in ours["nodes"])
+    assert links == sorted((x["from"], x["to"], x["type"]) for x in ours["links"] if x["type"] in REASONED)
 
 
-def test_start_demo_can_still_find_its_grid_in_the_package():
-    # must-allow: --demo reads the packaged copy, which this node leaves alone
-    assert PACKAGED_OHTANI.is_file()
-    assert run_check(PACKAGED_OHTANI).returncode == 0
+def test_start_demo_can_still_find_its_grid_where_the_copy_path_reads_it():
+    # REWRITTEN (step 8 fix): must-allow, --demo finds its grid and its store where the copy path reads them (demo/), and there is
+    # no packaged third copy any more (must-refuse: one source, review finding 3)
+    from intendora import demo as demo_mod
+
+    assert (demo_mod.ROOT / "demo" / "ohtani-grid.json").is_file()
+    assert (demo_mod.ROOT / "demo" / "store-ohtani" / "manifest.json").is_file()
+    assert run_check(OHTANI_FILE).returncode == 0
+    assert not PACKAGED_OHTANI.exists(), "a packaged copy of the Ohtani grid is back"
 
 
 # ---------------------------------------------------------------- nothing private in a public file

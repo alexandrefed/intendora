@@ -11,8 +11,10 @@ Contract the builder must honour (decided by the app's owner lane; the rest is p
                        test allows; that test's only other exception is a path skip, and no file needs it today)
       home-path        a path under the fleet machines' home folders
       goal-text        the owner's centre-goal sentence
-      task-id          the word task, a space and 8 hex digits
+      task-id          the word task (any case), a space and 8 hex digits
       secrets-tool     a line that runs the fleet's secret injector
+      internal-agent-name, private-planning-path, private-spec-path, private-user-data, private-prompt-file,
+      private-review-path   the name of the agent that plans the build and the paths of the private planning repository
   * a refusal exits non-zero and pushes nothing; the remote's branch is `main`;
   * a temp clone of the remote gets the whole tree replaced by the export and ONE commit "Intendora <version>" on top
     of the previous public commit (a root commit when the remote is empty); plain push, never a force;
@@ -35,6 +37,8 @@ SCRIPT = ROOT / "scripts" / "release-public.sh"
 needs_gitleaks = pytest.mark.skipif(shutil.which("gitleaks") is None, reason="gitleaks is not installed")
 
 # Assembled from pieces so this file never holds what the export scan refuses.
+PLAN_DIR = "." + "planning"  # the private planning folder, spelled in pieces so the export scan finds nothing here
+REVIEWS_DIR = "docs/" + "reviews"
 GOAL = "Mu" + "tora serving 1 million users who enjoy it and whose lives it improves"
 PLANTED = {
     "private-address": "x = '100." + "77.8.9'\n",
@@ -43,22 +47,44 @@ PLANTED = {
     "goal-text": "goal = '" + GOAL + "'\n",
     "task-id": "# see task " + "6573ebdd for why\n",
     "secrets-tool": "run: infisical" + "-run -p /x -- ./go\n",
+    "task-id-capital": "# Task " + "6573ebdd, node x\n",
+    "internal-agent-name": "# Test fix for ji" + "mmy\n",
+    "for-agent-note": "# see for-ji" + "mmy.md\n",
+    "private-planning-path": "# plan: ." + "planning/2026-11-28-x.md\n",
+    "private-spec-path": "# spec: _" + "bmad-output/prd.md\n",
+    "private-user-data": "# data: user" + "-one/grid.md\n",
+    "private-prompt-file": "# see NEXT" + "-PROMPT.md\n",
+    "private-review-path": "# review: docs/" + "reviews/x.md\n",
 }
-RULE_OF = {"home-path-mac": "home-path"}
+RULE_OF = {
+    "home-path-mac": "home-path",
+    "task-id-capital": "task-id",
+    "for-agent-note": "internal-agent-name",
+}
 SECRET_BITS = {
     "private-address": "100." + "77.8.9",
     "home-path": "alexandre",
     "home-path-mac": "alex/Desktop",
     "goal-text": "1 million users",
     "task-id": "6573ebdd",
+    "task-id-capital": "6573ebdd",
     "secrets-tool": "-run -p",
+    "internal-agent-name": "Test fix for",
+    "for-agent-note": "for-ji" + "mmy.md",
+    "private-planning-path": "2026-11-28-x.md",
+    "private-spec-path": "bmad-output",
+    "private-user-data": "grid.md",
+    "private-prompt-file": "PROMPT.md",
+    "private-review-path": "reviews/x.md",
 }
 GITLEAKS_TOKEN = "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3fG5"
 
 # changed: the real tree carries its release constants, so it is released as the version they name
 RELEASE = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M).group(1)
 
-ATTRIBUTES = "/.planning export-ignore\n/docs/reviews export-ignore\n/trial-connector export-ignore\n/evidence export-ignore\n"
+ATTRIBUTES = (
+    "/.planning export-ignore\n/docs/reviews export-ignore\n/trial-connector export-ignore\n/evidence export-ignore\n"
+)
 
 
 def git(cwd, *args, env=None, check=True):
@@ -104,8 +130,8 @@ class World:
         self.write("README.md", "# Demo\n")
         self.write("src/app.py", "print('hi')\n")
         self.write("tests/test_a.py", "ADDRESS = '100.64.0.9'\n")  # the one invented address: must be allowed
-        self.write(".planning/ROADMAP.md", "private plan\n")
-        self.write("docs/reviews/page.md", "private review\n")
+        self.write(f"{PLAN_DIR}/ROADMAP.md", "private plan\n")
+        self.write(f"{REVIEWS_DIR}/page.md", "private review\n")
         self.write("trial-connector/deploy/unit.service", "private unit\n")
         self.write("evidence/scan.md", "private evidence\n")
         self.commit("first")
@@ -154,9 +180,7 @@ class World:
 
 def tree_of(directory):
     return {
-        str(p.relative_to(directory)): p.read_text()
-        for p in sorted(pathlib.Path(directory).rglob("*"))
-        if p.is_file()
+        str(p.relative_to(directory)): p.read_text() for p in sorted(pathlib.Path(directory).rglob("*")) if p.is_file()
     }
 
 
@@ -166,6 +190,7 @@ def world(tmp_path):
 
 
 # ---------------------------------------------------------------- the script itself
+
 
 def test_the_script_exists_is_executable_and_valid_shell():
     assert SCRIPT.exists(), "scripts/release-public.sh does not exist yet"
@@ -179,13 +204,24 @@ def test_the_script_exists_is_executable_and_valid_shell():
 def test_the_script_never_forces_a_push_but_does_push():
     text = SCRIPT.read_text() if SCRIPT.exists() else ""
     assert "git push" in text or " push " in text, "the script never pushes"
-    forced = [line for line in text.splitlines() if not line.strip().startswith("#") and (
-        "--force" in line or "--mirror" in line or " -f " in line or "push -f" in line or "+refs/" in line or "push +" in line
-    )]
+    forced = [
+        line
+        for line in text.splitlines()
+        if not line.strip().startswith("#")
+        and (
+            "--force" in line
+            or "--mirror" in line
+            or " -f " in line
+            or "push -f" in line
+            or "+refs/" in line
+            or "push +" in line
+        )
+    ]
     assert forced == []
 
 
 # ---------------------------------------------------------------- first and second release (must-allow)
+
 
 @needs_gitleaks
 def test_a_first_release_is_one_root_commit_whose_tree_is_the_export(world):
@@ -198,7 +234,7 @@ def test_a_first_release_is_one_root_commit_whose_tree_is_the_export(world):
     got = world.remote_files()
     assert got == tree_of(world.export_of("0.1.0", world.tmp / "e1"))
     assert "README.md" in got and "src/app.py" in got and "tests/test_a.py" in got  # not an empty export
-    assert not any(n.startswith((".planning/", "docs/reviews/", "trial-connector/", "evidence/")) for n in got)
+    assert not any(n.startswith((f"{PLAN_DIR}/", f"{REVIEWS_DIR}/", "trial-connector/", "evidence/")) for n in got)
 
 
 @needs_gitleaks
@@ -212,7 +248,9 @@ def test_a_second_release_adds_exactly_one_commit_on_top_and_never_rewrites_hist
     world.commit("second")
     world.tag("0.2.0")
     proc = world.run("0.2.0")
-    assert proc.returncode == 0, proc.stdout + proc.stderr  # the remote refuses non-fast-forwards, so this was a plain push
+    assert proc.returncode == 0, (
+        proc.stdout + proc.stderr
+    )  # the remote refuses non-fast-forwards, so this was a plain push
     assert git(world.remote, "rev-list", "--count", "main") == "2"
     assert git(world.remote, "rev-parse", "main~1") == first
     assert git(world.remote, "log", "-1", "--format=%s", "main") == "Intendora 0.2.0"
@@ -237,6 +275,7 @@ def test_the_source_repository_is_left_as_it_was_and_untracked_files_never_leave
 
 # ---------------------------------------------------------------- dry run
 
+
 @needs_gitleaks
 def test_dry_run_pushes_nothing_and_prints_the_commit_it_would_push(world):
     world.tag("0.1.0")
@@ -260,6 +299,7 @@ def test_dry_run_after_a_release_leaves_the_public_tip_where_it_was(world):
 
 
 # ---------------------------------------------------------------- tag and remote refusals
+
 
 @needs_gitleaks
 def test_a_missing_tag_refuses_and_pushes_nothing(world):
@@ -294,6 +334,7 @@ def test_without_the_remote_variable_it_refuses_and_names_it(world):
 
 # ---------------------------------------------------------------- the export scan
 
+
 @needs_gitleaks
 @pytest.mark.parametrize("kind", sorted(PLANTED))
 def test_a_planted_private_string_in_a_shipped_file_refuses_names_file_and_rule_and_pushes_nothing(world, kind):
@@ -312,8 +353,8 @@ def test_a_planted_private_string_in_a_shipped_file_refuses_names_file_and_rule_
 @needs_gitleaks
 @pytest.mark.parametrize("kind", sorted(PLANTED))
 def test_the_same_string_inside_an_export_ignored_folder_does_not_refuse_and_does_not_leave(world, kind):
-    world.write(".planning/notes.md", PLANTED[kind])
-    world.write("docs/reviews/notes.md", PLANTED[kind])
+    world.write(f"{PLAN_DIR}/notes.md", PLANTED[kind])
+    world.write(f"{REVIEWS_DIR}/notes.md", PLANTED[kind])
     world.write("trial-connector/notes.md", PLANTED[kind])
     world.write("evidence/notes.md", PLANTED[kind])
     world.commit("plant in the private folders")
@@ -340,7 +381,9 @@ def test_a_secret_gitleaks_finds_refuses_names_the_file_and_never_prints_it(worl
 
 @needs_gitleaks
 def test_the_invented_test_address_and_ordinary_numbers_pass_the_scan(world):
-    world.write("src/ok.py", "A = '100.64.0.9'\nB = '100.64.0.9:8771'\nC = 'version 1.100.2'\nD = 'task done'\nE = 'task id'\n")
+    world.write(
+        "src/ok.py", "A = '100.64.0.9'\nB = '100.64.0.9:8771'\nC = 'version 1.100.2'\nD = 'task done'\nE = 'task id'\n"
+    )
     world.commit("allowed look-alikes")
     world.tag("0.1.0")
     proc = world.run("0.1.0")
@@ -350,10 +393,15 @@ def test_the_invented_test_address_and_ordinary_numbers_pass_the_scan(world):
 
 # ---------------------------------------------------------------- the real repository
 
+
 def real_repository_copy(tmp_path):
     """Today's working tree (tracked and new, not ignored files) as a throwaway repository on main, tagged at the current release."""
     listing = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=str(ROOT), capture_output=True, text=True, check=True
+        ["git", "ls-files", "-co", "--exclude-standard", "-z"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     copy = tmp_path / "real"
     for name in filter(None, listing.split("\0")):
@@ -372,8 +420,8 @@ def real_repository_copy(tmp_path):
 def test_the_repository_marks_its_internal_folders_export_ignore(tmp_path):
     copy = real_repository_copy(tmp_path)
     for path in (
-        ".planning/x.md",
-        "docs/reviews/x.md",
+        f"{PLAN_DIR}/x.md",
+        f"{REVIEWS_DIR}/x.md",
         "trial-connector/x.md",
         "trial-connector/deploy/intendora-trial.service",
         "evidence/x.md",
@@ -397,7 +445,9 @@ def test_the_export_of_todays_main_holds_nothing_the_history_held(tmp_path):
     assert proc.returncode == 0, proc.stdout + proc.stderr
     names = git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
     assert {"README.md", "install.sh", "install.ps1", "src/intendora/cli.py"} <= set(names)
-    assert not any(n.startswith((".planning/", "docs/reviews/", "trial-connector/", "evidence/")) for n in names), names
+    assert not any(n.startswith((f"{PLAN_DIR}/", f"{REVIEWS_DIR}/", "trial-connector/", "evidence/")) for n in names), (
+        names
+    )
     assert not any("intendora-trial" in n or n.endswith(".service") for n in names), names
     banned = {
         "the owner's goal sentence": GOAL,

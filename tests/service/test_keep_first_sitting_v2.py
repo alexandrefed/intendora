@@ -13,13 +13,13 @@ Removed as 1.5-only (the file `test_setup_complete_13b.py` is deleted): the sitt
 """
 
 import pytest
-from script_v2_walk import approved_v2, question_index
-from support_2d import NOW_MON, day_body
-from support_5apos import pos
-from support_5c import MARK, body, open_
-from support_12b import everything_stored, settings
-from support_keepv2 import NOT_MAPPED_YET, save, Sitting, drafts_by_status, entries, goal, live_goals, subst
+from support_keep_session import everything_stored, settings
+from support_keepv2 import NOT_MAPPED_YET, Sitting, drafts_by_status, entries, goal, live_goals, save, subst
+from support_record_and_patch import NOW_MON, day_body
+from support_setup_drafts_and_tools import MARK, body, open_
+from support_setup_position import pos
 
+from script_v2_walk import approved_v2, question_index
 
 FIRST_SITTING = ("centre", "ring", "start", "block", "routine")
 

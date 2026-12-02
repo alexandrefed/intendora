@@ -10,11 +10,11 @@ Everything here is invented; every secret-looking value is made at run time.
 import re
 
 import pytest
-from support_11b1 import (
+from support_connector_serve import connect, make_store
+from support_public_sign_in import (
+    CONNECTOR,
     OWNER_ID,
     PRIVATE_RULE,
-    CONNECTOR,
-    HOST as HOSTED_HOST,
     connections,
     door_app,
     door_client,
@@ -25,7 +25,9 @@ from support_11b1 import (
     stand_in,
     via,
 )
-from support_msplit import make_store
+from support_public_sign_in import (
+    HOST as HOSTED_HOST,
+)
 from support_signin import (
     ASKS,
     BASE,
@@ -46,7 +48,6 @@ from support_signin import (
     start_sign_in,
     submit,
 )
-from support_msplit import connect
 
 from conftest import mod
 
@@ -98,7 +99,9 @@ def test_the_page_prints_one_code_and_names_the_ai_that_asks(world):
         assert page.csrf and page.txn
         for field in ("txn_id", "csrf_token", "code"):
             assert input_value(page.html, field) is not None, field
-        actions = re.findall(r"<button\b[^>]*\bname=[\"']?action[\"']?[^>]*>", page.html)  # the two actions are submit buttons
+        actions = re.findall(
+            r"<button\b[^>]*\bname=[\"']?action[\"']?[^>]*>", page.html
+        )  # the two actions are submit buttons
         assert [re.search(r"""\bvalue=["']?(\w+)""", a).group(1) for a in actions] == ["connect", "deny"], actions
         assert input_value(page.html, "txn_id") == page.txn
 

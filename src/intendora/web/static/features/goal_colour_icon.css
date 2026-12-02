@@ -1,0 +1,27 @@
+/* A Goal's colour and icon picker: it sits in the panel in place of the rows. Every key is at least 44 px. */
+.cip { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.cip-head { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-secondary, inherit); }
+.cip-colours, .cip-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+.cip-key {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--rounded-key-low);
+  color: inherit;
+  background: var(--key-low);
+  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.cip-key:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.cip-key[aria-pressed="true"] { border-color: currentColor; box-shadow: none; }
+.cip-swatch { background: var(--swatch); }
+.cip-swatch.cip-default { padding: 0 12px; font-size: 14px; background: var(--key-low); }
+.cip-icon { display: inline-flex; align-items: center; justify-content: center; }
+.cip-icon svg { width: 24px; height: 24px; fill: currentColor; }
+.cip-icon[data-suggested="true"] { border-style: dashed; border-color: currentColor; }
+.cip-icon[data-suggested="true"][aria-pressed="true"] { border-style: solid; }
+.cip-cancel { align-self: flex-start; }
+.cip-photo-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.cip-photo { align-self: flex-start; padding: 0 16px; font-size: 14px; }

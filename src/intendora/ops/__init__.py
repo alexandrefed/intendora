@@ -11,39 +11,40 @@ class OpError(Exception):
 
     code = "refused"
 
-    def __init__(self, rule, message, path="", fix=""):
+    def __init__(self, rule, message, path="", fix="", detail=None):
         super().__init__(f"{rule}: {message}")
         self.rule = rule
         self.message = message
         self.path = path
         self.fix = fix
+        self.detail = detail  # optional structured help for the page, e.g. the choices of a refusal
 
 
-class Refused(OpError):
+class Refused(OpError):  # noqa: N818
     """A rule of the layer refused the write. Nothing was written."""
 
     code = "refused"
 
 
-class Invalid(OpError):
+class Invalid(OpError):  # noqa: N818
     """The input is not well formed."""
 
     code = "invalid"
 
 
-class NotFound(OpError):
+class NotFound(OpError):  # noqa: N818
     """What the input names does not exist."""
 
     code = "not_found"
 
 
-class Conflict(OpError):
+class Conflict(OpError):  # noqa: N818
     """Something changed elsewhere since the caller looked."""
 
     code = "conflict"
 
 
-class Unavailable(OpError):
+class Unavailable(OpError):  # noqa: N818
     """The store is locked, missing or too old."""
 
     code = "unavailable"

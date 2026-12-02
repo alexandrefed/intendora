@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
-from support_11b1 import connections
+from support_public_sign_in import connections
 
 from conftest import mod
 
@@ -323,7 +323,7 @@ class PageWorld:
 
 def page_world(store, tmp_path, base=BASE, **kw):
     """The real app with its own sign-in on at `base`; `lines` is what Intendora showed on the terminal."""
-    from support_11b1 import door_app
+    from support_public_sign_in import door_app
 
     lines = []
     clock = Clock()
@@ -556,3 +556,14 @@ def sdk_sign_in(live, name="E2E", redirect="http://127.0.0.1:53999/callback"):
 
     tools, read, draft = asyncio.run(go())
     return storage, tools, read, draft, answer
+
+
+# ---------------------------------------------------------------- the phone door (slice P3)
+# Added by the P3 tester. The real app with `phones=True`: own sign-in on at `base`, the device gate on with nobody listed (as `start` runs it), a backup folder so
+# the local twins of the computer-only refusals can succeed.
+def phone_world(store, tmp_path, base=BASE, **kw):
+    """`page_world` with `phones=True`; `public_port` and anything else goes to `create_app`."""
+    kw.setdefault("person_devices", ())
+    kw.setdefault("connector_devices", ())
+    kw.setdefault("backup_dir", tmp_path / "backups")
+    return page_world(store, tmp_path, base=base, phones=True, **kw)

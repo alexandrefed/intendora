@@ -16,10 +16,9 @@ import re
 
 import httpx2 as httpx
 import pytest
-from support_5c import blank_store
-from support_msplit import UNKNOWN_TOKEN, connect, live_app, run_client
-
 from fastmcp.skills.client import SkillsClientExtension
+from support_connector_serve import UNKNOWN_TOKEN, connect, live_app, run_client
+from support_setup_drafts_and_tools import blank_store
 
 SKILLS = "io.modelcontextprotocol/skills"
 NAME = "set-up-my-intendora"

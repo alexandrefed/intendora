@@ -9,6 +9,7 @@ it is ended (`ended_at`, `archived_at`) in the same transaction, after which its
 from dataclasses import dataclass
 
 from intendora import model as m
+from intendora import queries as q
 from intendora import schema
 from intendora.gridfile import GridFileInvalid, load_json, validate
 from intendora.ops import Refused
@@ -16,7 +17,6 @@ from intendora.ops import links as link_ops
 from intendora.ops import nodes as node_ops
 from intendora.ops import settings as settings_ops
 from intendora.ops.context import Ctx, context_for
-from intendora import queries as q
 
 
 @dataclass
@@ -105,7 +105,7 @@ def _missing(data, existing_nodes, existing_links):
     return found
 
 
-def _write(tx, data, retire_missing, actor, now):
+def _write(tx, data, retire_missing, actor, now):  # noqa: C901
     result = LoadResult()
     stored_settings = tx.query(q.GET_SETTINGS)
     if stored_settings:

@@ -8,6 +8,7 @@ history. Nothing here prints, logs or puts a token in a refusal: a refusal never
 import hashlib
 import re
 import secrets
+from datetime import datetime
 from urllib.parse import urlparse
 
 from intendora import queries as q
@@ -48,9 +49,31 @@ def provider_for(client_id, name):
     return name
 
 
+APP_HOSTS = (("chatgpt.com", "chatgpt"), ("claude.ai", "claude"))
+
+
+def app_of_address(address):
+    """`chatgpt` or `claude` for an address whose host is that app's (or a subdomain of it), else None. The exact host, never a name or a part of one."""
+    host = (urlparse(str(address or "")).hostname or "").lower()
+    for domain, app in APP_HOSTS:
+        if host == domain or host.endswith("." + domain):
+            return app
+    return None
+
+
+def app_of_addresses(addresses):
+    """The app of the first registered redirect address that names one, else None."""
+    for address in addresses or []:
+        found = app_of_address(address)
+        if found:
+            return found
+    return None
+
+
 def _public(props):
-    """The record as a door may show it: never the hash, and whether it waits for the person's approval."""
+    """The record as a door may show it: never the hash, whether it waits for the person's approval, and which app it is (`app`)."""
     record = {k: v for k, v in props.items() if k != "token_hash"}
+    record["app"] = props.get("app")
     record["waiting_for_approval"] = (
         record.get("kind") == "oauth" and not record.get("approved_at") and not record.get("revoked_at")
     )
@@ -82,7 +105,7 @@ def _free_slug(query, slug):
     return f"{slug}-{n}"
 
 
-def connect_ai(store, body, *, actor, via, now=None, connection=None, centre=None):
+def connect_ai(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
     """Make a private-token connection. The token is in the result once and nowhere else."""
     _only_the_person(
         actor, via, THE_PERSON, "connecting_an_ai_happens_in_the_app", "Only the person connects an AI, in Intendora."
@@ -118,16 +141,52 @@ def connect_ai(store, body, *, actor, via, now=None, connection=None, centre=Non
     return {"ok": True, "result": {"connection": record, "token": token}}
 
 
-def ensure_oauth_connection(store, *, client_id, subject, name, provider, now=None):
-    """The `(client_id, subject)` connection, made read-only and unapproved the first time it is seen."""
+def _latest_disconnected(rows):
+    return max(rows, key=lambda r: str(r.get("revoked_at")))
+
+
+def oauth_connection_of(query, client_id, subject):
+    """The one connection a signed-in AI is: its live record, else its most recently disconnected one, else None.
+
+    One rule for every reader (the tool list, a call's caller), so what an AI is offered is what it may do. Reads only."""
+    found = [r["props"] for r in query(q.GET_OAUTH_CONNECTION, {"client_id": client_id, "subject": subject})]
+    live = [r for r in found if not r.get("revoked_at")]
+    if live:
+        return live[0]
+    return _latest_disconnected(found) if found else None
+
+
+def record_sign_in(store, client_id, now=None):
+    """The provider calls this when it exchanges an authorization code: this registered client signed in now (a refresh never calls it)."""
+    store.transaction(
+        lambda tx: tx.query(q.RECORD_SIGN_IN, {"client_id": client_id, "at": _stamp(tx.query, "system", "oauth", now)})
+    )
+
+
+def ensure_oauth_connection(store, *, client_id, subject, name, provider, now=None, app=None):
+    """The `(client_id, subject)` connection, made read-only and unapproved the first time it is seen.
+
+    A disconnected one is never brought back: when this client completed a sign-in (record_sign_in, at a code exchange) after the latest
+    Disconnect, a new connection is made, read-only and waiting for approval, as own sign-in does (pair_connection); otherwise (an old or a
+    refreshed token) the call maps to the disconnected record, which the caller refuses."""
 
     def job(tx):
-        found = tx.query(q.GET_OAUTH_CONNECTION, {"client_id": client_id, "subject": subject})
-        if found:
-            row = found[0]["props"]
+        found = [r["props"] for r in tx.query(q.GET_OAUTH_CONNECTION, {"client_id": client_id, "subject": subject})]
+        live = [r for r in found if not r.get("revoked_at")]
+        if not live and found:
+            latest = _latest_disconnected(found)
+            signed = tx.query(q.GET_SIGN_IN, {"client_id": client_id})
+            signed_at = signed[0]["at"] if signed else None
+            if not (signed_at and latest.get("revoked_at") and str(signed_at) > str(latest["revoked_at"])):
+                return _public(latest)
+            found = []  # signed in again after the Disconnect: a new record, below
+        if live:
+            row = live[0]
             changes = {}
             if row.get("name") == "AI" and name != "AI":  # only the last-resort name is replaced
                 changes.update(name=name, provider=provider)
+            if app and not row.get("app"):  # the registration's host, read once the sign-in can say it
+                changes["app"] = app
             if changes:
                 tx.query(q.UPDATE_CONNECTION, {"id": row["id"], "props": changes})
                 row = _get(tx.query, row["id"])
@@ -144,13 +203,15 @@ def ensure_oauth_connection(store, *, client_id, subject, name, provider, now=No
             "read_only": True,
             "created_at": stamp,
         }
+        if app:
+            props["app"] = app
         tx.query(q.CREATE_CONNECTION, {"props": props})
         return _public(props)
 
     return store.transaction(job)
 
 
-def pair_connection(store, *, client_id, name, provider, read_only, now=None):
+def pair_connection(store, *, client_id, name, provider, read_only, now=None, app=None):
     """The connection of an AI that signed in with Intendora's own sign-in: the live one paired for this client, else a new one.
 
     A new record is approved at once unless `read_only` (the person's code is the approval). A disconnected record is never
@@ -173,6 +234,8 @@ def pair_connection(store, *, client_id, name, provider, read_only, now=None):
             "read_only": bool(read_only),
             "created_at": stamp,
         }
+        if app:
+            props["app"] = app
         if not read_only:
             props["approved_at"] = stamp
         tx.query(q.CREATE_CONNECTION, {"props": props})
@@ -190,7 +253,7 @@ def _known(query, body):
     return found
 
 
-def approve_connection(store, body, *, actor, via, now=None, connection=None, centre=None):
+def approve_connection(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
     """The person, on the page, approves an AI and says whether it may write."""
     _only_the_person(
         actor,
@@ -214,7 +277,7 @@ def approve_connection(store, body, *, actor, via, now=None, connection=None, ce
     return {"ok": True, "result": {"connection": store.transaction(job)}}
 
 
-def revoke_ai(store, body, *, actor, via, now=None, connection=None, centre=None):
+def revoke_ai(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
     """The person disconnects an AI. The record stays; a second call writes nothing."""
     _only_the_person(
         actor,
@@ -265,3 +328,24 @@ def writer_check(query, connection_id):
 
 def mark_write(tx, connection_id, stamp):
     tx.query(q.UPDATE_CONNECTION, {"id": connection_id, "props": {"last_write_at": stamp}})
+
+
+READ_STAMP_SECONDS = 60
+
+
+def mark_read(store, connection_id, now=None):
+    """Stamp `last_read_at` after a successful read: when it is empty or at least a minute old. Writes no event and moves no `Meta.seq`."""
+
+    def job(tx):
+        rows = tx.query(q.GET_CONNECTION, {"id": connection_id})
+        if not rows or rows[0]["props"].get("revoked_at"):
+            return
+        stamp = _stamp(tx.query, "person", "web", now)
+        last = rows[0]["props"].get("last_read_at")
+        if last is not None:
+            before = last if isinstance(last, datetime) else datetime.fromisoformat(str(last))
+            if (datetime.fromisoformat(stamp) - before).total_seconds() < READ_STAMP_SECONDS:
+                return
+        tx.query(q.UPDATE_CONNECTION, {"id": connection_id, "props": {"last_read_at": stamp}})
+
+    store.transaction(job)

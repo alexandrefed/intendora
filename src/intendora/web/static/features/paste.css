@@ -1,0 +1,11 @@
+/* Copy and paste: the paste area is a pit, the keys are 44 px, nothing scrolls sideways. */
+.paste { display: flex; flex-direction: column; gap: var(--spacing-2); margin-top: var(--spacing-4); max-width: 100%; box-sizing: border-box; }
+.paste .pit { width: 100%; max-width: 100%; box-sizing: border-box; font-size: 16px; min-height: 96px; }
+.paste-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.paste button { min-height: 44px; min-width: 44px; }
+.paste-label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.paste-status, .paste-head { margin: 0; color: var(--text-secondary); }
+.paste-result { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.paste-repairs, .paste-would { margin: 0; padding-left: 1.2em; overflow-wrap: anywhere; }
+.paste-alert { padding: 10px 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.06); color: var(--notice); }
+.paste-alert p { margin: 0 0 var(--spacing-2); overflow-wrap: anywhere; }

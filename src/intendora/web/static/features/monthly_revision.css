@@ -1,0 +1,14 @@
+/* The monthly revision: one slab above the board, a step at a time, 44 px keys, nothing that scrolls sideways. */
+.mr { display: flex; flex-direction: column; gap: var(--spacing-3); margin: 0 0 var(--spacing-4); padding: var(--spacing-4); border-radius: var(--rounded-grid-surface); background: var(--surface-panel); max-width: 100%; box-sizing: border-box; }
+.mr[hidden] { display: none; }
+.mr-title { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 680; }
+.mr-body h3 { margin: 0 0 var(--spacing-2); font-size: 18px; font-weight: 680; }
+.mr-body h3:focus { outline: none; }
+.mr-body h4 { margin: var(--spacing-3) 0 var(--spacing-2); font-size: 16px; font-weight: 680; }
+.mr-body p { margin: 0 0 var(--spacing-2); overflow-wrap: anywhere; }
+.mr-label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.mr-fact, .mr-revisit { margin: 0 0 var(--spacing-2); }
+.mr-keys, .mr-nav { display: flex; flex-wrap: wrap; gap: var(--spacing-3); }
+.mr button { min-height: 44px; min-width: 44px; }
+.mr-problem { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mr-problem[hidden] { display: none; }

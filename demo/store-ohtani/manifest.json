@@ -1,0 +1,564 @@
+{
+  "format_version": 5,
+  "next_node_id": 465,
+  "next_rel_id": 461,
+  "checkpoint_lsn": 267,
+  "commit_ts": 542,
+  "node_parts": [
+    {
+      "path": "nodes/0-262144-3826452194a1358a0e44186fd5ee0909.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 465,
+      "bytes": 41597
+    }
+  ],
+  "rel_parts": [
+    {
+      "path": "relationships/0-262144-5b129279d8391027dd51d5580d155ba2.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 461,
+      "bytes": 10443
+    }
+  ],
+  "bytes_per_node": 121.74026764333004,
+  "bytes_per_rel": 30.922545191612436,
+  "codec": "parquet",
+  "indexes": [
+    {
+      "name": "a_command_is_recorded_once",
+      "label": "Event",
+      "property": "idempotency_key#RANGE#a_command_is_recorded_once"
+    },
+    {
+      "name": "a_connection_has_one_id",
+      "label": "Connection",
+      "property": "id#RANGE#a_connection_has_one_id"
+    },
+    {
+      "name": "a_node_needs_a_unique_id",
+      "label": "Node",
+      "property": "id#RANGE#a_node_needs_a_unique_id"
+    },
+    {
+      "name": "a_proposal_has_one_id",
+      "label": "Proposal",
+      "property": "id#RANGE#a_proposal_has_one_id"
+    },
+    {
+      "name": "a_token_is_used_once",
+      "label": "Connection",
+      "property": "token_hash#RANGE#a_token_is_used_once"
+    },
+    {
+      "name": "an_event_has_one_place_in_order",
+      "label": "Event",
+      "property": "seq#RANGE#an_event_has_one_place_in_order"
+    },
+    {
+      "name": "an_event_needs_a_unique_id",
+      "label": "Event",
+      "property": "id#RANGE#an_event_needs_a_unique_id"
+    },
+    {
+      "name": "event_day",
+      "label": "Event",
+      "property": "day"
+    },
+    {
+      "name": "one_draft_per_question_item",
+      "label": "Draft",
+      "property": "key#RANGE#one_draft_per_question_item"
+    },
+    {
+      "name": "one_node_per_position_under_a_parent",
+      "label": "SUPPORTS",
+      "property": "parent_id#RANGE#one_node_per_position_under_a_parent"
+    },
+    {
+      "name": "one_step_per_place_in_a_quest",
+      "label": "STEP_OF",
+      "property": "quest_id#RANGE#one_step_per_place_in_a_quest"
+    },
+    {
+      "name": "one_successor_per_node",
+      "label": "Node",
+      "property": "predecessor_id#RANGE#one_successor_per_node"
+    },
+    {
+      "name": "there_is_one_meta_record",
+      "label": "Meta",
+      "property": "key#RANGE#there_is_one_meta_record"
+    },
+    {
+      "name": "there_is_one_settings_record",
+      "label": "Settings",
+      "property": "key#RANGE#there_is_one_settings_record"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "a_block_needs_a_reason",
+      "relationship": true,
+      "label": "BLOCKS",
+      "properties": [
+        "reason"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_command_is_recorded_once",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "idempotency_key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_connection_has_one_id",
+      "relationship": false,
+      "label": "Connection",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_habit_needs_a_minimum",
+      "relationship": false,
+      "label": "Habit",
+      "properties": [
+        "minimum"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_link_needs_a_reason",
+      "relationship": true,
+      "label": "SUPPORTS",
+      "properties": [
+        "reason"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_milestone_needs_a_date",
+      "relationship": false,
+      "label": "Milestone",
+      "properties": [
+        "target_date"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_milestone_needs_a_test_of_done",
+      "relationship": false,
+      "label": "Milestone",
+      "properties": [
+        "test_of_done"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_node_needs_a_title",
+      "relationship": false,
+      "label": "Node",
+      "properties": [
+        "title"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_node_needs_a_unique_id",
+      "relationship": false,
+      "label": "Node",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_proposal_has_one_id",
+      "relationship": false,
+      "label": "Proposal",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_quest_needs_a_result",
+      "relationship": false,
+      "label": "Quest",
+      "properties": [
+        "result"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_requirement_needs_a_reason",
+      "relationship": true,
+      "label": "REQUIRES",
+      "properties": [
+        "reason"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_title_is_text",
+      "relationship": false,
+      "label": "Node",
+      "properties": [
+        "title"
+      ],
+      "kind": "propertyType",
+      "property_type": "STRING"
+    },
+    {
+      "name": "a_token_is_used_once",
+      "relationship": false,
+      "label": "Connection",
+      "properties": [
+        "token_hash"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "an_event_day_is_a_date",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "day"
+      ],
+      "kind": "propertyType",
+      "property_type": "DATE"
+    },
+    {
+      "name": "an_event_has_one_place_in_order",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "seq"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "an_event_needs_a_kind",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "kind"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "an_event_needs_a_unique_id",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "an_event_needs_an_actor",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "actor"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "an_event_time_is_zoned",
+      "relationship": false,
+      "label": "Event",
+      "properties": [
+        "at"
+      ],
+      "kind": "propertyType",
+      "property_type": "ZONED DATETIME"
+    },
+    {
+      "name": "one_draft_per_question_item",
+      "relationship": false,
+      "label": "Draft",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "one_node_per_position_under_a_parent",
+      "relationship": true,
+      "label": "SUPPORTS",
+      "properties": [
+        "parent_id",
+        "position"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "one_step_per_place_in_a_quest",
+      "relationship": true,
+      "label": "STEP_OF",
+      "properties": [
+        "quest_id",
+        "pos"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "one_successor_per_node",
+      "relationship": false,
+      "label": "Node",
+      "properties": [
+        "predecessor_id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "there_is_one_meta_record",
+      "relationship": false,
+      "label": "Meta",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "there_is_one_settings_record",
+      "relationship": false,
+      "label": "Settings",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    }
+  ],
+  "theater": {
+    "databases": {
+      "neo4j": [
+        25,
+        false
+      ],
+      "system": [
+        25,
+        false
+      ],
+      "system_ontologies": [
+        25,
+        false
+      ]
+    },
+    "index_details": {
+      "a_command_is_recorded_once": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Event"
+        ],
+        "properties": [
+          "idempotency_key"
+        ],
+        "with_properties": []
+      },
+      "a_connection_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Connection"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_node_needs_a_unique_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Node"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_proposal_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Proposal"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_token_is_used_once": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Connection"
+        ],
+        "properties": [
+          "token_hash"
+        ],
+        "with_properties": []
+      },
+      "an_event_has_one_place_in_order": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Event"
+        ],
+        "properties": [
+          "seq"
+        ],
+        "with_properties": []
+      },
+      "an_event_needs_a_unique_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Event"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "event_day": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Event"
+        ],
+        "properties": [
+          "day"
+        ],
+        "with_properties": []
+      },
+      "one_draft_per_question_item": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Draft"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "one_node_per_position_under_a_parent": {
+        "kind": "Range",
+        "relationship": true,
+        "labels": [
+          "SUPPORTS"
+        ],
+        "properties": [
+          "parent_id",
+          "position"
+        ],
+        "with_properties": []
+      },
+      "one_step_per_place_in_a_quest": {
+        "kind": "Range",
+        "relationship": true,
+        "labels": [
+          "STEP_OF"
+        ],
+        "properties": [
+          "quest_id",
+          "pos"
+        ],
+        "with_properties": []
+      },
+      "one_successor_per_node": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Node"
+        ],
+        "properties": [
+          "predecessor_id"
+        ],
+        "with_properties": []
+      },
+      "there_is_one_meta_record": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Meta"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "there_is_one_settings_record": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Settings"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      }
+    },
+    "index_options": {
+      "a_command_is_recorded_once": {},
+      "a_connection_has_one_id": {},
+      "a_node_needs_a_unique_id": {},
+      "a_proposal_has_one_id": {},
+      "a_token_is_used_once": {},
+      "an_event_has_one_place_in_order": {},
+      "an_event_needs_a_unique_id": {},
+      "event_day": {},
+      "one_draft_per_question_item": {},
+      "one_node_per_position_under_a_parent": {},
+      "one_step_per_place_in_a_quest": {},
+      "one_successor_per_node": {},
+      "there_is_one_meta_record": {},
+      "there_is_one_settings_record": {}
+    },
+    "graph_types": {},
+    "current_graph_type": {
+      "node_types": [],
+      "edge_types": [],
+      "constraints": [],
+      "drop_constraint_names": []
+    },
+    "derived_constraints": {}
+  },
+  "query_engine": "in-memory",
+  "write_engine": "local"
+}

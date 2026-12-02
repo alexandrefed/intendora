@@ -48,13 +48,12 @@ def _supporter(row, events, seen):
     return "done" if props.get("status") == "achieved" else "open"
 
 
-def readiness(query, ctx, node_ids):
-    """`{id: bool}` for these Goals and Milestones (the caller leaves out parked and achieved squares)."""
-    ids = sorted(set(node_ids))
-    out = {i: False for i in ids}
+def _load(query, ids, *, habits=False):
+    """The supporters beneath `ids` (live links, however placed), each with its Quest's Steps, the events that decide them and
+    the seen mark. Habits gate nothing, so their events are read only when `habits` asks."""
     rows = query(q.READINESS_SUPPORTERS, {"ids": ids}) if ids else []
     if not rows:
-        return out
+        return rows, {}, 0
     stored = query(q.GET_SETTINGS)
     seen = int((stored[0]["props"].get("ai_seen_through_seq") or 0) if stored else 0)
     steps_of = {}  # a child's live, positioned Steps (a Quest's), as the pattern comprehension used to return them
@@ -62,10 +61,32 @@ def readiness(query, ctx, node_ids):
         steps_of.setdefault(r["quest"], []).append(r["step"])
     for r in rows:
         r["steps"] = steps_of.get(r["id"], [])
-    step_ids = sorted({s for r in rows for s in (*r["steps"], r["id"]) if "Habit" not in r["labels"]})
+    step_ids = sorted({s for r in rows for s in (*r["steps"], r["id"]) if habits or "Habit" not in r["labels"]})
     events = {}
     for e in query(q.READINESS_EVENTS, {"ids": step_ids}) if step_ids else []:
         events.setdefault(e["id"], []).append(e)
+    return rows, events, seen
+
+
+def supporters(query, ctx, node_id):  # noqa: ARG001
+    """`[(row, verdict, counting_events)]` for what supports one node: `done`, `open`, or None when the supporter neither gates
+    nor counts (a Habit, a skipped Step, an ongoing or parked Goal). `counting_events` are the done events that count for it
+    (a Quest's are those of its Steps), so the confirmation sheet shows exactly what readiness weighs."""
+    rows, events, seen = _load(query, [node_id], habits=True)
+    out = []
+    for r in rows:
+        mine = [e for sid in (r["steps"] or [r["id"]]) for e in events.get(sid, [])]
+        out.append((r, _supporter(r, events, seen), [e for e in mine if _counts(e, seen)]))
+    return out
+
+
+def readiness(query, ctx, node_ids):  # noqa: ARG001
+    """`{id: bool}` for these Goals and Milestones (the caller leaves out parked and achieved squares)."""
+    ids = sorted(set(node_ids))
+    out = {i: False for i in ids}
+    rows, events, seen = _load(query, ids)
+    if not rows:
+        return out
     verdicts = {}
     for r in rows:
         verdicts.setdefault(r["parent"], []).append(_supporter(r, events, seen))

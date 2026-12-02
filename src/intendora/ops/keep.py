@@ -34,10 +34,20 @@ from intendora import model as m
 from intendora import queries as q
 from intendora.ops import NotFound, Refused, ids, nodes, run
 from intendora.ops import links as links_mod
-from intendora.ops import setup_position_5c as position
+from intendora.ops import setup_position as position
 from intendora.ops.events import append_event
 
 SESSIONS_PACKAGE = "intendora.ops.keep_sessions"
+# The order the part modules are loaded in: the order the file names sorted in before they were named by what they do.
+# A module not listed here comes after the listed ones, by name.
+PART_MODULE_ORDER = (
+    "look_back_parts",
+    "ring_parts",
+    "block_parts",
+    "routine_parts",
+    "help_part",
+    "centre_part",
+)
 MARKER = {"not_yet_known": True}
 OP = "keep_session"
 _PREFIX = {"Goal": "g", "Milestone": "m", "Quest": "q", "Step": "s", "Habit": "h"}
@@ -60,7 +70,7 @@ class Waits(Refused):
         return self.path
 
 
-class _Dry(Exception):
+class _Dry(Exception):  # noqa: N818
     """Raised inside the transaction of a dry run, so everything it wrote rolls back; carries the result."""
 
     def __init__(self, result):
@@ -76,7 +86,13 @@ def load_sessions(package=SESSIONS_PACKAGE):
     """
     folder = importlib.import_module(package)
     found, owner = {}, {}
-    for info in sorted(pkgutil.iter_modules(folder.__path__), key=lambda i: i.name):
+    for info in sorted(
+        pkgutil.iter_modules(folder.__path__),
+        key=lambda i: (
+            PART_MODULE_ORDER.index(i.name) if i.name in PART_MODULE_ORDER else len(PART_MODULE_ORDER),
+            i.name,
+        ),
+    ):
         if info.name.startswith("_"):
             continue
         module = importlib.import_module(f"{package}.{info.name}")
@@ -129,6 +145,7 @@ def _view(tx, props, cache):
         "value_source": props.get("value_source") or "person", "alts": _load(props.get("alts_json"), []),
         "suggestion": suggestion, "suggested_by": props.get("suggested_by"), "written_via": props.get("written_via"),
         "came_through": _names_for(tx, props.get("written_via"), cache), "line": None, "waiting": False,
+        "proposal_id": props.get("proposal_id"), "reason": props.get("reason"), "reason_source": props.get("reason_source"),
     }  # fmt: skip
 
 
@@ -141,15 +158,15 @@ def _apply_line(tx, view, line, cache):
         try:
             alt = alts[int(line["version"])]
         except (IndexError, ValueError, TypeError):
-            raise Refused("that_version_does_not_exist", f"{view['key']} has no version {line['version']}.", view["key"]) from None
+            raise Refused("that_version_does_not_exist", "That answer has no such version.", view["key"]) from None
         view.update(
             value=alt.get("value"), value_source="person", status="open",
             came_through=_names_for(tx, alt.get("written_via"), cache),
         )  # fmt: skip
     elif line.get("use_suggestion"):
         if view["suggestion"] is None:
-            raise Refused("there_is_no_suggestion_here", f"{view['key']} has no suggestion to use.", view["key"])
-        view.update(value=view["suggestion"], value_source="person", status="open")
+            raise Refused("there_is_no_suggestion_here", "That answer has no suggestion to use.", view["key"])
+        view.update(value=view["suggestion"], value_source="person", status="open", used_suggestion=True)
     else:
         return
     view["line"] = line
@@ -164,7 +181,9 @@ def _draft_views(tx, sid, scope, lines, script_questions):
     }
     for line in lines:
         key = line.get("key")
-        if str(key).startswith("creates|"):  # words on something the session creates (a review's reason): the session's build reads the line itself
+        if str(key).startswith(
+            "creates|"
+        ):  # words on something the session creates (a review's reason): the session's build reads the line itself
             continue
         if key not in views:  # a line may give an answer the draft store has not got
             parts = str(key).split("|")
@@ -177,7 +196,9 @@ def _draft_views(tx, sid, scope, lines, script_questions):
             }  # fmt: skip
         _apply_line(tx, views[key], line, cache)
     for view in views.values():
-        view["waiting"] = view["value_source"] == "suggested_adopted" and view["line"] is None and view["status"] == "open"
+        view["waiting"] = (
+            view["value_source"] == "suggested_adopted" and view["line"] is None and view["status"] == "open"
+        )
     return views
 
 
@@ -189,14 +210,57 @@ class Helpers:
     NOT_ASKED = m.NOT_ASKED
     Needs = Needs
 
-    def __init__(self, tx, script_questions, sid, scope):
+    def __init__(self, tx, script_questions, sid, scope, kept_key=None):
         self.tx, self.questions, self.session, self.scope = tx, script_questions, sid, scope
         self.revisit = []  # question ids that come back at the first monthly revision
+        self.kept_key = kept_key
+        self.also_kept = []  # drafts a build deleted itself (parked ones it used up): recorded with the answers so a reopen brings them back
+        self.made = {}  # handle -> the id of the node this Keep gave it; recorded on the Keep's event so a reopened part keeps it again
+        self._prior = None
+
+    def forget_drafts(self, keys):
+        """Delete drafts a build has used up, and record them with the Keep's answers so reopening the part brings them back."""
+        for key in keys:
+            found = self.tx.query(q.GET_DRAFT, {"key": key})
+            if found:
+                p = found[0]["props"]
+                self.also_kept.append(
+                    {
+                        "key": key, "session": p["session"], "scope": p["scope"], "question": p["question"], "item": p["item"],
+                        "status": p.get("status"), "value": _load(p.get("value_json")),
+                    }
+                )  # fmt: skip
+        if keys:
+            self.tx.query(q.DELETE_DRAFTS, {"keys": list(keys)})
+
+    # -- what an earlier Keep of this part made (a part that was reopened keeps again by editing it)
+    def made_as(self, handle):
+        """The id of the node a Keep made under this setup handle (`new:4.1.2`), or None when none was made."""
+        rows = self.tx.query(q.GOAL_BY_SETUP_HANDLE, {"handle": handle})
+        return rows[0]["id"] if rows else None
 
     # -- ids and the grid
-    def new_id(self, kind_or_prefix="Goal"):
+    def new_id(self, kind_or_prefix="Goal", handle=None):
+        """A new id. Named by a `handle`, the node keeps the id an earlier Keep of this part gave that handle (a reopened part edits it)
+        and the id is recorded on the Keep's event under the handle."""
+        if handle is not None:
+            if handle in self.made:  # asked twice in one Keep: the same node
+                return self.made[handle]
+            if self._prior is None:
+                from intendora.ops import reopen  # late: reopen reads this module
+
+                self._prior = (
+                    (reopen.kept_record(self.tx, self.kept_key) or {}).get("made") or {} if self.kept_key else {}
+                )
+            found = self._prior.get(handle)
+            if found and self.tx.query(q.NODE_BY_ID, {"id": found}):
+                self.made[handle] = found
+                return found
         prefix = _PREFIX.get(kind_or_prefix, kind_or_prefix)
-        return f"{prefix}-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))  # noqa: SLF001
+        fresh = f"{prefix}-" + "".join(secrets.choice(ids._ALPHABET) for _ in range(8))  # noqa: SLF001
+        if handle is not None:
+            self.made[handle] = fresh
+        return fresh
 
     def centre(self):
         rows = self.tx.query(q.KEEP_CENTRE)
@@ -280,6 +344,115 @@ class Helpers:
         return True
 
 
+# ---------------------------------------------------------------- confirmed proposals, kept as the session keeps its own
+FULL_PARENT = "Some of these belong under a new middle Goal."
+
+
+def _proposal_parts(helpers, views, own_links=()):
+    """The nodes and links of the drafts that confirmed proposals became, in the shape a build returns, as `(nodes, links, held)`.
+
+    A node draft is a node spec under the handle `new:proposal-<id>`; a link draft is a link from and to what its payload names, each
+    end a node of the grid or the handle of a confirmed node proposal, whichever order the two were confirmed in. A link whose end is a
+    proposal not yet confirmed, or whose parent has no free position left, stays a draft (and so does the node proposal that only that
+    link would have put on the grid); `held` is `{draft key: what the person is told}` for the second case, empty text for the first."""
+    made = sorted((v for v in views.values() if v.get("proposal_id") and v["status"] == "open"), key=lambda v: v["key"])
+    handle_of = {}
+    for v in made:
+        if v["value"] and "from" not in v["value"]:
+            handle_of[f"draft:{v['key']}"] = handle_of[f"proposal:{v['proposal_id']}"] = (
+                f"new:proposal-{v['proposal_id']}"
+            )
+    node_specs, link_specs, held, taken, link_ends = [], [], {}, {}, {}
+    for link in own_links:  # the places the part's own links take in this same Keep
+        if link.get("position") is not None:
+            taken.setdefault(link["to"], set()).add(link["position"])
+    for v in made:
+        payload = dict(v["value"] or {})
+        if "from" not in payload:
+            node_specs.append({**payload, "id": handle_of[f"proposal:{v['proposal_id']}"]})
+            continue
+        ends = [handle_of.get(payload.get(end), payload.get(end)) for end in ("from", "to")]
+        if any(str(e).startswith(("proposal:", "draft:")) for e in ends):
+            held[v["key"]] = ""
+            continue
+        spec = {
+            "type": payload["type"],
+            "from": ends[0],
+            "to": ends[1],
+            "reason": v.get("reason"),
+            "reason_source": v.get("reason_source"),
+        }
+        if payload["type"] == "SUPPORTS" and not str(ends[1]).startswith("new:"):
+            used = taken.setdefault(ends[1], set())
+            wanted = payload.get("position")
+            in_use = used | {r["position"] for r in helpers.tx.query(q.KEEP_USED_POSITIONS, {"parent": ends[1]})}
+            place = (
+                wanted
+                if wanted in range(1, 9) and wanted not in in_use
+                else helpers.lowest_free_position(ends[1], used)
+            )
+            if place is None:  # the parent already holds eight: Keep never writes a ninth
+                held[v["key"]] = FULL_PARENT
+                link_ends[v["key"]] = ends
+                continue
+            spec["position"] = place
+            used.add(place)
+        link_specs.append(spec)
+    for (
+        ends
+    ) in link_ends.values():  # a node proposal that only a held link would have put on the grid stays a draft too
+        for end in ends:
+            if str(end).startswith("new:proposal-") and not any(end in (s["from"], s["to"]) for s in link_specs):
+                held[next(v["key"] for v in made if f"new:proposal-{v['proposal_id']}" == end)] = FULL_PARENT
+    node_specs = [
+        n for n in node_specs if n["id"] not in {f"new:proposal-{v['proposal_id']}" for v in made if v["key"] in held}
+    ]
+    return node_specs, link_specs, held
+
+
+def _proposals_kept(tx, views, handles, consumed):
+    """The proposals whose drafts Keep consumed now lead to what was made: a node proposal to its node, a link proposal to its link;
+    a waiting proposal that named a node by its draft now names the node."""
+    kept = [v for v in views.values() if v.get("proposal_id") and v["key"] in consumed]
+    node_of = {}
+    for v in kept:
+        node = handles.get(f"new:proposal-{v['proposal_id']}")
+        if node:
+            node_of[f"draft:{v['key']}"] = node_of[f"proposal:{v['proposal_id']}"] = node
+            tx.query(q.UPDATE_PROPOSAL, {"id": v["proposal_id"], "props": {"result_id": node}})
+    for v in kept:
+        payload = _load(tx.query(q.GET_PROPOSAL, {"id": v["proposal_id"]})[0]["props"].get("payload_json"), {})
+        if "from" in payload:
+            frm, to = (node_of.get(payload[e], payload[e]) for e in ("from", "to"))
+            rows = tx.query(q.KEEP_SUPPORTS_BETWEEN, {"from_id": frm, "to_id": to})
+            if rows and rows[0]["props"].get("id"):
+                tx.query(q.UPDATE_PROPOSAL, {"id": v["proposal_id"], "props": {"result_id": rows[0]["props"]["id"]}})
+    if node_of:
+        for row in tx.query(q.LIST_PROPOSALS):
+            other = row["props"]
+            text = other.get("payload_json") or ""
+            fresh = text
+            for old, new in node_of.items():
+                fresh = fresh.replace(old, new)
+            if fresh != text:
+                tx.query(q.UPDATE_PROPOSAL, {"id": other["id"], "props": {"payload_json": fresh}})
+
+
+# ---------------------------------------------------------------- what a reopen needs
+def _answers_kept(views, consumed, also_kept=()):
+    """The answers this Keep consumed, as the event records them, so the part can be reopened and each answer come back as a draft (`ops/reopen.py`)."""
+    rows = [
+        {k: views[key][k] for k in ("key", "session", "scope", "question", "item", "status", "value")}
+        for key in consumed
+        if not views[key].get("proposal_id")
+    ]
+    return [*rows, *(r for r in also_kept if r["key"] not in {x["key"] for x in rows})]
+
+
+def _made(helpers):
+    return {"made": helpers.made} if helpers.made else {}
+
+
 # ---------------------------------------------------------------- the writing half
 def _spec_properties(spec, existing):
     """The stored properties a node spec gives: a new node's from the file shape, a changed node's merged over what is there."""
@@ -317,7 +490,8 @@ def _spec_properties(spec, existing):
 
 
 def _write_nodes(tx, ctx, specs, handles):
-    written = []
+    """`(written, created)`: the ids of the nodes this Keep wrote, and of those it made new."""
+    written, created = [], []
     for spec in specs:
         spec = dict(spec)
         node_id = handles.get(spec["id"], spec["id"])
@@ -329,7 +503,9 @@ def _write_nodes(tx, ctx, specs, handles):
         _, props = _spec_properties(spec, existing)
         if nodes.put_node(tx, ctx, props, typ, existing, op=OP):
             written.append(node_id)
-    return written
+            if existing is None:
+                created.append(node_id)
+    return written, created
 
 
 def _write_links(tx, ctx, specs, handles):
@@ -345,14 +521,26 @@ def _settings_after(stored, changes, key, extra_revisit):
     """The Settings as the Keep leaves them: the build's fields, the session joined to `setup_kept`, the revisit list added to."""
     out = {**stored, **{k: v for k, v in changes.items() if k != "revisit_at_first_monthly"}}
     out["setup_kept"] = [*[str(k) for k in stored.get("setup_kept") or []], key]
-    revisit = list(dict.fromkeys([*(stored.get("revisit_at_first_monthly") or []), *changes.get("revisit_at_first_monthly", []), *extra_revisit]))
+    revisit = list(
+        dict.fromkeys(
+            [
+                *(stored.get("revisit_at_first_monthly") or []),
+                *changes.get("revisit_at_first_monthly", []),
+                *extra_revisit,
+            ]
+        )
+    )
     if revisit:
         out["revisit_at_first_monthly"] = revisit
     return out
 
 
 def _session_key(part, scope):
-    return f"{part['id']}:{scope}" if position.is_for_a_goal(part) or part.get("repeat") == "per_moment" else str(part["id"])
+    return (
+        f"{part['id']}:{scope}"
+        if position.is_for_a_goal(part) or part.get("repeat") == "per_moment"
+        else str(part["id"])
+    )
 
 
 def _check_zone(zone):
@@ -378,14 +566,39 @@ def _waiting(out, views):
     return checks, adopted
 
 
-def keep_session(
-    store, body, *, actor, via, now=None, connection=None, centre=None, sessions_package=SESSIONS_PACKAGE
-):
-    """Keep one session's answers: the write result of 8.1 whose `result` says what was written and what stays a draft.
+@dataclasses.dataclass
+class _Keep:
+    """What one `keep_session` call asks for, checked and ready for the write."""
 
-    `body`: `session` (text), `scope` (`centre`, or a goal's id for Session 5), `lines` (the person's changes on the page: `{key, value}`,
-    `{key, version}` or `{key, use_suggestion: true}`), `time_zone` (the first Keep only), `dry_run`, `idempotency_key`.
-    """
+    sid: str
+    scope: str
+    lines: list
+    build: object
+    part: dict
+    key: str
+    command: dict
+    idempotency_key: str
+    script_questions: dict
+    dry: bool
+    time_zone: object
+
+
+@dataclasses.dataclass
+class _Plan:
+    """What the session's builder proposes, and what holds it back."""
+
+    helpers: Helpers
+    out: dict
+    proposed_nodes: list
+    proposal_held: dict
+    held: list
+    blocking: list
+    checks: list
+    adopted: list
+
+
+def _keep_request(body, actor, via, sessions_package):
+    """Check who keeps and what was sent, and read the part: everything the write needs, before it opens."""
     if actor != "person" or via != "web":
         raise Refused(
             "keeping_happens_in_the_app", "Keeping happens in Intendora, by you.", "session",
@@ -395,131 +608,222 @@ def keep_session(
     scope = body.get("scope") or "centre"
     lines = body.get("lines") or []
     if not isinstance(lines, list) or not all(isinstance(line, dict) for line in lines):
-        raise Refused("the_lines_are_a_list_of_objects", "`lines` is a list of {key, value | version | use_suggestion}.", "lines")
+        raise Refused("the_lines_are_a_list_of_objects", "The changes to keep come as a list, one per answer.", "lines")
     registry = load_sessions(sessions_package)
     if sid not in registry:
         raise NotFound("no_such_session", f"The part '{sid}' cannot be kept here.", "session")
-    build = registry[sid]
     script = content.load_script()
     part = position.part_of(script, sid)
     if part.get("repeat") == "per_moment" and not body.get("scope"):
         scope = "1"
-    dry = bool(body.get("dry_run"))
-    key = _session_key(part, scope)
-    command = {"keep": sid, "scope": scope, "lines": lines}
-    idempotency_key = body.get("idempotency_key") or ids.idempotency_key("keep")
-    script_questions = {question["id"]: question for question in content.questions(script, sid)}
+    return _Keep(
+        sid=sid, scope=scope, lines=lines, build=registry[sid], part=part, key=_session_key(part, scope),
+        command={"keep": sid, "scope": scope, "lines": lines},
+        idempotency_key=body.get("idempotency_key") or ids.idempotency_key("keep"),
+        script_questions={question["id"]: question for question in content.questions(script, sid)},
+        dry=bool(body.get("dry_run")), time_zone=body.get("time_zone"),
+    )  # fmt: skip
 
-    def work(tx, ctx, _before):
-        rows = tx.query(q.GET_SETTINGS)
-        stored = rows[0]["props"] if rows else None
-        if key in {str(k) for k in (stored or {}).get("setup_kept") or []}:
-            raise Refused("this_session_is_already_kept", f"The part '{sid}' is already kept.", "session")
-        position.check_needs(part, scope, stored or {}, tx.query)
-        zone = (stored or {}).get("time_zone")
-        if stored is None:
-            zone = body.get("time_zone")
-            if not zone:
-                raise Refused(
-                    "the_first_keep_needs_a_time_zone", "The first Keep needs your time zone.", "time_zone",
-                    "Send the time zone the page reads, such as Europe/London.",
-                )  # fmt: skip
-            _check_zone(zone)
-        views = _draft_views(tx, sid, scope, lines, script_questions)
-        helpers = Helpers(tx, script_questions, sid, scope)
-        try:
-            out = build(tx, ctx, views, lines, helpers) or {}
-        except Needs as needed:
-            if not dry:
-                raise
-            out = {"held_back": [{"key": needed.path, "missing": needed.missing}]}
-        held = [dict(h) for h in out.get("held_back") or []]
-        blocking = [h for h in held if h.get("blocks")]
-        checks, adopted = _waiting(out, views)
-        if blocking and not dry:
-            raise Refused(
-                "this_session_cannot_be_kept_yet",
-                "This stays a draft until it has " + " and ".join(h["missing"] for h in blocking) + ".",
-                blocking[0]["key"],
-            )
-        if checks and not dry:
-            first = checks[0]
-            raise Waits(
-                "a_check_waits_in_the_app",
-                f"Answer {first['question']} here in Intendora first. {first.get('message', '')}".strip(),
-                first["question"],
-            )
-        if adopted and not dry:
-            raise Waits(
-                "a_suggested_answer_waits_for_you",
-                f"{adopted[0]['question']} holds the words an AI suggested. Use them or write your own.",
-                adopted[0]["question"],
-            )
-        shown_held = [{k: v for k, v in h.items() if k != "blocks"} for h in held]
-        result = {
-            "kept": False if dry else True, "session": position.as_session(sid), "scope": scope,
-            "written": {"nodes": [], "links": [], "settings": {}}, "held_back": shown_held,
-            "parked": list(out.get("parked") or []), "proposed_reasons": list(out.get("proposed_reasons") or []),
-            "waiting_in_app": [*checks, *adopted],
-        }  # fmt: skip
-        if out.get("say_once"):
-            result["say_once"] = out["say_once"]  # advice that comes once (`few_at_a_time`); the person is told it, never refused for it
-        if dry and (blocking or checks or adopted):
-            raise _Dry(result)
 
-        # ---- write
-        seq0 = tx.query(q.GET_SEQ)[0]["seq"]
-        wctx = ctx
-        if stored is None:  # the first Keep makes the Settings, and the events after it are on the person's own day
-            tx.query(q.CREATE_SETTINGS, {"props": {"key": "settings", "time_zone": zone, "day_start": m.DEFAULT_DAY_START}})
-            wctx = dataclasses.replace(ctx, settings={**ctx.settings, "time_zone": zone, "day_start": m.DEFAULT_DAY_START})
-            stored = {"key": "settings", "time_zone": zone, "day_start": m.DEFAULT_DAY_START}
-        specs = [dict(n) for n in out.get("nodes") or []]
-        handles = {s["id"]: helpers.new_id(s.get("type", "Goal")) for s in specs if str(s["id"]).startswith("new:")}
-        written_nodes = _write_nodes(tx, wctx, specs, handles)
-        _write_links(tx, wctx, list(out.get("links") or []), handles)
-        nodes.check_live_goals(tx)
-        changes = dict(out.get("settings") or {})
-        changes_revisit = [*changes.get("revisit_at_first_monthly", []), *helpers.revisit]
-        after = _settings_after(stored, changes, key, changes_revisit)
-        tx.query(q.UPDATE_SETTINGS, {"props": after})
-        shown = {k: v for k, v in after.items() if stored.get(k) != v}
-        append_event(
-            tx, wctx, OP, on_settings=True, kind="changed",
-            before={k: stored[k] for k in shown if k in stored} or None,
-            after={**shown, "command": command}, idempotency_key=idempotency_key,
+def _stored_settings(tx, k):
+    """The stored Settings (None before the first Keep); refuse a part already kept or one whose needs are unmet."""
+    rows = tx.query(q.GET_SETTINGS)
+    stored = rows[0]["props"] if rows else None
+    if k.key in {str(x) for x in (stored or {}).get("setup_kept") or []}:
+        raise Refused("this_session_is_already_kept", f"The part '{k.sid}' is already kept.", "session")
+    position.check_needs(k.part, k.scope, stored or {}, tx.query)
+    return stored
+
+
+def _keep_time_zone(stored, k):
+    """The time zone kept: the stored one, or on the first Keep the one sent, which must be known."""
+    if stored is not None:
+        return stored.get("time_zone")
+    if not k.time_zone:
+        raise Refused(
+            "the_first_keep_needs_a_time_zone", "The first Keep needs your time zone.", "time_zone",
+            "Send the time zone the page reads, such as Europe/London.",
         )  # fmt: skip
+    _check_zone(k.time_zone)
+    return k.time_zone
 
-        # ---- the drafts: parked stay as `parked`, held ones stay open, the rest are consumed
-        parked = [k for k in result["parked"] if k in views]
-        left = {k for h in held for k in [h.get("key"), *(h.get("keys") or [])]}
-        for k in parked:
-            tx.query(q.SET_DRAFT_STATUS, {"key": k, "status": "parked"})
-        consumed = [
-            k for k, v in views.items() if k not in left and k not in parked and v["status"] in ("open", "skipped")
-        ]
-        if consumed:
-            tx.query(q.DELETE_DRAFTS, {"keys": consumed})
 
-        # ---- who the words came through, on every node and link event
-        names = sorted({n for v in views.values() if v["key"] in consumed for n in v["came_through"]})
-        events = tx.query(q.KEEP_EVENTS_SINCE, {"seq": seq0})
-        for event in events:
-            if names and event["node_id"] is not None:
-                tx.query(q.KEEP_SET_CAME_THROUGH, {"id": event["id"], "names": names})
-        result["written"] = {
-            "nodes": written_nodes,
-            "links": [e["link_id"] for e in events if e["link_id"] is not None],
-            "settings": shown,
+def _plan_keep(tx, ctx, k, views):
+    """Run the part's builder over the drafts, and sort what it holds back."""
+    helpers = Helpers(tx, k.script_questions, k.sid, k.scope, kept_key=k.key)
+    try:
+        out = k.build(tx, ctx, views, k.lines, helpers) or {}
+    except Needs as needed:
+        if not k.dry:
+            raise
+        out = {"held_back": [{"key": needed.path, "missing": needed.missing}]}
+    proposed_nodes, proposed_links, proposal_held = _proposal_parts(helpers, views, out.get("links") or [])
+    if proposed_nodes or proposed_links:
+        out = {
+            **out,
+            "nodes": [*(out.get("nodes") or []), *proposed_nodes],
+            "links": [*(out.get("links") or []), *proposed_links],
         }
-        if dry:
-            raise _Dry(result)
-        return result, [{k: e[k] for k in ("id", "seq", "kind", "day", "node_id")} for e in events]
+    held = [dict(h) for h in out.get("held_back") or []]
+    held += [
+        {"key": key, "missing": "a free position under its parent", "message": text}
+        for key, text in proposal_held.items()
+        if text
+    ]
+    checks, adopted = _waiting(out, views)
+    return _Plan(
+        helpers, out, proposed_nodes, proposal_held, held, [h for h in held if h.get("blocks")], checks, adopted
+    )
 
+
+def _refuse_unfinished(plan):
+    """A real Keep stops here while the part is not ready: held back, a check waiting in the app, or an adopted suggestion."""
+    if plan.blocking:
+        raise Refused(
+            "this_session_cannot_be_kept_yet",
+            "This stays a draft until it has " + " and ".join(h["missing"] for h in plan.blocking) + ".",
+            plan.blocking[0]["key"],
+        )
+    if plan.checks:
+        first = plan.checks[0]
+        raise Waits(
+            "a_check_waits_in_the_app",
+            f"Answer {first['question']} here in Intendora first. {first.get('message', '')}".strip(),
+            first["question"],
+        )
+    if plan.adopted:
+        raise Waits(
+            "a_suggested_answer_waits_for_you",
+            f"{plan.adopted[0]['question']} holds the words an AI suggested. Use them or write your own.",
+            plan.adopted[0]["question"],
+        )
+
+
+def _keep_result(k, plan):
+    """The result as it stands before anything is written."""
+    out = plan.out
+    result = {
+        "kept": not k.dry, "session": position.as_session(k.sid), "scope": k.scope,
+        "written": {"nodes": [], "links": [], "settings": {}},
+        "held_back": [{key: v for key, v in h.items() if key != "blocks"} for h in plan.held],
+        "parked": list(out.get("parked") or []), "proposed_reasons": list(out.get("proposed_reasons") or []),
+        "waiting_in_app": [*plan.checks, *plan.adopted],
+    }  # fmt: skip
+    if out.get("let_go") and not k.dry:
+        result["let_go"] = out["let_go"]  # each idea let go, with the undo handle of its event
+    if out.get("say_once"):
+        result["say_once"] = out["say_once"]  # advice that comes once (`few_at_a_time`); told, never refused for
+    return result
+
+
+def _first_settings(tx, ctx, stored, zone):
+    """The first Keep makes the Settings; the events after it are on the person's own day. Returns (ctx, stored)."""
+    if stored is not None:
+        return ctx, stored
+    tx.query(q.CREATE_SETTINGS, {"props": {"key": "settings", "time_zone": zone, "day_start": m.DEFAULT_DAY_START}})
+    wctx = dataclasses.replace(ctx, settings={**ctx.settings, "time_zone": zone, "day_start": m.DEFAULT_DAY_START})
+    return wctx, {"key": "settings", "time_zone": zone, "day_start": m.DEFAULT_DAY_START}
+
+
+def _write_session(tx, wctx, plan):
+    """Write the nodes and links the part made. Returns (handles of new nodes, ids written, ids created)."""
+    out = plan.out
+    specs = [dict(n) for n in out.get("nodes") or []]
+    handles = {
+        s["id"]: plan.helpers.new_id(s.get("type", "Goal"), s["id"]) for s in specs if str(s["id"]).startswith("new:")
+    }
+    written_nodes, created_nodes = _write_nodes(tx, wctx, specs, handles)
+    _write_links(tx, wctx, list(out.get("links") or []), handles)
+    nodes.check_live_goals(tx)
+    return handles, written_nodes, created_nodes
+
+
+def _keep_settings(tx, wctx, k, stored, views, plan, result):
+    """Update the Settings, write the event, and settle the drafts. Returns (settings changed, drafts consumed)."""
+    helpers, out = plan.helpers, plan.out
+    changes = dict(out.get("settings") or {})
+    parked = [x for x in result["parked"] if x in views]
+    left = {x for h in plan.held for x in [h.get("key"), *(h.get("keys") or [])]} | set(plan.proposal_held)
+    consumed = [x for x, v in views.items() if x not in left and x not in parked and v["status"] in ("open", "skipped")]
+    changes_revisit = [*changes.get("revisit_at_first_monthly", []), *helpers.revisit]
+    after = _settings_after(stored, changes, k.key, changes_revisit)
+    tx.query(q.UPDATE_SETTINGS, {"props": after})
+    shown = {x: v for x, v in after.items() if stored.get(x) != v}
+    append_event(
+        tx, wctx, OP, on_settings=True, kind="changed",
+        before={x: stored[x] for x in shown if x in stored} or None,
+        after={**shown, "command": k.command, "answers": _answers_kept(views, consumed, helpers.also_kept), **_made(helpers)},
+        idempotency_key=k.idempotency_key,
+    )  # fmt: skip
+    # the drafts: parked stay as `parked`, held ones stay open, the rest are consumed
+    for x in parked:
+        tx.query(q.SET_DRAFT_STATUS, {"key": x, "status": "parked"})
+    if consumed:
+        tx.query(q.DELETE_DRAFTS, {"keys": consumed})
+    return shown, consumed
+
+
+def _credit_the_ai(tx, seq0, views, consumed, created_nodes, plan, handles):
+    """Who the words came through goes on every node and link event; a node made from an AI's words or proposal says so
+    (decision 0016: the reward arc reads it). Returns the events of this Keep."""
+    names = sorted({n for v in views.values() if v["key"] in consumed for n in v["came_through"]})
+    events = tx.query(q.KEEP_EVENTS_SINCE, {"seq": seq0})
+    for event in events:
+        if names and event["node_id"] is not None:
+            tx.query(q.KEEP_SET_CAME_THROUGH, {"id": event["id"], "names": names})
+    from_proposals = {handles[n["id"]] for n in plan.proposed_nodes if n["id"] in handles}
+    for node_id in created_nodes:
+        if names or node_id in from_proposals:
+            tx.query(q.SET_AI_SUGGESTED, {"id": node_id})
+    return events
+
+
+def _keep_work(tx, ctx, k):
+    """The one transaction of a Keep: check, plan, then write."""
+    stored = _stored_settings(tx, k)
+    zone = _keep_time_zone(stored, k)
+    views = _draft_views(tx, k.sid, k.scope, k.lines, k.script_questions)
+    plan = _plan_keep(tx, ctx, k, views)
+    if not k.dry:
+        _refuse_unfinished(plan)
+    result = _keep_result(k, plan)
+    if k.dry and (plan.blocking or plan.checks or plan.adopted):
+        raise _Dry(result)
+
+    seq0 = tx.query(q.GET_SEQ)[0]["seq"]
+    wctx, stored = _first_settings(tx, ctx, stored, zone)
+    handles, written_nodes, created_nodes = _write_session(tx, wctx, plan)
+    shown, consumed = _keep_settings(tx, wctx, k, stored, views, plan, result)
+    _proposals_kept(tx, views, handles, set(consumed))
+    events = _credit_the_ai(tx, seq0, views, consumed, created_nodes, plan, handles)
+    result["written"] = {
+        "nodes": written_nodes,
+        "links": [e["link_id"] for e in events if e["link_id"] is not None],
+        "settings": shown,
+    }
+    kept_proposals = [
+        {"proposal_id": n["id"][len("new:proposal-") :], "id": handles[n["id"]], "title": n.get("title")}
+        for n in plan.proposed_nodes
+    ]
+    if kept_proposals:
+        result["written"]["from_proposals"] = kept_proposals
+    if k.dry:
+        raise _Dry(result)
+    return result, [{x: e[x] for x in ("id", "seq", "kind", "day", "node_id")} for e in events]
+
+
+def keep_session(store, body, *, actor, via, now=None, connection=None, centre=None, sessions_package=SESSIONS_PACKAGE):
+    """Keep one session's answers: the write result of 8.1 whose `result` says what was written and what stays a draft.
+
+    `body`: `session` (text), `scope` (`centre`, or a goal's id for Session 5), `lines` (the person's changes on the page: `{key, value}`,
+    `{key, version}` or `{key, use_suggestion: true}`), `time_zone` (the first Keep only), `dry_run`, `idempotency_key`.
+    """
+    k = _keep_request(body, actor, via, sessions_package)
     try:
         return run.write(
-            store, actor=actor, via=via, op=OP, idempotency_key=idempotency_key, work=work, now=now,
-            connection=connection, command=command, centre=centre,
+            store, actor=actor, via=via, op=OP, idempotency_key=k.idempotency_key,
+            work=lambda tx, ctx, _before: _keep_work(tx, ctx, k), now=now, connection=connection, command=k.command,
+            centre=centre,
         )  # fmt: skip
     except _Dry as dry_run:
         return {"ok": True, "result": dry_run.result}

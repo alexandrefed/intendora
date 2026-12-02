@@ -21,6 +21,7 @@ the tests use, so the builder reads them here:
 """
 
 import pytest
+
 from conftest import mod
 
 READ = {
@@ -59,6 +60,18 @@ def test_the_label_follows_the_slots_and_the_count_it_is_given():
     assert v.label(other).startswith("Walk, Step, 0 of 1 today")
 
 
+@pytest.mark.parametrize("typ", ["goal", "milestone"])
+def test_a_goal_or_a_milestone_is_named_without_a_count(typ):
+    assert (
+        mod("view").label({"title": "Half in 1:55", "type": typ, "done_today": 0, "target": 0})
+        == f"Half in 1:55, {typ.capitalize()}"
+    )
+
+
+def test_a_square_due_no_time_today_is_named_without_a_count():
+    assert mod("view").label({"title": "Walk", "type": "step", "done_today": 0, "target": 0}) == "Walk, Step"
+
+
 def test_node_state_carries_the_label_in_its_label_key():
     s = mod("view").node_state(node(), target=2, done_today=1, state="active", time_slots=READ["time_slots"])
     assert s["label"] == "Read, Habit, 1 of 2 today, Morning skipped, Evening done"
@@ -90,9 +103,9 @@ def test_the_two_forms_differ_so_a_constant_cannot_pass():
 
 # ---------------------------------------------------------------- the other fields
 NINE_THREE = {
-    "node_id", "type", "state", "title", "icon", "priority", "target", "done_today", "level", "badge", "time_slots",
+    "node_id", "type", "state", "title", "icon", "image", "priority", "target", "done_today", "level", "badge", "time_slots",
     "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "label", "actions", "seq",
-    "undo_event_id", "ack_event_id",
+    "undo_event_id", "ack_event_id", "ai_name", "even_just", "owner",
 }  # fmt: skip
 
 
@@ -105,6 +118,7 @@ def test_node_state_has_exactly_the_keys_of_9_3_and_the_defaults():
     assert (s["time_slots"], s["actions"], s["seq"]) == ([], [], 0)
     assert s["undo_event_id"] is None  # slice 2k: the one key 9.3 gains, null by default
     assert s["ack_event_id"] is None  # slice 2l: the next one, null by default
+    assert s["ai_name"] is None and s["even_just"] is None  # the panel's own facts, null by default
 
 
 def test_the_extras_it_is_given_are_kept():

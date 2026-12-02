@@ -1,6 +1,6 @@
 """Slice 2d: record and undo, over HTTP. Written by the tester; the builder never edits tests/.
 
-The contract, the names and the tester's choices are in the docstring of `support_2d.py`. Every test passes `clock=` a
+The contract, the names and the tester's choices are in the docstring of `support_record_and_patch.py`. Every test passes `clock=` a
 fixed instant (Monday 2026-12-07 or Tuesday 2026-12-08, 10:00 in Paris), so none depends on today's real date, and every
 write is checked by the number of events and `Meta.seq` before and after. Items marked "derived" are the tester's own
 reading of the architecture (7.6, 8.2, 8.4), not a line of the brief.
@@ -8,7 +8,7 @@ reading of the architecture (7.6, 8.2, 8.4), not a line of the brief.
 
 import pytest
 from starlette.testclient import TestClient
-from support_2d import (
+from support_record_and_patch import (
     CLOCK_MON,
     CLOCK_TUE,
     LOADED_AT,
@@ -29,8 +29,8 @@ from support_2d import (
     open_loaded,
     post,
     record,
-    reversed_by,
     reverse,
+    reversed_by,
     stored,
     without_seq,
 )
@@ -585,7 +585,7 @@ def _second_projection_fails(mp, calls):
 
 
 def _append_fails(mp, calls):
-    def boom(*args, **kw):
+    def boom(*args, **kw):  # noqa: ARG001
         calls["n"] += 1
         raise RuntimeError("injected: the event append")
 

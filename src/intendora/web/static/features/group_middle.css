@@ -1,0 +1,13 @@
+/* Group under a new middle Goal. Colours and spacing come from the tokens only; the keys are the page's own (`skey`). */
+.gm { display: flex; flex-direction: column; gap: var(--spacing-3); }
+.gm-title { margin: 0; }
+.gm-cap { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.gm-list { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.gm-row { display: flex; align-items: center; gap: var(--spacing-3); min-height: 44px; padding: var(--spacing-2) var(--spacing-3); border-radius: var(--rounded-pit); box-shadow: inset 0 0 0 1px var(--border); cursor: pointer; }
+.gm-row input { width: 24px; height: 24px; flex: none; }
+.gm-name { overflow-wrap: anywhere; color: var(--text-primary); }
+.gm-field { display: flex; flex-direction: column; gap: var(--spacing-1, 4px); }
+.gm-input { font: inherit; padding: var(--spacing-2) var(--spacing-3); border-radius: var(--rounded-pit); border: 0; box-shadow: inset 0 0 0 1px var(--border); background: transparent; color: var(--text-primary); }
+.gm-input:focus-visible, .gm-row:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.gm .skey:disabled { opacity: 0.5; }
+.gm-hint[hidden] { display: none; }

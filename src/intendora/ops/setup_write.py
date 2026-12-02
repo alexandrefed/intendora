@@ -18,7 +18,7 @@ from intendora import content
 from intendora import queries as q
 from intendora.content import shapes
 from intendora.ops import Invalid, NotFound, Refused, run
-from intendora.ops import setup_position_5c as position
+from intendora.ops import setup_position as position
 from intendora.ops.context import context_for
 from intendora.ops.events import append_event
 
@@ -112,17 +112,33 @@ def _person(ctx):
 def _check_one_thing(body):
     given = [
         name
-        for name in ("value", "suggestion", "use_suggestion", "skip", "that_is_all")
+        for name in ("value", "suggestion", "use_suggestion", "skip", "that_is_all", "withdraw")
         if name in body and body[name] is not None and (name == "value" or body[name] is not False)
     ]
     if len(given) != 1:
         raise Invalid(
             "a_save_carries_exactly_one_thing",
-            "Send exactly one of value, suggestion, use_suggestion, skip or that_is_all.",
+            "Send one thing: an answer, a suggestion, the suggestion as it stands, a skip, or That is all.",
             "value",
             "Say what this call saves: the answer, a suggestion, the adopted suggestion, a skip or `That is all`.",
         )
     return given[0]
+
+
+def _check_second_link(tx, item):
+    """A 5.r item `<node handle>><Milestone handle>` is a node's second link, to the nearest Milestone only (Story 7.6): the highest-numbered 5.3 item of its goal."""
+    node, _, target = item.partition(">")
+    if not node or not target or ">" in target or not _handle_exists(tx, node):
+        raise Invalid(
+            "an_item_names_a_thing_of_this_question", f"'{item}' is not a thing 5.r is about.", "item",
+            "Name the node, then `>`, then the nearest Milestone.",
+        )  # fmt: skip
+    return node, target
+
+
+def _nearest_milestone(tx, scope):
+    nearest = _nearest_of(tx.query(q.MILESTONE_ITEMS_OF_SCOPE, {"scope": scope}))
+    return f"new:5.3.{nearest['item']}" if nearest else None
 
 
 def _check_scope(tx, session, scope):
@@ -149,6 +165,8 @@ def _handle_exists(tx, handle, question_kind=None):
     """True when `handle` names a thing a `for_each` question can be about: a kept node, a draft, or a `new:` thing of a question."""
     if question_kind == "later_idea":
         return bool(tx.query(q.GET_DRAFTS_OF_QUESTION_ITEM, {"question": "L.0", "item": handle}))
+    if question_kind == "success":  # 3.2: the item of a success 3.1 holds
+        return bool(tx.query(q.GET_DRAFTS_OF_QUESTION_ITEM, {"question": "3.1", "item": handle}))
     if handle.startswith("draft:"):
         return _get_draft(tx, handle[len("draft:") :]) is not None
     if handle.startswith("new:"):
@@ -174,7 +192,7 @@ def _repeated_items(tx, scope):
     out = []
     for key, value in held.items():
         head, _, number = key.rpartition("|5.1|")
-        if head == scope and number.isdigit() and held.get(f"{scope}|5.2|new:5.1.{number}") == "repeated":
+        if head == scope and number.isdigit() and held.get(f"{scope}|5.2|new:5.1.{number}") == "repeated":  # noqa: SIM102
             if isinstance(value, str):
                 out.append((int(number), value))
     return sorted(out)
@@ -223,14 +241,14 @@ def _kept_handle(tx, question, item):
     return item
 
 
-def _check_item(tx, question, item, that_is_all):
+def _check_item(tx, question, item, that_is_all, reopened=lambda: False):
     """The item rules: `"0"` for one answer, `"1"` to `"n"` for a repeated one, `"end"` for the mark, a handle for a `for_each`."""
     qid = question["id"]
     if that_is_all:
         if not _is_repeated(question):
             raise Invalid(
                 "an_item_is_0_for_one_answer",
-                f"{qid} takes one answer, so it has no `That is all`.",
+                f"Question {qid} takes one answer, so it has no That is all.",
                 "that_is_all",
                 'Save the answer at item "0".',
             )
@@ -248,12 +266,14 @@ def _check_item(tx, question, item, that_is_all):
         if not item.isdigit() or int(item) < 1:
             raise Invalid(
                 "an_item_names_a_thing_of_this_question",
-                f"{qid} takes its answers one at a time: item \"1\", \"2\", and so on.",
+                f'{qid} takes its answers one at a time: item "1", "2", and so on.',
                 "item",
                 'Use item "1" for the first answer.',
             )
         cap = question.get("repeat_max")
-        if cap is not None and int(item) > cap:
+        if (
+            cap is not None and int(item) > cap and not reopened()
+        ):  # a reopened part may hold more than the first sitting asked for
             raise Invalid(
                 "a_repeated_question_takes_at_most_its_maximum",
                 f"{qid} takes at most {cap} answers.",
@@ -264,7 +284,7 @@ def _check_item(tx, question, item, that_is_all):
     if item != "0":
         raise Invalid(
             "an_item_is_0_for_one_answer",
-            f"{qid} takes one answer, so its item is \"0\".",
+            f'{qid} takes one answer, so its item is "0".',
             "item",
             'Use item "0".',
         )
@@ -276,14 +296,14 @@ def _check_caller_may(question, kind, ai, reads_why, private):
     if ai and permission == "none":
         raise Refused(
             "an_ai_cannot_answer_this_question",
-            f"{question['id']} is answered in Intendora only.",
+            f"Question {question['id']} is answered in the app, by the person.",
             "question",
             "Ask the person to answer it in the app.",
         )
     if kind in ("suggestion", "use_suggestion") and not (ai and permission in ("save_and_suggest", "save_and_propose")):
         raise Refused(
             "an_ai_cannot_suggest_here",
-            f"{question['id']} takes the person's own words, not a suggestion.",
+            f"Question {question['id']} takes the person's own words, not a suggestion.",
             "suggestion",
             "Save what the person said.",
         )
@@ -331,9 +351,17 @@ def _base_rev(body):
         base = int(base)
     if isinstance(base, bool) or not isinstance(base, int) or base < 0:
         raise Invalid(
-            "a_base_revision_is_a_whole_number", "`base_rev` is a whole number, 0 or more.", "base_rev", "Send 0 or the `rev` you read."
+            "a_base_revision_is_a_whole_number",
+            "The answer's revision is a whole number, 0 or more.",
+            "base_rev",
+            "Send 0 or the `rev` you read.",
         )
     return base
+
+
+def _nearest_of(rows):
+    """The 5.3 draft with the highest number: the last Milestone named is the nearest one (ruling 5). The one rule, for `That is all` and for a second link."""
+    return max((r for r in rows if str(r["item"]).isdigit()), key=lambda r: int(r["item"]), default=None)
 
 
 def _check_nearest(tx, scope, session_id):
@@ -343,7 +371,7 @@ def _check_nearest(tx, scope, session_id):
         for r in tx.query(q.LIST_DRAFTS_OF_SESSION_SCOPE, {"session": session_id, "scope": scope})
         if r["props"]["question"] == NEAREST_QUESTION and r["props"]["item"].isdigit()
     ]
-    nearest = max(items, key=lambda p: int(p["item"]), default=None)
+    nearest = _nearest_of(items)
     value = _load(nearest.get("value_json")) if nearest else None
     if (
         not isinstance(value, dict)
@@ -411,7 +439,16 @@ def _write_draft(tx, ctx, session, question, key, parts, kind, value, base_rev, 
     if kind == "suggestion":
         props = {"suggestion_json": _json(value), "suggested_by": actor, "suggested_at": now}
         if existing is None:
-            created = {**base, "status": "open", "rev": 0, "alts_json": "[]", "written_by": "person", "written_via": via, "updated_at": now, **props}
+            created = {
+                **base,
+                "status": "open",
+                "rev": 0,
+                "alts_json": "[]",
+                "written_by": "person",
+                "written_via": via,
+                "updated_at": now,
+                **props,
+            }
             tx.query(q.CREATE_DRAFT, {"props": created})
         else:
             tx.query(q.UPDATE_DRAFT, {"key": key, "props": props})
@@ -428,7 +465,17 @@ def _write_draft(tx, ctx, session, question, key, parts, kind, value, base_rev, 
     if existing is None:
         tx.query(
             q.CREATE_DRAFT,
-            {"props": {**base, "status": "open", "rev": 1, "alts_json": "[]", "value_source": source, "value_json": _json(value), **written}},
+            {
+                "props": {
+                    **base,
+                    "status": "open",
+                    "rev": 1,
+                    "alts_json": "[]",
+                    "value_source": source,
+                    "value_json": _json(value),
+                    **written,
+                }
+            },
         )
         return _get_draft(tx, key), False
     current = _load(existing.get("value_json"))
@@ -436,22 +483,71 @@ def _write_draft(tx, ctx, session, question, key, parts, kind, value, base_rev, 
     if kind == "use_suggestion" or base_rev == rev:
         tx.query(
             q.UPDATE_DRAFT,
-            {"key": key, "props": {"value_json": _json(value), "value_source": source, "status": "open", "rev": rev + 1, **written}},
+            {
+                "key": key,
+                "props": {
+                    "value_json": _json(value),
+                    "value_source": source,
+                    "status": "open",
+                    "rev": rev + 1,
+                    **written,
+                },
+            },
         )
         return _get_draft(tx, key), False
     alts = _load(existing.get("alts_json"), [])
-    if current == value or any(a.get("value") == value for a in alts):
+    mine = next(
+        (a for a in alts if (a.get("written_by"), a.get("written_via")) == ("person", via)), None
+    )  # this door's own version
+    if (
+        current == value
+    ):  # the value held already: a retry, or this door typing back to it, which leaves it no version of its own
+        if mine is None:
+            return existing, False
+        alts.remove(mine)
+        tx.query(q.UPDATE_DRAFT, {"key": key, "props": {"alts_json": _json(alts)}})
+        return _get_draft(tx, key), False
+    if any(a.get("value") == value for a in alts):
         return existing, False  # a retry: nothing changes
-    alts.append({"value": value, "written_by": "person", "written_via": via, "at": now, "conflict": True})
+    if (
+        mine is not None
+    ):  # one version per door: a later burst of the same typing replaces it (check 69 keeps another door's)
+        mine.update(value=value, at=now)
+    else:
+        alts.append({"value": value, "written_by": "person", "written_via": via, "at": now, "conflict": True})
     tx.query(q.UPDATE_DRAFT, {"key": key, "props": {"alts_json": _json(alts)}})
     return _get_draft(tx, key), True
 
 
-def save_draft(store, body, *, actor, via, now=None, connection=None, centre=None):
+LATER_QUESTION = "L.0"  # `Not now, later`: the ideas set aside
+
+
+def _next_idea_number(tx, scope):
+    """One past the highest number of the ideas already set aside under `scope` (1 when there are none)."""
+    taken = [
+        int(r["item"]) for r in tx.query(q.LATER_IDEA_ITEMS_OF_SCOPE, {"scope": scope}) if str(r["item"]).isdigit()
+    ]
+    return max(taken, default=0) + 1
+
+
+def restore_set_aside(tx, before):
+    """Bring back the idea `Let it go` removed, parked, with the same words (called by `reverse_event` with the event's `before_json`)."""
+    kept = (_load(before, {}) or {}).get("let_it_go")
+    if not isinstance(kept, dict) or "key" not in kept:
+        raise NotFound("no_idea_to_bring_back", "That event holds no idea to bring back.", "event_id")
+    if _get_draft(tx, kept["key"]) is not None:
+        raise Refused(
+            "this_idea_was_set_aside_again", "An idea with this number was saved again since.", "event_id",
+            "Keep the new one, or let it go first.",
+        )  # fmt: skip
+    tx.query(q.CREATE_DRAFT, {"props": {**kept, "status": "parked"}})
+
+
+def save_draft(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001, C901
     """Save one answer, a suggestion, a skip or `That is all` as a draft (or, for a session with no Keep, straight into Settings)."""
     ai = _is_ai(actor, via)
 
-    def work(tx, ctx):
+    def work(tx, ctx):  # noqa: C901
         script = content.load_script()
         index = _index(script)
         qid = body.get("question")
@@ -472,7 +568,7 @@ def save_draft(store, body, *, actor, via, now=None, connection=None, centre=Non
         kind = _check_one_thing(body)
         scope = body.get("scope") or "centre"
         if not isinstance(scope, str):
-            raise Invalid("a_scope_is_text", "`scope` is the text `centre` or a related goal's id.", "scope")
+            raise Invalid("a_scope_is_text", "Say which goal: the centre goal, or one of the goals around it.", "scope")
         if not capture and not position.is_for_a_goal(session) and session.get("repeat") != "per_moment":
             scope = "centre"  # a part for no goal keeps its drafts under the centre, whatever scope the caller sent
         if not capture:
@@ -482,11 +578,47 @@ def save_draft(store, body, *, actor, via, now=None, connection=None, centre=Non
         if not keepless and not capture:
             _check_not_kept(stored, session, scope)
         raw = body.get("item")
+        if raw is None and qid == LATER_QUESTION and kind in ("value", "use_suggestion"):
+            raw = _next_idea_number(
+                tx, scope
+            )  # an idea sent with no number gets the next free one of its scope, here in the transaction
         item = "end" if kind == "that_is_all" else ("0" if raw is None else str(raw))
-        item = _kept_handle(tx, question, item)
-        _check_item(tx, question, item, kind == "that_is_all")
+        second = None
+        if qid == "5.r" and kind == "value" and ">" in item:
+            second = _check_second_link(tx, item)
+            if second[1] != _nearest_milestone(tx, scope):
+                raise Refused(
+                    "a_second_link_goes_to_the_nearest_milestone",
+                    "A second link goes to the nearest Milestone only.",
+                    "item",
+                    "Name the Milestone with the highest number at 5.3.",
+                )  # fmt: skip
+        else:
+            item = _kept_handle(tx, question, item)
+            if kind != "withdraw":
+                from intendora.ops import reopen
+
+                _check_item(
+                    tx,
+                    question,
+                    item,
+                    kind == "that_is_all",
+                    lambda: reopen.was_kept(tx, _session_key(session, scope)) is not None,
+                )
         reads_why = True if ctx.settings.get("ai_reads_why") is None else bool(ctx.settings.get("ai_reads_why"))
         _check_caller_may(question, kind, ai, reads_why, content.private_questions(script))
+        if kind == "withdraw":  # a line the person deleted from a list: the draft goes, nothing reaches the grid
+            held = f"{scope}|{qid}|{item}"
+            if _get_draft(tx, held) is None:
+                raise Refused(
+                    "no_such_draft_item_to_withdraw", f"There is no draft '{held}' to withdraw.", "item",
+                    "Name an item that was saved.",
+                )  # fmt: skip
+            tx.query(q.DELETE_DRAFTS, {"keys": [held]})
+            return {
+                "ok": True,
+                "result": {"draft": None, "rev": None, "conflict": False, "date_in_past": False, "withdrawn": held},
+            }
         if kind == "skip" and not question.get("optional"):
             raise Refused(
                 "only_an_optional_question_is_skipped",
@@ -494,7 +626,13 @@ def save_draft(store, body, *, actor, via, now=None, connection=None, centre=Non
                 "skip",
                 "Answer it, or write `Not yet known` where the question allows it.",
             )
-        value = {"that_is_all": True} if kind == "that_is_all" else body.get(kind) if kind in ("value", "suggestion") else None
+        value = (
+            {"that_is_all": True}
+            if kind == "that_is_all"
+            else body.get(kind)
+            if kind in ("value", "suggestion")
+            else None
+        )
         if kind in ("value", "suggestion"):
             if qid == "6.1":
                 value = _name_6_1_items(tx, scope, value)
@@ -505,7 +643,9 @@ def save_draft(store, body, *, actor, via, now=None, connection=None, centre=Non
 
         name = _settings_name(question) if keepless else None
         straight = kind == "skip" or (kind == "value" and (isinstance(value, str) or _is_marker(value)))
-        if name is not None and straight:  # a session with no Keep: its text goes into Settings as typed, a skip writes nothing
+        if (
+            name is not None and straight
+        ):  # a session with no Keep: its text goes into Settings as typed, a skip writes nothing
             if kind == "value" and isinstance(value, str):
                 _set_settings_value(tx, ctx, name, value)
                 check_complete(tx, context_for(tx.query, actor, via, now=ctx.clock(), connection=connection))
@@ -527,6 +667,11 @@ def save_draft(store, body, *, actor, via, now=None, connection=None, centre=Non
         props, conflict = _write_draft(
             tx, ctx, session, question, key, (scope, item), kind, value, base_rev, actor, via
         )
+        if (
+            qid == LATER_QUESTION and props.get("status") != "parked"
+        ):  # an idea set aside is parked from the moment it is saved
+            tx.query(q.SET_DRAFT_STATUS, {"key": key, "status": "parked"})
+            props = _get_draft(tx, key)
         if qid == RETURN_QUESTION and kind in ("value", "use_suggestion"):
             _return_point(tx, ctx, _load(props.get("value_json")))
         return {
@@ -570,7 +715,7 @@ def _add_to_list(tx, ctx, name, key, op):
     return True
 
 
-def open_session(store, body, *, actor, via, now=None, connection=None, centre=None):
+def open_session(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
     """Open a session: record it once and say where it stands. A store with no Settings records nothing."""
     script = content.load_script()
     session = _session_of(script, body.get("session"))
@@ -594,7 +739,7 @@ def open_session(store, body, *, actor, via, now=None, connection=None, centre=N
     return {"ok": True, "result": {"opened": opened, "position": read["position"]}}
 
 
-def skip_session(store, body, *, actor, via, now=None, connection=None, centre=None):
+def skip_session(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
     """Pass a part the script says is optional: recorded once as the person's act."""
     script = content.load_script()
     session = _session_of(script, body.get("session"))
@@ -616,6 +761,27 @@ def skip_session(store, body, *, actor, via, now=None, connection=None, centre=N
 
 
 # ---------------------------------------------------------------- when setup is complete (8.3, A-25)
+HORIZON_DAYS = 35  # far enough for the last weekday of a month to come round
+
+
+def _has_a_target_on_its_own_day(tx, projected, today):
+    """A-16: when nothing has a target today, a live Habit of a related Goal that is scheduled on a later day counts (a Thursday-only or a monthly one).
+    The day's own schedule decides, through the one function that gives a square its target on a given day."""
+    from datetime import timedelta
+
+    from intendora import schedule
+
+    for state in projected["nodes"]:
+        if state["type"] != "habit" or state["state"] != "resting":  # live and not due today
+            continue
+        found = tx.query(q.NODE_BY_ID, {"id": state["node_id"]})
+        if found and any(
+            schedule.habit_target(found[0]["props"], today + timedelta(days=n)) > 0 for n in range(1, HORIZON_DAYS + 1)
+        ):
+            return True
+    return False
+
+
 def check_complete(tx, ctx):
     """Write `setup_complete_on` the first time the four tests of 8.3 hold; True when it wrote. Never writes it again.
 
@@ -624,7 +790,9 @@ def check_complete(tx, ctx):
     """
     settings = ctx.settings
     opened = {str(k) for k in settings.get("setup_opened") or []}
-    if settings.get("setup_complete_on") is not None or not opened:  # the cheap answers first: this runs after every write
+    if (
+        settings.get("setup_complete_on") is not None or not opened
+    ):  # the cheap answers first: this runs after every write
         return False
     ends = [str(p["id"]) for p in position.sessions() if p.get("ends_setup")]
     if not any(v == end or v.startswith(end + ":") for end in ends for v in opened):
@@ -639,7 +807,7 @@ def check_complete(tx, ctx):
     inputs = projected.get("inputs")
     if not inputs or not inputs["centre"].get("test_of_done"):
         return False
-    if not any(n["target"] > 0 for n in projected["nodes"]):
+    if not any(n["target"] > 0 for n in projected["nodes"]) and not _has_a_target_on_its_own_day(tx, projected, today):
         return False
     if tx.query(q.LINKS_WITHOUT_REASON_ASKED)[0]["n"]:
         return False

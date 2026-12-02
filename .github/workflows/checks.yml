@@ -1,0 +1,25 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # Runs on GitHub only: the private copy has its own merge gate, and a shared runner must not run this suite twice.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Lint (the repository's pinned ruff, and Biome for the page)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          npx --yes @biomejs/biome@2.6.8 lint src/intendora/web/static
+      - name: Unit and service tests (the browser tests run on the maintainers' own machine)
+        run: uv run pytest tests/unit tests/service -q

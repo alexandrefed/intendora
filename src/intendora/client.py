@@ -11,7 +11,7 @@ DEFAULT_URL = "http://127.0.0.1:8771"
 TIMEOUT = 30
 
 
-class NotAnswering(Exception):
+class NotAnswering(Exception):  # noqa: N818
     """Nothing answered at the service address."""
 
 

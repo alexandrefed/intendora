@@ -11,7 +11,7 @@ import logging
 import stat
 
 import pytest
-from support_msplit import make_store
+from support_connector_serve import make_store
 from support_signin import (
     BASE,
     CHATGPT,

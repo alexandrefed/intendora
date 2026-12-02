@@ -1,0 +1,7 @@
+/* The low-capacity banner: quiet, above the board, never over a square. */
+.lc-banner { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--spacing-2); padding: 6px var(--spacing-4); border-radius: 14px; background: rgba(0, 0, 0, 0.05); box-sizing: border-box; max-width: 100%; }
+.lc-banner p { margin: 0; overflow-wrap: anywhere; font-size: var(--typography-small-font-size); line-height: 1.25; }
+.lc-ask { font-weight: 650; }
+.lc-plan, .lc-note { color: var(--text-secondary); }
+.lc-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2) var(--spacing-3); }
+.lc-banner button { min-height: 44px; min-width: 44px; }

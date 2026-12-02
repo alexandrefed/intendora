@@ -101,6 +101,10 @@ def merged(out, extra):
 
 def create_goal(tx, ctx, goal_id, title, handle=None):
     """A related Goal as `Keep` makes it, with no test of done. Returns the spec the engine writes on top (`unfinished`), so the change is counted and recorded."""
+    if tx.query(
+        q.NODE_BY_ID, {"id": goal_id}
+    ):  # a part kept again: the goal it made is edited (its title), not made again
+        return {"id": goal_id, "type": "Goal", "title": title}
     nodes.put_node(tx, ctx, nodes.node_properties({"id": goal_id, "type": "Goal", "title": title}), "Goal", None, op=OP)
     spec = {"id": goal_id, "type": "Goal", "unfinished": True}
     if handle is not None:
@@ -132,8 +136,17 @@ def flatten_schedule(schedule):
     return out
 
 
+def _live_link_between(tx, child, parent):
+    """The live SUPPORTS link of `child` under `parent`, or None."""
+    rows = tx.query(q.KEEP_SUPPORTS_BETWEEN, {"from_id": child, "to_id": parent})
+    return next((r["props"] for r in rows if r["props"].get("ended_at") is None), None)
+
+
 def create_habit(tx, ctx, shape, handle):
     """A Habit as `Keep` makes it (a Habit cannot exist without its minimum, so it is made whole). Returns the spec the engine writes on top: the handle the Habit was named by
     (`draft:<key>`, `new:6.1.<p>`, `new:6.6.0`), which a later part (6.2, 6.8) uses to find it once the drafts are gone."""
+    if tx.query(q.NODE_BY_ID, {"id": shape["id"]}):  # a part kept again: the Habit it made is edited, not made again
+        edit = {k: v for k, v in shape.items() if k not in ("schedule", "id")}
+        return {"id": shape["id"], "type": "Habit", **edit, **flatten_schedule(shape.get("schedule"))}
     nodes.put_node(tx, ctx, nodes.node_properties({"type": "Habit", **shape}), "Habit", None, op=OP)
     return {"id": shape["id"], "type": "Habit", "setup_handle": handle}

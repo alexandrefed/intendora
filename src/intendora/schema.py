@@ -40,6 +40,7 @@ DDL = [
     "CREATE CONSTRAINT there_is_one_settings_record IF NOT EXISTS FOR (s:Settings) REQUIRE s.key IS UNIQUE",
     "CREATE CONSTRAINT there_is_one_meta_record IF NOT EXISTS FOR (m:Meta) REQUIRE m.key IS UNIQUE",
     "CREATE CONSTRAINT one_draft_per_question_item IF NOT EXISTS FOR (d:Draft) REQUIRE d.key IS UNIQUE",
+    "CREATE CONSTRAINT a_proposal_has_one_id IF NOT EXISTS FOR (p:Proposal) REQUIRE p.id IS UNIQUE",
     "CREATE CONSTRAINT a_connection_has_one_id IF NOT EXISTS FOR (c:Connection) REQUIRE c.id IS UNIQUE",
     "CREATE CONSTRAINT a_token_is_used_once IF NOT EXISTS FOR (c:Connection) REQUIRE c.token_hash IS UNIQUE",
     "CREATE INDEX event_day IF NOT EXISTS FOR (e:Event) ON (e.day)",
@@ -48,7 +49,7 @@ DDL = [
 META = "MERGE (m:Meta {key: 'schema'}) ON CREATE SET m.version = $version, m.seq = 0 RETURN m.version AS version"
 
 
-class StoreTooNew(Exception):
+class StoreTooNew(Exception):  # noqa: N818
     """The store was made by a newer Intendora than this one."""
 
 

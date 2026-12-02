@@ -15,22 +15,20 @@ made live: 6.6 is not pinned here. (3) 6.9, 6.7b and 6.10 leave no store of thei
 """
 
 import pytest
-from support_5c import MARK, body, body_of, refuse
-from support_12b import inner, keep, settings, written_state
+from support_keep_session import inner, keep, settings, written_state
 from support_keepv2 import (
-    HULL_SCOPE,
-    LEARN_SCOPE,
-    block_items,
-    save,
     CENTRE,
     HULL,
+    HULL_SCOPE,
     LEARN,
+    LEARN_SCOPE,
     PEOPLE,
     SAILS,
     SAND,
     SEED_IDS,
     TRAILER,
     Sitting,
+    block_items,
     children,
     drafts_by_status,
     entries,
@@ -38,11 +36,13 @@ from support_keepv2 import (
     goal_by,
     link,
     live_goals,
+    save,
     save_entries,
     say_once,
     seeded,
     subst,
 )
+from support_setup_drafts_and_tools import MARK, body, body_of, refuse
 
 from intendora.ops import OpError
 

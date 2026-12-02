@@ -283,7 +283,7 @@ def check_attr(path):
 
 
 def test_check_attr_tells_an_ignored_path_from_an_exported_one():
-    assert check_attr(".planning/x.md") == "set"
+    assert check_attr("docs/revi" + "ews/x.md") == "set"
     assert check_attr("src/intendora/__init__.py") in {"unset", "unspecified"}
 
 

@@ -1,0 +1,11 @@
+/* The form that edits a node from its details: the page's own pits, 16 px text and up, 44 px keys. */
+.edit-key { margin: 0 0 10px; }
+.edit-form { display: flex; flex-direction: column; gap: var(--spacing-3); margin-top: 12px; }
+.edit-row { display: flex; flex-direction: column; gap: 6px; }
+.edit-row label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
+.edit-row textarea.pit { min-height: 96px; }
+.edit-flags { display: flex; flex-wrap: wrap; gap: var(--spacing-4); }
+.edit-flag { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; font-size: 16px; }
+.edit-flag input { width: 24px; height: 24px; }
+.edit-keys { display: flex; gap: var(--spacing-3); }
+.edit-alert { margin: 0; padding: 10px 14px; border-radius: 14px; white-space: pre-line; color: var(--notice); background: rgba(0, 0, 0, 0.06); }

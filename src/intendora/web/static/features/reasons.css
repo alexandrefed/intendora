@@ -1,0 +1,27 @@
+/* The keys beside a reason that is not yet the person's: low keys, at least 44 px, the field at 16 px so a phone does not zoom. */
+.details .reason .reason-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2); margin-top: var(--spacing-2); }
+.details .reason .reason-key {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--spacing-4);
+  border: 0;
+  border-radius: var(--rounded-key-low);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+}
+.details .reason .reason-field {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--rounded-key-low);
+}
+.details .reason .reason-alert { margin: var(--spacing-2) 0 0; color: var(--text-primary); font-weight: 600; overflow-wrap: anywhere; }

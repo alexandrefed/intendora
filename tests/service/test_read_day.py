@@ -24,8 +24,8 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
-from conftest import BUILD, day_grid, mod
 
+from conftest import BUILD, day_grid, mod
 from intendora.ops.context import Ctx
 
 DAY, NEXT_DAY = date(2026, 12, 7), date(2026, 12, 8)
@@ -36,17 +36,18 @@ SETTINGS = {"time_zone": "Europe/Paris", "day_start": "04:00"}
 
 HEADER_KEYS = {
     "nothing_scheduled", "morning_strip", "marked_through_ai", "review_due_today", "low_capacity",
-    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting",
+    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "revisit", "palette", "reviews_done_today",
 }  # fmt: skip
 BODY_KEYS = {"day", "seq", "generated_at", "next_day_start_at", "header", "cells", "nodes"}
 STATE_KEYS = {
-    "node_id", "type", "state", "title", "icon", "priority", "target", "done_today", "level", "badge", "time_slots",
+    "node_id", "type", "state", "title", "icon", "image", "priority", "target", "done_today", "level", "badge", "time_slots",
     "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "label", "actions", "seq",
     "undo_event_id", "ack_event_id",
+    "ai_name", "even_just", "owner",  # the panel's own facts, on the node's state (no top-level `panel_facts`): the AI a Done came through, the minimum
 }  # fmt: skip
 ACTIONS = {
     "done", "skip", "skip_time_slot", "plan_for_today", "do_it_anyway", "mark_delivered", "details", "why", "history",
-    "open_block", "acknowledge", "done_yesterday", "undo",
+    "open_block", "open_goal_grid", "break_down", "acknowledge", "done_yesterday", "undo", "confirm_achieved", "add_successor",
 }  # fmt: skip
 NOT_SQUARES = {
     "h-nopos",
@@ -168,9 +169,16 @@ def test_the_build_fixture_is_the_one_the_cell_tests_expect(build_store):
 
 
 # ---------------------------------------------------------------- the cells, on the build fixture
+def test_the_day_body_has_no_panel_facts_the_facts_are_on_each_nodes_own_state(build_store):
+    body = read(build_store)
+    assert "panel_facts" not in body, "the panel's facts belong on each node's state"
+    states = by_id(body)
+    assert all("ai_name" in s and "even_just" in s for s in states.values())
+
+
 def test_the_build_fixture_gives_81_cells_row_by_row_with_the_centre_in_the_middle(build_store):
     body = read(build_store)
-    assert BODY_KEYS <= set(body)
+    assert set(body) >= BODY_KEYS
     cells = body["cells"]
     assert len(cells) == 81
     assert [c["cell"] for c in cells] == [f"{r}-{c}" for r in range(1, 10) for c in range(1, 10)]
@@ -221,7 +229,8 @@ def test_the_build_fixture_shows_18_nodes_at_most_73_and_every_one_has_a_square(
     assert set(states) == placed(body)
     assert [c["node_id"] for c in body["cells"]].count(None) == 81 - 26
     for s in states.values():
-        assert set(s) == STATE_KEYS
+        live_goal = s["type"] == "goal" and s["state"] == "goal"  # the centre carries none
+        assert set(s) == STATE_KEYS | ({"not_broken_down"} if live_goal else set())  # the one key a live Goal gains
         assert set(s["actions"]) <= ACTIONS and s["priority"] in ("iu", "i", "u", "n")
 
 
@@ -271,7 +280,7 @@ def test_the_cells_and_nodes_of_project_are_those_of_read_day(shared):
 
 def test_a_day_read_carries_the_day_and_the_seq_of_the_store(shared):
     body = read(shared)
-    assert BODY_KEYS <= set(body)
+    assert set(body) >= BODY_KEYS
     assert str(body["day"]) == "2026-12-07"
     assert body["seq"] == meta_seq(shared) > 0
     assert body["generated_at"] and body["next_day_start_at"]
@@ -474,7 +483,7 @@ def test_the_route_answers_with_the_day_the_cells_and_the_header(client, shared)
     r = get(client, shared)
     assert r.status_code == 200
     body = r.json()
-    assert body["ok"] is True and BODY_KEYS <= set(body)
+    assert body["ok"] is True and set(body) >= BODY_KEYS
     assert str(body["day"]) == "2026-12-07" and len(body["cells"]) == 81
     assert body["cells"] == json.loads(json.dumps(read(shared)["cells"]))
     assert len(by_id(body)) == 19 and len(suggested(body)) == 1
@@ -485,7 +494,7 @@ def test_the_header_carries_every_field_of_9_3(client, shared):
     assert r.status_code == 200
     header = r.json()["header"]
     assert isinstance(header, dict)
-    assert HEADER_KEYS <= set(header), HEADER_KEYS - set(header)
+    assert set(header) >= HEADER_KEYS, HEADER_KEYS - set(header)
 
 
 @pytest.mark.parametrize("bad", ["24-11-2026", "2026-12-32", "2026-02-30", "tomorrow", "2026-1-7"])
@@ -511,7 +520,7 @@ def test_an_empty_store_says_the_setup_has_not_started_with_81_empty_squares(cli
         assert len(body["cells"]) == 81 and all(c["node_id"] is None for c in body["cells"])
         assert [c["cell"] for c in body["cells"]][:3] == ["1-1", "1-2", "1-3"]
         assert len(body["nodes"]) == 0
-        assert HEADER_KEYS <= set(body["header"])
+        assert set(body["header"]) >= HEADER_KEYS
     finally:
         s.close()
 
