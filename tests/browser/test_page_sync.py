@@ -108,7 +108,7 @@ class Open:
         self.context = browser.new_context(
             viewport=PHONE if self.phone else DESKTOP, has_touch=self.phone, is_mobile=self.phone
         )
-        self.context.set_default_timeout(4000)
+        self.context.set_default_timeout(10000)
         self.page = self.context.new_page()
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))

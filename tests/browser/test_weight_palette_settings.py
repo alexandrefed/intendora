@@ -1,4 +1,4 @@
-# ruff: noqa: F811  (the fixtures come from other test modules and are used by name)
+# ruff: noqa: F811  (the fixture `world` comes from another test file's screen and is used by name)
 """Node `weight-palette-page` (part 2 of 2, load is test_weight_palette_at_load.py): Settings offers "Weight Lifts" and choosing it repaints.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 Two files because the `browser` fixture of support_page_steps and the `pages` fixture of support_setup_app each start Playwright's sync API and cannot share a process.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from support_page_steps import BROWSER
-from support_setup_app import clean, eventually, pages, service, settings_of  # noqa: F401
+from support_setup_app import clean, eventually, settings_of
 from test_settings_rest import (  # noqa: F401
     SIZES,
     changed_on_settings,

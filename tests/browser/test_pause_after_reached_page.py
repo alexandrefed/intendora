@@ -35,7 +35,7 @@ THE DOM CONTRACT (derived; the tests rely on exactly these)
   * Centre goal (`g-kitchen`): after `Yes, achieved` the page does NOT show the pause sheet's minute as a gate and does not open Session 1. It shows
     the goal's whole path, `[data-view="history"]` for that node with every row of `GET /api/history?node_id=g-kitchen`, and a key named
     `Start the next goal when you are ready` inside that view. Pressing it shows Session 1: `#setup` with the first question of the part `centre`
-    (`[data-question="<id>"]`, id read from the served script). Closing the view (its `Close` key or Escape) leaves no setup on the page.
+    (`#setup .stext`, the next question). Closing the view (its `Close` key or Escape) leaves no setup on the page.
     (Whether the pause is shown to the centre goal before the path page is the builder's choice: `reach_the_path` handles the pause sheet if it
     shows, and the tests never require it for the centre goal.)
 """
@@ -118,7 +118,7 @@ class Pause(ConfirmPage):
             is_mobile=self.phone,
         )
         self.page = self.context.new_page()
-        self.page.set_default_timeout(3000)
+        self.page.set_default_timeout(10000)
         self.page.on("request", lambda r: self.requests.append(r))
         self.page.goto(url + "/app", wait_until="load")
         self.page.wait_for_selector('[role="gridcell"][data-node]')
@@ -395,10 +395,6 @@ def test_squares_counts_and_the_review_read_the_same_with_and_without_a_written_
 
 
 # ================================================================ 4. the centre goal: the whole path, and Session 1 only on the key
-def first_question_of_centre(url):
-    return get_json(url, "/api/setup/script?session=centre")["questions"][0]["id"]
-
-
 def reach_the_path(p):
     """After confirming the centre goal: wait for the goal's whole path (its History view). If the pause sheet shows first, `Done` is pressed."""
     end = 8.0
@@ -410,12 +406,11 @@ def reach_the_path(p):
     return p.page.locator(HISTORY)
 
 
-def setup_shown(p, question):
-    return p.page.locator(f'#setup [data-question="{question}"]:visible').count() > 0
+def setup_shown(p):
+    return p.page.locator("#setup .stext:visible").count() > 0
 
 
 def test_confirming_the_centre_goal_shows_its_whole_path_and_the_key_and_does_not_open_session_1(both):
-    question = first_question_of_centre(both.url)
     both.open_confirm(CENTRE)
     both.press(both.key("Yes, achieved"))
     view = reach_the_path(both)
@@ -426,26 +421,24 @@ def test_confirming_the_centre_goal_shows_its_whole_path_and_the_key_and_does_no
     shown = {e["id"] for e in history_of(both.url, CENTRE)}
     rows = both.page.eval_on_selector_all(HISTORY_ROWS, "els => els.map(e => e.dataset.historyEvent)")
     assert shown and set(rows) == shown, "the page does not list the goal's whole history"
-    assert both.page.locator("#setup").count() == 0 or not setup_shown(both, question), (
+    assert both.page.locator("#setup").count() == 0 or not setup_shown(both), (
         "Session 1 opened on the confirmation alone"
     )
-    assert both.posts("keep_session") == []
     # the key opens Session 1
     both.press(key)
-    both.page.wait_for_selector(f'#setup [data-question="{question}"]', state="visible")
-    assert setup_shown(both, question)
+    both.page.wait_for_selector("#setup .stext", state="visible")
+    assert setup_shown(both)
 
 
 def test_leaving_the_path_page_without_the_key_opens_nothing(both):
     """must-refuse: Close and Escape open no setup. Its must-allow twin is the key in the test above."""
-    question = first_question_of_centre(both.url)
     both.open_confirm(CENTRE)
     both.press(both.key("Yes, achieved"))
     view = reach_the_path(both)
     both.press(view.get_by_role("button", name="Close", exact=True))
     assert both.wait(lambda: both.page.locator(HISTORY).count() == 0)
-    assert not setup_shown(both, question)
-    assert both.page.locator("#setup [data-question]:visible").count() == 0
+    assert not setup_shown(both)
+    assert both.page.locator("#setup .stext:visible").count() == 0
     assert both.dialogs() == 0
 
 
@@ -455,4 +448,4 @@ def test_a_goal_that_is_not_the_centre_has_no_next_goal_key_and_its_history_does
     both.page.wait_for_selector(PAUSE, state="visible")
     assert both.page.locator(HISTORY).count() == 0
     assert both.page.get_by_role("button", name=WORDS["next_goal"], exact=True).count() == 0
-    assert both.page.locator("#setup [data-question]:visible").count() == 0
+    assert both.page.locator("#setup .stext:visible").count() == 0

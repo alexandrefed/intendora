@@ -32,20 +32,17 @@ export function childrenOf(data, parentId) {
 
 export function mount(app) {
   document.addEventListener("intendora:group-middle", (event) => {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const parentId = event && event.detail && event.detail.parent_id;
+    const parentId = event?.detail?.parent_id;
     if (parentId) openScreen(app, parentId);
   });
 }
 
 async function openScreen(app, parentId) {
   const out = await read(`/api/node/${encodeURIComponent(parentId)}`);
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  if (!out.ok || !out.answer || !out.answer.links) return app.notice.problem(WORDS.unreadable);
+  if (!out.ok || !out.answer?.links) return app.notice.problem(WORDS.unreadable);
   const data = out.answer;
   const kids = childrenOf(data, parentId);
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const parentTitle = (data.titles && data.titles[parentId]) || (data.node && data.node.title) || "";
+  const parentTitle = (data.titles?.[parentId]) || (data.node?.title) || "";
 
   const form = el("section", "gm");
   form.dataset.screen = "group-middle";
@@ -119,8 +116,7 @@ async function openScreen(app, parentId) {
     if (!sent.ok) return app.notice.problem(sent.message); // the screen stays, with what was typed
     app.applyPatch(app.main, sent.answer.patch || {}, true); // the grid a write was made for takes the changed cells too
     app.sheet.close();
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const eventId = sent.answer.undo && sent.answer.undo.event_id;
+    const eventId = sent.answer.undo?.event_id;
     if (eventId) {
       app.notice.recorded(async () => {
         const back = await write("reverse_event", { event_id: eventId });

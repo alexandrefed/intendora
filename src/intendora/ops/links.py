@@ -1,4 +1,4 @@
-"""Create, change or retire a SUPPORTS, REQUIRES or BLOCKS link, and record it (architecture 7.4 and 7.7).
+"""Create, change or retire a SUPPORTS, REQUIRES or BLOCKS link, and record it.
 
 The layer rules are enforced here, whoever calls: a refusal raises `Refused` and writes nothing.
 """
@@ -7,6 +7,7 @@ import json
 
 from intendora import model as m
 from intendora import queries as q
+from intendora.content import shapes
 from intendora.ops import Invalid, NotFound, Refused, ids, run
 from intendora.ops.events import NothingMatched, append_event
 
@@ -55,7 +56,7 @@ def _type_of(tx, node_id):
 
 
 def source_for(actor, reason, explicit, stored_reason, stored_source, path=""):
-    """Whose words a reason is (AD-20), for a link or for a waiting successor's placement reason.
+    """Whose words a reason is, for a link or for a waiting successor's placement reason.
 
     A source never comes from the actor's own claim: what the file says is checked, and what it leaves out is derived
     from who is writing. An agent may not write `person` where the stored source is not already `person`.
@@ -87,6 +88,7 @@ def check_rules(tx, typ, from_id, to_id, desired):
             raise Refused(
                 "that_link_is_not_allowed_between_these_types", f"A {from_type} cannot support a {to_type}.", where
             )
+        check_no_loop(tx, from_id, to_id, where)
     else:
         blocker_type = to_type if typ == "REQUIRES" else from_type
         if blocker_type == "Habit":
@@ -94,6 +96,23 @@ def check_rules(tx, typ, from_id, to_id, desired):
                 "a_habit_cannot_be_a_blocker", "A Habit is never done, so it cannot block or be required.", where
             )
     check_position(tx, from_id, to_id, desired, where)
+
+
+def check_no_loop(tx, from_id, to_id, where):
+    """No live chain of SUPPORTS leads back to the node (GR27: a node may support several goals, so there is no one-parent rule). Relate's constraints
+    cannot follow a path, so every write of a SUPPORTS link meets this check here."""
+    if from_id == to_id or tx.query(q.LIVE_WAY_UP, {"parent": to_id, "child": from_id})[0]["n"]:
+        raise Refused(
+            "a_link_never_closes_a_loop",
+            "That would make a goal support itself through the goals it sits under.",
+            where,
+        )
+
+
+LIVE_POSITIONS = (  # the squares under a parent that hold a child now
+    "MATCH (c:Node)-[r:SUPPORTS]->(p:Node {id: $parent}) "
+    "WHERE r.position IS NOT NULL AND r.ended_at IS NULL AND c.id <> $child RETURN r.position AS position"
+)
 
 
 def check_position(tx, from_id, to_id, desired, where):
@@ -109,11 +128,16 @@ def check_position(tx, from_id, to_id, desired, where):
             "a_parent_has_at_most_eight_positioned_children", "Some of these belong under a new middle Goal.", where
         )
     if tx.query(q.LIVE_CHILDREN_AT_POSITION, {**args, "position": position})[0]["n"]:
-        raise Refused(
-            "one_node_per_position_under_a_parent",
-            "This position is already used under this Goal. Choose another position.",
-            where,
-        )
+        raise Refused("one_node_per_position_under_a_parent", taken_position_message(tx.query, to_id, from_id), where)
+
+
+def taken_position_message(query, parent_id, child_id=""):
+    """The one sentence for a taken square, in plain words, with the free squares named (GR28). `query` is a store's or a transaction's."""
+    used = {r["position"] for r in query(LIVE_POSITIONS, {"parent": parent_id, "child": child_id})}
+    free = ", ".join(shapes.POSITION_NAMES[p - 1] for p in range(1, 9) if p not in used)
+    if not free:
+        return "This position is already used under this Goal, and every square of its block is taken."
+    return f"This position is already used under this Goal. The free squares are {free}."
 
 
 def put_link(tx, ctx, typ, from_id, to_id, desired, existing, op="load_link", waiting=False):
@@ -184,9 +208,9 @@ def retire_link(tx, ctx, typ, from_id, to_id, existing, at):
     )
 
 
-# ---------------------------------------------------------------- edit_link (step 10a1)
+# ---------------------------------------------------------------- edit_link
 def edit_link(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Rewrite the reason of one SUPPORTS, REQUIRES or BLOCKS link by its id; the old words stay in the event (Story 9.1)."""
+    """Rewrite the reason of one SUPPORTS, REQUIRES or BLOCKS link by its id; the old words stay in the event."""
     from intendora.ops import record
 
     key = record.check_body(body, ("link_id", "reason"))
@@ -211,7 +235,7 @@ def edit_link(store, body, *, actor, via, now=None, connection=None, centre=None
 
     def work(tx, ctx, _seen):
         for typ in MANAGED:
-            rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": link_id})
+            rows = tx.query(q.LINK_BY_ID[typ], {"id": link_id})
             if rows and rows[0]["props"].get("ended_at") is None:
                 break
         else:
@@ -222,13 +246,13 @@ def edit_link(store, body, *, actor, via, now=None, connection=None, centre=None
         if stored.get("reason") == reason and stored.get("reason_source") == source:
             return {"replayed": False, "link_id": link_id, "changed": False}, []
         props = {**stored, "reason": reason, "reason_source": source}
-        if tx.query(q.UPDATE_LINK_BY_ID_10A1[typ], {"id": link_id, "props": props})[0]["n"] != 1:
+        if tx.query(q.UPDATE_LINK_BY_ID[typ], {"id": link_id, "props": props})[0]["n"] != 1:
             raise NothingMatched(f"the link {link_id} was not found")
         summary = {"type": typ, "from": from_id, "to": to_id, "id": link_id}
         event = append_event(
             tx, ctx, "edit_link", node_id=from_id, link_id=link_id, idempotency_key=key,
             before={**summary, "reason": stored.get("reason"), "reason_source": stored.get("reason_source")},
-            after={**summary, "reason": reason, "reason_source": source},
+            after={**summary, "reason": reason, "reason_source": source}, why=reason,
         )  # fmt: skip
         return {"replayed": False, "link_id": link_id, "changed": True}, [event]
 
@@ -244,7 +268,7 @@ KEEPABLE = ("suggested:", "carried:")  # the sources whose words the person can 
 
 def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=None):
     """`Use these words`: the person keeps a reason that is not yet theirs. The words stay, only `reason_source` becomes `person`,
-    with one `changed` event holding the old and the new source. `link_id` names a link's reason, `node_id` a waiting successor's placement reason (Story 9.3)."""
+    with one `changed` event holding the old and the new source. `link_id` names a link's reason, `node_id` a waiting successor's placement reason."""
     from intendora.ops import record
 
     key = record.check_body(body, ("link_id", "node_id"))
@@ -271,7 +295,7 @@ def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=No
     def work(tx, ctx, _seen):
         if link_id is not None:
             for typ in MANAGED:
-                rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": link_id})
+                rows = tx.query(q.LINK_BY_ID[typ], {"id": link_id})
                 if rows and rows[0]["props"].get("ended_at") is None:
                     break
             else:
@@ -279,9 +303,9 @@ def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=No
             stored = rows[0]["props"]
             check(stored.get("reason_source"), stored.get("reason"), "link_id")
             if (
-                tx.query(
-                    q.UPDATE_LINK_BY_ID_10A1[typ], {"id": link_id, "props": {**stored, "reason_source": "person"}}
-                )[0]["n"]
+                tx.query(q.UPDATE_LINK_BY_ID[typ], {"id": link_id, "props": {**stored, "reason_source": "person"}})[0][
+                    "n"
+                ]
                 != 1
             ):
                 raise NothingMatched(f"the link {link_id} was not found")
@@ -313,7 +337,7 @@ def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=No
     )  # fmt: skip
 
 
-# ---------------------------------------------------------------- the doors' own link operations (step 10b1)
+# ---------------------------------------------------------------- the doors' own link operations
 def check_for_door(tx, typ, from_id, to_id, desired):
     """`check_rules` for a person's or an agent's write: a used position names the field `position`."""
     try:
@@ -334,7 +358,7 @@ def _exists(tx, node_id):
 
 
 def link(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Give two existing nodes a SUPPORTS, REQUIRES or BLOCKS link (architecture 8.2, Story 9.2)."""
+    """Give two existing nodes a SUPPORTS, REQUIRES or BLOCKS link."""
     from intendora.ops import record
 
     key = record.check_body(body, ("type", "from_id", "to_id", "reason", "position", "waiting"))
@@ -365,7 +389,7 @@ def link(store, body, *, actor, via, now=None, connection=None, centre=None):
     def work(tx, ctx, _seen):
         _exists(tx, from_id)
         _exists(tx, to_id)
-        if tx.query(q.LIVE_LINK_OF_TYPE_10B1[typ], {"from_id": from_id, "to_id": to_id}):
+        if tx.query(q.LIVE_LINK_OF_TYPE[typ], {"from_id": from_id, "to_id": to_id}):
             raise Refused("that_link_exists_already", "These two nodes are already linked this way.", "to_id")
         desired = {"reason": reason, "reason_source": source_for(ctx.actor, reason, None, None, None, "reason")}
         if typ == "SUPPORTS":
@@ -392,7 +416,7 @@ def link(store, body, *, actor, via, now=None, connection=None, centre=None):
 
 
 def retire_link_op(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """End a link by its id: `ended_at` set, the position kept as `position_was`, the link itself kept (architecture 7.4, 8.2)."""
+    """End a link by its id: `ended_at` set, the position kept as `position_was`, the link itself kept."""
     from intendora.ops import record
 
     key = record.check_body(body, ("link_id",))
@@ -401,7 +425,7 @@ def retire_link_op(store, body, *, actor, via, now=None, connection=None, centre
 
     def work(tx, ctx, _seen):
         for typ in MANAGED:
-            rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": link_id})
+            rows = tx.query(q.LINK_BY_ID[typ], {"id": link_id})
             if rows:
                 break
         else:
@@ -414,7 +438,7 @@ def retire_link_op(store, body, *, actor, via, now=None, connection=None, centre
         props["ended_at"] = at
         if "position" in stored:
             props["position_was"] = stored["position"]
-        if tx.query(q.UPDATE_LINK_BY_ID_10A1[typ], {"id": link_id, "props": props})[0]["n"] != 1:
+        if tx.query(q.UPDATE_LINK_BY_ID[typ], {"id": link_id, "props": props})[0]["n"] != 1:
             raise NothingMatched(f"the link {link_id} was not found")
         summary = {"type": typ, "from": from_id, "to": to_id, "id": link_id}
         event = append_event(
@@ -441,8 +465,8 @@ def _new_goal_id(tx):
             return found
 
 
-def group_under(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
-    """Group two or more of a parent's positioned children under a new middle Goal, in one transaction (FR-7, Story 7.6).
+def group_under(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
+    """Group two or more of a parent's positioned children under a new middle Goal, in one transaction.
 
     The middle Goal takes one of the positions the children free, with the person's reason (source `person`); each child's link moves
     under it with its own reason and source unchanged, at positions 1 to 8 in the order the children held; the old links end as
@@ -563,7 +587,7 @@ def check_reverse_group(tx, event_id):
         raise Refused("that_kind_of_event_is_not_undone_here", "Undo the grouping itself.", "event_id")
     new_ids = [m_["new_link"] for m_ in recorded["moved"]]
     for link_id in [*new_ids, recorded["middle_link"]]:
-        if not any(tx.query(q.LINK_BY_ID_10A1["SUPPORTS"], {"id": link_id})):
+        if not any(tx.query(q.LINK_BY_ID["SUPPORTS"], {"id": link_id})):
             raise Refused("this_was_changed_again_since", history.AGAIN, "event_id")
     return recorded
 
@@ -577,7 +601,7 @@ def reverse_group(tx, ctx, event_id, key):
     at = ctx.clock()
     history.end_links(tx, [*new_ids, recorded["middle_link"]], at)
     history.reopen_links(tx, [m_["old_link"] for m_ in recorded["moved"]])
-    tx.query(q.ARCHIVE_NODE_10B1, {"id": recorded["middle"], "at": at})
+    tx.query(q.CONFIRM_SET_ARCHIVED, {"id": recorded["middle"], "at": at})
     event = append_event(
         tx, ctx, "reverse_event", node_id=recorded["middle"], kind="undone", reverses=event_id, idempotency_key=key,
         after={"command": {"event_id": event_id}},

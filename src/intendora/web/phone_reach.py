@@ -19,7 +19,6 @@ SESSIONLESS = (
 )
 APP_PHONE_ROUTES = (
     "/",
-    "/page-modules.js",
     "/app-features.js",
     "/app-features.css",
     "/static/{path:path}",

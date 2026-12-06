@@ -1,4 +1,4 @@
-"""Which device is calling (step 3, slice 3a): the one place that reads the forwarded address.
+"""Which device is calling: the one place that reads the forwarded address.
 
 Tailscale Serve sits in front of the service and sets `X-Forwarded-For` to the source address of the connection, replacing
 any value the client sent. The service listens on loopback only, so a request that carries the header and comes from a
@@ -30,7 +30,7 @@ CONNECTOR_PATHS = frozenset(
         "/auth/callback",
     }
 )
-# The connector's logo (decision 0008), which the AI app shows beside the connector: the only files the public way also answers, to GET and HEAD.
+# The connector's logo, which the AI app shows beside the connector: the only files the public way also answers, to GET and HEAD.
 LOGO_FILES = frozenset(
     {"/favicon.ico", "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/static/icons/icon-tab.svg"}
 )
@@ -75,9 +75,8 @@ class Callers:
         self.public_hosts = frozenset(h.strip().lower() for h in public_hosts)
         self.open_connector = bool(open_connector)
         self.public_port = public_port
-        self.open_page = bool(
-            open_page
-        )  # phones on: any device is admitted on the public way; the phone door judges it there
+        # phones on: any device is admitted on the public way; the phone door judges it there
+        self.open_page = bool(open_page)
 
     def device_of(self, scope):
         """`(device, through_proxy)` for a request scope."""
@@ -101,9 +100,8 @@ class Callers:
         if self.open_connector and (path in CONNECTOR_PATHS or path in LOGO_FILES):
             return True
         if device in self.connector_devices:
-            return (
-                path in CONNECTOR_PATHS or path in LOGO_FILES
-            )  # the method is judged by PublicPaths: GET and HEAD only
+            # the method is judged by PublicPaths: GET and HEAD only
+            return path in CONNECTOR_PATHS or path in LOGO_FILES
         return device in self.person_devices or (not through_proxy and device in self.local_peers)
 
     def public_route(self, device, host, through_proxy=False, port=None):

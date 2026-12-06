@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 15e: after two quiet days a low-capacity day is offered, and he can choose one any day (Story 10.5; experience/04-daily-use.md "After two quiet days"; EXPERIENCE.md Flow C and the menu
 row `Low-capacity day`). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -32,16 +31,13 @@ DOM contract the builder implements (derived; the spec names the words, not the 
 from datetime import datetime
 
 import pytest
-from support_page_steps import (  # noqa: F401
+from support_page_steps import (
     BROWSER,
-    DESKTOP,
-    MONDAY,
     OBSTACLES,
     PHONE,
     TZ,
     VIEWPORTS,
     Page,
-    browser,
     node_state,
     record,
     service,

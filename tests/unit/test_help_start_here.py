@@ -1,4 +1,4 @@
-"""Slice 3 of the guided first run: `intendora --help`, the README's Start here, and the installers' last step.
+"""Slice 3 of the guided first run: `intendora --help`, the README's Setup and run, and the installers' last step.
 
 Plan sections 6 and 7. Wording is pinned only where a person types or looks for it: command names, the group names "Start here:"
 and "Every day:", the one message, the two installer lines. A check that refused everything cannot pass: each must-refuse has a
@@ -150,7 +150,7 @@ def test_each_commands_own_help_keeps_its_description(tmp_path, command, words):
     assert proc.returncode == 0 and words in " ".join(proc.stdout.split()), proc.stdout
 
 
-# --------------------------------------------------------------------------------------------------------- README Start here
+# --------------------------------------------------------------------------------------------------------- README Setup and run
 
 
 def readme():
@@ -158,18 +158,18 @@ def readme():
 
 
 def start_here():
-    m = re.search(r"^## Start here\n(.*?)(?=^## )", readme(), re.M | re.S)
-    assert m, "no 'Start here' section"
+    m = re.search(r"^## Setup and run\n(.*?)(?=^## )", readme(), re.M | re.S)
+    assert m, "no 'Setup and run' section"
     return m.group(1)
 
 
-def test_the_first_code_span_is_uvx_and_the_two_installers_follow_it():
+def test_the_first_code_span_is_the_no_key_demo_then_uvx_and_the_two_installers_follow():
     s = start_here()
-    assert re.search(r"`([^`]+)`", s).group(1) == UVX_LINE
-    assert s.find(UVX_LINE) < s.find(SH_LINE) < s.find(PS_LINE)
+    assert re.search(r"`([^`]+)`", s).group(1) == "uv run intendora demo"
+    assert s.find("`" + UVX_LINE + "`") < s.find(SH_LINE) < s.find(PS_LINE)
 
 
-def test_start_here_says_it_asks_a_few_questions_before_any_fold():
+def test_the_ai_route_says_it_asks_a_few_questions_before_any_fold():
     s = start_here()
     before_folds = s.split("<details", 1)[0]
     assert re.search(r"asks you a few questions", before_folds, re.I), before_folds
@@ -179,7 +179,7 @@ def test_start_here_says_it_asks_a_few_questions_before_any_fold():
 def test_the_manual_archive_route_sits_inside_a_fold_and_the_first_screen_does_not_carry_it():
     s = start_here()
     folds = re.findall(r"<details[^>]*>.*?</details>", s, re.S)
-    assert len(folds) >= 2, "Start here needs two folds: the script/manual route, and what it does for each AI app"
+    assert len(folds) >= 2, "Setup and run needs two folds: the script/manual route, and what it does for each AI app"
     assert any("archive/refs/tags/v" in f for f in folds)
     assert "archive/refs/tags/v" not in re.sub(r"<details[^>]*>.*?</details>", "", s, flags=re.S)
     assert any("what it does for each ai app" in f.lower() for f in folds)
@@ -190,7 +190,7 @@ def test_intendora_share_appears_nowhere_in_the_readme():
     assert not re.search(r"uv run intendora share", readme())
 
 
-def test_the_demo_line_stays_in_start_here():
+def test_the_demo_line_stays_in_setup_and_run():
     assert "uvx intendora demo" in start_here()
 
 

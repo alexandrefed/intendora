@@ -1,4 +1,4 @@
-"""Load a grid file `intendora-grid/1` into a store (architecture AD-3, AD-18; plan step 1).
+"""Load a grid file `intendora-grid/1` into a store.
 
 The whole file is validated first. Then, in one transaction, every node, link and the Settings record that is new or
 different is written, each with one `changed` event (actor `person`, via `loader`). A file that changes nothing writes
@@ -12,7 +12,7 @@ from intendora import model as m
 from intendora import queries as q
 from intendora import schema
 from intendora.gridfile import GridFileInvalid, load_json, validate
-from intendora.ops import Refused
+from intendora.ops import Refused, obstacles
 from intendora.ops import links as link_ops
 from intendora.ops import nodes as node_ops
 from intendora.ops import settings as settings_ops
@@ -38,7 +38,7 @@ def load_file(store, path, now=None, retire_missing=False, actor="person"):
 def load_grid(store, data, now=None, retire_missing=False, actor="person"):
     """Validate the whole file, then write it in one transaction. Raises GridFileInvalid with nothing written.
 
-    `actor` is who loads: `person` or `agent:<name>`, set by the door and never by the file (AD-7). The day each event
+    `actor` is who loads: `person` or `agent:<name>`, set by the door and never by the file. The day each event
     carries comes from the Settings already stored, or from the file's own settings on a first load.
     """
     if not isinstance(actor, str) or not m.ACTOR_FORM.match(actor):
@@ -105,7 +105,7 @@ def _missing(data, existing_nodes, existing_links):
     return found
 
 
-def _write(tx, data, retire_missing, actor, now):  # noqa: C901
+def _write(tx, data, retire_missing, actor, now):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     result = LoadResult()
     stored_settings = tx.query(q.GET_SETTINGS)
     if stored_settings:
@@ -166,7 +166,16 @@ def _write(tx, data, retire_missing, actor, now):  # noqa: C901
             desired = node_ops.placement_source(
                 node_ops.node_properties(n), stored, ctx.actor, f"nodes[{index}].placement_reason_source"
             )
-            wrote = node_ops.put_node(tx, ctx, desired, n["type"], stored, step_of_before.get(n["id"]), after)
+            wrote = node_ops.put_node(
+                tx,
+                ctx,
+                desired,
+                n["type"],
+                stored,
+                step_of_before.get(n["id"]),
+                after,
+                plans=obstacles.plans_in(n),
+            )
         except Refused as r:
             r.path = (
                 r.path if r.path.startswith("nodes[") and r.path.endswith("]") and "." in r.path else f"nodes[{index}]"

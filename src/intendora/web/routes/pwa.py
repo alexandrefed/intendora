@@ -11,7 +11,7 @@ PHONE_OPERATIONS = frozenset()
 _BODY = (resources.files("intendora.web") / "static" / "manifest.webmanifest").read_bytes()
 
 
-async def manifest(request):  # noqa: ARG001
+async def manifest(_request):
     return Response(_BODY, media_type="application/manifest+json")
 
 

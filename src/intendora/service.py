@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from intendora import __version__, appconfig, client
+from intendora import __version__, appconfig, client, seams
 from intendora import guide_words as words
 from intendora import home as home_mod
 
@@ -22,7 +22,6 @@ LABEL = "org.intendora"
 UNIT_NAME = "intendora"
 DESCRIPTION = "Intendora (set up by `intendora`; remove it with `intendora service --remove`)"
 LOG_FILE = "intendora.log"
-HEALTH_WAIT_VARIABLE = "INTENDORA_SERVICE_HEALTH_WAIT"
 HEALTH_WAIT = 20.0
 HEALTH_STEP = 0.25
 REMOVED, NONE, NOT_OURS = "removed", "none", "not-ours"
@@ -127,10 +126,7 @@ def find_program():
 
 
 def health_wait():
-    try:
-        return float(os.environ.get(HEALTH_WAIT_VARIABLE) or HEALTH_WAIT)
-    except ValueError:
-        return HEALTH_WAIT
+    return seams.service_health_wait(HEALTH_WAIT)
 
 
 def _answers(port):

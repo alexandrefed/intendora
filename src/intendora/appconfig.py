@@ -127,21 +127,22 @@ def write(path, snippet, now=None):
 
 
 def claude_desktop_path():
-    """Claude Desktop's own settings file on this platform (Windows is only named, never written: see claude_desktop_place)."""
+    """Claude Desktop's own settings file on this platform (on Windows the Microsoft Store copy when that is the one installed)."""
     home = pathlib.Path(os.path.expanduser("~"))
     if sys.platform == "darwin":
         return home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
     if sys.platform == "win32":
+        roaming = pathlib.Path(os.environ.get("APPDATA", home / "AppData" / "Roaming")) / "Claude"
+        local = os.environ.get("LOCALAPPDATA")
+        store = sorted(pathlib.Path(local).glob(WINDOWS_STORE_FOLDER)) if local and not roaming.is_dir() else []
         return (
-            pathlib.Path(os.environ.get("APPDATA", home / "AppData" / "Roaming"))
-            / "Claude"
-            / "claude_desktop_config.json"
-        )
+            store[0] if store else roaming / "claude_desktop_config.json"
+        )  # Claude from the Microsoft Store keeps its own copy
     return home / ".config" / "Claude" / "claude_desktop_config.json"
 
 
 def claude_desktop_place(proc_version="/proc/version"):
-    """'mac', 'windows', 'wsl' or 'linux'. Windows and WSL are where Intendora prints Claude Desktop's block and writes nothing."""
+    """'mac', 'windows', 'wsl' or 'linux'. WSL is where Intendora prints Claude Desktop's block and writes nothing; the guide writes the Windows file itself."""
     if sys.platform == "darwin":
         return "mac"
     if sys.platform == "win32":

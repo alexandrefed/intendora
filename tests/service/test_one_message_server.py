@@ -2,28 +2,25 @@
 
 Claude's apps ignore a server's `instructions`, so the connector's name and the first tool's description do the steering. Pinned through FastMCP's own client:
   * the server announces itself as exactly `Intendora` (a guard: it already does, and must keep doing so);
-  * `read_session_script` says in plain documentation words that it is where the setup starts when the person says "Set up my Intendora", and stays plain
+  * `read_setup` says in plain documentation words that it is where the setup starts when the person says "Set up my Intendora", and stays plain
     (no session numbers, none of the words aimed at the model's own decisions, under 300 characters);
   * no other tool's description changes (pinned byte for byte);
-  * a prompt `setup` titled "Set up my Intendora" asks the AI to start the setup with `read_session_script`.
+  * a prompt `setup` titled "Set up my Intendora" asks the AI to start the setup with `read_setup`.
 """
 
 import re
 
 import pytest
 from support_connector_serve import connect, live_app, raw_post, rpc, run_client
+from support_g_world import READ_SETUP_DESCRIPTION
 from support_onecmd import INIT
-from support_setup_drafts_and_tools import blank_store
+from support_store import blank_store
 
 NUMBERED = re.compile(r"session\s*\d|\d\s*to\s*\d|sessions?\s+\d", re.IGNORECASE)
 INSTRUCTION = re.compile(r"\b(allowed|classifier|must|never|only|outcome)\b", re.IGNORECASE)
 
-UNCHANGED = {
-    "read_method_guide": "Read the Intendora method guide",
-    "save_draft": "Save the person's answer to one question as a draft, in their own words, or a suggested wording, a skip or `That is all`.",
-    "open_session": "Open a part of the setup and say where it stands.",
-    "skip_session": "Pass the optional help part, when the person chooses to pass it; nothing is recorded in it.",
-}
+UNCHANGED = {"read_method_guide": "Read the Intendora method guide"}
+GONE = ("read_session_script", "save_draft", "open_session", "skip_session")  # replaced by read_setup, save and remove
 
 
 @pytest.fixture
@@ -49,13 +46,14 @@ def test_the_server_announces_its_name_as_exactly_Intendora(world):  # noqa: N80
 
 
 def test_the_first_setup_tool_says_it_is_where_the_setup_starts_when_the_person_says_set_up_my_intendora(world):
-    text = described(world)["read_session_script"]
+    text = described(world)["read_setup"]
     assert "set up my intendora" in text.lower(), text
 
 
 def test_that_description_stays_plain_documentation(world):
-    text = described(world)["read_session_script"]
+    text = described(world)["read_setup"]
     assert "set up my intendora" in text.lower(), text  # twin: it is the new text that is being judged
+    assert text.strip() == READ_SETUP_DESCRIPTION, text  # the wording lives in one place, support_g_world
     assert 0 < len(text.strip()) < 300, (len(text), text)
     assert not NUMBERED.search(text), text
     assert not INSTRUCTION.search(text), INSTRUCTION.search(text).group(0)
@@ -64,6 +62,11 @@ def test_that_description_stays_plain_documentation(world):
 @pytest.mark.parametrize("name", sorted(UNCHANGED))
 def test_no_other_tools_description_changes(world, name):
     assert described(world)[name] == UNCHANGED[name]
+
+
+@pytest.mark.parametrize("name", GONE)
+def test_the_old_setup_tools_are_gone(world, name):
+    assert name not in described(world)
 
 
 def test_the_checks_see_what_they_forbid():
@@ -82,7 +85,7 @@ def test_a_prompt_named_setup_titled_set_up_my_intendora_is_offered(world):
     assert found["setup"].title == "Set up my Intendora"
 
 
-def test_the_setup_prompt_asks_the_ai_to_start_with_read_session_script(world):
+def test_the_setup_prompt_asks_the_ai_to_start_with_read_setup(world):
     live, token = world
 
     async def fetch(c):
@@ -90,4 +93,4 @@ def test_the_setup_prompt_asks_the_ai_to_start_with_read_session_script(world):
 
     got = run_client(live, token, fetch)
     text = " ".join(getattr(m.content, "text", "") for m in got.messages)
-    assert "read_session_script" in text and "Intendora" in text, text
+    assert "read_setup" in text and "Intendora" in text, text

@@ -3,14 +3,14 @@
 Each block below keeps the words of the file it came from; no statement changed.
 """
 
-# ---- The Cypher of slice 5a3: the chain up to the centre Goal and the history of a node or a day (architecture 8.2).
+# ---- The Cypher of the chain up to the centre Goal and the history of a node or a day.
 CHAIN_CENTRE = (
-    "MATCH (g:Goal {centre: true}) WHERE g.archived_at IS NULL RETURN g.id AS id, properties(g) AS props LIMIT 1"
+    "MATCH (g:Node:Goal {role: 'centre'}) WHERE g.archived_at IS NULL RETURN g.id AS id, properties(g) AS props LIMIT 1"
 )
 
 _EVENT_COLUMNS = (
     "e.id AS id, e.seq AS seq, e.kind AS kind, e.op AS op, e.actor AS actor, e.via AS via, e.day AS day, e.at AS at, "
-    "e.time_slot AS time_slot, e.note AS note, e.evidence AS evidence"
+    "e.time_slot AS time_slot, e.note AS note, e.evidence AS evidence, e.why AS why"
 )
 _NODE_OF_EVENT = "head([(e)-[:ON]->(n:Node) | n.id]) AS node_id, head([(e)-[:ON]->(n:Node) | n.title]) AS title"
 HISTORY = {
@@ -26,7 +26,7 @@ HISTORY = {
     "all": f"MATCH (e:Event) RETURN {_EVENT_COLUMNS}, {_NODE_OF_EVENT} ORDER BY e.seq DESC",
 }
 
-# ---- Statements of the chain-order step: the way up from a node, with each link's place so a path can be judged (architecture 8.2 `goal_chain`).
+# ---- Statements of the chain-order step: the way up from a node, with each link's place so a path can be judged.
 CHAIN_UP_PLACED = (
     "MATCH (c:Node {id: $id})-[r:SUPPORTS]->(p:Node) WHERE r.ended_at IS NULL AND p.archived_at IS NULL "
     "RETURN p.id AS parent, p.title AS title, r.reason AS reason, r.reason_source AS reason_source, "

@@ -127,7 +127,7 @@ class Page:
             is_mobile=self.phone,
         )
         self.page = self.context.new_page()
-        self.page.set_default_timeout(3000)
+        self.page.set_default_timeout(10000)
         self.page.goto(url + "/app", wait_until="load")
         self.page.wait_for_selector('[role="gridcell"][data-node]')
         self.page.evaluate("window.__same_page = true")
@@ -355,7 +355,7 @@ def test_the_sheet_lists_the_evidence_with_dates_the_habit_records_and_the_agent
     text = evidence.inner_text()
     assert "First supper cooked" in text, "the Milestone achieved beneath it is evidence"
     assert DATE.search(text), f"the Milestone's date is not shown: {text!r}"
-    assert "Write the list" in text, "a Habit record is evidence"
+    assert "Write the list" not in text, "GR24: a Habit hangs under a Goal, so its record is no evidence of a Milestone"
     assert AGENT_LINK_OK in evidence.inner_html(), "an acknowledged agent's work is evidence, as a link"
     assert "Photograph the shelves" in text
 

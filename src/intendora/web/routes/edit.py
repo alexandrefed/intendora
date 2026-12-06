@@ -1,4 +1,4 @@
-"""The `edit_node` and `edit_link` operations, served at `POST /api/ops/<name>` (step 10a1). The door decides who is calling."""
+"""The `edit_node` and `edit_link` operations, served at `POST /api/ops/<name>`. The door decides who is calling."""
 
 from intendora.ops.links import edit_link
 from intendora.ops.nodes import edit_node

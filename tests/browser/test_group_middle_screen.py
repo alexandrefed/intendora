@@ -90,7 +90,7 @@ def scene(request, tmp_path):
     with serve_with_store(tmp_path) as (url, store), chromium() as browser:
         phone = request.param == "phone"
         context = browser.new_context(viewport=PHONE if phone else DESKTOP, has_touch=phone, is_mobile=phone)
-        context.set_default_timeout(4000)
+        context.set_default_timeout(10000)
         page = context.new_page()
         page.posts = []
         page.answers = []

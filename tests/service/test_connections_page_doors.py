@@ -2,7 +2,7 @@
 
 What stays: the three checks of what the door lets a person and an agent do with the connections (read the list and the addresses, connect, approve,
 disconnect, an empty store). The checks that read the old page's module files (`connections_12a.js` and its stylesheet) retired with those files;
-the screen is now Settings of the shell, pinned by tests/browser/test_connect_ai_app.py. The copy of this file as it was is in `_retired-20261129/`.
+the screen is now Settings of the shell, pinned by tests/browser/test_connect_ai_app.py.
 """
 
 import pytest

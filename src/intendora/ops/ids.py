@@ -1,4 +1,4 @@
-"""Ids for what the service creates (AD-15). Node ids come from the file; these are for links and events."""
+"""Ids for what the service creates. Node ids come from the file; these are for links and events."""
 
 import secrets
 import time

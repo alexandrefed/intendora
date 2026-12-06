@@ -19,7 +19,7 @@ import copy
 import json
 
 import pytest
-from support_setup_drafts_and_tools import SCRIPT, ScriptSwap
+from support_store import ScriptSwap
 
 from conftest import DEMO, mod
 
@@ -54,7 +54,7 @@ def served(tmp_path):
 
 
 def broken_script():
-    script = copy.deepcopy(SCRIPT)
+    script = copy.deepcopy(mod("content").load_script())
     for part in script["sessions"]:
         for q in part["questions"]:
             if q["id"] == BROKEN_QUESTION:

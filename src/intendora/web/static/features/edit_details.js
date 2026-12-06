@@ -1,4 +1,4 @@
-// Edit a node's fields from its details (Story 9.1). The single square gets an `Edit` key; it turns the details into a form
+// Edit a node's fields from its details. The single square gets an `Edit` key; it turns the details into a form
 // of the node's own values, `Save` sends ONE `edit_node` holding only what changed, and the answer's patch repaints the squares it
 // lists. A refusal or a conflict is shown in the person's own words beside the form, and every typed value stays where it is.
 import { read } from "/static/js/api.js";
@@ -45,8 +45,7 @@ export async function mount(app) {
       const n = app.trail[i].grid.nodeOf(nodeId);
       if (n) return n.seq;
     }
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    return ((app.day.nodes || []).find((n) => n.node_id === nodeId) || {}).seq;
+    return (app.day.nodes || []).find((n) => n.node_id === nodeId)?.seq;
   };
 
   function decorate(view) {

@@ -1,4 +1,4 @@
-"""Who takes a position the day roll freed (AD-17, architecture 7.4 "Successor placement").
+"""Who takes a position the day roll freed.
 
 The Step's own successor comes first, placed by the successor placement rule; otherwise the waiting link with the lowest
 rank under the same parent; otherwise the position stays empty. Both run inside the roll's transaction and write one
@@ -9,7 +9,7 @@ from intendora import model as m
 from intendora import queries as q
 from intendora.ops import Invalid, Refused, ids, run
 from intendora.ops.events import NothingMatched, append_event
-from intendora.ops.links import check_for_door, check_rules, managed
+from intendora.ops.links import check_for_door, check_rules, managed, taken_position_message
 
 NO_RANK = 10**9
 
@@ -25,7 +25,7 @@ def place_successor(tx, ctx, successor_id, parent_id, position, old_link, *, op=
     keeps nothing then) instead of returning []; `reason` is the person's new words for the link, which win over the
     successor's `placement_reason` (the placement reason still leaves the node).
 
-    An existing positionless link to the parent is reused (choice 18). With a `placement_reason` the link takes it and its
+    An existing positionless link to the parent is reused. With a `placement_reason` the link takes it and its
     source and both leave the node, in one `replaced` event; without one the old link's reason is carried. Nothing is
     written, and [] is returned, when the successor already holds a position under the parent or the pair is not allowed.
     """
@@ -118,7 +118,7 @@ def fill(tx, ctx, step_id, parent_id, position, old_link):
     return take_by_waiting(tx, ctx, parent_id, position)
 
 
-# ---------------------------------------------------------------- moving, swapping and placing (step 10b1)
+# ---------------------------------------------------------------- moving, swapping and placing
 def _live_link(tx, node_id, parent_id):
     rows = tx.query(q.LIVE_LINKS_BETWEEN, {"child": node_id, "parent": parent_id})
     if not rows:
@@ -146,7 +146,7 @@ def _required(body, name):
 
 
 def move_position(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """The live link of a node under a parent takes another position, when it is free (architecture 8.2, Story 9.2)."""
+    """The live link of a node under a parent takes another position, when it is free."""
     from intendora.ops import record
 
     key = record.check_body(body, ("node_id", "parent_id", "position"))
@@ -178,7 +178,7 @@ def move_position(store, body, *, actor, via, now=None, connection=None, centre=
 
 
 def swap_positions(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Two nodes under one parent trade positions, in one transaction (architecture 8.2, Story 9.2)."""
+    """Two nodes under one parent trade positions, in one transaction."""
     from intendora.ops import record
 
     key = record.check_body(body, ("node_id", "other_id", "parent_id"))
@@ -223,7 +223,7 @@ def swap_positions(store, body, *, actor, via, now=None, connection=None, centre
 
 
 def place_waiting(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """A waiting node takes a free position under its parent and stops waiting (architecture 8.2, Story 9.2)."""
+    """A waiting node takes a free position under its parent and stops waiting."""
     from intendora.ops import record
 
     key = record.check_body(body, ("node_id", "parent_id", "position"))
@@ -240,7 +240,7 @@ def place_waiting(store, body, *, actor, via, now=None, connection=None, centre=
         if tx.query(q.POSITION_TAKEN, {"parent": parent_id, "position": position, "child": node_id})[0]["n"]:
             raise Refused(  # a full parent has every position used: the person is told which one, not that it is too full
                 "one_node_per_position_under_a_parent",
-                "This position is already used under this Goal. Choose another position.",
+                taken_position_message(tx.query, parent_id, node_id),
                 "position",
             )
         check_for_door(tx, "SUPPORTS", node_id, parent_id, {**managed("SUPPORTS", link), "position": position})

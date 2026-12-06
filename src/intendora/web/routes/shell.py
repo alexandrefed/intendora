@@ -1,4 +1,4 @@
-"""`GET /` (and `GET /app`, which answers the same): the shell of the page, with today's projection embedded so the first paint needs no second request (slice 6a3).
+"""`GET /` (and `GET /app`, which answers the same): the shell of the page, with today's projection embedded so the first paint needs no second request.
 
 The body of the embedded JSON is exactly what `GET /api/day` answers. The shell is never cached by the browser, because it carries
 today's data. No script is inline: the one JSON block is data, every other script has a `src`.
@@ -42,7 +42,7 @@ def _csrf_meta(request):
 
 
 async def shell(request):
-    from intendora.web.app import _json, who_did_it  # imported late: the app imports this package while it builds
+    from intendora.web.answers import _json, who_did_it  # imported late: the app imports this package while it builds
 
     app = request.app
     try:

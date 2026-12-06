@@ -2,6 +2,29 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- When you change your main goal, each goal that was around the old one is asked how it helps the new one. You can answer "It doesn't: set it aside for later", or "It's part of" the old main goal, which moves it into that goal's own block in one tap.
+- A goal, a milestone or a habit can now help a second goal, through a second link with its own reason. The Why chain shows every path up to your main goal.
+- A README that follows the Relate hackathon's headings (use case, how it uses Relate, setup and run, where the data lives), with a short block for judges: the demo needs no key, no account and no AI.
+- A statement in the README of the AI tools used to build Intendora and of when the work began.
+
+### Changed
+- The setup no longer has a separate step where your answers wait to be confirmed. Each answer is saved at once, in your own words, exactly as you said it.
+- The setup's questions, the order of its parts, what each part needs first and the rules it applies now live in the same Relate graph as your grid. The page and your AI both read them from there, so they always ask the same next question, even right after your AI saves something.
+- A list of goals you say all at once is saved at once, word for word, as one note. Each goal is made when you give its reason. Anything said with no place to hold it (a time, a pace) is saved as a note too, so nothing you say is dropped.
+- A goal cannot be saved without a real reason; if it has none yet, it is set aside for later, and a goal for later with no real date is kept as a note.
+- Your main goal is never turned into a different goal by your AI editing its title. To change it, you press "Make this the main goal" in the app.
+- A habit hangs under the goal it serves, never under a milestone, because a routine goes on after the milestone is reached.
+- Breaking a goal down waits until you have chosen the one to start with, and that one has to be a goal around your main goal.
+- A refusal is written in plain words, never in a code name or a raw choice value. A ninth goal around the main goal is refused with a way out: set it aside for later, or swap it with one on the ring.
+- The two demo grids are rebuilt for the new setup.
+- Internal tidying with no change to how Intendora works: unused leftovers of the old setup removed, and the long replay test replaced by three short checks that a setup finishes, never goes backwards and never asks the same thing twice.
+
+### Fixed
+- No link can make a loop, whichever way it is written.
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

@@ -40,7 +40,7 @@ SCREEN = '[data-view="deep-dive"]'
 PARENTS = {  # the demo grid's: node -> parent
     "g-kitchen": "", "g-meals": "g-kitchen", "g-pantry": "g-kitchen", "g-health": "g-kitchen", "g-guests": "g-kitchen",
     "m-dinner-party": "g-kitchen", "q-knife": "g-kitchen", "m-cook-three": "g-meals", "h-cook-supper": "g-meals",
-    "s-clean-out": "g-pantry", "m-shop-list": "m-cook-three", "h-market": "m-shop-list",
+    "s-clean-out": "g-pantry", "m-shop-list": "m-cook-three", "h-market": "g-meals",
 }  # fmt: skip
 AGENT = {"Intendora-Agent": "helper"}
 

@@ -1,4 +1,4 @@
-"""The audits of architecture 7.7 "Drift detection", and `read_audits` (Story 4.2, AD-23).
+"""The audits that detect drift, and `read_audits`.
 
 An audit only reads: it never undoes or changes a write. Each reports what it found as ids and a rule, and never quotes
 the person's words, so what it returns is safe for an AI to read.
@@ -28,15 +28,13 @@ def _finding(node_id, rule, **more):
 
 def _empty_reasons(query, _ctx):
     return [
-        _finding(r["node_id"], "a_reason_is_never_empty", link_id=r["link_id"])
-        for r in query(q.AUDIT_EMPTY_REASONS_5B2)
+        _finding(r["node_id"], "a_reason_is_never_empty", link_id=r["link_id"]) for r in query(q.AUDIT_EMPTY_REASONS)
     ]
 
 
 def _parent_lies(query, _ctx):
     return [
-        _finding(r["node_id"], "a_link_names_its_real_parent", link_id=r["link_id"])
-        for r in query(q.AUDIT_PARENT_LIES_5B2)
+        _finding(r["node_id"], "a_link_names_its_real_parent", link_id=r["link_id"]) for r in query(q.AUDIT_PARENT_LIES)
     ]
 
 
@@ -71,21 +69,19 @@ def _labels(query, _ctx):
 
 def _event_days(query, ctx):
     out = []
-    for r in query(q.AUDIT_EVENT_DAYS_5B2):
+    for r in query(q.AUDIT_EVENT_DAYS):
         if str(ctx.day(r["at"]))[:10] != str(r["day"])[:10]:
             out.append(_finding(r["node_id"], "an_event_day_matches_its_moment", event_id=r["event_id"]))
     return out
 
 
 def _orphans(query, _ctx):
-    return [
-        _finding(None, "an_event_belongs_to_a_node", event_id=r["event_id"]) for r in query(q.AUDIT_ORPHAN_EVENTS_5B2)
-    ]
+    return [_finding(None, "an_event_belongs_to_a_node", event_id=r["event_id"]) for r in query(q.AUDIT_ORPHAN_EVENTS)]
 
 
 def _duplicate_titles(query, _ctx):
     groups = {}
-    for r in query(q.AUDIT_TITLES_5B2):
+    for r in query(q.AUDIT_TITLES):
         groups.setdefault(re.sub(r"\s+", " ", str(r["title"])).strip().casefold(), []).append(r["node_id"])
     return [
         _finding(node_id, "two_nodes_do_not_share_a_title")
@@ -112,9 +108,7 @@ def read_audits(store, *, actor="person", via="web", now=None):
     """Run every audit now and say what each found. Writes nothing and undoes nothing."""
     ctx = context_for(store.query, actor, via, now=now)
     found = run_audits(store.query, ctx)
-    after = getattr(
-        store, "_last_audits", None
-    )  # what the audits found right after the latest agent write, and its seq
+    after = store._last_audits  # what the audits found right after the latest agent write, and its seq
     if after is not None:
         found["after_agent_write"] = {"seq": after["seq"], "audits": after["audits"]}
     return found

@@ -25,23 +25,6 @@ function keyButton(action, text, extra) {
 }
 const ended = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-const themeKey = (session) => `intendora.strip-theme-passed.${session}`;
-const today = () => new Date().toLocaleDateString("en-CA");
-function themePassed(session) {
-  try {
-    return localStorage.getItem(themeKey(session)) === today();
-  } catch {
-    return false;
-  }
-}
-function passTheme(session) {
-  try {
-    localStorage.setItem(themeKey(session), today());
-  } catch {
-    /* the theme then comes back on the next opening: nothing is lost */
-  }
-}
-
 // host: the page's shell (the strip goes right before the grid); apply: paints the squares a patch lists; notice: the page's notice.
 function mountStrip({ day, host, apply, notice, readDay }) {
   let current = null; // { root, drop(nodeId) }
@@ -64,8 +47,7 @@ function mountStrip({ day, host, apply, notice, readDay }) {
       busy = false;
       if (!out.ok) return notice.problem(out.message);
       apply(out.answer.patch);
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const eventId = out.answer.undo && out.answer.undo.event_id;
+      const eventId = out.answer.undo?.event_id;
       if (eventId) {
         notice.recorded(async () => {
           const undone = await write("reverse_event", { event_id: eventId });
@@ -107,26 +89,6 @@ function mountStrip({ day, host, apply, notice, readDay }) {
         document.dispatchEvent(new CustomEvent("intendora:menu", { detail: { item: "low-capacity" } }));
       });
       root.append(link);
-    }
-
-    // The morning's setup theme, after the first line and outside the folded lines. `Do this now` opens the part the way Setup questions does
-    // (the page's own open-part event); `Not now` takes it off for the day, in this browser, and sends nothing.
-    const theme = data.setup_theme;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (theme && theme.title && !themePassed(theme.session)) {
-      const box = el("div", { id: "strip-theme", className: "strip-first strip-theme" });
-      const now = keyButton("strip_theme_now", "Do this now");
-      const later = keyButton("strip_theme_later", "Not now");
-      now.addEventListener("click", () => {
-        box.remove();
-        document.dispatchEvent(new CustomEvent("intendora:open-part", { detail: { id: theme.session } }));
-      });
-      later.addEventListener("click", () => {
-        passTheme(theme.session);
-        box.remove();
-      });
-      box.append(el("p", { textContent: theme.title }), now, later);
-      root.append(box);
     }
 
     const lines = el("div", { id: "strip-lines", className: "strip-lines", hidden: true });
@@ -217,8 +179,7 @@ function mountStrip({ day, host, apply, notice, readDay }) {
       // A patch that says the offered square is no longer the day's suggestion moves the strip on to the new one.
       moveOn(patch) {
         if (!first) return;
-        // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        const nodes = (patch && patch.nodes) || [];
+        const nodes = (patch?.nodes) || [];
         const mine = nodes.find((n) => n.node_id === first.node_id);
         if (!mine || mine.suggested_next) return;
         const next = nodes.find((n) => n.suggested_next && n.node_id !== first.node_id);
@@ -246,8 +207,7 @@ function mountStrip({ day, host, apply, notice, readDay }) {
   function patched(patch) {
     if (!current) return;
     current.moveOn(patch);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    for (const n of (patch && patch.nodes) || []) {
+    for (const n of (patch?.nodes) || []) {
       if (!(n.actions || []).includes("done_yesterday")) current.drop(n.node_id);
     }
   }
@@ -268,6 +228,5 @@ export function mount(app) {
   if (app.setupDue) return;
   const strip = mountStrip({ day: app.day, host: app.shell, apply: (patch) => app.applyPatch(app.main, patch), notice: app.notice, readDay: app.readDay });
   // A Done yesterday written from a square's panel (or the strip) also takes that square off the strip's list.
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    onAnswer((answer) => strip.patched(answer && answer.patch));
+    onAnswer((answer) => strip.patched(answer?.patch));
 }

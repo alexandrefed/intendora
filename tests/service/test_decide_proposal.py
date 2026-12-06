@@ -13,8 +13,6 @@ Spec wording tested:
 The field names are in support_decide_proposal.py. Each refusal sits beside its allowed twin and checks the event count and `Meta.seq`. "derived" marks the tester's own reading.
 """
 
-import json
-
 import pytest
 from support_connector_serve import connect, live_app, run_client
 from support_decide_proposal import (
@@ -29,7 +27,7 @@ from support_decide_proposal import (
 from support_note_shown import refused_somehow
 from support_readiness_and_acknowledge import AGENT
 from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, counts, day_body, good
-from support_setup_drafts_and_tools import loaded_store
+from support_store import loaded_store
 
 from conftest import mod
 
@@ -129,70 +127,51 @@ def test_the_connector_has_no_decide_proposal_tool(tmp_path):
     assert "read_day" in names and "decide_proposal" not in names, names
 
 
-# ---------------------------------------------------------------- confirm during a session: drafts, not nodes
-def test_a_confirmed_proposal_becomes_drafts_of_its_session_and_no_node_no_square_no_count_moves(mon, store, batch):
+# ---------------------------------------------------------------- confirm makes the node, with its link
+def live_link(store, child, parent):
+    return store.query(
+        "MATCH (:Node {id:$c})-[r:SUPPORTS]->(:Node {id:$p}) WHERE r.ended_at IS NULL RETURN properties(r) AS p",
+        {"c": child, "p": parent},
+    )
+
+
+def test_a_confirmed_proposal_makes_the_node_at_its_position_and_the_waiting_count_drops(mon, store, batch):
     _, ids = batch
-    nodes_before, day_before = node_count(store), squares(day_body(store))
-    assert day_body(store)["header"]["proposals_waiting"] == 3
-    body = good(decide(mon, ids["step"], "confirm", reason=REASON))
-    assert body["events"] and all(e["kind"] == "proposal_confirmed" for e in body["events"])
-    made = drafts(store)
-    assert made, "the confirmed proposal must become at least one draft"
-    assert {d["p"]["session"] for d in made} == {proposal(store, ids["step"])["session"]}
-    assert (
-        node_count(store) == nodes_before
-        and store.query("MATCH (n:Node {title:'Book the survey'}) RETURN n.id AS id") == []
-    )
-    assert (
-        store.query("MATCH (:Node)-[r:SUPPORTS]->(:Node {id:'g-b'}) WHERE r.position = 4 RETURN count(r) AS n")[0]["n"]
-        == 0
-    )
-    assert squares(day_body(store)) == day_before, "reaches the grid only at Keep these answers"
     assert day_body(store)["header"]["proposals_waiting"] == 2
+    body = good(decide(mon, ids["step"], "confirm", reason=REASON))
+    assert body["events"] and body["events"][0]["kind"] == "proposal_confirmed"
+    (made,) = [r["id"] for r in store.query("MATCH (n:Node {title:'Book the survey'}) RETURN n.id AS id")]
+    (link,) = live_link(store, made, "g-b")
+    assert link["p"]["position"] == 4 and link["p"]["reason"] == REASON
+    assert drafts(store) == [] and day_body(store)["header"]["proposals_waiting"] == 1
     step = proposal(store, ids["step"])
-    assert step["status"] == "confirmed" and step.get("decided_at") and step.get("result_id")
+    assert step["status"] == "confirmed" and step.get("decided_at") and step["result_id"] == made
     assert [e["proposal"] for e in events_of_kind(store, "proposal_confirmed")] == [ids["step"]]
 
 
-def test_use_these_words_gives_the_drafts_the_suggested_source_and_typed_words_give_person(mon, store, batch):
+def test_use_these_words_gives_the_link_the_suggested_source_and_typed_words_give_person(mon, store, batch):
     who, ids = batch
     good(decide(mon, ids["step"], "confirm", use_suggested_reason=True))
-    taken = json.dumps([d["p"] for d in drafts(store)], default=str)
-    assert "reason_source" in taken and f"suggested:{who.kw['actor']}" in taken, taken
-    assert "The sale cannot go ahead without it." in taken
-    before = {d["p"]["key"] for d in drafts(store)}
     good(decide(mon, ids["habit"], "confirm", reason=REASON))
-    typed = json.dumps([d["p"] for d in drafts(store) if d["p"]["key"] not in before], default=str)
-    assert REASON in typed and '"person"' in typed and f"suggested:{who.kw['actor']}" not in typed, typed
-
-
-def test_a_waiting_proposal_that_named_a_confirmed_one_now_names_its_result(mon, store, batch):
-    _, ids = batch
-    assert f"proposal:{ids['step']}" in proposal(store, ids["link"])["payload_json"]
-    good(decide(mon, ids["step"], "confirm", reason=REASON))
-    result = proposal(store, ids["step"])["result_id"]
-    payload = proposal(store, ids["link"])["payload_json"]
-    assert f"proposal:{ids['step']}" not in payload and result in payload, payload
-    assert proposal(store, ids["link"])["status"] == "waiting"
+    (step,) = [r["id"] for r in store.query("MATCH (n:Node {title:'Book the survey'}) RETURN n.id AS id")]
+    (habit,) = [r["id"] for r in store.query("MATCH (n:Node {title:'Walk the hull once a week'}) RETURN n.id AS id")]
+    (first,) = live_link(store, step, "g-b")
+    (second,) = live_link(store, habit, "g-b")
+    assert first["p"]["reason_source"] == f"suggested:{who.kw['actor']}"
+    assert first["p"]["reason"] == "The sale cannot go ahead without it."
+    assert second["p"]["reason_source"] == "person" and second["p"]["reason"] == REASON
 
 
 # ---------------------------------------------------------------- reject
-def test_rejecting_a_proposal_marks_every_proposal_that_builds_on_it_and_writes_one_event(mon, store, batch):
+def test_rejecting_a_proposal_writes_one_event_and_touches_nothing_else(mon, store, batch):
     _, ids = batch
     before, nodes_before = counts(store), node_count(store)
     body = good(decide(mon, ids["step"], "reject"))
     assert [e["kind"] for e in body["events"]][0] == "proposal_rejected"
     assert [e["proposal"] for e in events_of_kind(store, "proposal_rejected")] == [ids["step"]]
     assert proposal(store, ids["step"])["status"] == "rejected" and proposal(store, ids["step"]).get("decided_at")
-    assert proposal(store, ids["link"])["status"] == "depends_on_rejected", "the link built on the rejected Step"
     assert proposal(store, ids["habit"])["status"] == "waiting", "an independent proposal is untouched"
     assert counts(store)[0] > before[0] and drafts(store) == [] and node_count(store) == nodes_before
-
-
-def test_rejecting_one_that_nothing_builds_on_marks_nothing_else(mon, store, batch):
-    _, ids = batch
-    good(decide(mon, ids["habit"], "reject"))
-    assert [proposal(store, ids[k])["status"] for k in ("step", "link")] == ["waiting", "waiting"]
 
 
 # ---------------------------------------------------------------- read_proposals reports it
@@ -203,7 +182,6 @@ def test_read_proposals_reports_the_statuses_and_the_result_id_after_the_decisio
     by = {p["id"]: p for p in read_all(store, who)}
     assert by[ids["habit"]]["status"] == "confirmed" and by[ids["habit"]]["result_id"]
     assert by[ids["step"]]["status"] == "rejected" and "result_id" not in by[ids["step"]]
-    assert by[ids["link"]]["status"] == "depends_on_rejected"
     waiting = mod("ops.proposals").read_proposals(
         store, now=NOW_MON, actor=who.kw["actor"], via=who.kw["via"], connection=who.kw["connection"]
     )["proposals"]

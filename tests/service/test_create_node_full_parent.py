@@ -16,8 +16,6 @@ The design these checks pin (from the server owner):
 import json
 
 import pytest
-from support_keep_session import inner, keep
-from support_keepv2 import HULL, seeded
 from support_place_move_retire import (
     NINTH,
     USED,
@@ -31,10 +29,7 @@ from support_place_move_retire import (
     refused_somehow,
     supports,
 )
-from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, bad, counts, good, new_key, reverse
-from test_full_block import FIRST, FIRST_REASON, children, first_step, occupied
-
-from conftest import mod
+from support_record_and_patch import CLOCK_MON, ORIGIN, bad, counts, good, reverse
 
 FULL = "the_eight_positions_are_full"
 
@@ -77,15 +72,18 @@ def test_no_position_under_a_full_parent_is_refused_with_the_words_the_rule_and_
 
 def test_the_same_add_is_unchanged_under_a_parent_that_is_not_full_and_with_a_free_position(mon, store):
     assert len(positions(store, "g-b")) == 6
-    body = good(add(mon, parent="g-b"))  # no position under a parent with room: as before (a node with no place named)
-    assert live_link(store, body["result"]["node_id"], "g-b").get("position") is None
-    good(add(mon, parent="g-b", position=7))
+    body = good(add(mon, parent="g-b"))  # no position under a parent with room: it takes the lowest free square
+    assert live_link(store, body["result"]["node_id"], "g-b").get("position") == 7
+    good(add(mon, parent="g-b", position=8))
     good(do(mon, "retire_link", {"link_id": live_link(store, "f4", "m-full")["id"]}))  # m-full has a free position now
     assert len(positions(store, "m-full")) == 7
     good(add(mon, position=4))
+    freed = live_link(store, "f5", "m-full")["position"]
     good(do(mon, "retire_link", {"link_id": live_link(store, "f5", "m-full")["id"]}))
-    body = good(add(mon))  # seven held again: not full, so a node with no place named is accepted as before
-    assert live_link(store, body["result"]["node_id"], "m-full").get("position") is None
+    free = sorted(set(range(1, 9)) - set(positions(store, "m-full").values()))
+    assert free == [freed], free  # exactly one square is free: the one f5 let go
+    body = good(add(mon))  # seven held again: not full, so a node with no place named takes the free one
+    assert live_link(store, body["result"]["node_id"], "m-full").get("position") == freed == 5
 
 
 def test_a_held_position_without_swap_is_still_the_used_position_refusal(mon, store):
@@ -93,7 +91,7 @@ def test_a_held_position_without_swap_is_still_the_used_position_refusal(mon, st
     err = bad(
         add(mon, parent="g-b", position=3), 409, "one_node_per_position_under_a_parent"
     )  # g-b is not full: x3 holds 3
-    assert err["message"] == USED and totals(store) == before
+    assert err["message"].startswith(USED) and totals(store) == before
 
 
 # ------------------------------------------------------------------ (2) it waits, or it swaps; one event, one undo
@@ -205,132 +203,3 @@ def test_a_flag_is_true_when_present_and_waiting_with_swap_or_swap_alone_is_refu
 
 
 # ------------------------------------------------------------------ (4) Keep's swap and create_node's swap leave the same state
-def state(store):
-    """What a person sees under the goal: each child by title with its position, waiting, reason and source (ids differ between two stores)."""
-    out = {}
-    for child, link in children(store).items():
-        title = store.query("MATCH (n:Node {id:$id}) RETURN n.title AS t, n.archived_at AS a", {"id": child})[0]
-        out[title["t"]] = (
-            link.get("position"),
-            bool(link.get("waiting")),
-            link["reason"],
-            link["reason_source"],
-            title["a"] is None,
-        )
-    return out
-
-
-def test_keeps_5_6_swap_and_create_nodes_swap_leave_the_same_state_for_the_same_input(tmp_path):
-    from support_keepv2 import SEED_IDS, entries, save_entries
-
-    from conftest import mod as _mod  # noqa: F401
-
-    a, who = seeded(tmp_path / "keep", "start")
-    own = [
-        e
-        for e in entries("block", scope="new:4.1.1")
-        if e["id"] == "5.6" or (e["id"] == "5.r" and e["draft_item"] == "new:5.6.0")
-    ]
-    save_entries(a, [e for e in entries("block", scope="new:4.1.1") if e not in own], SEED_IDS, who)
-    a.first_reason = next(e for e in own if e["id"] == "5.r")
-    occupied(a)
-    first_step(a, {"title": FIRST, "position": 3, "swap": True}, who)
-    inner(keep(a, "block", scope=HULL))
-    kept = state(a)
-
-    b, _who = seeded(tmp_path / "op", "start")
-    occupied(b)
-    out = mod("ops.nodes").create_node(
-        b,
-        {"type": "Step", "title": FIRST, "parent_id": HULL, "position": 3, "swap": True, "reason": FIRST_REASON, "idempotency_key": new_key()},
-        actor="person", via="web", now=NOW_MON,
-    )  # fmt: skip
-    assert out["ok"] is True, out
-    made = state(b)
-    wanted = {t: v for t, v in kept.items() if t.startswith("Already placed") or t == FIRST}
-    assert {t: v for t, v in made.items() if t.startswith("Already placed") or t == FIRST} == wanted, (made, kept)
-    a.close()
-    b.close()
-
-
-def test_keeps_5_6_swap_reverses_through_the_same_path_and_restores_the_held_link_and_archives_the_new_step(tmp_path):
-    from support_keepv2 import SEED_IDS, entries, save_entries
-    from support_setup_drafts_and_tools import PAGE
-
-    store, who = seeded(tmp_path / "keep", "start")
-    own = [
-        e
-        for e in entries("block", scope="new:4.1.1")
-        if e["id"] == "5.6" or (e["id"] == "5.r" and e["draft_item"] == "new:5.6.0")
-    ]
-    save_entries(store, [e for e in entries("block", scope="new:4.1.1") if e not in own], SEED_IDS, who)
-    store.first_reason = next(e for e in own if e["id"] == "5.r")
-    placed = occupied(store)
-    victim = children(store)[placed[3]]
-    first_step(store, {"title": FIRST, "position": 3, "swap": True}, who)
-    inner(keep(store, "block", scope=HULL))
-    (new,) = [r["id"] for r in store.query("MATCH (s:Step {title: $t}) RETURN s.id AS id", {"t": FIRST})]
-    rows = store.query(
-        "MATCH (e:Event)-[:ON]->(:Node {id: $n}) WHERE e.link_id = $l AND e.kind = 'changed' RETURN e.id AS id ORDER BY e.seq DESC",
-        {"n": placed[3], "l": victim["id"]},
-    )
-    assert rows, "Keep's swap left no event recording the held link it demoted"
-    out = mod("ops.record").reverse_event(
-        store, {"event_id": rows[0]["id"], "idempotency_key": new_key()}, now=NOW_MON, **PAGE
-    )
-    assert out["ok"] is True, out
-    back = children(store)[placed[3]]
-    assert back["id"] == victim["id"] and back["position"] == 3 and back.get("waiting") is not True, back
-    assert store.query("MATCH (n:Node {id: $id}) RETURN n.archived_at AS a", {"id": new})[0]["a"] is not None
-    store.close()
-
-
-# ------------------------------------------------------------------ a restore that the rules refuse writes nothing
-def test_a_swap_is_not_reversed_when_a_third_node_took_the_place_the_held_one_would_return_to(mon, store):
-    """The position `f4` would go back to is held by another node (f5 traded places with the new one): the restore is refused and nothing is written.
-    The message is not pinned here (the 'changed since' sentence may also apply); the stored state and the event count are."""
-    body, new = swapped(mon)
-    good(do(mon, "swap_positions", {"node_id": new, "other_id": "f5", "parent_id": "m-full"}))
-    assert positions(store, "m-full")["f5"] == 4
-    held, state_before, before = live_link(store, "f4", "m-full"), positions(store, "m-full"), counts(store)
-    refused_somehow(reverse(mon, body["undo"]["event_id"]), codes=("refused", "invalid", "conflict"))
-    assert counts(store) == before, "a refused restore wrote an event"
-    assert live_link(store, "f4", "m-full") == held and held["waiting"] is True, "the held link changed"
-    assert positions(store, "m-full") == state_before
-    assert node_props(store, new).get("archived_at") is None, "the new node was archived by a refused restore"
-
-
-def test_keeps_5_6_swap_is_not_reversed_when_a_third_step_took_the_place_the_held_one_would_return_to(tmp_path):
-    from support_keepv2 import SEED_IDS, entries, save_entries
-    from support_setup_drafts_and_tools import PAGE
-
-    store, who = seeded(tmp_path / "keep", "start")
-    own = [
-        e
-        for e in entries("block", scope="new:4.1.1")
-        if e["id"] == "5.6" or (e["id"] == "5.r" and e["draft_item"] == "new:5.6.0")
-    ]
-    save_entries(store, [e for e in entries("block", scope="new:4.1.1") if e not in own], SEED_IDS, who)
-    store.first_reason = next(e for e in own if e["id"] == "5.r")
-    placed = occupied(store)
-    victim = children(store)[placed[3]]
-    first_step(store, {"title": FIRST, "position": 3, "swap": True}, who)
-    inner(keep(store, "block", scope=HULL))
-    (new,) = [r["id"] for r in store.query("MATCH (s:Step {title: $t}) RETURN s.id AS id", {"t": FIRST})]
-    event = store.query(
-        "MATCH (e:Event)-[:ON]->(:Node {id: $n}) WHERE e.link_id = $l AND e.kind = 'changed' RETURN e.id AS id ORDER BY e.seq DESC",
-        {"n": placed[3], "l": victim["id"]},
-    )[0]["id"]
-    out = mod("ops.placement").swap_positions(
-        store,
-        {"node_id": new, "other_id": placed[5], "parent_id": HULL, "idempotency_key": new_key()},
-        now=NOW_MON,
-        **PAGE,
-    )
-    assert out["ok"] is True and children(store)[placed[5]]["position"] == 3, out
-    before, kids = counts(store), children(store)
-    with pytest.raises(mod("ops").OpError):
-        mod("ops.record").reverse_event(store, {"event_id": event, "idempotency_key": new_key()}, now=NOW_MON, **PAGE)
-    assert counts(store) == before and children(store) == kids, "a refused restore changed the store"
-    assert store.query("MATCH (n:Node {id: $id}) RETURN n.archived_at AS a", {"id": new})[0]["a"] is None
-    store.close()

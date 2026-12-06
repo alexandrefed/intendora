@@ -9,6 +9,7 @@ shape. No tool's result reaches the client any other way.
 import importlib
 import inspect
 import json
+import logging
 import pkgutil
 import re
 from collections.abc import Callable
@@ -205,16 +206,29 @@ class _Wrapped(FastTool):
             reads_why = True if stored is None else bool(stored)
             return view.ai_filter(result, reads_why, content.private_questions(content.load_script()))
 
+        commits_before = store.commits
         try:
             filtered = await anyio.to_thread.run_sync(work)
         except ToolError:
             raise
         except Exception as exc:  # a refusal keeps its own words; anything else is the 500 shape
-            raise ToolError(json.dumps(error_body(exc))) from None
+            body = error_body(
+                exc, committed=store.commits != commits_before, read_only=not declared.writes
+            )  # logs an unexpected error's traceback once
+            shown = body["error"]
+            logging.getLogger("intendora.mcp").warning(
+                "tool %s refused or failed: code=%s rule=%s message=%s (%s)",
+                declared.name,
+                shown.get("code"),
+                shown.get("rule"),
+                shown.get("message"),
+                type(exc).__name__,
+            )  # the reason belongs in the service log, not only the tool's name
+            raise ToolError(json.dumps(body)) from None
         return ToolResult(content=[TextContent(type="text", text=json.dumps(filtered))], structured_content=filtered)
 
 
-def _connection_key(context):  # noqa: ARG001
+def _connection_key(_context):
     """The rate limit's bucket: the caller's connection id (never the token itself, which a refusal message would repeat)."""
     token = get_access_token()
     if token is None:
@@ -267,7 +281,7 @@ def load_tools(tools_package):
 
 
 def _logo(public_base):
-    """The app icon (decision 0008) as the AI app may show it, PNG first (clients pick a raster for an avatar); none without a public base."""
+    """The app icon as the AI app may show it, PNG first (clients pick a raster for an avatar); none without a public base."""
     if not public_base:
         return None
     icons = (
@@ -307,7 +321,7 @@ def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None, public_ba
         description="Start the guided setup of Intendora.",
     )
     def setup() -> str:
-        return "Set up my Intendora. Start with the read_session_script tool of the Intendora connector, and follow what it returns."
+        return "Set up my Intendora. Start with the read_setup tool of the Intendora connector."
 
     for tool in tools:
         server.add_tool(

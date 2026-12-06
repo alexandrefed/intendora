@@ -1,4 +1,4 @@
-"""The operations of step 10b1, served at `POST /api/ops/<name>`: place, move, retire, archive and make live. The door decides who is calling."""
+"""The operations served at `POST /api/ops/<name>`: place, move, retire, archive and make live. The door decides who is calling."""
 
 from intendora.ops.links import link, retire_link_op
 from intendora.ops.nodes import archive_node, create_node, set_live

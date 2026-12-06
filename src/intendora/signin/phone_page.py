@@ -91,7 +91,8 @@ class FolderPhones(PhoneSessions):
     """The phones of a sign-in folder read as they are, for the command line: it does not know the public address, so it never
     sweeps a record of another address or an idle one away, and it lists and signs out whatever the folder holds."""
 
-    def _alive(self, record, now):  # noqa: ARG002
+    def _alive(self, _record, now):
+        del now  # unused: the signature is fixed by its callers
         return True
 
 

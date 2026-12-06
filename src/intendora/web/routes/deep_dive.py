@@ -1,4 +1,4 @@
-"""The reads of the deep dive (step 16c): `GET /api/graph?page=N`, `GET /api/history?node_id=X&day=YYYY-MM-DD&include_note_shown=true&page=N` and `GET /api/audits`.
+"""The reads of the deep dive: `GET /api/graph?page=N`, `GET /api/history?node_id=X&day=YYYY-MM-DD&include_note_shown=true&page=N` and `GET /api/audits`.
 
 Each is the operation of the same name for the caller worked out from the headers as for a write, answered as `{"ok": true, ...}`. A read
 changes nothing.
@@ -27,7 +27,7 @@ async def _answer(request, run):
     clock = request.app.state.clock
     now = clock() if callable(clock) else clock
     try:
-        from intendora.web.app import who_did_it  # imported here because the app loads this module
+        from intendora.web.answers import who_did_it  # imported here because the app loads this module
 
         actor, via = who_did_it(request.headers)
         body = await anyio.to_thread.run_sync(lambda: run(request.app.state.store, actor, via, now))
@@ -53,7 +53,7 @@ async def history(request):
     noted = {"true": True, "false": False}.get(noted, noted)  # anything else is refused by read_history, not guessed
     return await _answer(
         request,
-        lambda store, actor, via, now: read_history(  # noqa: ARG005
+        lambda store, _actor, _via, _now: read_history(
             store, node_id=node, day=day, page=page, **({} if noted is None else {"include_note_shown": noted})
         ),
     )

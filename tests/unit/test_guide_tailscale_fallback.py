@@ -2,7 +2,7 @@
 
 In-process. The environment variable INTENDORA_TAILSCALE_APP_BINARY names the app's command and wins over the module constant (the tests set it, so the real app on this Mac is never reached). The name the tests expect: `intendora.share.read_tailscale()` makes the one `tailscale status --json` call (its answer is not
 pinned here; the engine's use of it is checked through the real command in tests/service/test_guide_tailscale_read.py), and
-`intendora.share.TAILSCALE_APP_BINARY`, the one module constant that holds the Mac app's own command. `shutil.which("tailscale")` wins when it
+`intendora.share.tunnels.TAILSCALE_APP_BINARY`, the one module constant that holds the Mac app's own command. `shutil.which("tailscale")` wins when it
 finds something; on macOS, when it finds nothing, the app's binary is run with `TAILSCALE_BE_CLI=1` in its environment; on other platforms
 the app's binary is never tried. A stub program that records its argv and that variable stands for each.
 """
@@ -94,7 +94,7 @@ def test_on_a_mac_with_neither_it_answers_not_there_without_failing(world, tmp_p
 
 
 def test_the_variable_wins_over_the_module_constant(world, monkeypatch, tmp_path):
-    from intendora import share
+    from intendora.share import tunnels as share
 
     other_record = tmp_path / "constant.calls"
     other = make_stub(tmp_path / "TailscaleConstant", other_record)

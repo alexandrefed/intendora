@@ -539,16 +539,10 @@ def sdk_sign_in(live, name="E2E", redirect="http://127.0.0.1:53999/callback"):
     async def go():
         async with Client(StreamableHttpTransport(live.mcp_url, auth=provider)) as client:
             tools = [t.name for t in await client.list_tools()]
-            read = await client.call_tool("read_session_script", {})
+            read = await client.call_tool("read_setup", {})
             draft = await client.call_tool(
-                "save_draft",
-                {
-                    "session": "first-day",
-                    "question": "8.5",
-                    "item": "0",
-                    "scope": "centre",
-                    "value": "At breakfast, on my phone.",
-                },
+                "save",
+                {"type": "Goal", "fields": {"title": "Run a marathon", "role": "later", "target_date": "2029-06"}},
             )
             return tools, read, draft
 

@@ -12,11 +12,11 @@ the tester's, "derived"):
                   The drafts carry `reason_source`: `suggested:<proposer's actor>` when the suggestion was taken, `person` when the person typed the words (AD-20, Story 7.3).
         reject    status `rejected`, `decided_at`, one event `proposal_rejected`; every proposal that depends on it becomes `depends_on_rejected`.
         Refused (HTTP 409 or 422, nothing written): confirm with no reason or a blank one, an unknown decision, a proposal that is already decided, an agent (409), an unknown id (404).
-The proposals are made by the real merged operation `ops.proposals.propose`, as an AI would, on the day grid of support_setup_drafts_and_tools (`loaded_store`).
+The proposals are made by the real merged operation `ops.proposals.propose`, as an AI would, on the day grid of support_store (`loaded_store`).
 """
 
 from support_record_and_patch import NOW_MON, ORIGIN, new_key, post
-from support_setup_drafts_and_tools import connect_who
+from support_store import connect_who
 
 from conftest import mod
 
@@ -25,45 +25,40 @@ REASON = "The survey is what lets this goal move, in my words."
 
 
 def propose_batch(store, who=None):
-    """One batch of an AI's: two node proposals (a Step with the suggestion `The sale cannot go ahead without it.` and a Habit) and one link from the Step to g-b at position 4.
+    """Two waiting proposals from an AI, one empty square each under g-b: a Step at position 4 (suggestion `The sale cannot go ahead without it.`) and a Habit at position 5.
 
-    Returns `(who, ids)` with `ids` = {"step", "habit", "link"} the three proposal ids."""
+    Returns `(who, ids)` with `ids` = {"step", "habit"} the two proposal ids."""
     who = who or connect_who(store, name="ChatGPT")
-    body = {
-        "session": "block",
-        "question": "5.2",
-        "scope": PARENT,
-        "nodes": [
-            {
-                "handle": "a",
-                "type": "Step",
-                "title": "Book the survey",
-                "suggested_reason": "The sale cannot go ahead without it.",
-            },
-            {
-                "handle": "b",
-                "type": "Habit",
-                "title": "Walk the hull once a week",
-                "suggested_reason": "A small look finds a leak early.",
-            },
-        ],
-        "links": [
-            {
-                "type": "SUPPORTS",
-                "from": "a",
-                "to": PARENT,
-                "position": 4,
-                "suggested_reason": "The survey is what lets this goal move.",
-            }
-        ],
-    }
-    mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)
+    ops = mod("ops.proposals")
+    ops.propose(
+        store,
+        {
+            "parent_id": PARENT,
+            "position": 4,
+            "type": "Step",
+            "title": "Book the survey",
+            "reason": "The sale cannot go ahead without it.",
+        },
+        now=NOW_MON,
+        **who.kw,
+    )
+    ops.propose(
+        store,
+        {
+            "parent_id": PARENT,
+            "position": 5,
+            "type": "Habit",
+            "title": "Walk the hull once a week",
+            "reason": "A small look finds a leak early.",
+        },
+        now=NOW_MON,
+        **who.kw,
+    )
     rows = store.query("MATCH (p:Proposal) RETURN properties(p) AS p ORDER BY p.created_at, p.id")
     by_kind = [r["p"] for r in rows]
-    step = next(p for p in by_kind if p["kind"] == "node" and "Book the survey" in p["payload_json"])
-    habit = next(p for p in by_kind if p["kind"] == "node" and "Walk the hull" in p["payload_json"])
-    link = next(p for p in by_kind if p["kind"] == "link")
-    return who, {"step": step["id"], "habit": habit["id"], "link": link["id"]}
+    step = next(p for p in by_kind if "Book the survey" in p["payload_json"])
+    habit = next(p for p in by_kind if "Walk the hull" in p["payload_json"])
+    return who, {"step": step["id"], "habit": habit["id"]}
 
 
 def decide(c, proposal_id, decision, key=None, origin=ORIGIN, headers=None, **more):

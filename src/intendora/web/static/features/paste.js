@@ -1,4 +1,4 @@
-// Copy and paste for any chat assistant, on the screens of Sessions 4 to 6 (Story 7.10; step 14a is the service half): `Copy the prompt` puts the
+// Copy and paste for any chat assistant, on the screens of Sessions 4 to 6 (the service half is `ops/paste.py`): `Copy the prompt` puts the
 // service's own prompt on the clipboard, the person pastes the assistant's answer back, `Check` is a dry run that lists what was repaired and what
 // would be proposed and applies nothing, and only `Accept` applies it, as waiting proposals, with one `Undo`. The prompt, the repairs and every
 // refusal are the service's: this file builds none of them.
@@ -78,11 +78,9 @@ export async function mount(app) {
       // One request. The clipboard write is made now, within the tap, with the prompt still on its way (a phone's browser allows a write only
       // inside the tap): the clipboard holds the prompt as soon as the service has answered.
       const asked = app.write("read_paste_prompt", base);
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const promptOf = (out) => (out.ok ? out.answer.prompt || (out.answer.result || {}).prompt || "" : "");
+      const promptOf = (out) => (out.ok ? out.answer.prompt || out.answer.result?.prompt || "" : "");
       try {
-        // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        if (window.ClipboardItem && navigator.clipboard?.write) {
           const blob = asked.then((out) => {
             if (!out.ok) throw new Error(out.message);
             return new Blob([promptOf(out)], { type: "text/plain" });
@@ -117,8 +115,7 @@ export async function mount(app) {
       if ((found.problems || []).length) {
         return alert([...found.problems.map((p) => `${p.path}: ${p.message}`), WORDS.shape]);
       }
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      if (found.repairs && found.repairs.length) {
+      if (found.repairs?.length) {
         const list = el("ul", "paste-repairs");
         for (const r of found.repairs) {
           const li = el("li", "", REPAIR_WORDS[r.kind] || r.kind);
@@ -148,8 +145,7 @@ export async function mount(app) {
         accept.disabled = false;
         return alert([out.message]);
       }
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const event = (out.answer.result || {}).event_id;
+      const event = out.answer.result?.event_id;
       checked = null;
       result.replaceChildren(el("p", "paste-head", WORDS.accepted));
       if (!event) return;

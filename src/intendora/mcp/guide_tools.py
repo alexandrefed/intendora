@@ -2,7 +2,7 @@
 
 from intendora import content
 from intendora.mcp import Tool
-from intendora.ops import NotFound
+from intendora.ops import guide_graph, ids
 
 
 def guide_body():
@@ -10,16 +10,15 @@ def guide_body():
     return content.guide_body()
 
 
-def read_method_guide(store, caller, session=None):  # noqa: ARG001
-    # the whole guide; with `session` (a part's name), only the guide sections that part names, each the guide's own words
-    if session is None:
-        return {"guide": guide_body()}
-    from intendora.ops import setup_position as position
+def read_method_guide(store, caller):
+    del caller, store  # unused: the signature is fixed by its callers
+    return {"guide": guide_body()}
 
-    part = position.part_of(content.load_script(), session)
-    if part is None:
-        raise NotFound("no_such_session", f"There is no part '{session}'.", "session")
-    return {"method": content.method_for(part)}
+
+def edit_guide(store, caller, key, field, words, why):
+    """Change the words of one guide question or part, and record who, when and why. The owner reviews the diff before anything ships."""
+    body = {"key": key, "field": field, "value": words, "why": why, "idempotency_key": ids.idempotency_key("guide")}
+    return guide_graph.edit(store, body, actor=caller["actor"], via=caller["via"], connection=caller.get("connection"))
 
 
 TOOLS = [
@@ -31,13 +30,28 @@ TOOLS = [
         annotations={"readOnlyHint": True, "openWorldHint": False},
         parameters={
             "type": "object",
-            "properties": {
-                "session": {
-                    "type": "string",
-                    "description": "A part's name, for only the guide sections that part uses. Leave it out for the whole guide.",
-                }
-            },
+            "properties": {},
             "required": [],
         },
-    )
+    ),
+    Tool(
+        name="edit_guide",
+        run=edit_guide,
+        title="Change the words of a guide question or part",
+        writes=True,
+        annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+        parameters={
+            "type": "object",
+            "properties": {
+                "key": {"type": "string", "description": "The id of the question or of the part."},
+                "field": {
+                    "type": "string",
+                    "description": "The text field to change: text, why or ai_note of a question; title or purpose of a part.",
+                },
+                "words": {"type": "string", "description": "The new words."},
+                "why": {"type": "string", "description": "Why the words change. Kept with who changed them and when."},
+            },
+            "required": ["key", "field", "words", "why"],
+        },
+    ),
 ]

@@ -50,7 +50,7 @@ EIGHT = (
     ("GET", "/consent"),
     ("GET", "/auth/callback"),
 )
-PAGES = ("/", "/api/day", "/api/connections", "/api/connector", "/static/page.js", "/page-modules.js")
+PAGES = ("/", "/api/day", "/api/connections", "/api/connector", "/static/page.js")
 
 
 @pytest.fixture
@@ -131,7 +131,7 @@ def test_a_forwarded_device_that_is_a_listed_person_device_keeps_every_path_in_t
 def test_on_the_public_port_only_the_connector_answers(world):
     _store, w = world(public_port=PUBLIC_PORT)
     with page_client(w, base_url=PUBLIC) as c:
-        for path in ("/", "/api/day", "/api/health", "/api/connections", "/api/connector", "/page-modules.js"):
+        for path in ("/", "/api/day", "/api/health", "/api/connections", "/api/connector"):
             r = c.get(path)
             assert (r.status_code, rule_of(r)) == (404, "no_such_route"), path
             rewritten = c.get(path, headers={"Host": "localhost"})

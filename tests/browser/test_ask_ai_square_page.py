@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixtures `browser` and `service` come from support_page_steps and are used by name)
 """`Ask my AI` from an empty square, the page half (the plan of 29 Nov 2026 "Ask my AI from an empty square", `the lead's conditions`). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/.
 Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -28,15 +27,7 @@ import urllib.parse
 
 import pytest
 from support_grid_pages import dialogs, wait_until
-from support_page_steps import (  # noqa: F401  (`browser` is a fixture used by name)
-    BROWSER,
-    MONDAY,
-    PHONE,
-    Page,
-    browser,
-    service,
-    tall_enough,
-)
+from support_page_steps import BROWSER, MONDAY, PHONE, Page, service, tall_enough
 from test_move_between_blocks import goal_block
 
 from conftest import mod
@@ -62,10 +53,14 @@ APPS = {"ChatGPT": "chatgpt", "Claude": "claude"}  # name -> app, as the rewritt
 def plant(store, reads_why=False):
     """Private words on the goal, and the switch: the link and the copy must hold none of them while the switch is off."""
     done = store.query(
-        f"MATCH (n:Node {{id:'{GOAL}'}}) SET n.purpose_for_me_counted = $why, n.why_more = $why, n.obstacles_json = $ob RETURN count(n) AS n",
-        {"why": WHY, "ob": '[{"when": "%s", "i_will": "%s"}]' % (OBSTACLE, OBSTACLE)},  # noqa: UP031
+        f"MATCH (n:Node {{id:'{GOAL}'}}) SET n.purpose_for_me_counted = $why, n.why_more = $why RETURN count(n) AS n",
+        {"why": WHY},
     )
     assert done[0]["n"] == 1
+    store.query(
+        f"MATCH (g:Goal {{id: '{GOAL}'}}) CREATE (o:Obstacle {{id: 'o-planted', when_words: $o, i_will_words: $o, position: 1}})-[:OBSTACLE_OF]->(g) RETURN o.id AS id",
+        {"o": OBSTACLE},
+    )
     store.query("MATCH (s:Settings {key:'settings'}) SET s.ai_reads_why = $v RETURN s.key AS k", {"v": reads_why})
 
 

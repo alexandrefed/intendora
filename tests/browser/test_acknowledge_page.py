@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 9a: he acknowledges or reopens what his agent did, with its evidence, from the square or the list (Story 8.1; EXPERIENCE.md `Awaiting your acknowledgement`; the mock-up view
 "8. Marked through your AI, and work awaiting acknowledgement"). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -29,14 +28,12 @@ DOM contract the builder implements (derived: the spec names the words, not the 
 import re
 
 import pytest
-from support_page_steps import (  # noqa: F401  (`browser` is a fixture used by name)
+from support_page_steps import (
     BROWSER,
-    DESKTOP,
     MONDAY,
     PHONE,
     VIEWPORTS,
     Page,
-    browser,
     node_state,
     record,
     service,

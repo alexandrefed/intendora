@@ -212,7 +212,7 @@ def link_of(store, child, parent, kind):
 def add_goal_heir(store):
     """A Goal named as the successor of the Milestone m-spare: a Goal can never support a Milestone, so it cannot take its place."""
     store.query(
-        "CREATE (n:Node:Goal {id:'g-heir', title:'g-heir', important:false, urgent:false, owner:'person', test_of_done:'x', "
+        "CREATE (n:Node:Goal {id:'g-heir', title:'g-heir', important:false, urgent:false, owner:'person', role:'ring', test_of_done:'x', "
         "predecessor_id:'m-spare', placement_reason:'It follows.', placement_reason_source:'person'}) RETURN n.id AS id"
     )
 

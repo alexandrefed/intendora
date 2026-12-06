@@ -8,7 +8,7 @@ or `obstacles`). `ai_reads_why` is set as the test asks. Every marker is invente
 import json
 
 from support_record_and_patch import NOW_MON
-from support_setup_drafts_and_tools import body, loaded_store, save, set_setting
+from support_store import loaded_store, set_setting
 
 from conftest import mod
 
@@ -39,13 +39,19 @@ def plant(store):
     params = {
         **FIELD_MARKERS,
         "look_back_json": json.dumps({"successes": [LOOK_BACK_MARKER]}),
-        "obstacles_json": json.dumps([{"when": OBSTACLE_WHEN, "i_will": OBSTACLE_WILL}]),
     }
     done = store.query(
-        f"MATCH (n:Node {{id: 'g-centre'}}) SET {sets}, n.look_back_json = $look_back_json, n.obstacles_json = $obstacles_json RETURN count(n) AS n",
+        f"MATCH (n:Node {{id: 'g-centre'}}) SET {sets}, n.look_back_json = $look_back_json RETURN count(n) AS n",
         params,
     )
     assert done[0]["n"] == 1
+    store.query(
+        "MATCH (o:Obstacle)-[:OBSTACLE_OF]->(:Goal {id: 'g-centre'}) DETACH DELETE o"
+    )  # the demo's own plans make way for the marked one
+    store.query(
+        "MATCH (g:Goal {id: 'g-centre'}) CREATE (o:Obstacle {id: 'o-planted', when_words: $w, i_will_words: $i, position: 1})-[:OBSTACLE_OF]->(g) RETURN o.id AS id",
+        {"w": OBSTACLE_WHEN, "i": OBSTACLE_WILL},
+    )
 
     def write_event(tx):
         ctx = mod("ops.context").context_for(tx.query, "person", "web", now=NOW_MON)
@@ -59,8 +65,6 @@ def plant(store):
         )
 
     store.transaction(write_event)
-    for question, marker in DRAFT_MARKERS.items():
-        save(store, body(question, marker, item="0", scope="centre"))
 
 
 def planted_store(path, reads_why=False):
@@ -68,13 +72,6 @@ def planted_store(path, reads_why=False):
     plant(store)
     set_setting(store, "ai_reads_why", reads_why)
     return store
-
-
-def parts_with_drafts():
-    """The setup parts that hold a planted draft question."""
-    from support_setup_drafts_and_tools import SESSION_OF
-
-    return sorted({SESSION_OF[q] for q in DRAFT_QUESTIONS})
 
 
 def leaks(text, markers=PRIVATE_MARKERS):

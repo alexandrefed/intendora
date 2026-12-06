@@ -51,13 +51,11 @@ export function mount(app) {
   async function open() {
     if (screen || opening) return;
     const shown = document.getElementById("setup") || app.trail[app.trail.length - 1].el;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!shown || !shown.isConnected) return;
+    if (!shown?.isConnected) return;
     opening = true;
     const out = await read("/api/traceability");
     opening = false;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!out.ok || !out.answer || !out.answer.lists) return app.notice.problem(WORDS.unreadable);
+    if (!out.ok || !out.answer?.lists) return app.notice.problem(WORDS.unreadable);
     if (screen || !shown.isConnected) return;
     away = shown;
     const lists = out.answer.lists;

@@ -20,8 +20,7 @@ const GOAL_LIT = 0.09; // the top of a goal's face is its colour a little toward
 
 export function readTheme() {
   const css = getComputedStyle(document.documentElement);
-  // biome-ignore lint/style/useTemplate: existing finding, ratchet of 30 Nov
-  const tok = (name) => css.getPropertyValue("--" + name).trim();
+  const tok = (name) => css.getPropertyValue(`--${name}`).trim();
   const dark = matchMedia("(prefers-color-scheme: dark)").matches || document.documentElement.dataset.theme === "dark";
   return {
     dark,
@@ -133,6 +132,7 @@ function nameOf(node) {
 
 export function paintSquare(el, node, theme, isCentre, plain = false) {
   el.className = "sq";
+  el.style.removeProperty("color"); // a parked face sets its own text colour below
   if (!node) {
     el.classList.add("empty");
     el.style.removeProperty("--goal-lit");
@@ -188,6 +188,19 @@ export function paintSquare(el, node, theme, isCentre, plain = false) {
   // Its events bubble to the gridcell's own handlers. It is never a tab stop: the gridcell keeps the one.
   const goalButton = node.type === "goal" && !plain ? `<button type="button" class="goal-btn" tabindex="-1" aria-pressed="false" aria-label="${nameOf(node).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"></button>` : "";
   el.innerHTML = icon(own) + marksOf(node) + goalButton;
+  if (node.state === "parked") {
+    // GR28: the title on a parked face is read at 4.5:1 or better, whichever of the page's dark and light texts does best on that face
+    const options = [theme.ink, theme.goalText, "#101418", "#FFFFFF"].filter((c) => /^#[0-9a-fA-F]{6}$/.test(c || ""));
+    el.style.color = options.reduce((best, c) => (contrast(c, colour) > contrast(best, colour) ? c : best));
+  }
+  if (/^sq-\d-\d$/.test(el.id || "") && node.title) {
+    // the 9x9's own squares carry their title where it fits (desktop width, app.css); the phone keeps the icons
+    const name = document.createElement("span");
+    name.className = "sq-name";
+    name.setAttribute("aria-hidden", "true");
+    name.textContent = node.title;
+    el.append(name);
+  }
   if (node.type === "goal" && typeof node.image === "string" && node.image) putPhoto(el, node.image);
 }
 

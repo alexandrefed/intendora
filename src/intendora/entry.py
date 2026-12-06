@@ -16,7 +16,7 @@ def run():
         code = "relate_db_" + RELATE_DB_VERSION.replace(".", "_") + "_is_needed"
         needed = f"{code}: relate-db {RELATE_DB_VERSION} is needed"
         said = f"{needed} and is not installed." if found is None else f"{needed}; this environment has {found}."
-        print(f"{said} Run uv sync.", file=sys.stderr)  # noqa: T201
+        print(f"{said} Run uv sync.", file=sys.stderr)
         sys.exit(2)
     from intendora import cli
 

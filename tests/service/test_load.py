@@ -208,10 +208,17 @@ def test_the_amendment_fields_are_stored_in_their_stored_forms(loaded, demo):
     g = node_props(loaded, "g-kitchen")
     p, k = g["p"], g["k"]
     kitchen = next(n for n in demo["nodes"] if n["id"] == "g-kitchen")
-    assert p["centre"] is True
+    assert p["role"] == "centre"
     assert one(loaded, "MATCH (n:Node {id:'g-kitchen'}) RETURN toString(n.target_date) AS d")["d"] == "2027-03-31"
     assert json.loads(p["look_back_json"]) == kitchen["look_back"]
-    assert json.loads(p["obstacles_json"]) == kitchen["obstacles"]
+    assert "obstacles_json" not in p  # the plans are Obstacle nodes (ADR 0008)
+    plans = one(
+        loaded,
+        "MATCH (o:Obstacle)-[:OBSTACLE_OF]->(:Goal {id:'g-kitchen'}) RETURN collect({when: o.when_words, i_will: o.i_will_words}) AS plans",
+    )["plans"]
+    assert sorted(plans, key=lambda x: x["when"]) == sorted(
+        kitchen["obstacles"], key=lambda x: x["when"]
+    )  # the plans are nodes: their order is not stored
     assert p["purpose_for_me_counted"] == kitchen["purposes"]["for_me_counted"]
     assert p["purpose_whose_goal"] == "mine" and p["purpose_my_part"] == "all of it"
     assert p["sentence_by_date"] == kitchen["purposes"]["sentence_by_date"]  # bare name, no purpose_ prefix
@@ -251,7 +258,7 @@ def test_day_start_defaults_to_0400_when_the_file_omits_it(store, demo):
 
 def test_meta_holds_the_current_schema_version(loaded):
     assert count(loaded, "(m:Meta {key:'schema'})") == 1
-    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 2
+    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 4
 
 
 def test_the_top_level_note_is_not_stored_anywhere(store, demo):
@@ -395,23 +402,19 @@ def refuses(store, rule, cypher, **params):
 
 
 def test_the_database_refuses_a_second_node_with_an_existing_id(loaded):
-    refuses(loaded, "a_node_needs_a_unique_id", "CREATE (:Node:Goal {id:'g-meals', title:'again'})")
+    refuses(
+        loaded, "a_goal_has_one_id", "CREATE (:Node:Goal {id:'g-meals', title:'again'})"
+    )  # the per-type constraint (lane 1): two nodes sharing an id stay impossible
 
 
 def test_the_database_refuses_a_node_without_a_title_or_with_a_title_that_is_not_text(loaded):
-    refuses(loaded, "a_node_needs_a_title", "CREATE (:Node:Goal {id:'g-new'})")
-    refuses(loaded, "a_title_is_text", "CREATE (:Node:Goal {id:'g-new', title:5})")
+    refuses(loaded, "a_node_needs_a_title", "CREATE (:Node:Goal {id:'g-new', role:'ring'})")
+    refuses(loaded, "a_title_is_text", "CREATE (:Node:Goal {id:'g-new', title:5, role:'ring'})")
 
 
 @pytest.mark.parametrize(
     "rule, create",
     [
-        ("a_milestone_needs_a_date", "CREATE (:Node:Milestone {id:'m-new', title:'t', test_of_done:'x'})"),
-        (
-            "a_milestone_needs_a_test_of_done",
-            "CREATE (:Node:Milestone {id:'m-new', title:'t', target_date:date('2027-01-01')})",
-        ),
-        ("a_habit_needs_a_minimum", "CREATE (:Node:Habit {id:'h-new', title:'t'})"),
         ("a_quest_needs_a_result", "CREATE (:Node:Quest {id:'q-new', title:'t'})"),
     ],
 )
@@ -424,7 +427,7 @@ def test_the_database_allows_complete_nodes_and_a_goal_with_no_test_of_done(load
     q(loaded, "CREATE (:Node:Milestone {id:'m-new', title:'t', test_of_done:'x', target_date:date('2027-01-01')})")
     q(loaded, "CREATE (:Node:Habit {id:'h-new', title:'t', minimum:'m'})")
     q(loaded, "CREATE (:Node:Quest {id:'q-new', title:'t', result:'r'})")
-    q(loaded, "CREATE (:Node:Goal {id:'g-new', title:'ongoing ones have no test of done'})")
+    q(loaded, "CREATE (:Node:Goal {id:'g-new', title:'ongoing ones have no test of done', role:'ring'})")
     assert count(loaded, "(n:Node)") == before + 4
 
 
@@ -493,7 +496,7 @@ def test_load_writes_the_store_and_a_new_process_sees_it(cli, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     snap, metas, version = stored(tmp_path / "s")
     assert snap["nodes"] == 19 and snap["links"] == 19 and snap["events"] == 36
-    assert (metas, version) == (1, 2)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
+    assert (metas, version) == (1, 4)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
 
 
 def test_loading_the_same_file_twice_from_the_command_line_changes_nothing(cli, tmp_path):
@@ -549,7 +552,7 @@ def test_the_project_build_grid_loads_and_its_centre_is_the_flagged_node(store, 
     assert (count(store, "(n:Goal)"), count(store, "(n:Milestone)"), count(store, "(n:Quest)")) == (9, 7, 1)
     assert (count(store, "(n:Step)"), count(store, "(n:Habit)")) == (7, 3)
     assert count(store, "()-[r:SUPPORTS]->()") == 19 and count(store, "()-[r:STEP_OF]->()") == 3
-    assert [r["id"] for r in q(store, "MATCH (n:Goal {centre:true}) RETURN n.id AS id")] == ["g-released"]
+    assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == ["g-released"]
     assert node_props(store, "h-weekly")["p"]["role"] == "weekly_review"
     assert node_props(store, "h-monthly")["p"]["role"] == "monthly_revision"
     assert node_props(store, "m-arch")["p"]["predecessor_id"] == "m-ux"

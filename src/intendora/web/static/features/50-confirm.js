@@ -191,8 +191,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
     const successor = answer.successor;
     let field = null;
     let chosen = false;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (successor && successor.carried_from && written(successor.reason)) {
+    if (successor?.carried_from && written(successor.reason)) {
       const s = section("successor", `Next in its place: ${successor.title}`);
       s.append(make("p", { class: "meta", text: `Carried from ${successor.carried_from.title}` }));
       field = make("textarea", {
@@ -287,8 +286,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
 
   function receipt(root, node, before, answer, successor, ctx, mine) {
     const achieved = (answer.events || []).find((e) => e.kind === "achieved");
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const on = (achieved && achieved.day) || answer.day || "";
+    const on = (achieved?.day) || answer.day || "";
     const painted = before || { node_id: node.id, title: node.title, type: node.type.toLowerCase() };
     const heading = make("h3", { id: "confirm-title", tabindex: "-1", text: "Achieved" });
     const box = make("div", { class: "receipt", data: { part: "receipt" } });
@@ -300,7 +298,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
       box.append(make("p", { class: "successor", data: { part: "successor" }, text: `In its place: ${successor.title}` }));
     }
     const history = press(make("button", { type: "button", class: "row", data: { action: "history" } }, make("span", { text: "History" })));
-    const centre = node.type.toLowerCase() === "goal" && node.centre === true;
+    const centre = node.type.toLowerCase() === "goal" && node.role === "centre";
     history.addEventListener("click", async () => {
       const held = pause;
       if (held) held.pathOpened = true;

@@ -47,7 +47,7 @@ def _worker():
 _BODY = _worker()
 
 
-async def worker(request):  # noqa: ARG001
+async def worker(_request):
     return Response(
         _BODY,
         media_type="text/javascript",

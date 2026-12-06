@@ -1,9 +1,9 @@
-"""Running an operation: the one place a door gets its context and its single job on the store (architecture 8.1).
+"""Running an operation: the one place a door gets its context and its single job on the store.
 
 A read is one job on the store's own thread, so its statements see one state, and it writes nothing but the day roll
-(AD-17), which runs first in every read and every write. A write is one
+, which runs first in every read and every write. A write is one
 transaction: the key is looked up, the day is projected, the operation runs, the day is projected again, and the
-difference is the patch. If anything raises, nothing is kept and `Meta.seq` is where it was (AD-3).
+difference is the patch. If anything raises, nothing is kept and `Meta.seq` is where it was.
 """
 
 import copy
@@ -109,7 +109,7 @@ def _same_other_days(written, before_day, day):
 
 
 def _no_empty_reason(tx, written):
-    """AD-3 step 5: a write that touches a node holding a link with an empty reason is refused, naming the link."""
+    """A write that touches a node holding a link with an empty reason is refused, naming the link."""
     for node_id in sorted({e["node_id"] for e in written if e.get("node_id")}):
         rows = tx.query(q.EMPTY_REASON_LINKS_OF_ASKED, {"id": node_id})
         if rows:
@@ -128,8 +128,8 @@ def _cache_key(day, seq, settings, ctx, centre_id=None):
 
 
 def _cached_before(store, key):
-    """The last projection the store saw (architecture 9.2), copies of it as `(main, around)`, when it was taken at exactly this key."""
-    held = getattr(store, "_last_projection", None)
+    """The last projection the store saw, copies of it as `(main, around)`, when it was taken at exactly this key."""
+    held = store._last_projection
     return copy.deepcopy(held[1:]) if held is not None and held[0] == key else None
 
 
@@ -145,7 +145,7 @@ def _view(query, ctx, day, centre_id, main):
 def write(
     store, *, actor, via, op, idempotency_key, work, now=None, connection=None, command=None, matches=None, centre=None
 ):
-    """Run `work(tx, ctx, before)` as one write and return the write result of architecture 8.1.
+    """Run `work(tx, ctx, before)` as one write and return the write result.
 
     `work` writes state and events and returns `(result, [event properties])`; `before` is the day as it stood before.
     `command` says what this command is (stored on its event), so a retry with the same key replays and the same key on
@@ -153,7 +153,7 @@ def write(
     event cannot carry it (the morning lines). The patch is the difference between the day projected before and after.
     `centre` (a Goal or Milestone id) names the grid the caller shows: the patch's nodes and cells are that grid's, the header the day's.
     """
-    from intendora.ops import connections, roll, setup_write
+    from intendora.ops import connections, roll
     from intendora.ops import day as day_mod  # not at import: the day read itself runs through this module
     from intendora.ops import header as header_mod
 
@@ -167,7 +167,7 @@ def write(
             return replay
         day = ctx.today()
         base_seq = _meta_seq(tx)
-        # as the page last saw it: the patch starts here. Architecture 9.2: the last projection, kept by `(day, seq)`, is the
+        # as the page last saw it: the patch starts here. The last projection, kept by `(day, seq)`, is the
         # one this write starts from when nothing has moved `seq` since it was taken (any write, of any kind, moves it)
         kept = _cached_before(store, _cache_key(day, base_seq, ctx.settings, ctx, centre_id))
         if kept is not None:
@@ -188,10 +188,6 @@ def write(
         ctx = context_for(
             tx.query, actor, via, now=ctx.clock(), connection=connection
         )  # the settings as the write left them
-        if setup_write.check_complete(
-            tx, ctx
-        ):  # the first write after which the four tests of 8.3 hold completes the setup
-            ctx = context_for(tx.query, actor, via, now=ctx.clock(), connection=connection)
         same_dones = (
             before["inputs"]["dones"] if before["inputs"] and _same_other_days(written, before_day, day) else None
         )
@@ -233,7 +229,7 @@ def write(
 
 
 def service_write(store, *, actor, via, connection=None, work, now=None):
-    """Run `work(tx, ctx)` as one transaction and return what it returns (a write that is not a grid event: a draft, a session).
+    """Run `work(tx, ctx)` as one transaction and return what it returns (a write that is not a grid event: a session).
 
     A write by a connection passes the writer check first and marks the connection's `last_write_at` after the work; a refusal
     or a failure keeps nothing.

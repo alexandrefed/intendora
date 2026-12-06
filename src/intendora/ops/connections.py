@@ -1,4 +1,4 @@
-"""Connected AIs: one `:Connection` record each (architecture 7.5, AD-13; plan 5b).
+"""Connected AIs: one `:Connection` record each.
 
 A private token is made once, shown once and kept only as its SHA-256 hash. A signed-in (oauth) AI appears as waiting for
 approval and is read-only until the person approves it. A connection change writes no event: the record's own times are its
@@ -105,8 +105,9 @@ def _free_slug(query, slug):
     return f"{slug}-{n}"
 
 
-def connect_ai(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
+def connect_ai(store, body, *, actor, via, now=None, connection=None, centre=None):
     """Make a private-token connection. The token is in the result once and nowhere else."""
+    del centre, connection  # unused: the signature is fixed by its callers
     _only_the_person(
         actor, via, THE_PERSON, "connecting_an_ai_happens_in_the_app", "Only the person connects an AI, in Intendora."
     )
@@ -253,8 +254,9 @@ def _known(query, body):
     return found
 
 
-def approve_connection(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
+def approve_connection(store, body, *, actor, via, now=None, connection=None, centre=None):
     """The person, on the page, approves an AI and says whether it may write."""
+    del centre, connection  # unused: the signature is fixed by its callers
     _only_the_person(
         actor,
         via,
@@ -277,8 +279,9 @@ def approve_connection(store, body, *, actor, via, now=None, connection=None, ce
     return {"ok": True, "result": {"connection": store.transaction(job)}}
 
 
-def revoke_ai(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
+def revoke_ai(store, body, *, actor, via, now=None, connection=None, centre=None):
     """The person disconnects an AI. The record stays; a second call writes nothing."""
+    del centre, connection  # unused: the signature is fixed by its callers
     _only_the_person(
         actor,
         via,

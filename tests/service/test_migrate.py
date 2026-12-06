@@ -86,25 +86,25 @@ def plant(store, event_id, actor, text):
 
 
 # ---------------------------------------------------------------- the version itself
-def test_the_schema_version_is_2():
-    assert mod("model").SCHEMA_VERSION == 2
-    assert sorted(mod("schema").MIGRATIONS) == [2]  # one table of functions, one entry for this version
+def test_the_schema_version_is_4():
+    assert mod("model").SCHEMA_VERSION == 4  # schema 4 (obstacle plans as nodes, ADR 0008)
+    assert sorted(mod("schema").MIGRATIONS) == [2, 3, 4]  # one table of functions, one entry for this version
 
 
 def test_a_new_store_is_created_at_the_current_version_and_runs_no_migration(store, monkeypatch):
     ran = []
     monkeypatch.setitem(mod("schema").MIGRATIONS, 2, lambda *a, **k: ran.append(a))  # noqa: ARG005
     mod("schema").ensure(store)
-    assert version(store) == 2 and ran == []
+    assert version(store) == 4 and ran == []
     assert count(store, "(e:Event)") == 0
 
 
 def test_a_store_made_by_a_newer_program_is_still_refused(store):
     mod("schema").ensure(store)
-    q(store, "MATCH (m:Meta {key:'schema'}) SET m.version = 3")
+    q(store, "MATCH (m:Meta {key:'schema'}) SET m.version = 5")
     with pytest.raises(mod("schema").StoreTooNew):
         mod("schema").ensure(store)
-    assert version(store) == 3
+    assert version(store) == 5
 
 
 # ---------------------------------------------------------------- a version 1 store gets its sources when opened
@@ -113,7 +113,7 @@ def test_a_store_with_a_reason_and_no_source_gets_person_when_the_events_say_the
     assert source(old_store) is None and reason(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "person"
-    assert version(old_store) == 2
+    assert version(old_store) == 4
     new = events_after(old_store, before)
     assert len(new) == 1 and seq(old_store) == before + 1
     assert (new[0]["kind"], new[0]["actor"], new[0]["via"], new[0]["op"], new[0]["node_id"]) == (
@@ -134,7 +134,7 @@ def test_a_reason_written_by_an_agent_gets_that_agents_suggestion(old_store):
     before = seq(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "suggested:agent:test"
-    assert version(old_store) == 2 and len(events_after(old_store, before)) == 1
+    assert version(old_store) == 4 and len(events_after(old_store, before)) == 1
 
 
 def test_an_agent_event_that_did_not_carry_this_reason_does_not_count(
@@ -157,19 +157,19 @@ def test_a_node_that_already_has_its_source_is_left_alone(old_store):
     before = seq(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "suggested:agent:kept"
-    assert events_after(old_store, before) == [] and version(old_store) == 2
+    assert events_after(old_store, before) == [] and version(old_store) == 4
 
 
 # ---------------------------------------------------------------- a store already at version 2 is not touched
 def test_a_store_at_version_2_gets_nothing_written(store, demo):
     mod("loader").load_grid(store, demo)
-    assert version(store) == 2
+    assert version(store) == 4
     q(store, "MATCH (n:Node {id:$id}) REMOVE n.placement_reason_source", id=SUCCESSOR)
     before = (seq(store), count(store, "(e:Event)"))
     mod("schema").ensure(store)
     assert (seq(store), count(store, "(e:Event)")) == before
     assert (
-        source(store) is None and version(store) == 2
+        source(store) is None and version(store) == 4
     )  # the migration does not run for a version that is already there
 
 
@@ -199,20 +199,20 @@ def test_a_replacement_migration_that_works_is_the_one_that_runs_and_sets_the_ve
 
     monkeypatch.setitem(mod("schema").MIGRATIONS, 2, fine)
     mod("schema").ensure(old_store)
-    assert calls == [1] and version(old_store) == 2 and source(old_store) == "suggested:system"
+    assert calls == [1] and version(old_store) == 4 and source(old_store) == "suggested:system"
 
 
-# ---------------------------------------------------------------- the draft key
-def test_a_second_draft_with_the_same_key_is_refused(store):
+# ---------------------------------------------------------------- the id of a Goal (the draft key it replaces is gone)
+def test_a_second_goal_with_the_same_id_is_refused(store):
     mod("schema").ensure(store)
-    q(store, "CREATE (:Draft {key:'x'})")
-    with pytest.raises(relate.IntegrityError, match="one_draft_per_question_item"):
-        q(store, "CREATE (:Draft {key:'x'})")
-    assert count(store, "(d:Draft)") == 1
+    q(store, "CREATE (:Node:Goal {id:'x', title:'t', role:'ring'})")
+    with pytest.raises(relate.IntegrityError, match="a_goal_has_one_id"):
+        q(store, "CREATE (:Node:Goal {id:'x', title:'t', role:'ring'})")
+    assert count(store, "(g:Goal)") == 1
 
 
-def test_a_draft_with_another_key_is_accepted(store):
+def test_a_goal_with_another_id_is_accepted(store):
     mod("schema").ensure(store)
-    q(store, "CREATE (:Draft {key:'x'})")
-    q(store, "CREATE (:Draft {key:'y'})")
-    assert count(store, "(d:Draft)") == 2
+    q(store, "CREATE (:Node:Goal {id:'x', title:'t', role:'ring'})")
+    q(store, "CREATE (:Node:Goal {id:'y', title:'t', role:'ring'})")
+    assert count(store, "(g:Goal)") == 2

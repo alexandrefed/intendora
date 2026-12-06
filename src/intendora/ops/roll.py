@@ -1,10 +1,10 @@
-"""The day roll (architecture AD-17): at each new day a finished Step leaves its square and keeps its link.
+"""The day roll: at each new day a finished Step leaves its square and keeps its link.
 
 For each Step whose effective `done` or `skipped` is from an earlier day and whose SUPPORTS link still holds a position,
 the position is removed (`position_was` and `left_grid_on` say where it was and when it left) and the link stays live, so
 the Step still counts for its parent. The freed position goes to the Step's successor, else the waiting node of lowest
 rank (`placement.fill`). A pending day start that is due moves into force. Every event is the system's, via `day_start`.
-It is the only write a read may trigger, it never ends a link (A-26), and it runs in one transaction.
+It is the only write a read may trigger, it never ends a link, and it runs in one transaction.
 """
 
 from dataclasses import replace

@@ -14,7 +14,7 @@ Every piece of work waited in one line for the gate, whatever it changed. Most p
 - A **one-way door** is a change that is hard to undo. A branch is a one-way door when it touches any of:
   - `src/intendora/signin/`, `src/intendora/mcp/auth.py`, `src/intendora/web/phone_door.py`, `src/intendora/web/phone_reach.py` (who may come in);
   - `src/intendora/store.py`, `src/intendora/schema.py`, `src/intendora/ops/backup.py`, `src/intendora/restore_check.py` (the person's stored data);
-  - `src/intendora/share.py`, `scripts/release-public.sh`, `install.sh`, `install.ps1`, `.github/` (what is published or installed);
+  - `src/intendora/share.py` and its `share_*.py` parts, `scripts/release-public.sh`, `install.sh`, `install.ps1`, `.github/` (what is published or installed);
   - `pyproject.toml`, `uv.lock` (what the app runs on).
 - A one-way door is merged only by the owner of the merge, after a review whose job is to try to break it.
 - Any other server code is merged by the owner of the merge after the gate; it is not a one-way door unless it touches the list above.

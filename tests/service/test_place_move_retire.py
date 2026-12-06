@@ -107,7 +107,7 @@ def test_a_move_to_a_used_position_is_refused_with_the_words_and_nothing_is_swap
         "one_node_per_position_under_a_parent",
         field="position",
     )
-    assert err["message"] == USED
+    assert err["message"].startswith(USED)
     assert totals(store) == before and positions(store, "g-b") == pos
 
 
@@ -199,6 +199,9 @@ def test_the_waiting_node_takes_a_freed_position_and_loses_waiting(mon, store):
         "one_node_per_position_under_a_parent",
     )
     assert err["message"].startswith("This position is already used under this")
+    assert (
+        "only one item" not in err["message"] and "every square" in err["message"]
+    )  # GR28: a full block says so; a block with room names its free squares
     refused_somehow(
         do(mon, "place_waiting", {"node_id": "f1", "parent_id": "m-full", "position": 4})
     )  # derived: f1 is not waiting

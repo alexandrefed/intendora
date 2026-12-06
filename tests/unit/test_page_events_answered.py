@@ -3,21 +3,18 @@
 A page event is sent with `new CustomEvent("<name>"` or `new Event("<name>"`. If nothing under `static/` calls `addEventListener("<name>"`, the signal goes nowhere: a key that
 looks alive does nothing (a dead Undo, a placed idea that no screen hears). This reads the page's own source and needs no browser.
 
-Report-only until the strict switch is turned on: with INTENDORA_GUARDS_STRICT unset a finding is an expected failure listing every offender (shown by `pytest -rx`); with
-INTENDORA_GUARDS_STRICT=1 it fails with the same list.
+A finding fails the test, listing every offender.
 
 The scanner is tested first on small invented trees (a signal with no listener must be named; one with a listener, in any quote style or file, must not), so a scanner that
 names everything, or nothing, cannot pass.
 """
 
-import os
 import re
 from pathlib import Path
 
 import pytest
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "intendora" / "web" / "static"
-STRICT = os.environ.get("INTENDORA_GUARDS_STRICT") == "1"
 QUOTED = r"""\(\s*(["'`])([^"'`\n]+)\1"""
 SENT = re.compile(r"new\s+(?:Custom)?Event" + QUOTED)
 HEARD = re.compile(r"addEventListener" + QUOTED)
@@ -91,6 +88,4 @@ def test_every_signal_the_page_sends_has_a_listener():
         return
     lines = [f"{name!r} is sent by {path} and nothing under static/ listens for it" for name, path in offenders]
     report = f"{len(lines)} signal(s) with no listener:\n" + "\n".join(lines)
-    if STRICT:
-        pytest.fail(report, pytrace=False)
-    pytest.xfail(report)
+    pytest.fail(report, pytrace=False)

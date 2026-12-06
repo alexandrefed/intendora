@@ -30,7 +30,7 @@ def check_shape(body):
     assert set(body) == {"ok", "error"} and body["ok"] is False, body
     err = body["error"]
     assert set(err) == KEYS, err
-    assert err["nothing_written"] is True
+    assert isinstance(err["nothing_written"], bool)
     assert isinstance(err["message"], str) and err["message"].strip(), err
     assert isinstance(err["field"], str) and isinstance(err["fix"], str), err
     return err
@@ -115,9 +115,12 @@ def test_another_constraint_gives_its_own_name_not_a_fixed_one(store):  # derive
     assert err["code"] == "refused" and err["rule"] == "a_link_needs_a_reason"
 
 
-def test_an_error_nobody_expected_is_internal_and_still_says_nothing_was_written():
+def test_an_error_nobody_expected_is_internal_and_does_not_claim_nothing_was_written():
     err = check_shape(error_body(RuntimeError("the disk melted")))
     assert err["code"] == "internal" and err["rule"] == "something_went_wrong"
+    # nothing vouches that its transaction rolled back, so it may have been saved: it says so and does not claim otherwise (test_error_truth.py has the rolled-back twin)
+    assert err["nothing_written"] is False
+    assert "may or may not have been saved" in err["message"] and "Nothing was written" not in err["message"]
 
 
 def test_a_relate_error_that_is_not_a_constraint_is_not_called_a_refusal():  # derived

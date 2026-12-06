@@ -1,6 +1,6 @@
 """Decision 0018 and PRD amendment A-37 (Story 13.1): what the README's introduction says, checked as facts, not as sentences.
 
-The introduction is the README before `## Start here`. The writer's wording is free; what is pinned is the headline (the owner's
+The introduction is the README before `## How it uses Relate`: the title, the For judges block and the `## Use case` section. The writer's wording is free; what is pinned is the headline (the owner's
 choice, verbatim), that "who" names all three starting points, that "what" names the centre goal, the eight related goals and
 Milestones, Quests and Habits, that a not-for line exists, that no word of the glossary's "Never used for it" column is in the
 README or CREDITS.md, and the glossary's "Square" entry. Each pattern has a good and a bad sample sentence below it, so a pattern
@@ -24,8 +24,8 @@ def readme():
 
 def introduction():
     text = readme()
-    cut = re.search(r"^## Start here\s*$", text, re.M)
-    assert cut, "the README has no '## Start here' heading"
+    cut = re.search(r"^## How it uses Relate\s*$", text, re.M)
+    assert cut, "the README has no '## How it uses Relate' heading"
     return text[: cut.start()]
 
 

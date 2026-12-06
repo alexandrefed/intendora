@@ -1,4 +1,4 @@
-"""The Windows installer (`install.ps1`, checked as text) and the README's first section."""
+"""The Windows installer (`install.ps1`, checked as text) and the README's Setup and run section."""
 
 import pathlib
 import re
@@ -6,7 +6,10 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 PS1 = ROOT / "install.ps1"
 README = ROOT / "README.md"
-UVX_LINE = "uvx intendora"  # changed 1 Dec (owner, 28 Nov): uvx first, for anyone who has uv
+UVX_LINE = (
+    "`uvx intendora`"  # the AI route, after the no-key demo; backticked so `uvx intendora demo` is not mistaken for it
+)
+DEMO_LINE = "uv run intendora demo"  # the no-key demo comes first
 SH_LINE = "curl -LsSf https://intendora.sursora.com/install.sh | sh"
 PS_LINE = 'powershell -ExecutionPolicy ByPass -c "irm https://intendora.sursora.com/install.ps1 | iex"'
 
@@ -80,17 +83,17 @@ def test_the_download_is_hashed_compared_and_run_only_on_a_match():
 
 def start_here():
     text = README.read_text()
-    m = re.search(r"^## Start here\n(.*?)(?=^## )", text, re.M | re.S)
-    assert m, "no 'Start here' section"
+    m = re.search(r"^## Setup and run\n(.*?)(?=^## )", text, re.M | re.S)
+    assert m, "no 'Setup and run' section"
     return m.group(1)
 
 
-def test_the_first_command_of_the_readme_is_the_one_line_installer():
+def test_the_first_command_is_the_no_key_demo_then_the_ai_route_with_the_one_line_installers():
     section = start_here()
     first_code = re.search(r"`([^`]+)`", section).group(1)
-    assert first_code == UVX_LINE, first_code  # changed 1 Dec: uvx first, then the one-line installer
-    assert section.find(UVX_LINE) < section.find(SH_LINE) < section.find(PS_LINE)
-    assert re.search(r"a few questions", section, re.I), "Start here does not say it asks a few questions"
+    assert first_code == DEMO_LINE, first_code  # the no-key demo first
+    assert section.find(DEMO_LINE) < section.find(UVX_LINE) < section.find(SH_LINE) < section.find(PS_LINE)
+    assert re.search(r"a few questions", section, re.I), "Setup and run does not say it asks a few questions"
 
 
 def test_the_section_gives_both_one_liners_a_read_it_first_line_and_the_manual_route_in_order():
@@ -114,7 +117,10 @@ def test_the_one_liners_point_at_the_repositorys_own_scripts_and_not_astrals():
     s = start_here()
     assert "install.sh | sh" in s and "intendora.sursora.com/install.sh" in s
     assert s.find("intendora.sursora.com/install") != -1
-    assert s.find("intendora.sursora.com/install") < (s.find("astral.sh") if "astral.sh" in s else len(s))
+    # the repository's own scripts come before Astral's installer scripts (the docs link to uv's site does not count)
+    assert s.find("intendora.sursora.com/install") < (
+        s.find("astral.sh/uv/install") if "astral.sh/uv/install" in s else len(s)
+    )
 
 
 # ---------------------------------------------------------------- install from GitHub, not PyPI (finish-public slice)

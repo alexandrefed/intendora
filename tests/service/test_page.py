@@ -104,7 +104,9 @@ def test_the_grid_is_nine_blocks_of_nine_cells(store):
     g = page_grid(store)
     assert len(g["blocks"]) == 9 and all(len(b["cells"]) == 9 for b in g["blocks"])
     filled = sum(c is not None for b in g["blocks"] for c in b["cells"])
-    assert filled == 13  # top block 7 (centre + 6 children), Cooking suppers 4, Pantry in order 2
+    assert (
+        filled == 14
+    )  # top block 7 (centre + 6 children), Cooking suppers 5 (GR24: h-market hangs under it), Pantry in order 2
 
 
 def test_the_centre_is_in_the_middle_of_the_middle_block(store):
@@ -166,7 +168,7 @@ def test_each_cell_with_children_has_its_own_block_in_the_same_reading_square(st
     assert meals["centre"]["id"] == "g-meals"
     assert titles(meals) == [
         "Three suppers cooked in a week", "Cook supper", "Prepare the next day's food",
-        None, "Cooking suppers", None,
+        None, "Cooking suppers", "Go to the market",
         None, None, None,
     ]  # fmt: skip
     pantry = blocks[1]
@@ -214,7 +216,7 @@ def test_drilling_into_a_cell_makes_it_the_centre_with_its_own_nine_by_nine(stor
     assert g["breadcrumb"] == ["g-kitchen", "g-meals"]
     assert titles(g["blocks"][4]) == [
         "Three suppers cooked in a week", "Cook supper", "Prepare the next day's food",
-        None, "Cooking suppers", None,
+        None, "Cooking suppers", "Go to the market",
         None, None, None,
     ]  # fmt: skip
     sub = g["blocks"][0]  # Three suppers cooked in a week supports "A shopping list I trust"
@@ -223,7 +225,7 @@ def test_drilling_into_a_cell_makes_it_the_centre_with_its_own_nine_by_nine(stor
 
 
 def test_the_grid_of_an_unknown_id_is_refused(store):
-    with pytest.raises(KeyError):
+    with pytest.raises(mod("ops").NotFound):
         page_grid(store, "no-such-id")
 
 

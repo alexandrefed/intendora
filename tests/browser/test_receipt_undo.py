@@ -98,7 +98,7 @@ class Receipt(ConfirmPage):
         )
         self.context.clock.install()  # time still runs; `fast_forward` jumps it
         self.page = self.context.new_page()
-        self.page.set_default_timeout(4000)
+        self.page.set_default_timeout(10000)
         self.requests = []
         self.page.on("request", lambda r: self.requests.append(r))
         self.page.goto(url + "/app", wait_until="load")
@@ -262,7 +262,7 @@ def test_an_ai_row_names_a_square_that_is_not_on_the_grid_and_one_that_is(browse
         phone = viewport is PHONE
         ctx = browser.new_context(viewport=viewport, has_touch=phone, is_mobile=phone, timezone_id="Europe/Lisbon")
         page = ctx.new_page()
-        page.set_default_timeout(6000)
+        page.set_default_timeout(10000)
         try:
             page.goto(url + "/app", wait_until="load")
             page.wait_for_selector(LIST)

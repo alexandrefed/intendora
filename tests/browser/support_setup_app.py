@@ -9,33 +9,9 @@ What it gives:
     pages              fixture: `open_page(url, size=PHONE, load=True, path="/app", csrf=None)` -> AppPage; closed after the test
     AppPage            a 390 by 844 touch page (or `size`) that records every request (method, path, query, body, headers), console error and page error
                        from before its first load; `.writes(op)`, `.reads(path)`, `.q(qid)`, `.tap(locator)`, `.offline(flag)`
-    stores             `blank(path)`, `first_question(path)`, `through_questions(part, before)(path)`, `centre_kept(path)`, `ring_waiting(path)`
-    served(url, part), question_text(url, part, qid), part_label(url, part)   what the service says: the tests never type a question
+    stores             `blank(path)`
     long_date("2027-08-31") -> "31 August 2027"
 
-The DOM contract the screens share (hooks marked "derived" are the tester's, because the plan gives none; every word in backticks is product copy):
-    entry              `/app` on a store with no goal and nothing answered: a primary key `Start with your main Goal` and no grid at all (no visible
-                       element role="grid", no square). With answers waiting or a part kept but the first sitting not done: a key `Continue your setup`
-                       with the next part's label (`header.setup.label` of the day read) and the grid, once a related goal is kept, below it.
-                       `Menu` is a button; it opens the main menu with `Settings` and `Setup questions` (derived).
-    setup area         `#setup` (derived) holds the open screen. One question per screen: exactly one visible `[data-question="<question id>"]` (derived),
-                       holding the question's text VERBATIM from the served script (a `[date]` or `[centre goal]` placeholder filled, a date as
-                       `31 August 2027`) and a field named by that text (role textbox) or a choice as a row of tiles (buttons with aria-pressed). The only
-                       progress mark is the part's label (`First sitting · 1 of 6`, the served `session.label`): no timer, no score, no percentage.
-    keys               one primary key per screen (the one wide key in the end green, 56 px tall at least: `Next`, or `Keep these answers`), every other
-                       key at least 44 px tall; `Back`, `Skip` (an optional question), `Not yet known` (a button with aria-pressed, only where the served
-                       question accepts it), `Earlier answers` (aria-expanded; it lists the earlier answers of the part, each with `through <AI name>`
-                       when an AI wrote it), `Add another` and `That is all` on a repeated question.
-    a draft            saved when the person pauses typing: `POST /api/ops/save_draft` with `base_rev` once the draft has a revision, an
-                       `idempotency_key`, and the status `Saved as a draft.` (role status) beside the field; offline: `Offline · this answer is not saved yet`
-                       and `Retry`, the text kept in the field, nothing shown as saved before the save answers.
-    draft block        `#draft-block` (the id of slice 12b4) inside `#setup` while drafts that place goals wait: the centre square and eight places
-                       `[data-place="1".."8"]` (derived; 1 top left, then clockwise); a place that holds a draft goal carries `data-draft="true"` and its
-                       title; an empty place carries `data-empty="true"`, an svg and no words.
-    Keep               `#keep` (derived) with the primary key `Keep these answers`; each answer `[data-key="<draft key>"]`, each other version
-                       `[data-version="<index>"]` with `Keep this one`, `Edit` on text, sentence and date answers (one input or textarea), `Use these words`
-                       on a suggestion; `Kept.` after (the contract of the old page's Keep, `test_keep_browser_12c.py`).
-    settings           `Menu` then `Settings`: the heading `Connect your AI` (see the 12a2 file).
 Every write is `POST /api/ops/<operation>` with an `idempotency_key`; when the shell carries `<meta name="intendora-csrf">`, every write also sends the
 header `Intendora-CSRF` with its content; nothing is polled (a page at rest makes no request).
 """
@@ -54,11 +30,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "service"))
 
-from support_keep_session import ai_store
-from support_keepv2 import Sitting, entries, save_entries
 from support_polling import poll_until, poll_value
 from support_record_and_patch import NOW_MON
-from support_setup_drafts_and_tools import all_drafts, blank_store, body, draft, read, save, settings_of
+from support_store import blank_store, settings_of
 from support_writes import is_persons_write
 
 from conftest import mod
@@ -69,10 +43,6 @@ BROWSER = pytest.mark.skipif(
 )
 PHONE, DESKTOP = (390, 844), (1280, 800)
 BROWSER_ZONE = "Europe/Lisbon"
-AI = "Replay Helper"
-START, CONTINUE, KEEP_BUTTON = "Start with your main Goal", "Continue your setup", "Keep these answers"
-SAVED, OFFLINE = "Saved as a draft.", "Offline · this answer is not saved yet"
-NOT_YET, NEXT = "Not yet known", "Next"
 REFUSED = re.compile(
     r"Failed to load resource.*\b4\d\d\b"
 )  # Chromium logs a refusal the test itself caused; nothing else is let through
@@ -90,21 +60,6 @@ def squash(text):
 def get_json(url, path):
     with urllib.request.urlopen(url + path) as r:
         return json.load(r)
-
-
-def served(url, part, scope=None):
-    return get_json(url, f"/api/setup/script?session={part}" + (f"&scope={scope}" if scope else ""))
-
-
-def question_text(url, part, qid, scope=None):
-    for q in served(url, part, scope)["questions"]:
-        if q["id"] == qid:
-            return q["text"]
-    raise KeyError((part, qid))
-
-
-def part_label(url, part):
-    return served(url, part)["session"]["label"]
 
 
 # ---------------------------------------------------------------- the service
@@ -138,10 +93,8 @@ def service(tmp_path):
 
 
 # ---------------------------------------------------------------- the page
-# The gap card the page puts up for a few milliseconds while it reads the next question (`aria-busy="true"`, no keys, still naming the question being left) is no screen:
-# every reader of "the question on show" leaves it out, so it reads as "moving on".
-NOT_BUSY = ':not([aria-busy="true"])'
-QUESTION = "[data-question]" + NOT_BUSY
+
+LOAD_MS = 10000  # a loaded machine (the box runs at load 16 to 22) is slow to show a control: the wait is on state, up to this, and a pass is as fast as ever
 
 
 class AppPage:
@@ -156,7 +109,10 @@ class AppPage:
                 timezone_id=BROWSER_ZONE,
             )
             self.page = self.context.new_page()
-            self.page.set_default_timeout(5000)
+            self.page.set_default_timeout(LOAD_MS)
+            sync_api.expect.set_options(
+                timeout=LOAD_MS
+            )  # this version sets the one shared default, and returns nothing
             self.expect = sync_api.expect
             self.requests, self.console_errors = [], []
             self.page.on(
@@ -192,9 +148,9 @@ class AppPage:
 
     def load(self):
         self.page.goto(
-            self.url + self.path, timeout=15000
+            self.url + self.path, timeout=30000
         )  # the first load only; every interaction after keeps the default
-        self.page.wait_for_load_state("networkidle", timeout=15000)
+        self.page.wait_for_load_state("networkidle", timeout=30000)
 
     def close(self):
         try:
@@ -216,13 +172,6 @@ class AppPage:
         return [p for m, p, _b, _q, _h in self.requests if m == "GET" and p.startswith("/api/")]
 
     # what is shown
-    def q(self, qid):
-        return self.page.locator(f'[data-question="{qid}"]{NOT_BUSY}')
-
-    @property
-    def shown(self):
-        return self.page.locator(f"[data-question]{NOT_BUSY}:visible")
-
     def button(self, name, scope=None):
         return (scope or self.page).get_by_role("button", name=name, exact=True)
 
@@ -236,8 +185,8 @@ class AppPage:
         self.context.set_offline(flag)
 
     def saving(self, act):
-        """Do `act` and wait for the page's `save_draft` to be answered (never a sleep)."""
-        with self.page.expect_response(lambda r: r.url.endswith("/api/ops/save_draft")):
+        """Do `act` and wait for the page's `save` to be answered (never a sleep)."""
+        with self.page.expect_response(lambda r: r.url.endswith("/api/ops/save")):
             act()
 
     def text(self):
@@ -273,53 +222,12 @@ def blank(path):
     return blank_store(path)
 
 
-def through_questions(part, before, scope=None):
-    """`build(path)`: an empty store with an approved AI and the invented person's answers of `part` up to, not including, question `before`."""
-
-    def build(path):
-        store, who = ai_store(path, AI)
-        ents = entries(part, scope=scope)
-        cut = next((i for i, e in enumerate(ents) if e["id"] == before), len(ents))
-        save_entries(store, ents[:cut], {}, who)
-        return store, who
-
-    return build
-
-
-def centre_kept(path):
-    """The centre kept for real (its check answered `Yes`): the next part is `ring`. Returns `(store, sitting)`."""
-    sitting = Sitting(path)
-    sitting.centre()
-    return sitting.store, sitting
-
-
-def ring_waiting(path):
-    """The centre kept and the ring's answers saved as drafts through the AI: the next part is `ring`, every question answered."""
-    store, sitting = centre_kept(path)
-    sitting.save("ring")
-    return store, sitting
-
-
-def waiting_after_centre(part, upto, scope=None):
-    """`build(path)`: the centre kept for real, then `part`'s answers saved through the AI up to, not including, question `upto`."""
-
-    def build(path):
-        store, sitting = centre_kept(path)
-        ents = entries(part, scope=scope)
-        cut = next((i for i, e in enumerate(ents) if e["id"] == upto), len(ents))
-        save_entries(store, ents[:cut], sitting.ids, sitting.who)
-        return store, sitting
-
-    return build
-
-
 def eventually(fn, seconds=5.0):
     """Poll `fn()` until it returns something true (the store is read from outside the page); returns it, or the last value."""
     return poll_value(fn, seconds)
 
 
 __all__ = [
-    "AI", "BROWSER", "BROWSER_ZONE", "CONTINUE", "DESKTOP", "KEEP_BUTTON", "NEXT", "NOT_YET", "NOW_MON", "OFFLINE", "PHONE", "SAVED",
-    "START", "AppPage", "NOT_BUSY", "QUESTION", "eventually", "waiting_after_centre", "Sitting", "all_drafts", "blank", "body", "draft", "centre_kept", "clean", "entries", "get_json", "long_date", "mod", "pages",
-    "part_label", "question_text", "read", "ring_waiting", "save", "save_entries", "served", "settings_of", "service", "squash", "through_questions",
+    "BROWSER", "BROWSER_ZONE", "DESKTOP", "NOW_MON", "PHONE", "AppPage",
+    "eventually", "blank", "clean", "get_json", "long_date", "mod", "pages", "service", "settings_of", "squash",
 ]  # fmt: skip

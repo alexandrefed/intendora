@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """A person at 1280x800 can see and tap every key of a Milestone's panel, Why and History (the last two) included. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
 
 The panel column spans the grid rows beside the board. With the day's banners above the board (the first-day strip and the low-capacity question) the board starts lower, and a column that spans too few rows is shorter than the panel:
@@ -6,7 +5,7 @@ the panel is clipped by the column and Why and History sit under the page, out o
 """
 
 import pytest
-from support_page_steps import BROWSER, DESKTOP, MONDAY, Page, browser, service  # noqa: F401  (`browser` must keep its name: it overrides the playwright plugin's session fixture, which leaves an event loop running)
+from support_page_steps import BROWSER, DESKTOP, MONDAY, Page, service
 from support_panel_and_notice_pages import settle
 
 pytestmark = [pytest.mark.browser, BROWSER]

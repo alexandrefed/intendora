@@ -152,7 +152,7 @@ def browser():
 
 READY = """() => Promise.race([
   navigator.serviceWorker.ready.then((r) => ({ scope: r.scope, script: (r.active || {}).scriptURL || null })),
-  new Promise((done) => setTimeout(() => done(null), 4000)),
+  new Promise((done) => setTimeout(() => done(null), 25000)),
 ])"""
 CACHE_NAMES = "async () => await caches.keys()"
 FETCH_DAY = """async () => {

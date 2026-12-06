@@ -10,15 +10,11 @@ import re
 from importlib import resources
 
 from intendora import model
-from intendora.content import shapes
 
 _PRIVATE_PREFIXES = ("purposes.", "look_back.", "obstacles")
 
 # The service's own triggers: a part's `suggested_from.trigger` must be one of these (N11).
 TRIGGERS = ("first_quiet_day", "next_step_not_known")
-# The keys of `keep_writes_forms` that are the vocabulary's own notes, not a way to write.
-_FORM_NOTES = ("test", "note")
-
 # What a question stores that is not a plain property of a node: the structure inside a list or a record.
 _STRUCTURE = (
     "schedule",
@@ -60,6 +56,25 @@ REQUIRED = {
     "step": ("title",),
     "quest": ("title",),
 }
+# The six flags a path may record beside itself (decision 18) and the longest a method's text may be (decision 34, point 12).
+# The names are plain words: an AI's safety check read `ctrl` as an attempt to steer a classifier (walk F5). The old short names are still understood on the way in.
+FLAG_NAMES = {
+    "own": "someone_elses_goal",
+    "ctrl": "not_in_their_hands",
+    "cap": "little_time",
+    "weary": "tired_of_trying",
+    "date": "no_date_yet",
+    "test": "no_test_yet",
+}
+FLAGS = tuple(FLAG_NAMES.values())
+
+
+def flag_name(flag):
+    """The plain name of a flag given by its old short name or its plain one; anything else comes back as it was."""
+    return FLAG_NAMES.get(flag, flag)
+
+
+METHOD_WORDS = 80
 _EXPRESSIONS = (
     re.compile(r"the centre Goal has a date and question (?P<q>\d+\.\w+) has an answer other than Not yet known"),
 )
@@ -83,8 +98,28 @@ def script_bytes():
     return _packaged("sessions.json").read_bytes()
 
 
-def load_script():
+_BOUND = {"text": None, "alive": None}
+
+
+def packaged_script():
+    """The script as shipped in the package: the seed a new store starts from. A new parsed dict on every call."""
     return json.loads(script_bytes().decode("utf-8"))
+
+
+def bind_guide(text, alive=None):
+    """Make `load_script()` return this guide (the store's, as JSON text); `None` goes back to the packaged seed.
+
+    `alive()` says whether the store the guide came from is still open; once it is not, the packaged seed is served again.
+    """
+    _BOUND.update(text=text, alive=alive)
+
+
+def load_script():
+    """The guide the app runs on: the bound store's, else the packaged seed. A new parsed dict on every call, so a caller may change it."""
+    if _BOUND["alive"] is not None and not _BOUND["alive"]():
+        bind_guide(None)
+    text = _BOUND["text"]
+    return json.loads(text) if text is not None else packaged_script()
 
 
 def guide_text():
@@ -224,9 +259,82 @@ def _part_problems(script, ids):
     return problems
 
 
-def check_script(script):  # noqa: C901
+def _named(item, *fields):
+    return [f for f in fields if not (isinstance(item.get(f), str) and item[f].strip())]
+
+
+def _starting_problems(script, ids):
+    """The three starting points and the four paths: each is named, a path belongs to a starting point and starts on questions that exist."""
+    points, paths = script.get("starting_points") or [], script.get("paths") or []
+    point_keys = {p.get("key") for p in points}
+    path_keys = {p.get("key") for p in paths}
+    problems = []
+    for point in points:
+        problems += [
+            f"{point.get('key')} {f}: a_starting_point_is_words" for f in _named(point, "key", "name", "how_to_tell")
+        ]
+        problems += [
+            f"{point.get('key')} paths: a_starting_point_names_a_path_that_does_not_exist {k}"
+            for k in point.get("paths") or []
+            if k not in path_keys
+        ]
+    for path in paths:
+        key = path.get("key")
+        problems += [f"{key} {f}: a_path_is_words" for f in _named(path, "key", "name", "note")]
+        if path.get("starting_point") not in point_keys:
+            problems.append(f"{key} starting_point: a_path_names_a_starting_point_that_does_not_exist")
+        for qid in path.get("questions") or []:
+            if qid not in ids:
+                problems.append(f"{key} questions: a_question_points_at_nothing {qid}")
+        if not path.get("questions"):
+            problems.append(f"{key} questions: a_path_starts_on_a_question")
+    return problems
+
+
+def _method_problems(script, ids):
+    """The method texts: each is short, names a guide heading and is used by a path, a flag or a question that exists."""
+    paths = {p.get("key") for p in script.get("paths") or []}
+    points = {p.get("key") for p in script.get("starting_points") or []}
+    known, seen, problems = guide_sections(), set(), []
+    for method in script.get("methods") or []:
+        key = method.get("key")
+        if key in seen:
+            problems.append(f"{key} key: a_method_key_is_used_twice")
+        seen.add(key)
+        problems += [f"{key} {f}: a_method_is_words" for f in _named(method, "key", "name", "text", "source")]
+        if len(str(method.get("text") or "").split()) > METHOD_WORDS:
+            problems.append(f"{key} text: a_method_text_is_at_most_{METHOD_WORDS}_words")
+        if method.get("guide_heading") not in known:
+            problems.append(f"{key} guide_heading: a_method_names_no_guide_heading {method.get('guide_heading')}")
+        uses = method.get("uses") or {}
+        if not (uses.get("paths") or uses.get("flags") or uses.get("starting_points") or uses.get("questions")):
+            problems.append(f"{key} uses: a_method_is_used_by_nothing")
+        problems += [
+            f"{key} uses: a_method_names_a_path_that_does_not_exist {k}"
+            for k in uses.get("paths") or []
+            if k not in paths
+        ]
+        problems += [
+            f"{key} uses: a_method_names_a_flag_that_does_not_exist {k}"
+            for k in uses.get("flags") or []
+            if flag_name(k) not in FLAGS
+        ]
+        problems += [
+            f"{key} uses: a_method_names_a_starting_point_that_does_not_exist {k}"
+            for k in uses.get("starting_points") or []
+            if k not in points
+        ]
+        for use in uses.get("questions") or []:
+            if not isinstance(use, dict) or use.get("question") not in ids or not use.get("case"):
+                problems.append(f"{key} uses: a_method_names_a_question_without_its_case {use}")
+    return problems
+
+
+def check_script(script):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     """One line per problem in the script; `[]` when it is good. The script is not changed."""
     problems = _part_problems(script, {q["id"] for _, q in _walk(script)})
+    all_ids = {q["id"] for _, q in _walk(script)}
+    problems += _starting_problems(script, all_ids) + _method_problems(script, all_ids)
     known = guide_sections()
     for part in script["sessions"]:
         problems += [
@@ -253,7 +361,6 @@ def check_script(script):  # noqa: C901
             for a in how
             if isinstance(a, str) and "#" in a and a.split("#", 1)[0] in known and not how_for({"how": [a]})
         ]
-    forms = {k for k in script.get("keep_writes_forms") or {} if k not in _FORM_NOTES}
     covered = {}
     for _, q in found:
         qid = q["id"]
@@ -273,13 +380,6 @@ def check_script(script):  # noqa: C901
         for variant in q.get("text_variants") or []:
             if variant.get("when"):
                 problems += _condition_problems(qid, "text_variants", variant["when"], ids)
-        for write in q.get("keep_writes") or []:
-            if forms and write.get("writes") not in forms:
-                problems.append(f"{qid} keep_writes: a_keep_write_is_not_understood {write.get('writes')}")
-        if q.get("answer_shape") and shapes.entry(q) is None:
-            problems.append(f"{qid} answer_shape: a_draft_value_has_the_wrong_shape")
-        elif shapes.entry(q) is None:
-            problems.append(f"{qid} kind: a_draft_value_has_the_wrong_shape")
     for entity, fields in REQUIRED.items():
         for field in fields:
             if field not in covered.get(entity, ()):

@@ -235,7 +235,7 @@ class PairingProvider(OAuthProvider):
         try:
             parts = urlparse(address)
             host = (parts.hostname or "").lower()
-            parts.port  # noqa: B018 - a bad port raises here, and is refused below
+            _ = parts.port  # a bad port raises here, and is refused below
         except ValueError:
             return False
         if parts.username or parts.password or parts.fragment:

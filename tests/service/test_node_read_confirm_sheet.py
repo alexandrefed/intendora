@@ -57,7 +57,7 @@ def test_the_evidence_is_the_milestones_achieved_the_habit_records_and_the_agent
     by_node = {e["node_id"]: e for e in evidence}
     assert by_node["m-first"]["kind"] == "milestone" and by_node["m-first"]["title"] == "First supper cooked"
     assert by_node["m-first"]["date"] == TODAY
-    assert by_node["h-lists"]["kind"] == "habit_record" and by_node["h-lists"]["title"] == "Write the list"
+    assert "h-lists" not in by_node, "GR24: a Habit hangs under a Goal, so its record is no evidence of a Milestone"
     assert by_node["s-agent-ok"]["kind"] == "agent_work" and by_node["s-agent-ok"]["evidence"] == AGENT_LINK_OK
     assert "m-shop-list" not in by_node and "s-open-step" not in by_node, "open work is not evidence"
     assert all({"kind", "node_id", "title"} <= set(e) for e in evidence)
@@ -125,7 +125,7 @@ def test_an_unknown_node_is_still_refused_with_the_same_words(url):
 # ------------------------------------------------------------------ the sheet and readiness say the same thing (architecture 9.1)
 # `src/intendora/ops/readiness.py` is the one definition of what counts. The sheet's "nothing open" must agree with its ready verdict,
 # so these cases read the node twice: through `read_node` and through the day's `ready`. Grid: `support_confirm_sheet.grid_9d()` plus
-#   m-ai     Milestone (g-pantry 7): the Step s-ai and the Habit h-ai, each marked done by the person through an AI
+#   m-ai     Milestone (g-pantry 7): the Steps s-ai and h-ai, each marked done by the person through an AI
 #   m-quest  Milestone (g-pantry 8): the Quest q-all, its Steps qa-1 and qa-2 done by the person, the Quest not delivered
 #   m-skip   Milestone (g-meals 6): the Step s-dn done, the Step s-sk skipped
 # and the demo's own g-kitchen, which has the ongoing Goal g-health and the parked Goal g-guests beneath it.
@@ -166,8 +166,7 @@ def _readiness_grid():
 
     data["nodes"] += [
         ms("m-ai", "Tools bought"), step("s-ai", "Order the tools"),
-        {"id": "h-ai", "type": "Habit", "title": "Sharpen daily", "minimum": "One pass.", "daily_target": 1, "mode": "count",
-         "time_slots": [], "schedule": {"kind": "daily"}, **base},
+        step("h-ai", "Sharpen the knives"),  # GR24: a Habit never hangs under a Milestone, so the second thing the AI reports is a Step
         ms("m-quest", "Knife skills"), {"id": "q-all", "type": "Quest", "title": "Learn the cuts", "result": "I can cut.", **base},
         step("qa-1", "Watch the video"), step("qa-2", "Cut the onions"),
         ms("m-skip", "Shelf sorted"), step("s-dn", "Empty the shelf"), step("s-sk", "Buy new jars"),
@@ -226,7 +225,6 @@ def test_once_seen_the_ai_report_is_evidence_and_counts(world):
     assert mark_seen(c, top).json()["ok"] is True
     assert verdict(c, "m-ai") is True
     body = sheet(c, "m-ai")
-    assert "h-ai" in {e["node_id"] for e in body["evidence"]}
     assert body["open_work"] == [] and body["awaiting_acknowledgement"] == []
 
 

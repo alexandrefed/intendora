@@ -2,7 +2,7 @@
 
 The rules a reviewer checks by reading, for what a linter or a test does not check yet. Every builder and tester reads this file and `docs/GLOSSARY.md` before the first edit. Each rule below says where it came from: a test or a file in this repository, or a review of a build step, in words. When a rule here and a test disagree, the test is checked against the rule and corrected by the tester, never by the builder.
 
-What the machines check, so this file does not repeat it: `ruff` with the rules in `pyproject.toml` (`E`, `F`, `B`, `I`, `N`, `C901` with a complexity limit of 15, `ARG`, `SIM`, `UP`, `RET`, `T20`) and `ruff format`; Biome's recommended rules for the page (`biome.json`); a cap on fixed waits in browser tests. Findings older than 30 Nov 2026 are marked where they stand (`# noqa` and `// biome-ignore`, "existing finding, ratchet of 30 Nov"); new code gets none. Five functions (`record_event`, `keep_session`, `decide_proposal`, `create_app` and the phone page's `routes`) are pinned by characterisation tests that record today's answers (`tests/service/test_characterise_*.py`); a deliberate change to what one of them answers is re-recorded with `tests/service/characterise_record.py <name>`, and the re-recorded diff is read before it is committed.
+What the machines check, so this file does not repeat it: `ruff` with the rules in `pyproject.toml` (`E`, `F`, `B`, `I`, `N`, `C901` with a complexity limit of 15, `ARG`, `SIM`, `UP`, `RET`, `T20`) and `ruff format`; Biome's recommended rules for the page (`biome.json`); a cap on fixed waits in browser tests. Findings older than 30 Nov 2026 are marked where they stand (`# noqa` and `// biome-ignore`, "existing finding, ratchet of 30 Nov"); new code gets none. Five functions are pinned by tests that record today's answers; what that may and may not be used for, and how to re-record one, is written once in `docs/adr/0005-what-a-test-may-pin.md`.
 
 The decisions behind the bigger rules are in `docs/adr/`.
 
@@ -43,7 +43,7 @@ Moved here from the build's planning notes on 29 Nov 2026, word for word. The st
 - One file per query family under `src/intendora/queries/`; a statement is an uppercase name bound to a string; Cypher appears nowhere else. Source: `tests/unit/test_queries_package.py` and ADR 0002's server half.
 - Every write is one transaction on the store's owner thread: validate, write the projection and its events, check the rows, commit, or roll back and return the refusal. Source: `src/intendora/store.py` (`Store.transaction`), architecture decision AD-3.
 - Who did a thing (`actor`) and through which door (`via`) come from the caller, never from the input. A route reads `request.scope["state"]["caller"]`. Source: `src/intendora/web/routes/__init__.py`, architecture decision AD-7.
-- A draft or a proposal is a service record (`:Draft`, `:Proposal`), never a `:Node`; every grid query starts from `:Node`. Source: architecture decision AD-8.
+- A proposal is a service record (`:Proposal`), never a `:Node` (the `:Draft` record was retired 4 Dec 2026, replaced by: saved at once, K1); every grid query starts from `:Node`. Source: architecture decision AD-8.
 - The page has no framework, no bundler and no request off its own origin. Source: architecture decision AD-10b; the Content-Security-Policy `default-src 'self'`.
 
 ## 3. Rules found by reviews and walks
@@ -108,7 +108,7 @@ A *walk* is an agent using the app at phone size like a person; the walks of 29 
 
 ### 4.1 Compare with the server's answer or the served script
 
-- Do: take the expected list from the service's answer, the served setup script (`src/intendora/content/sessions-v2.json`) or the projection, and assert on it.
+- Do: take the expected list from the service's answer, the served setup script (`src/intendora/content/sessions.json`) or the projection, and assert on it.
 - Don't: type a list of keys, actions or questions into the test.
 - Source: review of step 7, finding 13 (tests checked existence, not correctness); review of step 8, finding 1; ADR 0005.
 

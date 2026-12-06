@@ -7,8 +7,7 @@ const DESKTOP = "(min-width: 700px)";
 const FLICK_REACH = (0.998 / (1 - 0.998)) * 0.35 / 1000; // seconds of coasting a release speed is worth
 
 const token = (name, fallback) => {
-  // biome-ignore lint/style/useTemplate: existing finding, ratchet of 30 Nov
-  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--" + name));
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`));
   return Number.isFinite(v) ? v : fallback;
 };
 
@@ -287,8 +286,7 @@ export function createSheet(host) {
       if (!byKeyboard && document.activeElement === target) target.blur();
       target.focus(focusOpts);
     };
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (back && back.isConnected) {
+    if (back?.isConnected) {
       refocus(back);
       // A press outside also moves focus to the page when it ends; put it back once that press is over.
       const again = () => {

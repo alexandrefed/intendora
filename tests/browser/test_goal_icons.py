@@ -166,9 +166,7 @@ def test_fetch_icons_lists_every_icon_so_the_file_is_generated():
     assert not set(GOAL_ICONS) - listed, sorted(set(GOAL_ICONS) - listed)[:12]
 
 
-def test_the_page_picks_an_icon_by_the_goals_own_icon_name():
-    text = (STATIC / "js" / "square.js").read_text()
-    assert re.search(r"node\.icon", text), "square.js must read the node's icon"
+# (a source check that square.js reads `node.icon` stood here; test_each_goal_paints_its_own_icon_and_an_unknown_one_falls_back below runs it)
 
 
 @pytest.fixture(scope="module")

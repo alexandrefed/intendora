@@ -1,4 +1,4 @@
-"""The rules of the layer, in plain words, for an AI that is about to write (architecture 8.2 `read_rules`).
+"""The rules of the layer, in plain words, for an AI that is about to write.
 
 `constraints` is what the store says it enforces NOW (`SHOW CONSTRAINTS`), each with a sentence made from what it tests, so a rule
 added later is listed without a change here. `rules` are the layer's own refusals, by their ids. `done_is_an_event` says where a
@@ -9,11 +9,9 @@ Done lives. A read only.
 RULES = {
     "a_position_is_1_to_8": "A position on a grid is a whole number from 1 to 8.",
     "a_parent_has_at_most_eight_positioned_children": "A parent has room for eight children on its grid, no more.",
-    "one_node_per_position_under_a_parent": "Under one parent, each position holds one node.",
-    "one_step_per_place_in_a_quest": "In one Quest, each place in the order holds one Step.",
-    "a_link_needs_a_reason": "Every link says why, in words.",
     "a_reason_cannot_be_empty": "A reason is never left empty. A link whose reason is not known yet says so in words.",
     "that_link_is_not_allowed_between_these_types": "A link joins only the kinds of node the grid allows: a Goal supports a Goal; a Milestone, Quest, Step or Habit supports a Goal or a Milestone.",
+    "a_link_never_closes_a_loop": "A goal never supports itself through the goals it sits under.",
     "a_habit_cannot_be_a_blocker": "A Habit is never done, so it cannot block or be required.",
     "only_the_person_makes_a_reason_theirs": "A reason counts as the person's words only when the person wrote it.",
     "a_milestone_needs_a_date": "A Milestone has a target date.",
@@ -28,7 +26,6 @@ RULES = {
     "a_resting_square_needs_plan_for_today_or_do_it_anyway": "A square that is resting today takes a Done only after it is planned for today, or done anyway.",
     "a_quest_takes_its_steps_in_order": "The Steps of a Quest are taken in order.",
     "a_write_names_its_door": "Every write says which door it came through: the page, the command line or an agent.",
-    "a_command_is_recorded_once": "A command carries a key, and the same key is never recorded twice.",
     "this_connection_is_read_only": "A connection that may only read cannot write.",
     "done_is_an_event": "A Done is an event on a square; no field says that something is done.",
 }
@@ -50,7 +47,12 @@ _KINDS = {
     "NODE_PROPERTY_TYPE": "The {props} of a {things} is a {kind}.",
     "RELATIONSHIP_PROPERTY_TYPE": "The {props} of a {things} is a {kind}.",
 }
-_TYPE_WORDS = {"STRING": "piece of text", "DATE": "date", "ZONED DATETIME": "date and time with its zone"}
+_TYPE_WORDS = {
+    "STRING": "piece of text",
+    "DATE": "date",
+    "ZONED DATETIME": "date and time with its zone",
+    "INTEGER": "whole number",
+}
 
 
 def _words(text):

@@ -95,6 +95,18 @@ def _quiet_http_clients():
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
+class _SaysWhenItCannotDecrypt(FernetEncryptionWrapper):
+    """A saved sign-in the key cannot open still reads as absent (the person signs in again), but the log now says so, without its content."""
+
+    def _decrypt_value(self, value):
+        opened = super()._decrypt_value(value)
+        if opened is None and value is not None:
+            logging.getLogger(__name__).warning(
+                "A saved sign-in record could not be decrypted and was ignored: INTENDORA_STORAGE_ENCRYPTION_KEY may have changed."
+            )
+        return opened
+
+
 def _provider(env):
     state = Path(_value(env, STATE_DIR))
     try:
@@ -115,7 +127,7 @@ def _provider(env):
         base_url=public_base_url(env),
         required_scopes=["read:user"],
         jwt_signing_key=_value(env, JWT_KEY),
-        client_storage=FernetEncryptionWrapper(key_value=files, fernet=fernet, raise_on_decryption_error=False),
+        client_storage=_SaysWhenItCannotDecrypt(key_value=files, fernet=fernet, raise_on_decryption_error=False),
         allowed_client_redirect_uris=REDIRECTS,
     )
 

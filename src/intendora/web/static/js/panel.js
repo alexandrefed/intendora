@@ -31,7 +31,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const pendingSlot = (node) => (node.type === "habit" ? (node.time_slots || []).find((s) => s.status === "pending") || null : null);
 
 export function doneWord(node) {
-  if (node.type === "quest") return "Done next Step";
+  if (node.type === "quest") return "Done next step";
   const slots = node.time_slots || [];
   if (node.type === "habit" && slots.length) {
     const slot = pendingSlot(node) || slots[0];
@@ -40,7 +40,7 @@ export function doneWord(node) {
   return "Done";
 }
 
-// The panel's status line: where the square stands today, in the words of EXPERIENCE.md ("Morning skipped. Evening available.
+// The panel's status line: where the square stands today, in the page's own words ("Morning skipped. Evening available.
 // 0 of 1 today."), and through which AI a Done came.
 export function statusOf(node) {
   const parts = [];

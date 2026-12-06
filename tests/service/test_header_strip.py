@@ -47,7 +47,7 @@ def suggested(c):
 
 def test_the_strip_carries_first_today_for_the_suggested_square_with_its_minimum(mon):
     strip = header_of_door(mon)["morning_strip"]
-    assert set(strip) == {"yesterday_open", "morning_sentence", "grid_time_and_place", "first_today", "setup_theme"}
+    assert set(strip) == {"yesterday_open", "morning_sentence", "grid_time_and_place", "first_today"}
     nxt = suggested(mon)
     assert strip["first_today"] == {"node_id": nxt["node_id"], "title": nxt["title"], "minimum": "One minute."}
     assert nxt["node_id"].startswith("h-"), "the seeded suggested square is a Habit with a stored minimum"

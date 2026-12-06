@@ -37,7 +37,11 @@ QUERY_LIKE = (
     "script_text",
     "text",
 )
-KNOWN_RULES = ("a_position_is_1_to_8", "one_node_per_position_under_a_parent", "a_link_needs_a_reason")
+KNOWN_RULES = (
+    "a_position_is_1_to_8",
+    "a_reason_cannot_be_empty",
+    "a_parent_has_at_most_eight_positioned_children",
+)  # GR23: the constraints the store lists are not repeated here
 CYPHER_WORDS = re.compile(r"\b(CREATE CONSTRAINT|REQUIRE|IS UNIQUE|IS NOT NULL|MATCH \()")
 
 

@@ -57,7 +57,7 @@ def check_reverse(tx, swap):
     """Refuse (raise) what undoing this swap would refuse: the held link or the new node changed since. Reads only; returns `(stored, parent_id)`.
 
     `tx` may be the store."""
-    held = tx.query(q.LINK_BY_ID_10A1["SUPPORTS"], {"id": swap["link_id"]})
+    held = tx.query(q.LINK_BY_ID["SUPPORTS"], {"id": swap["link_id"]})
     if not held or held[0]["props"].get("ended_at") is not None or held[0]["props"].get("waiting") is not True:
         raise Refused("this_was_changed_again_since", AGAIN, "event_id")
     stored, parent_id = held[0]["props"], held[0]["to_id"]

@@ -1,4 +1,4 @@
-"""The grid file `intendora-grid/1`: checked as a whole, before anything is written (architecture 7.9, AD-18, 21).
+"""The grid file `intendora-grid/1`: checked as a whole, before anything is written.
 
 validate(data) returns a list of problems, each {"path", "rule", "message"}; an empty list means the file is valid.
 Rule ids are plain-English sentences, the same style the database uses for its constraint names.
@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from intendora import model as m
 
 
-class GridFileInvalid(Exception):  # noqa: N818
+class GridFileInvalid(Exception):
     """The file broke one or more rules; `.problems` lists them all and nothing was written."""
 
     def __init__(self, problems):
@@ -35,7 +35,7 @@ class _Check:
         self.problems.append({"path": path, "rule": rule, "message": message})
 
     # ---- value kinds. Each returns True when the value is usable.
-    def text(self, value, path, required=False, rule=None):  # noqa: ARG002
+    def text(self, value, path, _required=False, _rule=None):
         if value is None:
             return False
         if not isinstance(value, str):
@@ -348,9 +348,8 @@ def _habit(c, n, path):
     if mode is not None and mode not in ("count", "time_slots", "slot"):
         c.add(f"{path}.mode", "a_mode_is_count_or_time_slots", "A mode is 'count' or 'time_slots'.")
     slots = n.get("time_slots")
-    if slots is not None:  # noqa: SIM102
-        if not isinstance(slots, list) or not all(isinstance(s, str) and s.strip() for s in slots):
-            c.add(f"{path}.time_slots", "time_slots_are_a_list_of_names", "Time slots are a list of names.")
+    if slots is not None and (not isinstance(slots, list) or not all(isinstance(s, str) and s.strip() for s in slots)):
+        c.add(f"{path}.time_slots", "time_slots_are_a_list_of_names", "Time slots are a list of names.")
     if mode in ("time_slots", "slot") and not (isinstance(slots, list) and slots):
         c.add(f"{path}.time_slots", "time_slots_mode_needs_time_slots", "A time-slots Habit names at least one slot.")
     c.text(n.get("when_where"), f"{path}.when_where")
@@ -418,7 +417,7 @@ def position_problem(position, path):
     return None
 
 
-def _links(c, links, index):  # noqa: C901
+def _links(c, links, index):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     seen = set()
     positions = {}
     places = {}
@@ -541,7 +540,7 @@ def _step_of(c, link, path, index, places, quest_of):
 
 
 # ---------------------------------------------------------------- reachability
-def _reachability(c, nodes, links, index):  # noqa: ARG001
+def _reachability(c, nodes, links, _index):
     centre_ids = {
         n.get("id") for n in nodes if isinstance(n, dict) and n.get("type") == "Goal" and n.get("centre") is True
     }
@@ -570,10 +569,10 @@ def _reachability(c, nodes, links, index):  # noqa: ARG001
         if isinstance(x, dict) and x.get("type") == "SUPPORTS" and isinstance(x.get("from"), str)
     }
     for i, n in enumerate(nodes):
-        if isinstance(n, dict) and n.get("placement_reason") is not None and isinstance(n.get("placement_reason"), str):  # noqa: SIM102
-            if not n.get("predecessor_id") or n.get("id") in supports_from:
-                c.add(f"nodes[{i}].placement_reason", "a_placement_reason_is_only_for_a_waiting_successor",
-                      "A placement reason belongs to a node that waits behind its predecessor and supports nothing yet.")  # fmt: skip
+        reason = n.get("placement_reason") if isinstance(n, dict) else None
+        if isinstance(reason, str) and (not n.get("predecessor_id") or n.get("id") in supports_from):
+            c.add(f"nodes[{i}].placement_reason", "a_placement_reason_is_only_for_a_waiting_successor",
+                  "A placement reason belongs to a node that waits behind its predecessor and supports nothing yet.")  # fmt: skip
     for link in links:
         if not isinstance(link, dict):
             continue
@@ -625,7 +624,7 @@ def _successors(c, nodes, index):
 
 
 # ---------------------------------------------------------------- settings
-def _settings(c, s, index, nodes):  # noqa: C901
+def _settings(c, s, index, nodes):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     if not isinstance(s, dict):
         return
     c.keys(s, m.SETTINGS_KEYS, "settings")

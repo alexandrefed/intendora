@@ -1,0 +1,611 @@
+"""What the setup asks next, read from the guide graph and the person's nodes.
+
+The guide's questions carry what they fill (`fills_type`, `fills_field`), whether it is required and the one condition that holds them
+back; `queries.guide.OPEN_QUESTIONS` lists, in the guide's order, every question whose field is empty on a node it is about. A part is
+complete when no required question of it is open; `next` is the first open question of the first part whose moment has come and whose
+needs are complete. Nothing is stored about where the person is. `read` is the one place that reads the database.
+"""
+
+import datetime
+import re
+
+from intendora import model as m
+from intendora import queries as q
+from intendora import schedule
+from intendora.content import shapes
+from intendora.ops import guide_graph, run, setup_schema
+from intendora.ops.setup_dates import date_words
+from intendora.queries import guide as gq
+
+FIRST_SITTING = "first_sitting"
+BLOCK_NOTE = "Save every milestone or step the person names as its own node under its goal, at once, including later ones whose date is not yet known."
+START_NOTE = (
+    "First ask whether there are other goals around the main goal, and create each as said with its reason, one more round only if they have more. "
+    "Then ask which goal to start with, even when there is only one, and save it at once as the goal to start with on the settings (the matching alternative; for the goal this question is about, the skill names the field), so the page follows what was said. "
+    "No Milestone, Step or Habit is saved before that."
+)
+NOTES_LINE = "Words that answer no question are saved as a note, in the person's words, one thing said per note."
+ADVICE = "Few at a time works better; it is your choice."
+DATE_NOTE = "A date said as a week or a month is saved as that month (YYYY-MM), never as a day the person did not say."
+REVIEW_HABITS = {
+    "first_weekly_review": "weekly_review",
+    "second_weekly_review": "weekly_review",
+    "first_monthly_revision": "monthly_revision",
+}
+DAYS_ON = {
+    "first_weekly_review": 5,
+    "second_weekly_review": 12,
+    "first_monthly_revision": 14,
+}  # days after the first sitting, at least
+ROLE_OF = {
+    "centre": "centre",
+    "related_goal": "ring",
+    "successor_goal": "later",
+}  # the role a goal a question makes takes
+STORED_AS = {"schedule_kind": "schedule"}  # a field the guide names as stored, to the name the save takes
+UNASKED = {"Milestone": ("target_date",), "Step": ("square",)}  # required, and asked by no question
+SET_ASIDE = "It doesn't: set it aside for later"
+
+
+# ---------------------------------------------------------------- the graph as one read sees it
+class _Graph:
+    """Each node with its parent link's `reason` and `position` merged in (the form `setup_schema` reads), and who sits under whom."""
+
+    def __init__(self, nodes, links, settings=None):
+        self.settings = {**(settings or {}), "id": "settings", "type": "Settings"}
+        self.link_of = {link["from_id"]: link for link in links}
+        self.views = {}
+        for n in nodes:
+            link = self.link_of.get(n["id"], {})
+            self.views[n["id"]] = {
+                **n,
+                **{k: link[k] for k in ("reason", "position") if k in link},
+                "under": link.get("to_id"),
+            }
+        self.rank = {i: (99 if link.get("rank") is None else link["rank"], i) for i, link in self.link_of.items()}
+
+    def of(self, node_type, under=None, **match):
+        found = [
+            v
+            for v in self.views.values()
+            if v["type"] == node_type
+            and (under is None or v["under"] == under)
+            and all(v.get(k) == w for k, w in match.items())
+        ]
+        return sorted(found, key=lambda v: self.rank.get(v["id"], (99, v["id"])))
+
+    @property
+    def centre(self):
+        return next(iter(self.of("Goal", role="centre")), None)
+
+    @property
+    def ring(self):
+        return [g for g in self.of("Goal") if g.get("role") in ("ring", "basic")]
+
+    def first_goal(self):
+        """The goal the first block and routine are for: the one the person chose to start with (`Settings.start_goal`), else the lowest-ranked
+        ring goal, else a basic."""
+        chosen = next((g for g in self.ring if g["id"] == self.settings.get("start_goal")), None)
+        return chosen or next((g for g in self.ring if g.get("role") == "ring"), next(iter(self.ring), None))
+
+
+# ---------------------------------------------------------------- what a question asks
+def _words(text, g, goal):
+    """The question's words with each `[blank]` filled from the nodes; a blank nothing fills yet is said as plain words, never in brackets."""
+    centre, said = g.centre or {}, {}
+    date = centre.get("target_date")
+    said["date"] = said["target date"] = date_words(str(date), centre.get("date_precision")) if date else None
+    said["centre goal"] = centre.get("title")
+    said["related goal"] = said["goal"] = (goal or centre).get("title")
+    said["test of done"] = (goal or centre).get("test_of_done") or centre.get("test_of_done")
+    for name in (
+        "date",
+        "target date",
+    ):  # a month is not a day to be on: `true on September 2028` reads `true by September 2028`
+        if re.fullmatch(r"[A-Z][a-z]+ \d{4}", str(said[name])):
+            text = re.sub(rf"\bon \[{name}\]", f"by [{name}]", text or "")
+    return re.sub(r"\[([a-z][a-z ]+)\]", lambda f: str(said.get(f.group(1)) or f"the {f.group(1)}"), text or "").strip()
+
+
+def _how_asked(row):
+    """What the page needs to draw the input: the field's kind, its options as plain words, and whether `Not yet known` is allowed."""
+    if row is None:
+        return {"kind": "text", "choices": None, "not_yet_known": False}
+    choices = {"square": list(shapes.POSITION_NAMES), "weekdays": [*m.WEEKDAYS, "daily"]}.get(
+        row.kind, list(row.choices)
+    )
+    choices = [
+        c.replace("_", " ") for c in choices
+    ]  # plain words; the save takes them back (`setup_schema` reads a space as an underscore)
+    note = {"ai_note": DATE_NOTE} if row.kind == "date" else {}
+    return {"kind": row.kind, "choices": choices or None, "not_yet_known": row.not_yet_known, **note}
+
+
+def _row(node_type, field):
+    return {f.name: f for f in m.SCHEMA[node_type].fields}.get(field)
+
+
+# ---------------------------------------------------------------- moments
+def _days(a, b):
+    return (datetime.date.fromisoformat(str(a)[:10]) - datetime.date.fromisoformat(str(b)[:10])).days
+
+
+def _review_due(g, role, today):
+    day = datetime.date.fromisoformat(str(today)[:10])
+    return any(
+        h.get("role") == role and schedule.habit_target(h, day) > 0 for h in g.of("Habit") if not h.get("archived_at")
+    )
+
+
+def _due_order(part):
+    """Reviews run before mornings (a missed morning never stands in front of today's review), the later review first; the first sitting before all."""
+    moment = part["moment"]
+    if moment == FIRST_SITTING:
+        return -10_000
+    if moment == "morning_day_1_to_3":
+        return 0  # the mornings keep the guide's order among themselves, after any review that is due
+    if moment == "on_trigger":
+        return 1  # a trigger is offered after the mornings and after any review that is due
+    return -DAYS_ON[moment]
+
+
+def _moment_has_come(part, g, settings, today):
+    """After the first sitting a part is offered at its moment: a morning, a review day, or a trigger the database records."""
+    moment, done_on = part["moment"], settings.get("setup_complete_on")
+    if moment == FIRST_SITTING:
+        return done_on is None
+    if done_on is None:
+        return False
+    days_on = _days(today, done_on)
+    if moment == "on_trigger":
+        given = part["suggested_from"]
+        review = given.get("or", {}).get(
+            "weekly_review"
+        )  # or the first weekly review, while the worst-day list is still empty
+        return bool((settings.get("triggers") or {}).get(given.get("trigger"))) or bool(
+            review
+            and not settings.get("worst_day")
+            and days_on >= DAYS_ON["first_weekly_review"]
+            and _review_due(g, "weekly_review", today)
+        )
+    if moment == "morning_day_1_to_3":
+        return days_on >= part["suggested_from"]["morning_of_day"]
+    return days_on >= DAYS_ON[moment] and _review_due(g, REVIEW_HABITS[moment], today)
+
+
+def _needs_hold(facts, g, answered):
+    """What the part needs, read from the graph: the parts its NEEDS links reach have nothing required left, and what it is about exists."""
+    exists = (facts["exists"] or "").split(",")
+    return (
+        all(answered(name) for name in facts["needs"])
+        and ("habit" not in exists or bool(g.of("Habit", role=None)))
+        and ("ring_goal" not in exists or bool(g.ring))
+        and ("parked_related_goal" not in exists or any(r.get("role") == "later" for r in g.of("Goal")))
+    )
+
+
+def _scopes(part, facts, g, settings):
+    """The goals a part is run for: one for a part about a goal (the first sitting's goal, or each goal a trigger names), else none."""
+    if facts["scope"] != "live_goal":
+        return [None]
+    if part["moment"] == FIRST_SITTING:
+        return [g.first_goal()] if g.first_goal() else []
+    named = (settings.get("triggers") or {}).get(facts["trigger"]) or [r["id"] for r in g.ring]
+    ongoing = {"live_ongoing_goal": True, "live_goal_not_ongoing": False}.get(facts["scope_is"])
+    return [
+        g.views[i]
+        for i in named
+        if i in g.views
+        and g.views[i].get("role") in ("ring", "basic")
+        and ongoing in (None, bool(g.views[i].get("ongoing")))
+    ]
+
+
+# ---------------------------------------------------------------- the questions the guide does not hold
+def _unasked(view):
+    """The required fields of this node that no question of the guide fills (`UNASKED`), still empty."""
+    if view["type"] == "Step" and view.get("owner"):  # a step with an owner sits off the grid and needs no square
+        return []
+    return [n for n in UNASKED.get(view["type"], ()) if not setup_schema.has(view, n)]
+
+
+def _reason(row, g):
+    """A goal around the centre that has no reason yet (new, or the main goal changed): the person says how it helps the main goal, or sets
+    it aside for later. No link joins them until they say."""
+    goal = g.views[row["target"]]
+    choices, alternatives = [SET_ASIDE], [{"say": SET_ASIDE, "save": {"id": goal["id"], "fields": {"role": "later"}}}]
+    old = _old_main_goal(g, goal)
+    if old:  # GR25: a goal that was around the old main goal may join the old main goal's own block
+        part = f"It's part of {old['title']}"
+        choices.append(part)
+        alternatives.append({"say": part, "save": {"id": goal["id"], "under": old["id"], "reason": f"{part}."}})
+    return {
+        "say": f"The main goal is now {g.centre['title']}. How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later"
+        + (f", or it can be part of {old['title']}." if old else "."),
+        "good_enough": "A reason in the person's own words, or one of the choices shown with the question.",
+        "save": {"id": goal["id"], "field": "reason"},
+        "kind": "text",
+        "choices": choices,
+        "alternatives": alternatives,
+        "not_yet_known": False,
+    }
+
+
+def _old_main_goal(g, goal):
+    """The goal that was the main goal before the last change, when `goal` was around it (its link ended: it holds `reason_was`) and is not the old main goal itself."""
+    if not goal.get("reason_was"):
+        return None
+    was = [v for v in g.ring if v.get("was_centre") and v["id"] != goal["id"] and v.get("role") == "ring"]
+    return max(was, key=lambda v: (str(v.get("was_centre_at") or ""), v["id"]), default=None)
+
+
+def _reopened(g, index, parts):
+    """The person chose `start with fewer` (the answer sits on the goal the question was asked of, the centre): the Habits of the goal they
+    work on are asked of again, the first one's smallest version, until a Habit is saved and the goal's `habits_asked_on` is written."""
+    for goal in g.of("Goal"):
+        if goal.get("habits_choice") != "start_with_fewer" or goal.get("habits_asked_on"):
+            continue
+        for owner in (goal, g.first_goal()):
+            habit = next(iter(g.of("Habit", owner["id"], role=None)), None) if owner else None
+            if habit:
+                return index["6.3"], habit, "minimum", False, parts["routine"], owner
+    return None
+
+
+def _lacking(view, name, words):
+    """A required field with no question to ask it now (one the guide does not hold, or a part not yet offered): asked in the table's own
+    words, so the setup can finish."""
+    return {
+        "say": f"{view['title'] or view['id']}: {words}?",
+        "good_enough": None,
+        "save": {"id": view["id"], "field": name},
+        **_how_asked(_row(view["type"], name)),
+    }
+
+
+# ---------------------------------------------------------------- the question to ask
+def _new_save(question, goal, g):
+    """What the AI saves when nothing yet holds the answer: a new node of the type the question fills, under what it belongs to."""
+    node_type, base = question["fills_type"], goal or g.centre
+    role, parent = ROLE_OF.get(question["entity"]), (m.SCHEMA[node_type].under or (None,))[0]
+    milestone = next(iter(g.of("Milestone", base["id"])), None) if base else None
+    under = {"Goal": base and base["id"], "Milestone": (milestone or base or {}).get("id")}.get(parent)
+    fields = {
+        **({"role": role} if role else {}),
+        **({"predecessor_id": goal["id"]} if question["entity"] == "successor_goal" else {}),
+    }
+    save = {
+        "type": node_type,
+        **({"fields": fields} if fields else {}),
+        **({"under": under} if under else {}),
+    }  # the exact body `save` takes
+    if node_type == "Note":  # the person's words answer this question, as a note
+        save["answers"] = question["id"]
+    return save
+
+
+def _next(found, g, paths):
+    question, target, field, _required, part, goal = found
+    node_type = question["fills_type"]
+    if target is None:
+        save = _new_save(question, goal, g)
+    else:
+        save = {"id": target["id"], "field": field}
+        if question["entity"] == "habit":
+            node_type = "Goal"  # a Habit's questions are drawn from the Goal's table: plain text, as the page has always had them
+    ongoing = {"scope.ongoing": bool((goal or {}).get("ongoing"))}
+    variant = next((v for v in question.get("text_variants") or [] if v.get("when") == ongoing), None)
+    text = _words((variant or question)["text"], g, goal)
+    who = (
+        f"For {target['title']}: "
+        if target and target.get("title") and target["id"] != (g.centre or {}).get("id")
+        else ""
+    )
+    row = None if target is None else _row(node_type, field)
+    if (
+        field == "goals_chosen_on"
+    ):  # a choice among goals: the answer is each goal's role (live is `ring`, waiting is `later`), then the day is recorded
+        text += " " + "; ".join(
+            f"{x['title']}: {'waiting' if x['role'] == 'later' else 'live'}"
+            for x in [*g.ring, *g.of("Goal", role="later")]
+        )
+        if not target.get("goals_chosen_on") and sum(x.get("role") == "ring" for x in g.ring) > 3:
+            text += f" {ADVICE}"  # rule 10: said once, the first time more than three goals would be live
+    out = {
+        "say": f"{part['title']}. {question.get('why', '')} {who}{text}".replace(".  ", ". "),
+        "good_enough": part.get("good_enough"),
+        "save": save,
+        **_how_asked(row),
+    }
+    if (
+        field == "grid_time_and_place"
+    ):  # the review Habits were made when the day was saved: say so once, here, where the next part starts
+        weekly = next(iter(g.of("Habit", role="weekly_review")), None)
+        monthly = next(iter(g.of("Habit", role="monthly_revision")), None)
+        if weekly and monthly:
+            day = (weekly.get("schedule_weekdays") or [""])[0]
+            first = monthly.get("schedule_weekday") or day
+            out["say"] = (
+                f"Your weekly review is on {day}, and a monthly revision on the first {first} of each month. "
+                + out["say"]
+            )
+    if field == "path":  # which way the setup goes: the guide's four paths, by their plain names
+        names = " ".join(f'If {p["name"]}: say "{p["says"]}"' for p in paths)
+        out["choices"] = [p["name"] for p in paths]
+        out["ai_note"] = f"{_words(question['ai_note'], g, goal)} {names}"
+    elif question["ai_note"] and not out.get("ai_note"):
+        out["ai_note"] = _words(question["ai_note"], g, goal)
+    notes = [out.get("ai_note")] if out.get("ai_note") else []
+    if part["id"] == "block" and question.get("entity") in ("candidate", "milestone", "step"):
+        notes.append(BLOCK_NOTE)
+    if part["id"] == "start":
+        notes.append(START_NOTE)
+    if notes:
+        out["ai_note"] = " ".join(notes)
+    if question["id"] == "6.1" and goal:  # a goal may have nothing repeated yet: that answers the part
+        out["alternatives"] = [
+            {
+                "say": "Nothing repeated for this goal yet",
+                "save": {"id": goal["id"], "fields": {"habits_asked_on": g.today}},
+            }
+        ]
+    if part["id"] == "start":  # the person may start with another goal: its id is kept on Settings
+        out["alternatives"] = [
+            {"say": f"Start with {x['title']} instead", "save": {"id": "settings", "fields": {"start_goal": x["id"]}}}
+            for x in g.ring
+            if x["id"] != (target or goal or {}).get("id")
+        ]
+    return out
+
+
+def _plain(value, month=False):
+    """A stored value as the read hands it out: a date or a time as its ISO text (the loader writes DATE), a date given as a month (`month`) as `YYYY-MM`, anything else as stored."""
+    text = value.isoformat() if hasattr(value, "isoformat") else value
+    return text[:7] if month and isinstance(text, str) else text
+
+
+def _node_out(view, g, needs):
+    parent = g.views.get(view["under"])
+    return {
+        "id": view["id"],
+        "type": view["type"],
+        "title": view.get("title"),
+        "under": {"id": parent["id"], "title": parent.get("title")} if parent else None,
+        "square": view.get("position"),
+        **({"role": view.get("role")} if view["type"] == "Goal" else {}),
+        "fields": {  # the node as Relate holds it: every field of its type that has a value, and the link's reason
+            **{
+                f.name: _plain(view[f.name], month=f.name == "target_date" and view.get("date_precision") == "month")
+                for f in m.SCHEMA[view["type"]].fields
+                if f.name != "title" and view.get(f.name) not in (None, "", [])
+            },
+            **({"reason": view["reason"]} if view.get("reason") else {}),
+        },
+        "needs": needs,
+    }
+
+
+def _empty(rows, nodes, g):
+    """Each node's required fields still empty, in the table's order: field to the table's words."""
+    empty = {}
+    for r in rows:
+        if r["required"] and r["target"]:
+            field = STORED_AS.get(r["field"], r["field"])
+            row = _row((g.views.get(r["target"]) or g.settings)["type"], field)
+            empty.setdefault(r["target"], {})[field] = row.words if row else "why it helps the main goal"
+    for v in nodes:
+        empty.setdefault(v["id"], {}).update({n: _row(v["type"], n).words for n in _unasked(v)})
+        order = [f.name for f in m.SCHEMA[v["type"]].fields]
+        empty[v["id"]] = dict(
+            sorted(empty[v["id"]].items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99)
+        )
+    return empty
+
+
+# ---------------------------------------------------------------- the pick
+def _state(query, g, guide, settings, today, focus):
+    """`focus` is a Goal id: `next` is then that goal's own breakdown (its block and routine questions), the key `Break this goal down`."""
+    index = {
+        x["id"]: x
+        for p in guide["sessions"]
+        for x in [*p["questions"], *(y for b in p.get("branches") or [] for y in b["questions"])]
+    }
+    parts = {p["id"]: p for p in guide["sessions"]}
+    facts = {r["part"]: r for r in query(gq.PART_FACTS)}
+    first = g.first_goal()
+    given = {"first": first and first["id"], "month": today[:7], "done_on": str(settings.get("setup_complete_on"))[:10]}
+    read = {}
+
+    def rows_for(goal_id):  # every open question, a part about a goal run for `goal_id` (null: for every goal)
+        if goal_id not in read:
+            if goal_id is None:
+                read[None] = query(gq.OPEN_QUESTIONS, {**given, "goal": None})
+            else:  # the other parts do not depend on the goal: they are the rows already read, and only the parts about a goal are read again
+                about = query(gq.OPEN_QUESTIONS_ABOUT_A_GOAL, {**given, "goal": goal_id})
+                read[goal_id] = [r for r in rows_for(None) if r["scope"] != "live_goal"] + about
+        return read[goal_id]
+
+    def asks(
+        part, goal
+    ):  # the open questions of `part` for `goal`, one per node and field: (question, node, field, required)
+        seen = set()
+        for r in rows_for((goal or {}).get("id") or given["first"]):
+            if r["part"] == part["id"] and (r["target"], r["field"]) not in seen:
+                seen.add((r["target"], r["field"]))
+                yield (
+                    index[r["question"]],
+                    g.views.get(r["target"]) or (g.settings if r["target"] else None),
+                    STORED_AS.get(r["field"], r["field"]),
+                    r["required"],
+                )
+
+    done = {}  # (part id, goal id) to its open questions
+
+    def asked(part, goal):
+        key = (part["id"], (goal or {}).get("id"))
+        done.setdefault(key, list(asks(part, goal)))
+        return done[key]
+
+    def answered(name):  # the named part has nothing required left, for every goal it is run for
+        scopes = _scopes(parts[name], facts[name], g, settings)
+        return bool(scopes) and all(not any(a[3] for a in asked(parts[name], goal)) for goal in scopes)
+
+    found, required, left, opened = (
+        None,
+        False,
+        [],
+        [],
+    )  # `left`: the first sitting's parts with something still to say, in the guide's words
+    for part in sorted(guide["sessions"], key=_due_order):
+        if not _moment_has_come(part, g, settings, today) or not _needs_hold(facts[part["id"]], g, answered):
+            continue
+        for goal in _scopes(part, facts[part["id"]], g, settings):
+            open_ = asked(part, goal)
+            lacks = part["moment"] == FIRST_SITTING and any(a[3] for a in open_)
+            required = required or lacks
+            if open_ and part["title"] not in opened:
+                opened.append(part["title"])
+            if lacks and part["title"] not in left:
+                left.append(part["title"])
+            found = found or (open_[0] + (part, goal) if open_ else None)
+    if focus and focus in g.views:
+        found = next(
+            (
+                open_[0] + (part, g.views[focus])
+                for part in guide["sessions"]
+                if (part["moment"] == FIRST_SITTING and facts[part["id"]]["scope"] == "live_goal")
+                or part["id"] == "next-step-unclear"
+                for open_ in [asked(part, g.views[focus])]
+                if open_
+            ),
+            None,
+        )
+    else:
+        found = _reopened(g, index, parts) or found
+    nodes = sorted(
+        (v for v in g.views.values() if v["type"] in m.SCHEMA and v["type"] != "Note"), key=lambda v: v["id"]
+    )
+    empty = _empty(rows_for(None), nodes, g)
+    lacking = next((v for v in nodes if empty[v["id"]]), None)
+    reasonless = [r for r in rows_for(given["first"]) if r["field"] == "reason" and r["required"]]
+    moved = any(
+        v.get("reason_was") for v in g.ring
+    )  # the main goal changed: each ring goal's reason (GR8) comes before the new centre's words
+    told_as_first = (
+        found and found[0]["id"] in ("1.1w", "1.p") and not moved
+    )  # in the first sitting the centre's own words come first (GR7)
+    priority = None if focus or not g.centre or told_as_first or not reasonless else _reason(reasonless[0], g)
+    required = required or (settings.get("setup_complete_on") is None and lacking is not None)
+    nxt = (
+        _next(found, g, guide["paths"])
+        if found
+        else _lacking(lacking, *next(iter(empty[lacking["id"]].items())))
+        if lacking and not settings.get("setup_complete_on") and not focus
+        else None
+    )
+    return {
+        "next": priority or nxt,
+        "also_open": [t for t in opened if t != found[4]["title"]] if found else [],
+        "nodes": [_node_out(v, g, list(empty[v["id"]].values())) for v in nodes],
+        "left": left,  # plain words for what the first sitting still lacks; empty once there is nothing
+        "finished": not required and g.centre is not None and priority is None,
+    }
+
+
+# ---------------------------------------------------------------- read
+def read(store, caller, *, now=None, goal=None):
+    """NEEDS as `caller` (`{actor, via, connection}`) reads it; with `goal`, `next` is that goal's own breakdown."""
+    return run.read(
+        store,
+        actor=caller["actor"],
+        via=caller["via"],
+        connection=caller.get("connection"),
+        work=lambda query, ctx: read_state(query, ctx, goal),
+        now=now,
+    )
+
+
+QUIET_DAY_LOOK_BACK = 62  # days after the first sitting the trigger looks at, at most
+
+
+def _first_quiet_day(query, nodes, settings, today):
+    """A day after the first sitting and before today with a Habit to do and no Done by the person: only while the worst-day list is empty."""
+    done_on = settings.get("setup_complete_on")
+    if not done_on or settings.get("worst_day") or not any(n["type"] == "Habit" and not n.get("role") for n in nodes):
+        return False
+    day = datetime.date.fromisoformat(str(done_on)[:10]) + datetime.timedelta(days=1)
+    last = min(datetime.date.fromisoformat(str(today)[:10]), day + datetime.timedelta(days=QUIET_DAY_LOOK_BACK))
+    while day < last:
+        if not query(q.PERSON_DONES_OF_DAY, {"day": day}):
+            return True
+        day += datetime.timedelta(days=1)
+    return False
+
+
+def _main_goal_changed(nodes, links):
+    """After the person changed the main goal: which goals hang under the new one, which links ended (their reasons kept as history) and which goals
+    wait for the person's answer, in the words the page uses. None when the main goal never changed or no goal waits for an answer."""
+    centre = next((n for n in nodes if n["type"] == "Goal" and n.get("role") == "centre"), None)
+    ring = [n for n in nodes if n["type"] == "Goal" and n.get("role") in ("ring", "basic")]
+    if not centre or not any(n.get("reason_was") or n.get("was_centre") for n in ring):
+        return None
+    live = {
+        k["from_id"] for k in links if k["type"] == "SUPPORTS" and k["to_id"] == centre["id"] and not k.get("ended_at")
+    }
+    answered = {
+        k["from_id"] for k in links if k["type"] == "SUPPORTS" and not k.get("ended_at")
+    }  # GR25: a goal that joined the old main goal's block has answered
+    under = [n["title"] for n in ring if n["id"] in live]
+    waiting = [n["title"] for n in ring if n["id"] not in answered]
+    kept = [n["title"] for n in ring if n.get("reason_was")]
+    if not waiting:
+        return None
+    say = f"The main goal was changed by the person, in the app: it is now {centre['title']}."
+    say += f" Under it now: {', '.join(under) or 'nothing yet'}."
+    if waiting:
+        say += (
+            f" Waiting for the person's answer, with no link yet: {', '.join(waiting)}. Ask how each helps {centre['title']}, one at a time;"
+            f" the answer is theirs, never an earlier reason. If it does not help, they set it aside for later with the choice shown with the question."
+        )
+    if kept:
+        say += f" The earlier reasons of {', '.join(kept)} are kept as history, not lost; the links they were on have ended."
+    return {"say": say, "under": under, "waiting": waiting, "ended_reasons_kept_for": kept}
+
+
+def read_state(query, ctx, goal=None):
+    """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them."""
+    nodes = [{**r["props"], "type": next(t for t in m.NODE_TYPES if t in r["labels"])} for r in query(gq.SETUP_NODES)]
+    links = [
+        {**r["props"], "type": r["type"], "from_id": r["from_id"], "to_id": r["to_id"]} for r in query(gq.SETUP_LINKS)
+    ]
+    today = ctx.today().isoformat()
+    unclear = [n["id"] for n in nodes if n["type"] == "Goal" and "next_step" in n.get("not_yet_known", ())]
+    quiet = _first_quiet_day(query, nodes, ctx.settings, today)
+    settings = {**ctx.settings, "triggers": {"first_quiet_day": quiet, "next_step_not_known": unclear}}
+    g = _Graph(nodes, links, settings)
+    g.today = today
+    out = _state(
+        query, g, guide_graph.load_current(query) or {"sessions": [], "paths": []}, settings, today, goal
+    )  # the guide is the store's graph, read once; a store with none has nothing to ask
+    asked = (out["next"] or {}).get("say")
+    changed = _main_goal_changed(nodes, links)
+    start = " ".join(  # the one document opens with what is left and the words to ask, for the page and the AI alike
+        [
+            *(
+                [
+                    f"Not finished yet. Still to do: {', '.join(out['left'])}. Ask the next question now; do not end or pause the setup unless the person asks to stop."
+                ]
+                if out["left"]
+                else []
+            ),
+            *([changed["say"]] if changed else []),
+            *([f"Ask this next, in these words: {asked}"] if asked else []),
+        ]
+    )
+    said = [  # every note the person has not let go of, in their words
+        {"id": n["id"], "words": n.get("title") or n.get("text")}
+        for n in nodes
+        if n["type"] == "Note" and not n.get("let_go_at")
+    ]
+    out = {**out, "notes": said, "notes_line": NOTES_LINE, **({"main_goal_changed": changed} if changed else {})}
+    return {"start": start, **out} if start else out

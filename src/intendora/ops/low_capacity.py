@@ -1,4 +1,4 @@
-"""The low-capacity day (architecture 8.2 `set_low_capacity`, 8.4, A-27).
+"""The low-capacity day.
 
 A day is marked low capacity by one `low_capacity` event on Settings, carrying that day. Nothing else is stored: the day
 read applies the mark (`kept_target`), and reversing the event restores the full day. With an empty worst-day list the
@@ -29,7 +29,7 @@ def set_low_capacity(store, body, *, actor, via, now=None, connection=None, cent
         raise Refused("an_agent_does_not_set_the_low_capacity_day", "The low-capacity day is set by the person.", "on")
     command = {"on": on}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         marks = tx.query(q.LOW_CAPACITY_MARK_ON, {"day": ctx.today()})  # the marks nothing reverses, newest first
         if on == bool(marks):
             return {"replayed": False, "changed": False}, []

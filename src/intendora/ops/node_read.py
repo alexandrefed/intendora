@@ -1,6 +1,6 @@
-"""One node and what touches it: its links, what has left its grid and what waits for a position (slice 2g).
+"""One node and what touches it: its links, what has left its grid and what waits for a position.
 
-This is the minimal `read_node` (choice 14); the full one comes with step 5a. It runs through `run.read`, so the day roll
+This is `read_node`. It runs through `run.read`, so the day roll
 has run first.
 """
 
@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import NotFound, readiness, run
+from intendora.ops import NotFound, obstacles, readiness, research_refs, run
 
 NO_RANK = 10**9
 
@@ -24,13 +24,19 @@ def _plain(value):
     return value
 
 
+def _plans_of(query, node_id, typ):
+    """A goal's obstacle plans as `obstacles` on its node, when it has any: the person's page may read them, and every other caller's read drops the key."""
+    plans = obstacles.plans_of(query, node_id) if typ == "Goal" else []
+    return {"obstacles": plans} if plans else {}
+
+
 def _kind(labels):
     return next(t for t in m.NODE_TYPES if t in labels).lower()
 
 
 def _sheet(query, ctx, node_id, props):
     """What the confirmation sheet shows beneath and after a node: evidence, open work, what waits, what stays, the successor.
-    What counts is decided by `readiness.supporters` alone (architecture 9.1); this only sorts its verdicts into lists."""
+    What counts is decided by `readiness.supporters` alone; this only sorts its verdicts into lists."""
     found = readiness.supporters(query, ctx, node_id)
     ids = [r["id"] for r, _, _ in found]
     extra, by_node = {}, {}  # what the readiness events do not carry (their id, day and link), joined on `seq`
@@ -185,11 +191,12 @@ def read_node(store, node_id, *, actor="person", via="web", now=None):
         return _plain(
             {
                 **extra,
+                "research": research_refs.references_of(query, node_id) if typ == "Goal" else [],
                 "chain": chain,
                 "chain_parent": parent,
                 "offers_add_successor": chains.why_not_add(typ, rows[0]["props"]) is None,
                 "offers_change_successor": chains.why_not_change(query, node_id, rows[0]["props"]) is None,
-                "node": {"id": node_id, "type": typ, **rows[0]["props"]},
+                "node": {"id": node_id, "type": typ, **rows[0]["props"], **_plans_of(query, node_id, typ)},
                 "links": links,
                 "left_grid": left_ids,
                 "waiting": waiting_ids,

@@ -1,27 +1,20 @@
-"""`propose` and `read_proposals`: what an AI suggests waits for the person, in no square and no count (slice 5c4; Story 4.4; architecture 8.2, 8.3).
+"""`propose` and `read_proposals`: what an AI suggests for one empty square waits for the person, in no square and no count.
 
-A proposal is a `:Proposal` service record, never a `:Node` (AD-8). One call makes one batch: a record for each node and each link, and one
-`proposed` event on each record, in one transaction. A link names its two ends by a handle of the same call, a stored node id or `proposal:<id>`;
-a handle is stored as `proposal:<id>` and the link `depends_on` that proposal. Confirming happens in the app only.
-"""
+A proposal is a `:Proposal` service record, never a `:Node`, with one `proposed` event on it. Confirming happens in the app only."""
 
 import dataclasses
 import json
 import secrets
-from datetime import timedelta
 
-from intendora import content, gridfile
+from intendora import gridfile
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Invalid, NotFound, Refused, run
-from intendora.ops import setup_position as position
-from intendora.ops.events import NothingMatched, to_json
+from intendora.ops import Invalid, NotFound, Refused, ids, run
+from intendora.ops.events import NothingMatched, append_event, to_json
 from intendora.ops.ids import _ALPHABET, event_id, idempotency_key
 from intendora.ops.ids import event_id as event_id_
 from intendora.ops.record import _fields
-from intendora.ops.setup_write import _index, _is_ai, _session_key, _session_of, _settings, _write_draft
 
-WAITS_FOR_SESSION_4 = "session_4"
 NODE_FIELDS = frozenset(set(m.COMMON_KEYS) - {"id", "type"}) | {k for keys in m.TYPE_KEYS.values() for k in keys}
 STATUSES = (*m.PROPOSAL_STATUSES, "all")
 
@@ -43,60 +36,6 @@ def _decode(props):
     return out
 
 
-# ---------------------------------------------------------------- the checks before the write
-def check_question(tx, ctx, body, ai, kinds=("save_and_propose",)):
-    """The question's own rules; returns `(session, question, scope)`. `kinds` are the answer kinds that may be proposed for."""
-    script = content.load_script()
-    qid = body.get("question")
-    index = _index(script)
-    if qid not in index:
-        raise NotFound("no_such_question", f"There is no question '{qid}'.", "question")
-    owner, question, _ = index[qid]
-    named = _session_of(script, body["session"]) if body.get("session") is not None else None
-    session = named or owner or script["sessions"][0]
-    asked_also = qid in ((session.get("asks_also") or {}).get("questions") or [])
-    if owner is not None and not asked_also and owner["id"] != session["id"]:
-        raise Invalid(
-            "a_question_belongs_to_its_session",
-            f"Question {qid} belongs to the part '{owner['id']}', not '{session['id']}'.",
-            "session",
-            f"Send session {owner['id']}.",
-        )
-    scope = body.get("scope") or "centre"
-    if not isinstance(scope, str):
-        raise Invalid("a_scope_is_text", "Say which goal: the centre goal, or one of the goals around it.", "scope")
-    if not position.is_for_a_goal(session) and session.get("repeat") != "per_moment":
-        scope = "centre"
-    if position.is_for_a_goal(session):
-        position.check_goal_scope(tx.query, scope)
-    if question.get("ai") not in kinds:
-        raise Refused(
-            "an_ai_cannot_propose_here",
-            f"{qid} takes the person's own words, so an AI proposes nothing for it.",
-            "question",
-            "Ask the person, and save what they say.",
-        )
-    reads_why = True if ctx.settings.get("ai_reads_why") is None else bool(ctx.settings.get("ai_reads_why"))
-    if ai and not reads_why and qid in content.private_questions(script):
-        raise Refused(
-            "this_answer_is_kept_from_ais",
-            "The person keeps the answers to this question from AIs.",
-            "question",
-            "The person writes it in the app.",
-        )
-    if (
-        question.get("brainstorm_first")
-        and tx.query(q.PERSON_DRAFTS_OF_QUESTION_SCOPE, {"question": qid, "scope": scope})[0]["n"] == 0
-    ):
-        raise Refused(
-            "the_person_answers_first",
-            f"The person answers {qid} in their own words before an AI proposes anything for it.",
-            "question",
-            "Ask the person for their own list first, and save it as they say it.",
-        )
-    return session, question, scope
-
-
 def _node_payload(item, i, base="nodes"):
     path = f"{base}[{i}]"
     if not isinstance(item, dict):
@@ -114,94 +53,6 @@ def _node_payload(item, i, base="nodes"):
     if reason is not None:
         _text(reason, f"{path}.suggested_reason", "a_reason_cannot_be_empty", "A reason")
     return {k: v for k, v in item.items() if k not in ("handle", "suggested_reason")}
-
-
-def _handles(nodes):
-    handles = {}
-    for i, item in enumerate(nodes):
-        handle = item.get("handle") if isinstance(item, dict) else None
-        if handle is None:
-            continue
-        _text(handle, f"nodes[{i}].handle", "a_handle_is_text", "A handle")
-        if handle in handles:
-            raise Invalid("a_handle_is_used_once", f"The handle '{handle}' is used twice.", f"nodes[{i}].handle")
-        handles[handle] = i
-    return handles
-
-
-class _Ends:
-    """What a link's end names: a handle of this call, a proposal of an earlier call or a stored node."""
-
-    def __init__(self, tx, handles, proposal_ids, payloads):
-        self.tx, self.handles, self.proposal_ids, self.payloads = tx, handles, proposal_ids, payloads
-
-    def resolve(self, ref, path):
-        """`(reference as stored, node type, proposal id or None)`."""
-        if not isinstance(ref, str) or not ref:
-            raise Invalid("a_link_must_name_a_known_node", "A link end names a node, a handle or a proposal.", path)
-        if ref in self.handles:
-            i = self.handles[ref]
-            return f"proposal:{self.proposal_ids[i]}", self.payloads[i]["type"], self.proposal_ids[i]
-        if ref.startswith("proposal:"):
-            rows = self.tx.query(q.GET_PROPOSAL, {"id": ref[len("proposal:") :]})
-            props = rows[0]["props"] if rows else None
-            if props is None or props.get("kind") != "node" or props.get("status") not in ("waiting", "confirmed"):
-                raise Invalid(
-                    "a_link_must_name_a_known_node", f"'{ref}' is not a proposed node that can still be used.", path
-                )
-            return ref, json.loads(props["payload_json"]).get("type"), props["id"]
-        found = self.tx.query(q.NODE_BY_ID, {"id": ref})
-        if not found:
-            raise Invalid("a_link_must_name_a_known_node", f"There is no node or handle '{ref}'.", path)
-        labels = [lab for lab in found[0]["labels"] if lab in m.NODE_TYPES]
-        return ref, labels[0] if labels else None, None
-
-
-def _link_payload(tx, ends, item, i, taken):
-    path = f"links[{i}]"
-    if not isinstance(item, dict):
-        raise Invalid("a_link_is_an_object", "Each link must be an object.", path)
-    kind = item.get("type")
-    if kind not in m.LINK_TYPES:
-        raise Invalid("a_link_type_is_known", "A link is SUPPORTS, REQUIRES, BLOCKS or STEP_OF.", f"{path}.type")
-    unknown = sorted(set(item) - {"type", "from", "to", "position", "suggested_reason"})
-    if unknown:
-        raise Invalid(
-            "a_field_is_one_the_file_knows", f"'{unknown[0]}' is not a field of a link.", f"{path}.{unknown[0]}"
-        )
-    source, source_type, source_proposal = ends.resolve(item.get("from"), f"{path}.from")
-    target, target_type, target_proposal = ends.resolve(item.get("to"), f"{path}.to")
-    if source == target:
-        raise Invalid("a_link_cannot_join_a_node_to_itself", "A link needs two different nodes.", path)
-    if kind == "SUPPORTS" and target_type not in m.SUPPORTS_PAIRS.get(source_type, ()):
-        raise Invalid(
-            "that_link_is_not_allowed_between_these_types", f"A {source_type} cannot support a {target_type}.", path
-        )
-    reason = item.get("suggested_reason")
-    if reason is not None:
-        _text(reason, f"{path}.suggested_reason", "a_reason_cannot_be_empty", "A reason")
-    payload = {"type": kind, "from": source, "to": target}
-    place = item.get("position")
-    if place is not None:
-        if kind != "SUPPORTS":
-            raise Invalid(
-                "only_a_supports_link_has_a_position", "Only a SUPPORTS link has a position.", f"{path}.position"
-            )
-        problem = gridfile.position_problem(place, f"{path}.position")
-        if problem:
-            raise Invalid(problem[1], problem[2], problem[0])
-        if (target, place) in taken or (
-            target_proposal is None
-            and tx.query(q.LIVE_CHILDREN_AT_POSITION, {"parent": target, "position": place, "child": ""})[0]["n"]
-        ):
-            raise Invalid(
-                "one_node_per_position_under_a_parent",
-                f"Position {place} is already used under this parent.",
-                f"{path}.position",
-            )
-        taken.add((target, place))
-        payload["position"] = place
-    return payload, reason, sorted({p for p in (source_proposal, target_proposal) if p})
 
 
 # ---------------------------------------------------------------- the event
@@ -287,83 +138,34 @@ def _square_proposal(tx, ctx, body):
     }
 
 
-def propose(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: ARG001
-    """Store what an AI suggests as waiting proposals of one batch, with one `proposed` event each; no square and no count moves.
-    The square form (`parent_id`, `position`, `type`, `title`, `reason`, `fields`) needs no part and no question and waits the same way."""
-    ai = _is_ai(actor, via)
-
-    def work(tx, ctx):
-        if _is_square_form(body):
-            return _square_proposal(tx, ctx, body)
-        nodes, links = body.get("nodes") or [], body.get("links") or []
-        if not isinstance(nodes, list) or not isinstance(links, list):
-            raise Invalid("nodes_and_links_are_lists", "The proposed squares and links come as lists.", "nodes")
-        session, question, scope = check_question(tx, ctx, body, ai)
-        if not nodes and not links:
-            raise Invalid("a_proposal_names_something", "Propose at least one node or one link.", "nodes")
-        waits = question["id"] in m.SESSION_3_CANDIDATE_QUESTIONS
-        if waits and links:
-            raise Invalid(
-                "a_candidate_of_session_3_has_no_link",
-                "A candidate from Session 3 is a node alone: the related goals it would support are not kept yet.",
-                "links",
-                "Propose the node and leave the links out.",
-            )
-        handles = _handles(nodes)
-        payloads = [_node_payload(item, i) for i, item in enumerate(nodes)]
-        proposal_ids = [_new_id("p") for _ in nodes]
-        batch = _new_id("b")
-        stamp = ctx.clock().isoformat()
-        common = {"batch_id": batch, "proposed_by": ctx.actor, "via": ctx.via, "created_at": stamp, "status": "waiting"}
-        common |= {"session": str(session["id"]), "scope": scope, "question": question["id"]}
-        made = []
-        for i, item in enumerate(nodes):
-            props = {"id": proposal_ids[i], "kind": "node", "payload_json": to_json(payloads[i]), **common}
-            if item.get("suggested_reason"):
-                props["suggested_reason"] = item["suggested_reason"]
-            if waits:
-                props["waits_for"] = WAITS_FOR_SESSION_4
-            made.append(props)
-        ends, taken = _Ends(tx, handles, proposal_ids, payloads), set()
-        for i, item in enumerate(links):
-            payload, reason, depends = _link_payload(tx, ends, item, i, taken)
-            props = {"id": _new_id("p"), "kind": "link", "payload_json": to_json(payload), **common}
-            if reason:
-                props["suggested_reason"] = reason
-            if depends:
-                props["depends_on"] = depends
-            made.append(props)
-        for n, props in enumerate(made):
-            props["created_at"] = (
-                ctx.clock() + timedelta(microseconds=n)
-            ).isoformat()  # oldest first is the order they were made in
-            tx.query(q.CREATE_PROPOSAL, {"props": props})
-            _proposed_event(tx, ctx, props)
-        listed = [
-            {k: v for k, v in p.items() if k in ("id", "kind", "status", "waits_for", "depends_on")} for p in made
-        ]
-        return {"ok": True, "result": {"batch_id": batch, "proposals": listed}}
-
-    return run.service_write(store, actor=actor, via=via, connection=connection, work=work, now=now)
+def propose(store, body, *, actor, via, now=None, connection=None, centre=None):
+    """Store what an AI suggests for one empty square (`parent_id`, `position`, `type`, `title`, `reason`, `fields`) as a waiting proposal with one `proposed` event; no square and no count moves."""
+    del centre  # unused: the signature is fixed by its callers
+    if not _is_square_form(body):
+        raise Invalid(
+            "a_proposal_names_a_square", "Propose for one empty square: say which Goal it is under.", "parent_id"
+        )
+    return run.service_write(
+        store,
+        actor=actor,
+        via=via,
+        connection=connection,
+        work=lambda tx, ctx: _square_proposal(tx, ctx, body),
+        now=now,
+    )
 
 
-def read_proposals(
-    store, *, batch_id=None, status="waiting", session=None, question=None, actor, via, now=None, connection=None
-):
-    """The proposals, oldest first: the waiting ones by default, one batch when `batch_id` names it, any status with `status: all`.
-    `session` and `question` keep only the proposals made for that part and that question."""
+def read_proposals(store, *, batch_id=None, status="waiting", actor, via, now=None, connection=None):
+    """The proposals, oldest first: the waiting ones by default, one batch when `batch_id` names it, any status with `status: all`."""
     if status not in STATUSES:
         raise Invalid("a_status_is_one_the_proposals_have", f"A status is one of {', '.join(STATUSES)}.", "status")
 
-    def work(query, ctx):  # noqa: ARG001
+    def work(query, _ctx):
         found = [r["props"] for r in query(q.LIST_PROPOSALS)]
         kept = [
             p
             for p in found
-            if (batch_id is None or p.get("batch_id") == batch_id)
-            and status in ("all", p.get("status"))
-            and (session is None or p.get("session") == str(session))
-            and (question is None or p.get("question") == str(question))
+            if (batch_id is None or p.get("batch_id") == batch_id) and status in ("all", p.get("status"))
         ]
         return {"proposals": [_decode(p) for p in kept]}
 
@@ -393,34 +195,14 @@ def _decided_event(tx, ctx, proposal_id, kind, key, command, extra=None):
     return props
 
 
-def _confirmed_as_draft(tx, ctx, found, session, question, reason, source):
-    """The draft of the proposal's session that a confirmed proposal becomes, written through the path every draft takes; returns its key.
-    Nothing reaches the grid until Keep. Only `reason_source` and the reason tell it from one the person typed."""
-    scope = found.get("scope") or "centre"
-    draft_key = f"{scope}|{question['id']}|{found['id']}"
-    value = json.loads(found.get("payload_json") or "{}")
-    _write_draft(tx, ctx, session, question, draft_key, (scope, found["id"]), "value", value, 0, ctx.actor, ctx.via)
-    tx.query(
-        q.UPDATE_DRAFT,
-        {"key": draft_key, "props": {"reason": reason, "reason_source": source, "proposal_id": found["id"]}},
-    )
-    return draft_key
-
-
 def _edit_waiting(tx, ctx, found, fields, key, command):
     """`edit`: change what a waiting proposal will create. It stays waiting and writes no node."""
     from intendora.ops import nodes as nodes_mod
 
     payload = json.loads(found.get("payload_json") or "{}")
-    square = _is_square(found, payload)
-    if "from" in payload:  # a link proposal carries its place; its words are the person's at confirming
-        allowed = {"position"}
-    else:
-        allowed = nodes_mod.editable_fields(payload.get("type")) - {"id", "type"}
-        if square:
-            allowed = allowed | {
-                "position"
-            }  # a square proposal still names its square, and the person may move it before keeping it
+    allowed = (nodes_mod.editable_fields(payload.get("type")) - {"id", "type"}) | {
+        "position"
+    }  # the person may move it before keeping it
     for name in fields:
         if name not in allowed:
             raise Invalid(
@@ -428,7 +210,7 @@ def _edit_waiting(tx, ctx, found, fields, key, command):
             )
     after = dict(payload)
     for name, value in fields.items():
-        if "from" in payload or (square and name == "position"):
+        if name == "position":
             problem = gridfile.position_problem(value, "fields.position")
             if problem:
                 raise Invalid(problem[1], problem[2], problem[0])
@@ -448,53 +230,18 @@ def _edit_waiting(tx, ctx, found, fields, key, command):
     return {"replayed": False, "proposal_id": found["id"], "status": "waiting", "undoable": True}, [props]
 
 
-def _confirm_into_the_grid(tx, ctx, found, text, source, fields, parent_id):  # noqa: C901
-    """Outside a session a confirmed proposal makes what it proposes: the node, or the link between the nodes it names.
+def _confirm_into_the_grid(tx, ctx, found, text, source, fields):
+    """A confirmed proposal for one empty square makes its node and the node's SUPPORTS link, through the same code as `Add here`.
 
-    Returns `(result_id, events written)`, made through the same node and link code as any other write (`nodes.make_node`, `links.put_link`).
-    A node missing a field the block could not carry is refused with `This stays a draft until it has ...`; a candidate that waits for the
-    related Goals (`waits_for`) needs the parent the person chose and gets its link to it.
+    Returns `(result id, events written)`. A node missing a field the proposal could not carry is refused with `This stays a draft until it has ...`.
     """
     from intendora.ops import links as links_mod
     from intendora.ops import nodes as nodes_mod
 
     payload = json.loads(found.get("payload_json") or "{}")
-    square = _is_square(
-        found, payload
-    )  # made for one empty square: it names its parent and position, and is kept through the same placement check as `Add here`
-    if square:
-        parent_id = payload["parent_id"]
+    parent_id = payload["parent_id"]
     seq0 = tx.query(q.GET_SEQ)[0]["seq"]
-
-    def written(first=()):  # noqa: ARG001
-        """Every event written since this decision began (the node's and the link's), as the write result lists them."""
-        rows = tx.query(q.EVENTS_SINCE_10D, {"seq": seq0})
-        return [{k: r[k] for k in ("id", "seq", "kind", "day", "node_id")} for r in rows]
-
-    if "from" in payload:  # a link
-        frm, to, kind = payload["from"], payload["to"], payload["type"]
-        for end in (frm, to):
-            if str(end).startswith(("proposal:", "draft:")):
-                raise Refused(
-                    "confirm_the_node_first", "Confirm the proposed node this link joins first.", "proposal_id"
-                )
-        desired = (
-            {"parent_id": to, "reason": text, "reason_source": source}
-            if kind == "SUPPORTS"
-            else {"reason": text, "reason_source": source}
-        )
-        if payload.get("position") is not None and kind == "SUPPORTS":
-            desired["position"] = payload["position"]
-        if kind == "SUPPORTS":
-            links_mod.check_for_door(tx, kind, frm, to, desired)
-        links_mod.put_link(tx, ctx, kind, frm, to, desired, None, op="decide_proposal")
-        link_id = tx.query(q.LIVE_LINK_OF_TYPE_10B1[kind], {"from_id": frm, "to_id": to})[0]["id"]
-        return link_id, written()
     typ = payload.get("type")
-    if found.get("waits_for") and not parent_id:
-        raise Refused(
-            "choose_the_parent_first", "Choose the goal this belongs under before confirming it.", "parent_id"
-        )
     wanted = {k: v for k, v in payload.items() if k not in ("type", "title", "position", "successor", "parent_id")}
     wanted.update(fields or {})
     clean = nodes_mod.clean_fields(typ, wanted)
@@ -505,31 +252,20 @@ def _confirm_into_the_grid(tx, ctx, found, text, source, fields, parent_id):  # 
         raise Refused(
             "this_stays_a_draft_until_it_is_whole", "This stays a draft until it has a test of done.", "fields"
         )
-    if (
-        typ == "Habit" and "minimum" not in clean
-    ):  # the store holds no Habit without one: it says so, as every unknown field does
+    if typ == "Habit" and "minimum" not in clean:  # the store holds no Habit without one: it says so
         clean["minimum"] = m.NOT_YET_KNOWN
         clean["not_yet_known"] = ["minimum"]
-    if found.get("waits_for") or square:
-        parent = tx.query(q.NODE_BY_ID, {"id": parent_id})
-        if not parent or "Goal" not in parent[0]["labels"]:
-            raise Refused("the_parent_is_a_goal", "Choose a goal to put it under.", "parent_id")
     node_id, _props, _event = nodes_mod.make_node(
         tx, ctx, typ, payload["title"], clean, op="decide_proposal", after={"proposal": found["id"]}
     )
-    tx.query(q.SET_AI_SUGGESTED, {"id": node_id})  # it came from an AI (decision 0016: the reward arc reads it)
-    if found.get("waits_for") or square:
-        used = {r["position"] for r in tx.query(q.KEEP_USED_POSITIONS, {"parent": parent_id})}
-        place = payload.get("position") if square else next((p for p in range(1, 9) if p not in used), None)
-        link = {"parent_id": parent_id, "reason": text, "reason_source": source}
-        if place is not None:
-            link["position"] = place
-        links_mod.check_for_door(tx, "SUPPORTS", node_id, parent_id, link)
-        # with no free place it waits, exactly as a node added with `waiting: true` does: the link is kept, no position
-        links_mod.put_link(
-            tx, ctx, "SUPPORTS", node_id, parent_id, link, None, op="decide_proposal", waiting=place is None
-        )
-    return node_id, written()
+    tx.query(q.SET_AI_SUGGESTED, {"id": node_id})  # it came from an AI (the reward arc reads it)
+    link = {"parent_id": parent_id, "reason": text, "reason_source": source}
+    if payload.get("position") is not None:
+        link["position"] = payload["position"]
+    links_mod.check_for_door(tx, "SUPPORTS", node_id, parent_id, link)
+    links_mod.put_link(tx, ctx, "SUPPORTS", node_id, parent_id, link, None, op="decide_proposal")
+    rows = tx.query(q.EVENTS_SINCE_ANY_REOPEN, {"seq": seq0})
+    return node_id, [{k: r[k] for k in ("id", "seq", "kind", "day", "node_id")} for r in rows]
 
 
 @dataclasses.dataclass
@@ -542,13 +278,12 @@ class _Decision:
     typed: object
     suggested: object
     fields: object
-    parent_id: object
     command: dict
 
 
 def _decision_request(body, actor, via):
     """Check who decides and the shape of the body; return the decision with the command that is recorded."""
-    key = _fields(body, ("proposal_id", "decision", "reason", "use_suggested_reason", "fields", "parent_id"))
+    key = _fields(body, ("proposal_id", "decision", "reason", "use_suggested_reason", "fields"))
     if via != "web" or actor != "person":
         raise Refused(
             "deciding_a_proposal_happens_in_the_app", "Confirming or rejecting a proposal happens in the app, by the person.",
@@ -559,11 +294,9 @@ def _decision_request(body, actor, via):
         raise Invalid("proposal_id_is_needed", "'proposal_id' is needed, as text.", "proposal_id")
     if decision not in DECISIONS:
         raise Invalid("a_decision_is_confirm_or_reject", "The decision is confirm, edit or reject.", "decision")
-    fields, parent_id = body.get("fields"), body.get("parent_id")
+    fields = body.get("fields")
     if fields is not None and (not isinstance(fields, dict) or not fields):
         raise Invalid("fields_are_a_list_of_names_and_values", "Say what to set on it.", "fields")
-    if parent_id is not None and (not isinstance(parent_id, str) or not parent_id.strip()):
-        raise Invalid("parent_id_is_an_id", "Choose the goal this belongs under.", "parent_id")
     if decision == "edit" and not fields:
         raise Invalid("an_edit_names_what_to_change", "Say which fields to change.", "fields")
     typed, suggested = _decision_reason(body, decision)
@@ -574,9 +307,7 @@ def _decision_request(body, actor, via):
         command["use_suggested_reason"] = True
     if fields:
         command["fields"] = fields
-    if parent_id:
-        command["parent_id"] = parent_id
-    return _Decision(key, pid, decision, typed, suggested, fields, parent_id, command)
+    return _Decision(key, pid, decision, typed, suggested, fields, command)
 
 
 def _decision_reason(body, decision):
@@ -618,11 +349,7 @@ def _reject_proposal(tx, ctx, d, at):
     if d.typed:
         patch["decision_reason"] = d.typed
     tx.query(q.UPDATE_PROPOSAL, {"id": d.pid, "props": patch})
-    depended = []
-    for row in tx.query(q.PROPOSALS_BUILT_ON, {"id": d.pid}):
-        tx.query(q.UPDATE_PROPOSAL, {"id": row["props"]["id"], "props": {"status": "depends_on_rejected"}})
-        depended.append(row["props"]["id"])
-    event = _decided_event(tx, ctx, d.pid, "proposal_rejected", d.key, d.command, {"undo": {"depended": depended}})
+    event = _decided_event(tx, ctx, d.pid, "proposal_rejected", d.key, d.command)
     return {"replayed": False, "proposal_id": d.pid, "status": "rejected", "undoable": True}, [event]
 
 
@@ -636,36 +363,9 @@ def _confirmed_words(found, d):
     return text, f"suggested:{found['proposed_by']}" if d.suggested else "person"
 
 
-def _confirm_where(tx, ctx, found, d, text, source):
-    """Make what was confirmed: in the grid when it is for one empty square or its part is kept, else a draft of its part.
-    Returns (result id, events made)."""
-    if _is_square(found):  # made for one empty square, outside the setup: it is placed now, or refused like `Add here`
-        return _confirm_into_the_grid(tx, ctx, found, text, source, d.fields, d.parent_id)
-    script = content.load_script()
-    session = _session_of(script, found.get("session"))
-    kept = {str(k) for k in (_settings(tx) or {}).get("setup_kept") or []}
-    if _session_key(session, found.get("scope") or "centre") in kept:
-        return _confirm_into_the_grid(tx, ctx, found, text, source, d.fields, d.parent_id)
-    question = _index(script)[found["question"]][1]
-    return "draft:" + _confirmed_as_draft(tx, ctx, found, session, question, text, source), []
-
-
-def _rewrite_dependents(tx, pid, result_id):
-    """Every waiting proposal that named this one as `proposal:<id>` now names what it became. Returns their ids."""
-    token = f"proposal:{pid}"
-    rewrote = []
-    for row in tx.query(q.LIST_PROPOSALS):
-        other = row["props"]
-        if other["id"] != pid and other.get("status") == "waiting" and token in (other.get("payload_json") or ""):
-            payload = other["payload_json"].replace(token, result_id)
-            tx.query(q.UPDATE_PROPOSAL, {"id": other["id"], "props": {"payload_json": payload}})
-            rewrote.append(other["id"])
-    return rewrote
-
-
 def _confirm_proposal(tx, ctx, found, d, at):
     text, source = _confirmed_words(found, d)
-    result_id, made = _confirm_where(tx, ctx, found, d, text, source)
+    result_id, made = _confirm_into_the_grid(tx, ctx, found, text, source, d.fields)
     tx.query(
         q.UPDATE_PROPOSAL,
         {
@@ -679,16 +379,8 @@ def _confirm_proposal(tx, ctx, found, d, at):
             },
         },
     )
-    rewrote = _rewrite_dependents(tx, d.pid, result_id)
-    outside = not result_id.startswith("draft:")
-    extra = None
-    if outside:
-        kind = json.loads(found.get("payload_json") or "{}").get("from") and "link" or "node"
-        extra = {"undo": {"made": result_id, "kind": kind, "rewrote": rewrote}}
-    event = _decided_event(tx, ctx, d.pid, "proposal_confirmed", d.key, d.command, extra)
-    done = {"replayed": False, "proposal_id": d.pid, "status": "confirmed", "result_id": result_id}
-    if outside:
-        done["undoable"] = True
+    event = _decided_event(tx, ctx, d.pid, "proposal_confirmed", d.key, d.command, {"undo": {"made": result_id}})
+    done = {"replayed": False, "proposal_id": d.pid, "status": "confirmed", "result_id": result_id, "undoable": True}
     return done, [event, *made]
 
 
@@ -703,10 +395,7 @@ def _decide_work(tx, ctx, d):
 
 
 def decide_proposal(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """The person confirms a waiting proposal with their own reason, or rejects it (Story 7.3). Only in the app.
-
-    Confirmed during a part that is not yet kept, it becomes a draft of that part and never a node or a link; every waiting proposal
-    that named it as `proposal:<id>` then names its `result_id`. Rejected, the proposals that build on it become `depends_on_rejected`."""
+    """The person confirms a waiting proposal with their own reason, or rejects it. Only in the app. Confirmed, it makes the node and its link."""
     d = _decision_request(body, actor, via)
     out = run.write(
         store, actor=actor, via=via, op="decide_proposal", idempotency_key=d.key, command=d.command,
@@ -717,12 +406,136 @@ def decide_proposal(store, body, *, actor, via, now=None, connection=None, centr
     return out
 
 
+# ---------------------------------------------------------------- a yes in the chat
+YES_FIELDS = ("type", "title", "parent_id", "reason", "yes", "fields", "position")
+WAITS_FOR_THE_SETUP = "During the setup, confirm this in the app. A yes in the chat works once the setup is ready."
+
+
+def setup_ready_at(tx):
+    """The day the setup was finished (`Settings.setup_complete_on`), or None while it is not."""
+    rows = tx.query("MATCH (s:Settings {key: 'settings'}) RETURN s.setup_complete_on AS at")
+    return rows[0]["at"] if rows else None
+
+
+def _yes_command(body):
+    for name, rule, words in (
+        ("title", "a_title_is_not_empty", "A title cannot be empty."),
+        ("reason", "reason_is_needed", "A reason is needed: the person's own words on why."),
+        ("yes", "the_persons_yes_is_quoted", "Quote the person's own yes, in their words."),
+    ):
+        if not isinstance(body.get(name), str) or not body[name].strip():
+            raise Invalid(rule, words, name)
+    typ = body.get("type")
+    if not isinstance(typ, str) or typ not in m.NODE_TYPES:
+        raise Invalid(
+            "a_type_is_goal_milestone_quest_step_or_habit", "A node is a Goal, Milestone, Quest, Step or Habit.", "type"
+        )
+    if not isinstance(body.get("parent_id"), str) or not body["parent_id"].strip():
+        raise Invalid("parent_id_is_needed", "Say which square it goes under: 'parent_id'.", "parent_id")
+    fields = body.get("fields", {})
+    if not isinstance(fields, dict):
+        raise Invalid("a_value_has_the_wrong_type", "'fields' is an object.", "fields")
+    position = body.get("position")
+    if position is not None and (isinstance(position, bool) or not isinstance(position, int) or not 1 <= position <= 8):
+        raise Invalid("a_position_is_1_to_8", "A position is a whole number from 1 to 8.", "position")
+    return json.loads(to_json({"type": typ, "title": body["title"], "parent_id": body["parent_id"], "fields": fields,
+                               "position": position, "reason": body["reason"], "yes": body["yes"].strip(),
+                               "confirmed_in": "chat"}))  # fmt: skip
+
+
+def apply_with_yes(store, body, *, actor, via, now=None, connection=None, centre=None):
+    """After the setup, the person said yes in the chat to `Shall I add X under Y, because Z?`: the node and its SUPPORTS link are written at once.
+
+    Recorded as the person's (the reason is theirs, `reason_source: person`), through the AI that asked (`via`), with the yes quoted on the one
+    `apply_with_yes` event that holds the node and the link; `undo` reverses that event, taking both away. Refused while the setup is not ready."""
+    from intendora.ops import links as links_mod
+    from intendora.ops import nodes as nodes_mod
+
+    key = _fields(body, YES_FIELDS)
+    command = _yes_command(body)
+
+    def work(tx, ctx, _seen):
+        if setup_ready_at(tx) is None:
+            raise Refused("a_yes_in_the_chat_waits_for_the_setup", WAITS_FOR_THE_SETUP, "yes")
+        parent_id, position = command["parent_id"], command["position"]
+        parent = tx.query(q.NODE_BY_ID, {"id": parent_id})
+        if not parent:
+            raise NotFound("no_such_node", f"There is no node '{parent_id}'.", "parent_id")
+        if position is None:
+            used = {r["position"] for r in tx.query(q.KEEP_USED_POSITIONS, {"parent": parent_id})}
+            position = next((p for p in range(1, 9) if p not in used), None)
+            if position is None:
+                raise Refused(
+                    "the_eight_positions_are_full", "Some of these belong under a new middle Goal.", "position"
+                )
+        wanted = nodes_mod.clean_fields(command["type"], command["fields"])
+        node_id, props, _none = nodes_mod.make_node(
+            tx, ctx, command["type"], command["title"], wanted, op="apply_with_yes", record=False
+        )
+        desired = {"parent_id": parent_id, "reason": command["reason"], "reason_source": "person", "position": position}
+        links_mod.check_for_door(tx, "SUPPORTS", node_id, parent_id, desired)
+        link_id = ids.link_id()
+        link = {**desired, "id": link_id, "waiting": False, "created_at": ctx.clock(), "created_by": ctx.actor}
+        if tx.query(q.CREATE_LINK["SUPPORTS"], {"from_id": node_id, "to_id": parent_id, "props": link})[0]["n"] != 1:
+            raise NothingMatched(f"the nodes {node_id} and {parent_id} were not found")
+        event = append_event(
+            tx, ctx, "apply_with_yes", node_id=node_id, link_id=link_id, idempotency_key=key,
+            after={"command": command, "node": props, "type": "SUPPORTS", "from": node_id, "to": parent_id,
+                   "id": link_id, **desired},
+        )  # fmt: skip
+        return {"replayed": False, "node_id": node_id, "link_id": link_id}, [event]
+
+    out = run.write(
+        store, actor=actor, via=via, op="apply_with_yes", idempotency_key=key, command=command, work=work, now=now,
+        connection=connection, centre=centre,
+    )  # fmt: skip
+    if out.get("ok") and out.get("events"):
+        out["undo"] = {
+            "operation": "reverse_event",
+            "event_id": out["events"][0]["id"],
+        }  # one tap takes the node and its link away
+    return out
+
+
+def check_reverse_yes(tx, found):
+    """Refuse what undoing a yes in the chat would refuse: the node already gone, or something now built under it. Reads only."""
+    node = tx.query(q.NODE_BY_ID, {"id": found["node_id"]}) if found["node_id"] else []
+    if not node or node[0]["props"].get("archived_at") is not None:
+        raise Refused("this_was_changed_again_since", history_ops().AGAIN, "event_id")
+    if tx.query(q.LIVE_SUPPORT_CHILDREN, {"id": found["node_id"]})[0]["n"]:
+        raise Refused(
+            "a_node_with_live_children_is_archived_after_them",
+            "Something now supports this. Move or archive that first.",
+            "event_id",
+        )
+
+
+def history_ops():
+    from intendora.ops import history
+
+    return history
+
+
+def reverse_yes(tx, ctx, found, event_id, key):
+    """Undo a yes in the chat: the node is archived and its link ended together (the way `archive_node` does), recorded as one `undone` event."""
+    from intendora.ops import nodes as nodes_mod
+
+    check_reverse_yes(tx, found)
+    nodes_mod.archive_in_tx(tx, ctx, found["node_id"])
+    return [
+        append_event(
+            tx, ctx, "reverse_event", node_id=found["node_id"], kind="undone", reverses=event_id,
+            idempotency_key=key, after={"command": {"event_id": event_id}, "of": "apply_with_yes"},
+        )
+    ]  # fmt: skip
+
+
 def check_reverse_decision(tx, event_id):
     """Refuse (raise) what undoing this decision would refuse: not the decision itself, the proposal gone, or its state changed since.
     Reads only; returns `(event record, what it recorded, the proposal's props, its undo notes)`. `tx` may be the store."""
     from intendora.ops import history
 
-    rec = tx.query(q.EVENT_RECORD_10D, {"id": event_id})[0]
+    rec = tx.query(q.EVENT_RECORD, {"id": event_id})[0]
     after = json.loads(rec["after_json"] or "{}")
     if (
         "command" not in after or "proposal" not in after
@@ -749,26 +562,13 @@ def reverse_decision(tx, ctx, event_id, key):
     at = ctx.clock()
     if rec["kind"] == "proposal_confirmed":
         made = undo["made"]
-        if undo["kind"] == "link":
-            history.end_links(tx, [made], at)
-        else:
-            for kind in links_kinds():
-                for row in tx.query(q.LIVE_LINKS_TOUCHING_10B1[kind], {"id": made}):
-                    history.end_links(tx, [row["props"]["id"]], at)
-            tx.query(q.ARCHIVE_NODE_10B1, {"id": made, "at": at})
-        for other_id in undo.get("rewrote", []):
-            other = tx.query(q.GET_PROPOSAL, {"id": other_id})
-            if other:
-                text = other[0]["props"].get("payload_json") or ""
-                tx.query(
-                    q.UPDATE_PROPOSAL,
-                    {"id": other_id, "props": {"payload_json": text.replace(made, f"proposal:{pid}")}},
-                )
-        tx.query(q.PROPOSAL_WAITS_AGAIN_10D, {"id": pid})
+        for kind in links_kinds():
+            for row in tx.query(q.LIVE_LINKS_TOUCHING[kind], {"id": made}):
+                history.end_links(tx, [row["props"]["id"]], at)
+        tx.query(q.CONFIRM_SET_ARCHIVED, {"id": made, "at": at})
+        tx.query(q.PROPOSAL_WAITS_AGAIN, {"id": pid})
     elif rec["kind"] == "proposal_rejected":
-        for other_id in (undo or {}).get("depended", []):
-            tx.query(q.UPDATE_PROPOSAL, {"id": other_id, "props": {"status": "waiting"}})
-        tx.query(q.PROPOSAL_WAITS_AGAIN_10D, {"id": pid})
+        tx.query(q.PROPOSAL_WAITS_AGAIN, {"id": pid})
     else:  # an edit: the payload takes its old values back
         before = json.loads(rec["before_json"] or "{}")
         payload = {**json.loads(current.get("payload_json") or "{}"), **before}

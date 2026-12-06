@@ -216,13 +216,21 @@ class Page:
     def press(self, action, body_wait=True):
         """Tap the panel key `action`; return the write's answer (None when no answer is waited for)."""
         key = self.page.locator(f'[role="dialog"] button[data-action="{action}"]')
+        wait_until(lambda: key.count() == 1)  # the panel fills a moment after it opens
         assert key.count() == 1, f"the panel has no single key {action!r}"
         if not body_wait:
             key.tap()
             return None
         try:
             with self.page.expect_response(
-                lambda r: "/api/ops/" in r.url and r.request.method == "POST", timeout=4000
+                lambda r: (
+                    "/api/ops/" in r.url
+                    and not r.url.endswith(
+                        "/api/ops/note_shown"
+                    )  # the page's own note-shown ping can land first on a slow machine: it is no write of the person's
+                    and r.request.method == "POST"
+                ),
+                timeout=15000,
             ) as info:
                 key.tap()
         except Exception as exc:
@@ -231,10 +239,11 @@ class Page:
 
     def tap_notice_undo(self):
         undo = self.page.locator('#notice button[data-action="undo"]')
+        wait_until(lambda: undo.count() == 1)  # the notice draws a moment after the write answers
         assert undo.count() == 1, "there is no Undo in the notice"
         try:
             with self.page.expect_response(
-                lambda r: "/api/ops/reverse_event" in r.url and r.request.method == "POST", timeout=4000
+                lambda r: "/api/ops/reverse_event" in r.url and r.request.method == "POST", timeout=15000
             ) as info:
                 undo.tap()
         except Exception as exc:
@@ -252,7 +261,7 @@ def body_of(request):
     return json.loads(request.post_data)
 
 
-def wait_until(fn, seconds=3.0):
+def wait_until(fn, seconds=12.0):
     return poll_until(fn, seconds)
 
 
@@ -263,6 +272,9 @@ def assert_only_patched(p, out, tapped, must_change=True):
     )
     patch_ids = {n["node_id"] for n in out["patch"]["nodes"]}
     assert tapped in patch_ids
+    if must_change:  # the patch is painted a moment after the write answers: wait for the tapped square's change, never for the others
+        wait_until(lambda: tapped in {m["node"] for m in p.muts()})
+        let_the_page_idle(p.page)
     muts = p.muts()
     changed = {m["node"] for m in muts}
     assert None not in changed, f"something outside a square changed: {[m for m in muts if m['node'] is None]}"

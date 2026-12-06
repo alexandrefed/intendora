@@ -101,8 +101,7 @@ export function mount(app) {
   async function open() {
     if (screen || opening) return;
     const shown = document.getElementById("setup") || app.trail[app.trail.length - 1].el;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!shown || !shown.isConnected) return;
+    if (!shown?.isConnected) return;
     opening = true;
     const [graph, audits] = await Promise.all([read("/api/graph?page=1"), read("/api/audits")]);
     opening = false;
@@ -130,8 +129,6 @@ export function mount(app) {
 
     const list = el("div", "deep-list");
     const keys = el("div", "skeys deep-keys");
-    // biome-ignore lint/correctness/noUnusedVariables: existing finding, ratchet of 30 Nov
-    let page = 1;
 
     const paint = (data) => {
       const here = onGrid();
@@ -146,7 +143,6 @@ export function mount(app) {
     async function go(n) {
       const out = await read(`/api/graph?page=${n}`);
       if (!out.ok) return app.notice.problem(WORDS.unreadable);
-      page = n;
       paint(out.answer);
       root.scrollIntoView({ block: "start" });
       settle();

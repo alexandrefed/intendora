@@ -43,7 +43,7 @@ def browser():
 
 def new_page(browser, url, csrf=None):
     context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    context.set_default_timeout(4000)
+    context.set_default_timeout(10000)
     page = context.new_page()
     seen = []
     page.on(

@@ -192,8 +192,8 @@ def test_the_generator_refuses_a_store_that_is_not_there_and_a_grid_that_is_not_
 def test_a_rebuild_gives_the_same_history_as_the_committed_stores(tmp_path):
     out = tmp_path / "rebuilt"
     r = subprocess.run(
-        [sys.executable, str(BUILDER), "--out", str(out)], capture_output=True, text=True, cwd=ROOT, timeout=180
-    )
+        [sys.executable, str(BUILDER), "--out", str(out)], capture_output=True, text=True, cwd=ROOT, timeout=600
+    )  # a rebuild is minutes of work on a loaded machine: the limit is a hang guard, never a speed check
     assert r.returncode == 0, r.stdout + r.stderr
     for name in NAMES:
         got = content(history(read(out / f"store-{name}")[0]))

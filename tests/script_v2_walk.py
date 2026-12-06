@@ -22,7 +22,7 @@ def approved_v2():
     served = json.loads((CONTENT / "sessions.json").read_text(encoding="utf-8"))
     if str(served.get("version", "")).startswith("2."):
         return served
-    return json.loads((CONTENT / "sessions-v2.json").read_text(encoding="utf-8"))
+    return json.loads((CONTENT / "sessions.json").read_text(encoding="utf-8"))
 
 
 def parts(script):

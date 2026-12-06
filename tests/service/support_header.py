@@ -59,7 +59,7 @@ MON, SUN, SAT = date(2026, 12, 7), date(2026, 12, 6), date(2026, 12, 5)
 
 HEADER_KEYS = {
     "nothing_scheduled", "morning_strip", "marked_through_ai", "review_due_today", "low_capacity",
-    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "revisit", "palette", "reviews_done_today",
+    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "palette", "reviews_done_today",
 }  # fmt: skip
 WHEN, I_WILL = "I feel tired in the evening", "put my shoes by the door"
 SENTENCE, PLACE, NOTE = "Begin small today.", "After coffee, at the desk.", "Walk and sleep."

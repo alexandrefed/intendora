@@ -1,7 +1,7 @@
-"""The Cypher of slice 5a4: the lists of `read_traceability` (architecture 8.2; A-10, A-23, AD-20)."""
+"""The Cypher of the lists of `read_traceability`."""
 
 TRACE_BLOCKING = (
-    "MATCH (b:Node)-[r:BLOCKS]->(m:Milestone) WHERE r.ended_at IS NULL AND r.satisfied_at IS NULL "
+    "MATCH (b:Node)-[r:BLOCKS]->(m:Node:Milestone) WHERE r.ended_at IS NULL AND r.satisfied_at IS NULL "
     "AND m.archived_at IS NULL AND b.archived_at IS NULL "
     "RETURN m.id AS milestone, b.id AS blocker ORDER BY m.id, b.id"
 )
@@ -20,7 +20,13 @@ TRACE_WAYS_UP = (
     "MATCH (c:Node)-[r:SUPPORTS]->(p:Node) WHERE r.ended_at IS NULL RETURN c.id AS child, p.id AS parent "
     "UNION ALL MATCH (s:Node)-[r:STEP_OF]->(q:Node) WHERE r.ended_at IS NULL RETURN s.id AS child, q.id AS parent"
 )
-TRACE_CENTRE = "MATCH (g:Goal {centre: true}) WHERE g.archived_at IS NULL RETURN g.id AS id LIMIT 1"
+TRACE_CENTRE = "MATCH (g:Node:Goal {role: 'centre'}) WHERE g.archived_at IS NULL RETURN g.id AS id LIMIT 1"
 
 # the titles of the nodes a traceability answer names, for the page (which shows names, never ids)
 TRACE_TITLES = "MATCH (n:Node) WHERE n.id IN $ids RETURN n.id AS id, n.title AS title"
+
+# a link whose node was never asked a reason carries an empty reason with the source `not_asked`: that is not an empty reason to refuse
+EMPTY_REASON_LINKS_OF_ASKED = (
+    "MATCH (a:Node)-[r:SUPPORTS]->(b:Node) WHERE (a.id = $id OR b.id = $id) AND r.ended_at IS NULL "
+    "AND r.reason IS NOT NULL AND trim(r.reason) = '' AND coalesce(r.reason_source, '') <> 'not_asked' RETURN r.id AS id ORDER BY r.id"
+)

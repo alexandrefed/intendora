@@ -13,6 +13,9 @@ jobs:
     # Runs on GitHub only: the private copy has its own merge gate, and a shared runner must not run this suite twice.
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
+    env:
+      INTENDORA_TAILSCALE_APP_BINARY: /nonexistent/tailscale
+      PYTHONPATH: tests/service:tests/browser:tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -21,5 +24,35 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
           npx --yes @biomejs/biome@2.6.8 lint src/intendora/web/static
-      - name: Unit and service tests (the browser tests run on the maintainers' own machine)
+      - name: Silenced findings may only go down (limits in scripts/suppressions.json)
+        run: uv run python scripts/suppressions.py
+      - name: Unit and service tests
         run: uv run pytest tests/unit tests/service -q
+
+  browser-smoke:
+    # A small set of real-browser tests (the grid, the setup, the Keep page, the settings, and the screen guards). The whole browser suite runs on the maintainers' own machine.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INTENDORA_BROWSER: "1"
+      INTENDORA_TAILSCALE_APP_BINARY: /nonexistent/tailscale
+      PYTHONPATH: tests/service:tests/browser:tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install Chromium for Playwright
+        run: uv run --group browser playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: >
+          uv run --group browser --with pytest-xdist pytest -q -n 2
+          tests/browser/test_goal_grid_and_menu.py
+          tests/browser/test_grid_keyboard.py
+          tests/browser/test_panel_done_skip_undo.py
+          tests/browser/test_page_guards.py
+          tests/browser/test_setup_list.py
+          tests/browser/test_setup_first_day_app.py
+          tests/browser/test_setup_keep_app.py
+          tests/browser/test_keep_per_success.py
+          tests/browser/test_settings_rest.py
+          tests/browser/test_settings_sharpest_hours.py

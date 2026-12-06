@@ -127,7 +127,7 @@ def test_the_ohtani_grid_is_stored_as_the_file_says(store, ohtani):
     labels = {t: count(store, f"(n:{t})") for t in ("Goal", "Milestone", "Quest", "Step", "Habit")}
     assert labels == {"Goal": 32, "Milestone": 7, "Quest": 0, "Step": 2, "Habit": 35}
     assert count(store, "()-[r:SUPPORTS]->()") == 74
-    assert [r["id"] for r in q(store, "MATCH (n:Goal {centre:true}) RETURN n.id AS id")] == ["g-first-pick"]
+    assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == ["g-first-pick"]
     assert node_props(store, "g-first-pick")["p"]["title_original"] == "ドラ1 8球団"
     wait = node_props(store, "m-front-squat-heavier")["p"]
     assert wait["predecessor_id"] == "m-front-squat-90-kg" and wait["placement_reason"].startswith(

@@ -1,4 +1,4 @@
-"""The rules and traceability reads of the connector: `read_rules` and `read_traceability` (slice 5a4, Story 4.1; architecture 8.2, 11).
+"""The rules and traceability reads of the connector: `read_rules` and `read_traceability`.
 
 Both only read, and neither takes a query or any search text: an AI reads the rules the store enforces, then writes. The method guide is
 `read_method_guide` (m-split), unchanged. The result passes through the wrapper's one privacy filter like every other tool.
@@ -10,8 +10,9 @@ from intendora.ops import rules, traceability
 _READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
 
 
-def read_rules(store, caller):  # noqa: ARG001
+def read_rules(store, caller):
     """Read the rules before you write: every rule the store enforces (what it tests and a sentence in plain words), the layer's own rules by the id a refusal carries, and the fact that a Done is an event, with the query that finds one."""
+    del caller  # unused: the signature is fixed by its callers
     return rules.read_rules(store)
 
 

@@ -18,9 +18,6 @@ const WORDS = {
   reject: "Reject",
   close: "Close",
   yourWords: "Your reason, in your own words",
-  depends: "Depends on a rejected proposal",
-  waitsFor: "This waits for the related Goals. Choose the Goal it belongs under.",
-  chooseGoal: "Choose a Goal",
   unreadable: "The proposals could not be read. Try again.",
 };
 const MISSING = {
@@ -57,35 +54,18 @@ export function mount(app) {
   let region = null;
   let queue = [];
   let shown = null; // per proposal on show: what the person has typed, the fields it asked for
-  const titleOf = new Map();
-
-  const relatedGoals = () => {
-    const cells = (app.day.cells || []).filter((c) => c.node_id && ["4-4", "4-5", "4-6", "5-4", "5-6", "6-4", "6-5", "6-6"].includes(c.cell));
-    const byId = new Map((app.day.nodes || []).map((n) => [n.node_id, n]));
-    return cells.map((c) => byId.get(c.node_id)).filter((n) => n && n.type === "goal");
-  };
 
   async function load() {
-    const [waiting, blocked] = await Promise.all([
-      read("/api/proposals?status=waiting"),
-      read("/api/proposals?status=depends_on_rejected"),
-    ]);
-    if (!waiting.ok || !blocked.ok) return false;
-    const all = [...waiting.answer.proposals, ...blocked.answer.proposals];
+    const waiting = await read("/api/proposals?status=waiting");
+    if (!waiting.ok) return false;
+    const all = [...waiting.answer.proposals];
     const before = (x, y) => (x < y ? -1 : x > y ? 1 : 0); // plain code-point order: the stamps are ISO text
     all.sort((a, b) => before(String(a.created_at), String(b.created_at)) || before(a.id, b.id));
     queue = all;
-    for (const p of all) if (p.kind === "node") titleOf.set(`proposal:${p.id}`, p.payload.title);
     return true;
   }
 
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const nameOf = (ref) => titleOf.get(ref) || (app.main.grid.nodeOf(ref) || {}).title || ref;
-  const titleFor = (p) => {
-    if (p.kind === "node") return p.payload.title;
-    const word = { SUPPORTS: "supports", REQUIRES: "requires", BLOCKS: "blocks" }[p.payload.type] || "joins";
-    return `${nameOf(p.payload.from)} ${word} ${nameOf(p.payload.to)}`;
-  };
+  const titleFor = (p) => p.payload.title;
 
   function paint() {
     if (!region) return;
@@ -104,8 +84,6 @@ export function mount(app) {
     const title = el("h3", "pq-title", titleFor(p));
     head.append(title);
     card.append(head);
-    const blocked = p.status === "depends_on_rejected";
-    if (blocked) card.append(el("p", "pq-cap", WORDS.depends));
     if (p.suggested_reason) card.append(el("p", "pq-suggested", `${WORDS.suggested} ${p.suggested_reason}`));
     const problem = el("p", "pq-problem");
     problem.setAttribute("role", "status");
@@ -115,26 +93,13 @@ export function mount(app) {
       problem.hidden = !message;
     };
     const extras = el("div", "pq-extras");
-    let chooser = null;
-    if (p.waits_for) {
-      card.append(el("p", "pq-cap", WORDS.waitsFor));
-      chooser = el("select", "pq-input");
-      chooser.dataset.field = "parent";
-      chooser.setAttribute("aria-label", WORDS.chooseGoal);
-      chooser.append(new Option(WORDS.chooseGoal, ""));
-      for (const goal of relatedGoals()) chooser.append(new Option(goal.title, goal.node_id));
-      card.append(chooser);
-    }
-    let reasonField = null;
-    if (!blocked) {
-      const label = el("label", "pq-field");
-      label.append(el("span", "pq-cap", WORDS.yourWords));
-      reasonField = el("input", "pq-input");
-      reasonField.type = "text";
-      reasonField.dataset.field = "reason";
-      label.append(reasonField);
-      card.append(label, extras);
-    }
+    const label = el("label", "pq-field");
+    label.append(el("span", "pq-cap", WORDS.yourWords));
+    const reasonField = el("input", "pq-input");
+    reasonField.type = "text";
+    reasonField.dataset.field = "reason";
+    label.append(reasonField);
+    card.append(label, extras);
     card.append(problem);
 
     const decide = async (body, onRefused) => {
@@ -149,53 +114,42 @@ export function mount(app) {
       else queue = queue.filter((x) => x.id !== p.id);
       paint();
       if (await load()) paint();
-      // a pasted node that said what comes after it: the What-comes-next form opens for the node just made, with those words
-      const made = out.answer.result?.result_id;
-      const words = body.decision === "confirm" && p.kind === "node" && p.payload.successor;
-      if (made && words) {
-        const detail = { node_id: made, title: p.payload.title, type: p.payload.type, words: String(words) };
-        document.dispatchEvent(new CustomEvent("intendora:add-successor", { detail }));
-      }
     };
 
     const keys = el("div", "pq-keys");
-    if (!blocked) {
-      keys.append(
-        key(WORDS.use, "use-these-words", () => {
-          reasonField.value = p.suggested_reason || "";
-          shown.used = true;
-        }),
-        key(WORDS.confirm, "confirm", () => {
-          const typed = reasonField.value.trim();
-          const useSuggested = shown.used && typed === (p.suggested_reason || "").trim();
-          if (!typed) return say(WORDS.noReason);
-          const body = { decision: "confirm" };
-          if (useSuggested) body.use_suggested_reason = true;
-          else body.reason = typed;
-          const fields = {};
-          for (const input of extras.querySelectorAll("[data-field]")) if (input.value.trim()) fields[input.dataset.field] = input.value.trim();
-          if (Object.keys(fields).length) body.fields = fields;
-          // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-          if (chooser && chooser.value) body.parent_id = chooser.value;
+    keys.append(
+      key(WORDS.use, "use-these-words", () => {
+        reasonField.value = p.suggested_reason || "";
+        shown.used = true;
+      }),
+      key(WORDS.confirm, "confirm", () => {
+        const typed = reasonField.value.trim();
+        const useSuggested = shown.used && typed === (p.suggested_reason || "").trim();
+        if (!typed) return say(WORDS.noReason);
+        const body = { decision: "confirm" };
+        if (useSuggested) body.use_suggested_reason = true;
+        else body.reason = typed;
+        const fields = {};
+        for (const input of extras.querySelectorAll("[data-field]")) if (input.value.trim()) fields[input.dataset.field] = input.value.trim();
+        if (Object.keys(fields).length) body.fields = fields;
           decide(body, (message) => {
-            say(message);
-            const asked = DRAFT_WORDS.exec(message);
-            const need = asked && MISSING[asked[1]];
-            if (need && !extras.querySelector(`[data-field="${need.field}"]`)) {
-              const label = el("label", "pq-field");
-              label.append(el("span", "pq-cap", need.label));
-              const input = el("input", "pq-input");
-              input.type = need.type;
-              input.dataset.field = need.field;
-              label.append(input);
-              extras.append(label);
-              input.focus({ preventScroll: true });
-            }
-          });
-        }),
-      );
-      if (p.kind === "node") keys.append(key(WORDS.edit, "edit", () => edit(p, title, keys, say, decide)));
-    }
+          say(message);
+          const asked = DRAFT_WORDS.exec(message);
+          const need = asked && MISSING[asked[1]];
+          if (need && !extras.querySelector(`[data-field="${need.field}"]`)) {
+            const label = el("label", "pq-field");
+            label.append(el("span", "pq-cap", need.label));
+            const input = el("input", "pq-input");
+            input.type = need.type;
+            input.dataset.field = need.field;
+            label.append(input);
+            extras.append(label);
+            input.focus({ preventScroll: true });
+          }
+        });
+      }),
+    );
+    if (p.kind === "node") keys.append(key(WORDS.edit, "edit", () => edit(p, title, keys, say, decide)));
     keys.append(key(WORDS.reject, "reject", () => decide({ decision: "reject" })));
     card.append(keys);
     body.append(card);
@@ -218,12 +172,12 @@ export function mount(app) {
     input.focus({ preventScroll: true });
   }
 
-  // The panel of a square a waiting proposal touches (a link that joins it) offers a row to that proposal.
+  // The panel of a square a waiting proposal touches (one made for an empty square under it) offers a row to that proposal.
   app.decorate("panel", async (content, node) => {
     const out = await read("/api/proposals?status=waiting");
     if (!out.ok || !content.isConnected) return;
     const touching = out.answer.proposals.filter(
-      (p) => p.kind === "link" && (p.payload.from === node.node_id || p.payload.to === node.node_id),
+      (p) => p.payload.parent_id === node.node_id,
     );
     if (!touching.length) return;
     const rows = content.querySelector(".rows") || content;
@@ -258,8 +212,7 @@ export function mount(app) {
     });
     region.append(close);
     // before the element that is on the page: during the setup the grid's element is off the page and #setup stands in its place
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        const onPage = [document.getElementById("setup"), app.main.el].find((n) => n && n.isConnected);
+        const onPage = [document.getElementById("setup"), app.main.el].find((n) => n?.isConnected);
     onPage.before(region);
     paint();
     region.scrollIntoView({ block: "start" });

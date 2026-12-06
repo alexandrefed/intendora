@@ -1,4 +1,4 @@
-"""The two answers to what the app asks once about a passed date: `answer_date_question` and `answer_research` (architecture 8.2, AD-21, 8.4, Appendix C B5).
+"""The two answers to what the app asks once about a passed date: `answer_date_question` and `answer_research`.
 
 Only the person in the app answers. Each answer sets `date_question_for` (the date the question was asked for), so the page never asks again,
 and writes one event, which `reverse_event` takes back: an `answer_date_question` is a `changed` event restoring its `before_json`; the
@@ -7,6 +7,7 @@ and writes one event, which `reverse_event` takes back: an `answer_date_question
 
 from datetime import date
 
+from intendora import model as m
 from intendora import queries as q
 from intendora.ops import Invalid, NotFound, Refused, run
 from intendora.ops.events import NothingMatched, append_event
@@ -73,11 +74,11 @@ def answer_date_question(store, body, *, actor, via, now=None, connection=None, 
         raise Invalid("only_a_redate_has_a_date", "Only a redate carries a date.", "date")
     command = {"node_id": node_id, "answer": answer, "reason": reason, "date": new_date}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         typ, props = _node(tx, node_id)
         if typ not in ("Goal", "Milestone") or props.get("target_date") is None or props.get("archived_at") is not None:
             raise Refused("that_node_has_no_date_to_ask_about", "This square has no date to ask about.", "node_id")
-        if answer == "rethink" and props.get("centre") is not True:
+        if answer == "rethink" and props.get("role") != "centre":
             raise Refused("rethink_is_for_the_centre_goal_only", "Rethink is for the centre Goal only.", "answer")
         asked_for = props["target_date"]
         if _answered_for(tx, node_id, asked_for):
@@ -113,7 +114,7 @@ def answer_research(store, body, *, actor, via, now=None, connection=None, centr
         raise Invalid("an_answer_is_yes_or_no", "The answer is yes or no.", "answer")
     command = {"node_id": node_id, "answer": answer}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         typ, props = _node(tx, node_id)
         if typ != "Step" or not props.get("decision"):
             raise Refused("not_a_research_step", "This is not a step with a decision to make.", "node_id")
@@ -138,7 +139,7 @@ def answer_research(store, body, *, actor, via, now=None, connection=None, centr
 
 def restore_answer(tx, found):
     """Take back an answer of this module on its node (called by `reverse_event`): a `changed` event puts back its `before_json`; the `done`
-    of `answer_research` removes `decision_answer` and keeps `date_question_for` (B5)."""
+    of `answer_research` removes `decision_answer` and keeps `date_question_for`."""
     import json
     from datetime import datetime
 
@@ -154,8 +155,10 @@ def restore_answer(tx, found):
                 props.pop(name, None)
             elif name == "archived_at":
                 props[name] = datetime.fromisoformat(value)
-            else:
+            elif name in m.DATE_KEYS:
                 props[name] = date.fromisoformat(str(value)[:10])
+            else:
+                props[name] = value  # a word such as `date_precision`
     _put(tx, found["node_id"], props)
 
 

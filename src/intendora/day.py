@@ -1,4 +1,4 @@
-"""The person's day: one function, so every door stamps the same day (AD-6).
+"""The person's day: one function, so every door stamps the same day.
 
 `settings` is the stored Settings record (a dict): `time_zone`, `day_start`, and optionally a change that has not begun
 yet, `pending_time_zone`, `pending_day_start` and `pending_from_day`. With N the day under the new values and O the day

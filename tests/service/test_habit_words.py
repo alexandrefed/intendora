@@ -6,9 +6,7 @@ tool's description gives it in plain words as the Habits of one goal. The guide'
 """
 
 import re
-from pathlib import Path
 
-from conftest import mod
 from intendora import content
 
 ID_KEYS = {"id", "after", "kept", "method", "how", "status", "names_from_1_5", "source_version"}
@@ -55,6 +53,27 @@ def test_the_guide_says_habits_and_section_8_is_the_habits():
     )
 
 
-def test_the_tool_names_the_part_by_its_id_and_says_what_it_is_in_plain_words():
-    text = Path(mod("mcp.setup_tools").__file__).read_text(encoding="utf-8")
-    assert "routine (the Habits of one goal)" in text
+def test_the_tools_say_habit_and_never_daily_action_or_routine_part(tmp_path):
+    """Read through the tool listing a client receives (the description and every argument's), not from the source file."""
+    from support_connector_serve import connect, live_app, run_client
+    from support_store import blank_store
+
+    store = blank_store(tmp_path / "store")
+    token, _ = connect(store, name="Walker")
+    live = live_app(store)
+    try:
+        tools = run_client(live, token, lambda c: c.list_tools())
+    finally:
+        live.stop()
+        store.close()
+    said = " ".join(
+        [t.description or "" for t in tools]
+        + [
+            spec.get("description") or ""
+            for t in tools
+            for spec in ((t.inputSchema or {}).get("properties") or {}).values()
+        ]
+    )
+    assert (
+        "Habit" in said and "daily action" not in said.lower()
+    )  # the parts are gone; the word for what repeats stays Habit

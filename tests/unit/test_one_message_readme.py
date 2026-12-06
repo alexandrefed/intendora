@@ -1,6 +1,6 @@
-"""The README tells a person the one message and each local app's exact command, in Start here (plan 7, decision 0017).
+"""The README tells a person the one message and each local app's exact command, in Setup and run (plan 7, decision 0017).
 
-`## Use it with your AI` and `intendora share` are gone; the local apps and the web AIs now sit in Start here, in the fold
+`## Use it with your AI` and `intendora share` are gone; the local apps and the web AIs now sit in Setup and run, in the fold
 "What it does for each AI app". Written by the tester; the builder never edits tests/.
 """
 
@@ -23,38 +23,40 @@ def readme():
     return README.read_text(encoding="utf-8")
 
 
-def start_here():
-    m = re.search(r"^## Start here\s*\n(.*?)(?=^## )", readme(), re.M | re.S)
-    assert m, "the README has no '## Start here' section"
+def setup_and_run():
+    m = re.search(r"^## Setup and run\s*\n(.*?)(?=^## )", readme(), re.M | re.S)
+    assert m, "the README has no '## Setup and run' section"
     return m.group(1)
 
 
 def fold():
-    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", start_here(), re.S):
+    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", setup_and_run(), re.S):
         if "what it does for each ai app" in m.group(1).lower():
             return m.group(2)
-    raise AssertionError('Start here has no fold "What it does for each AI app"')
+    raise AssertionError('Setup and run has no fold "What it does for each AI app"')
 
 
-def test_start_here_comes_before_the_commands():
+def test_setup_and_run_comes_before_the_commands():
     text = readme()
-    assert text.index("## Start here") < text.index("## Commands")
+    assert text.index("## Setup and run") < text.index("## Commands")
 
 
 @pytest.mark.parametrize("app", sorted(APPS))
 def test_each_local_app_is_listed_with_its_exact_command(app):
     """The app's name, and its connect key: the full command, or the key in backticks in the paragraph of `intendora connect`."""
-    body = start_here()
+    body = setup_and_run()
     command = APPS[app]
     key = command.rsplit(" ", 1)[1]
     paragraph = next((b for b in body.split("\n\n") if "`intendora connect " in b), "")
     assert app in body, app
     assert f"`{command}`" in body or f"`{key}`" in paragraph, (app, command)
-    assert "`intendora connect " in paragraph, "no paragraph in Start here names an `intendora connect <app>` command"
+    assert "`intendora connect " in paragraph, (
+        "no paragraph in Setup and run names an `intendora connect <app>` command"
+    )
 
 
 def test_it_gives_the_one_message():
-    assert "Set up my Intendora" in start_here()
+    assert "Set up my Intendora" in setup_and_run()
 
 
 def test_the_web_ais_are_named_in_the_fold_and_share_is_nowhere():
@@ -69,5 +71,5 @@ def test_the_web_ais_are_named_in_the_fold_and_share_is_nowhere():
 def test_the_checks_fail_on_a_readme_without_them():
     """Twin: the section and share checks really fail on a README that lacks the fold or still has share."""
     with pytest.raises(AssertionError):
-        assert re.search(r"^## Start here\s*\n(.*?)(?=^## )", "# Intendora\n\n## Commands\n", re.M | re.S), "missing"
+        assert re.search(r"^## Setup and run\s*\n(.*?)(?=^## )", "# Intendora\n\n## Commands\n", re.M | re.S), "missing"
     assert re.search(r"\bintendora share\b", "run `intendora share` now")

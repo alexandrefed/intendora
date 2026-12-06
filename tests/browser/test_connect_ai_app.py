@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixtures `pages` comes from support_setup_app and is used by name)
 """Slice 12a2: `Connect your AI` in Settings of the `/app` shell, in the real look: `Read only` as tiles, the why switch as a tray with a sliding tile, a
 key shown once. BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser` and skipped unless INTENDORA_BROWSER=1.
 
@@ -28,7 +27,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from cryptography.fernet import Fernet
 from support_polling import poll_until
-from support_setup_app import BROWSER, DESKTOP, pages, settings_of, squash  # noqa: F401
+from support_setup_app import BROWSER, DESKTOP, settings_of, squash
 
 from conftest import mod
 

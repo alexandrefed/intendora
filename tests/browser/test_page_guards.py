@@ -1,8 +1,7 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Guard: no screen shows internal text, and no key is too small or covered. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q -rx tests/browser/test_page_guards.py
-Strict:  INTENDORA_GUARDS_STRICT=1 makes every offender a failure; unset (report-only) each screen with offenders is an expected failure listing all of them.
+Every offender is a failure that lists all of them.
 
 The 44 px rule applies at 390x844 touch only; at 1280x800 sizes are printed as notes and only covers fail. Overview squares are the design reference tile and are exempt.
 The helpers are `guards.internal_text` (raw handles, unfilled `[centre goal]`, PLACEHOLDER, `.?`, undefined, null, NaN, [object Object]) and `guards.untappable_keys`
@@ -13,16 +12,12 @@ Must-refuse beside must-allow: the first tests feed the helpers pages made on pu
 flags everything, or nothing, cannot pass. Waits are the page class's polls, never a bare sleep.
 """
 
-import os
-import sys
-
 import pytest
 from guards import find_internal, internal_text, untappable_keys
-from support_page_steps import BROWSER, DESKTOP, MONDAY, PHONE, Page, browser, service  # noqa: F401
+from support_page_steps import BROWSER, DESKTOP, MONDAY, PHONE, Page, service
 from support_panel_and_notice_pages import settle as settle_sheet
 
 pytestmark = [pytest.mark.browser, BROWSER]
-STRICT = os.environ.get("INTENDORA_GUARDS_STRICT") == "1"
 OVER = '[data-view="overview"]'
 ONE_VIEW = """() => [...document.querySelectorAll('[data-view]')].filter((e) => {
   const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
@@ -33,18 +28,14 @@ ONE_VIEW = """() => [...document.querySelectorAll('[data-view]')].filter((e) => 
 def not_reached(screen, err):
     """A screen the guard could not put on show (a load too slow, a key that never appeared) is reported, never raised: it says nothing about the screen itself."""
     text = f"NOT REACHED: {screen}, {type(err).__name__}: {' '.join(str(err).split())[:200]}"
-    if STRICT:
-        pytest.fail(text, pytrace=False)
-    pytest.xfail(text)
+    pytest.fail(text, pytrace=False)
 
 
 def report(screen, offenders):
     if not offenders:
         return
     text = f"{len(offenders)} fault(s) on {screen}:\n" + "\n".join(f"  - {o}" for o in offenders)
-    if STRICT:
-        pytest.fail(text, pytrace=False)
-    pytest.xfail(text)
+    pytest.fail(text, pytrace=False)
 
 
 # ---- the helpers themselves: must-refuse beside must-allow
@@ -249,15 +240,8 @@ def test_guards_after_a_done_the_notice(browser, size):
         report(f"{size} notice-after-done", found)
 
 
-# ---- a screen that cannot be reached is reported, not raised
-def test_a_screen_that_cannot_be_reached_is_reported_as_not_reached_in_report_only_mode(monkeypatch):
-    monkeypatch.setattr(sys.modules[__name__], "STRICT", False)
-    with pytest.raises(pytest.xfail.Exception) as seen:
-        not_reached("phone panel-milestone", TimeoutError("Page.wait_for_selector: Timeout 15000ms exceeded"))
-    assert "NOT REACHED: phone panel-milestone" in str(seen.value)
-
-
-def test_in_strict_mode_a_screen_that_cannot_be_reached_fails(monkeypatch):
-    monkeypatch.setattr(sys.modules[__name__], "STRICT", True)
-    with pytest.raises(pytest.fail.Exception):
+# ---- a screen that cannot be reached is a failure, not a pass
+def test_a_screen_that_cannot_be_reached_fails():
+    with pytest.raises(pytest.fail.Exception) as seen:
         not_reached("phone panel-milestone", TimeoutError("slow"))
+    assert "NOT REACHED: phone panel-milestone" in str(seen.value)

@@ -22,7 +22,7 @@ DOM contract the builder implements (the tests rely on exactly these; the page s
   * Actions (amended after the step 7 review, findings 5 and 11): every action the node's state lists is one `button` inside the
     sheet (the handle excluded), in the order of the state's `actions`, none disabled, EXCEPT `Why`, `History` and `Mark delivered`
     (hidden until their screens exist) and the keys of nodes 9a and 9d. A Goal's panel opens from inside its 3x3, not from the overview. Wording is EXPERIENCE.md's backticks: `Done`, `Done, <Time slot>` on a Habit with
-    time slots, `Done next Step` on a Quest, `Skip`, `Skip time slot`, `Mark delivered`, `Done yesterday`, `Open block`,
+    time slots, `Done next step` on a Quest, `Skip`, `Skip time slot`, `Mark delivered`, `Done yesterday`, `Open block`,
     `Details`, `Why`, `History`. The primary key (the `Done` of the node) has class "done"; every other action has class "row".
     Doing an action is slice 7a2: nothing here clicks one through.
   * Desktop (1280 px): the same dialog sits in a right column that is reserved before any selection: it opens beside the
@@ -74,7 +74,7 @@ EXPECTED = {
         "History",
     ],  # a Habit is skipped one time slot at a time: no plain Skip on one without slots
     "h-prep": ["Done, *", "Skip time slot", "Details", "Why", "History"],
-    "q-knife": ["Done next Step", "Details", "Why", "History"],
+    "q-knife": ["Done next step", "Details", "Why", "History"],
     "g-meals": [
         "Break this goal down",
         "What comes next",

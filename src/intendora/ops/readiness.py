@@ -1,4 +1,4 @@
-"""When a Goal or Milestone is ready to confirm (architecture 9.1, Readiness). Computed on every read, never stored (AD-4).
+"""When a Goal or Milestone is ready to confirm. Computed on every read, never stored.
 
 Two small named queries, then the rules in Python: the nodes beneath (live links, however they are placed), and how each
 Step was resolved. Ready means at least one supporter counts and none is open.
@@ -68,7 +68,7 @@ def _load(query, ids, *, habits=False):
     return rows, events, seen
 
 
-def supporters(query, ctx, node_id):  # noqa: ARG001
+def supporters(query, _ctx, node_id):
     """`[(row, verdict, counting_events)]` for what supports one node: `done`, `open`, or None when the supporter neither gates
     nor counts (a Habit, a skipped Step, an ongoing or parked Goal). `counting_events` are the done events that count for it
     (a Quest's are those of its Steps), so the confirmation sheet shows exactly what readiness weighs."""
@@ -80,7 +80,7 @@ def supporters(query, ctx, node_id):  # noqa: ARG001
     return out
 
 
-def readiness(query, ctx, node_ids):  # noqa: ARG001
+def readiness(query, _ctx, node_ids):
     """`{id: bool}` for these Goals and Milestones (the caller leaves out parked and achieved squares)."""
     ids = sorted(set(node_ids))
     out = {i: False for i in ids}

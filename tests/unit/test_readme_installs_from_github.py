@@ -18,10 +18,10 @@ def text():
 
 
 def first_screen():
-    t = text()
-    heads = list(re.finditer(r"^## ", t, re.M))
-    assert len(heads) >= 2, "the README needs at least two `## ` headings"
-    return t[: heads[1].start()]
+    """The Setup and run section: where the install lines and the AI route now live."""
+    m = re.search(r"^## Setup and run\n(.*?)(?=^## )", text(), re.M | re.S)
+    assert m, "the README has no '## Setup and run' section"
+    return m.group(1)
 
 
 def test_nothing_says_the_package_is_not_published_yet():

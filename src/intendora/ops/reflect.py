@@ -33,7 +33,7 @@ def save_reflection(store, body, *, actor, via, now=None, connection=None, centr
     key = check_body(body, LINES)
     kept = _lines(body)
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         about = ctx.today() - timedelta(days=1)
         if not kept and not tx.query(q.REFLECTION_ON_DAY, {"day": about}):
             return {"replayed": False, "saved": False}, []  # nothing to say and nothing to replace

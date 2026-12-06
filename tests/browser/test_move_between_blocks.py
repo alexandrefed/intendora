@@ -312,7 +312,7 @@ def test_a_block_shows_full_titles_counts_next_steps_and_an_inline_done_of_44_px
     try:
         goal_block(page, "g-meals")
         cells = {c["node"]: c for c in cells_of(page) if c["node"]}
-        assert set(cells) == {"m-cook-three", "h-cook-supper", "h-prep", "g-meals"}, cells
+        assert set(cells) == {"m-cook-three", "h-cook-supper", "h-prep", "h-market", "g-meals"}, cells
         assert "Three suppers cooked in a week" in cells["m-cook-three"]["text"]  # the full title, not an identifier
         assert "Prepare the next day's food" in cells["h-prep"]["text"]
         assert re.search(r"\b0/1\b", cells["h-cook-supper"]["text"]) and re.search(r"\b0/2\b", cells["h-prep"]["text"])
@@ -595,7 +595,7 @@ def test_a_step_shows_its_text_and_no_goal_only_details_and_a_goal_does_not_show
     "node_id,reason,source",
     [
         ("g-pantry", "A pantry in order makes cooking quicker to start.", "Suggested by Intendora"),
-        ("g-meals", "Supper is where most of a kitchen's use happens.", "Suggested by orchestrator"),
+        ("g-meals", "Supper is where most of a kitchen's use happens.", "Suggested by your AI"),
         ("g-health", "Not yet known", None),
         ("g-guests", "Cooking for others is the point of a good kitchen.", None),
     ],

@@ -1,4 +1,4 @@
-"""The chain from a square up to the centre Goal: every path, with each hop's reason and whose words it is (architecture 8.2 `goal_chain`).
+"""The chain from a square up to the centre Goal: every path, with each hop's reason and whose words it is.
 
 A read only. The centre Goal comes with its own fields on top of the answer, its purposes among them; the connector's one privacy
 filter takes them out while the person keeps their why from an AI.
@@ -38,7 +38,7 @@ def _up(store, node_id, centre_id, trail, found):
 
 
 def _ordered(found):
-    """One fixed order: (0) a path whose first hop goes to a Milestone or a Quest first (the chain runs through the thing's own Milestone, Story 7.9),
+    """One fixed order: (0) a path whose first hop goes to a Milestone or a Quest first (the chain runs through the thing's own Milestone),
     (1) a path whose every hop is placed first, (2) fewer hops, (3) the hop positions from the asked node upward, (4) the link ids.
     Then the answer is cut to MAX_PATHS."""
 

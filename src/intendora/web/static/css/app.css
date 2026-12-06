@@ -105,6 +105,16 @@ body {
 
 .sq > svg { width: 58%; height: 58%; pointer-events: none; fill: currentColor; }
 
+/* GR28: a square's title shows at desktop width, where it fits; the phone keeps the icons. */
+.sq .sq-name { display: none; }
+@media (min-width: 700px) {
+  .board .sq:not(.empty) { align-content: center; gap: 1px; padding: 2px 3px; }
+  .board .sq:not(.empty) > svg { width: 34%; height: 34%; }
+  .board .sq .sq-name {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%;
+    font-size: 10px; line-height: 1.1; font-weight: 650; text-align: center; overflow-wrap: anywhere; pointer-events: none;
+  }
+}
 .sq .goal-btn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; appearance: none; -webkit-appearance: none; cursor: inherit; outline: none; -webkit-tap-highlight-color: transparent; }
 
 .sq:active { transform: none; box-shadow: none; transition-duration: var(--motion-square-press); }
@@ -753,8 +763,6 @@ html.sheet-open { overflow: hidden; }
   border-radius: var(--rounded-slab-top);
   box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
 }
-.scard.entry { justify-content: flex-end; }
-.spart { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .sremind { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
 .swords { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .sq-box { display: flex; flex-direction: column; gap: var(--spacing-3); }
@@ -791,7 +799,6 @@ html.sheet-open { overflow: hidden; }
 .soffline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); color: var(--notice); }
 .soffline:empty { display: none; }
 .slist { display: flex; flex-direction: column; gap: var(--spacing-3); }
-.searlier { display: flex; flex-direction: column; gap: 2px; }
 .skeys { display: flex; flex-direction: column; gap: var(--spacing-key-gap); margin-top: auto; position: sticky; bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); }
 .skeyrow { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); }
 .skeyrow .skey { flex: 1 1 0; }
@@ -848,31 +855,22 @@ html.sheet-open { overflow: hidden; }
   .skey, .stile { transition: none; }
 }
 
-/* ---------- the Keep screen and the draft block of the setup (same material as the questions above) ---------- */
-.keep .klist { display: flex; flex-direction: column; gap: var(--spacing-4); }
-.keep .kans { display: flex; flex-direction: column; gap: var(--spacing-2); align-items: stretch; min-width: 0; }
-.keep .kwords { display: flex; flex-direction: column; gap: 2px; }
-.keep .kver, .keep .ksug { display: flex; flex-direction: column; gap: var(--spacing-2); align-items: flex-start; padding-left: var(--spacing-3); border-left: var(--components-selection-outline-border-width) solid var(--border); }
-.keep .kans > .skey { align-self: flex-start; }
-.keep .knext { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.keep .kmessage:empty { display: none; }
-.keep .skey:disabled { opacity: 0.6; }
+/* ---------- what is saved in the setup (same material as the questions above) ---------- */
 .dblock { margin: 0 0 var(--spacing-3); }
-.dblock .dbhead { margin: 0 0 var(--spacing-2); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
-.dbgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(88px, auto); gap: var(--spacing-grid-gap, 2px); }
+.dbgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(88px, auto)); gap: var(--spacing-grid-gap, 2px); }
 .dbsq { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; min-width: 0; padding: var(--spacing-2); border-radius: var(--rounded-tile); overflow-wrap: anywhere; box-shadow: none; }
-.dbsq .dbicon { display: block; width: 18px; height: 18px; }
-.dbsq .dbicon svg { display: block; width: 100%; height: 100%; fill: currentColor; opacity: 0.5; }
 .dbcentre { background: var(--goal-default); color: var(--goal-default-text); }
-.dbdraft { border: var(--components-selection-outline-border-width) dotted var(--border); background: transparent; color: var(--text-primary); }
-.dbempty { align-items: center; border: var(--components-selection-outline-border-width) dotted var(--border); color: var(--text-secondary); }
-.dbword { font-size: var(--typography-small-font-size); color: var(--text-primary); }
+.dbsaved { border: var(--components-selection-outline-border-width) solid var(--border); background: transparent; color: var(--text-primary); }
+.dbempty { border: var(--components-selection-outline-border-width) dotted var(--border); background: transparent; }
 .dbtitle { font-size: 0.8rem; font-weight: 600; line-height: 1.25; }
+.dbhead { margin: 0 0 var(--spacing-2); font-size: 1rem; font-weight: 600; color: var(--text-primary); }
 
-/* ---------- a proposal an AI made, decided on the question's screen (cut from the same material) ---------- */
-.sprops { display: block; }
-.sprop { display: flex; flex-direction: column; gap: var(--spacing-3); padding: var(--spacing-3) 0; }
-.smark { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); letter-spacing: 0.04em; }
-.sprop[hidden] { display: none; }
 .sq > .sq-photo { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; pointer-events: none; }
 .tile .top > .sq-photo { position: static; inset: auto; width: 24px; height: 24px; flex: none; border-radius: 6px; }
+
+/* GR28: the line that says what the first screen is, and the one above the grid until the first tap on a square. */
+.sintro { font-size: 16px; font-weight: 500; color: var(--text-secondary); margin-bottom: var(--spacing-3); }
+.notices { position: relative; }
+.notices > .tap-hint { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 0 var(--board-pad); text-align: center; color: var(--text-secondary); font-size: var(--typography-small-font-size); pointer-events: none; }
+.notices:has(.notice:not(:empty)) > .tap-hint { visibility: hidden; }
+.tap-hint { color: var(--text-secondary); font-size: var(--typography-small-font-size); }

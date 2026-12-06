@@ -1,4 +1,4 @@
-"""The whole graph, in pages, for the deep dive (Story 11.3, FR-44): each node with where it sits and its live links with their reasons.
+"""The whole graph, in pages, for the deep dive: each node with where it sits and its live links with their reasons.
 
 A read only. The order is the grouping the screen shows: a parent, then its children in position order (the ones with no position after
 them), each followed by its own children, so a node never comes before its parent and a page is a slice of that one order. Nodes that sit
@@ -18,7 +18,7 @@ def _is_ai(actor, via):
     return str(via).startswith("ai:") or str(actor).startswith("agent:")
 
 
-def graph_nodes(store):  # noqa: C901
+def graph_nodes(store):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     """Every node of the graph in the deep dive's order: `[{id, type, title, parent_id, position, links}]`."""
     found = store.query(q.ALL_NODES)
     nodes = {}
@@ -31,7 +31,7 @@ def graph_nodes(store):  # noqa: C901
             "id": row["id"],
             "type": typ,
             "title": props.get("title"),
-            "centre": props.get("centre") is True,
+            "centre": props.get("role") == "centre",
         }
     links = {nid: [] for nid in nodes}
     for kind in m.LINK_TYPES:
@@ -95,11 +95,12 @@ def graph_nodes(store):  # noqa: C901
     return out
 
 
-def read_graph(store, *, actor="person", via="web", page=1, now=None):  # noqa: ARG001
+def read_graph(store, *, actor="person", via="web", page=1, now=None):
     """`{nodes, page, page_size, total}`: one page of the graph. Past the last page there is nothing, not a refusal.
 
-    Run for an agent or through an AI, the answer passes the same privacy filter as every connector read (AD-23).
+    Run for an agent or through an AI, the answer passes the same privacy filter as every connector read.
     """
+    del now  # unused: the signature is fixed by its callers
     if isinstance(page, bool) or not isinstance(page, int) or page < 1:
         raise Invalid("a_page_is_a_whole_number_from_1", "A page is a whole number from 1.", "page")
     everything = graph_nodes(store)

@@ -21,7 +21,6 @@ STEP = "s-clean-out"
 HABIT = "h-cook-supper"
 SLOTS = "h-prep"
 QUEST = "q-knife"
-START = "Start with your main Goal"
 BAD_NODE_URLS = ("/api/grid/None", "/api/grid/null", "/api/grid/undefined")
 
 
@@ -174,14 +173,14 @@ def test_an_empty_store_shows_the_setup_start_and_no_error_and_a_reload_shows_th
     with serve_moving(tmp_path, empty=True) as (url, _store, _clock):
         context, page, log = open_root(browser, url, wait=False)
         try:
-            page.get_by_text(START).first.wait_for(state="visible")
+            page.locator("#setup").wait_for(state="visible")
             assert page.locator('[role="gridcell"][data-node]').count() == 0
             assert log.refused() == [], log.refused()
             asked = [u for _m, _p, u in log.requests]
             assert not [u for u in asked if any(u.split("?")[0].endswith(bad) for bad in BAD_NODE_URLS)], asked
             assert log.console_errors == [], log.console_errors
             page.reload(wait_until="load")
-            page.get_by_text(START).first.wait_for(state="visible")
+            page.locator("#setup").wait_for(state="visible")
             assert page.locator('[role="gridcell"][data-node]').count() == 0
             assert log.console_errors == [], log.console_errors
         finally:
@@ -196,11 +195,11 @@ def test_once_the_demo_is_in_the_store_a_reload_shows_the_grid_and_not_the_setup
     with serve_moving(tmp_path, empty=True) as (url, store, _clock):
         context, page, _log = open_root(browser, url, wait=False)
         try:
-            page.get_by_text(START).first.wait_for(state="visible")
+            page.locator("#setup").wait_for(state="visible")
             mod("loader").load_grid(store, demo_grid(), now=LOADED_AT)  # the store is the one the service reads
             page.reload(wait_until="load")
             page.wait_for_selector(SQUARES)
             assert page.locator('[role="gridcell"][data-node]').count() > 0
-            assert page.get_by_text(START).count() == 0 or not page.get_by_text(START).first.is_visible()
+            assert page.locator("#setup").count() == 0
         finally:
             context.close()

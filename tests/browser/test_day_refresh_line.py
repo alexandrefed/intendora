@@ -26,7 +26,7 @@ import re
 
 import pytest
 from support_grid_pages import wait_until
-from test_offline_worker import BANNER, NEXT_DAY, SIGN_IN, Phone, browser, fetch_plain, service  # noqa: F401
+from test_offline_worker import BANNER, NEXT_DAY, SIGN_IN, Phone, fetch_plain, service
 
 pytestmark = [
     pytest.mark.browser,
@@ -93,7 +93,7 @@ def fail_the_read(p, front, failure):
 
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("failure", FAILURES)
-def test_the_line_names_the_servers_words_and_when_the_grid_was_loaded(browser, size, failure):  # noqa: F811
+def test_the_line_names_the_servers_words_and_when_the_grid_was_loaded(browser, size, failure):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -114,7 +114,7 @@ def test_the_line_names_the_servers_words_and_when_the_grid_was_loaded(browser, 
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_grid_stays_the_same_and_no_offline_banner_comes_up(browser, size):  # noqa: F811
+def test_the_grid_stays_the_same_and_no_offline_banner_comes_up(browser, size):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -137,7 +137,7 @@ def test_the_grid_stays_the_same_and_no_offline_banner_comes_up(browser, size): 
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_retry_with_the_server_answering_again_clears_the_line_and_refreshes(browser, size):  # noqa: F811
+def test_retry_with_the_server_answering_again_clears_the_line_and_refreshes(browser, size):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -159,7 +159,7 @@ def test_retry_with_the_server_answering_again_clears_the_line_and_refreshes(bro
             p.close()
 
 
-def test_a_retry_that_fails_again_keeps_the_one_line(browser):  # noqa: F811
+def test_a_retry_that_fails_again_keeps_the_one_line(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -179,7 +179,7 @@ def test_a_retry_that_fails_again_keeps_the_one_line(browser):  # noqa: F811
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_a_normal_read_shows_no_line(browser, size):  # noqa: F811
+def test_a_normal_read_shows_no_line(browser, size):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -195,7 +195,7 @@ def test_a_normal_read_shows_no_line(browser, size):  # noqa: F811
             p.close()
 
 
-def test_the_sign_in_refusal_still_goes_to_sign_in_with_no_line(browser):  # noqa: F811
+def test_the_sign_in_refusal_still_goes_to_sign_in_with_no_line(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -218,7 +218,7 @@ HTML = {"content-type": "text/html; charset=utf-8"}
 
 
 @pytest.mark.parametrize("status", [530, 502])
-def test_a_stopped_tunnel_still_shows_the_kept_offline_view_and_not_this_line(browser, status):  # noqa: F811
+def test_a_stopped_tunnel_still_shows_the_kept_offline_view_and_not_this_line(browser, status):
     with service() as (url, front):
         if not worker_knows_the_providers_answers(url):
             pytest.skip(

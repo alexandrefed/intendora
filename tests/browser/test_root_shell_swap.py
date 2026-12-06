@@ -11,14 +11,7 @@ Twin (must-allow): `/app` still paints the same 81 squares.
 
 import pytest
 from support_record_and_patch import open_loaded
-from support_setup_app import (  # noqa: F401  (the fixtures of the shell's setup tests)
-    BROWSER,
-    DESKTOP,
-    PHONE,
-    get_json,
-    pages,
-    service,
-)
+from support_setup_app import BROWSER, DESKTOP, PHONE, get_json
 
 pytestmark = BROWSER
 
@@ -33,7 +26,7 @@ def paths(p):
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_root_paints_the_81_squares_of_the_shell_and_nothing_of_the_old_page(service, pages, size):  # noqa: F811
+def test_the_root_paints_the_81_squares_of_the_shell_and_nothing_of_the_old_page(service, pages, size):
     url, _store, _ = service(open_loaded)
     p = pages(url, size=size, path="/")
     p.page.wait_for_selector(SQUARES)
@@ -49,7 +42,7 @@ def test_the_root_paints_the_81_squares_of_the_shell_and_nothing_of_the_old_page
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_app_path_still_paints_the_same_81_squares(service, pages, size):  # noqa: F811
+def test_the_app_path_still_paints_the_same_81_squares(service, pages, size):
     url, _store, _ = service(open_loaded)
     p = pages(url, size=size, path="/")
     p.page.wait_for_selector(SQUARES)
@@ -61,7 +54,7 @@ def test_the_app_path_still_paints_the_same_81_squares(service, pages, size):  #
     assert p.page.eval_on_selector_all(SQUARES, grid) == at_root
 
 
-def test_the_address_the_manifest_opens_shows_the_same_shell(service, pages):  # noqa: F811
+def test_the_address_the_manifest_opens_shows_the_same_shell(service, pages):
     url, _store, _ = service(open_loaded)
     start = get_json(url, "/manifest.webmanifest")["start_url"]
     assert start == "/"

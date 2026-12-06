@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 10e2: he reads History for a day and reverses a row (Story 9.5; the mock-up view "1. History for a day"; EXPERIENCE.md menu row `History`; architecture 8.4). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never
 edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -30,18 +29,7 @@ import re
 from datetime import datetime
 
 import pytest
-from support_page_steps import (  # noqa: F401  (`browser` is a fixture used by name)
-    BROWSER,
-    MONDAY,
-    PHONE,
-    TZ,
-    VIEWPORTS,
-    Page,
-    browser,
-    record,
-    service,
-    tall_enough,
-)
+from support_page_steps import BROWSER, PHONE, TZ, VIEWPORTS, Page, record, service, tall_enough
 
 from conftest import mod
 

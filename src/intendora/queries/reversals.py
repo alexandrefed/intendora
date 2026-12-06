@@ -3,32 +3,27 @@
 Each block below keeps the words of the file it came from; no statement changed.
 """
 
-# ---- Statements of step 10e1: an event with what it changed, and the events of the days after one (architecture 8.4, Story 9.5).
+# ---- Statements: an event with what it changed, and the events of the days after one.
 _COLUMNS = (
     "e.id AS id, e.seq AS seq, e.kind AS kind, e.op AS op, e.actor AS actor, e.day AS day, e.link_id AS link_id, "
     "e.before_json AS before_json, e.after_json AS after_json, "
     "head([(e)-[:ON]->(n:Node) | n.id]) AS node_id, head([(u:Event)-[:REVERSES]->(e) | u.id]) AS reversed_by"
 )
-EVENT_FOR_REVERSAL_10E1 = f"MATCH (e:Event {{id: $id}}) RETURN {_COLUMNS}"
-EVENTS_AFTER_DAY_10E1 = f"MATCH (e:Event) WHERE e.day > $day RETURN {_COLUMNS} ORDER BY e.seq DESC"
-DELETE_EVENTS_AFTER_DAY_10E1 = "MATCH (e:Event) WHERE e.day > $day DETACH DELETE e RETURN count(e) AS n"
+EVENT_FOR_REVERSAL = f"MATCH (e:Event {{id: $id}}) RETURN {_COLUMNS}"
+EVENTS_AFTER_DAY = f"MATCH (e:Event) WHERE e.day > $day RETURN {_COLUMNS} ORDER BY e.seq DESC"
+DELETE_EVENTS_AFTER_DAY = "MATCH (e:Event) WHERE e.day > $day DETACH DELETE e RETURN count(e) AS n"
 
-# ---- Statements of step 10d: undoing a decision on a proposal puts the proposal back as it waited.
-PROPOSAL_WAITS_AGAIN_10D = (
+# ---- Statements: undoing a decision on a proposal puts the proposal back as it waited.
+PROPOSAL_WAITS_AGAIN = (
     "MATCH (p:Proposal {id: $id}) REMOVE p.result_id, p.reason, p.reason_source, p.decided_at, p.decision_reason "
     "SET p.status = 'waiting' RETURN p.id AS id"
 )
-EVENT_RECORD_10D = (
+EVENT_RECORD = (
     "MATCH (e:Event {id: $id}) RETURN e.kind AS kind, e.before_json AS before_json, e.after_json AS after_json"
 )
 
-# every event written since a `seq`, whatever wrote it (a decision that makes a node and its link lists both)
-EVENTS_SINCE_10D = (
-    "MATCH (e:Event) WHERE e.seq > $seq "
-    "RETURN e.id AS id, e.seq AS seq, e.kind AS kind, e.day AS day, head([(e)-[:ON]->(n:Node) | n.id]) AS node_id ORDER BY e.seq"
-)
 
-# ---- Statements of step 15d1: what `reverse_event` needs to know about an event to take back an answer to a passed date or a research Step.
+# ---- Statements: what `reverse_event` needs to know about an event to take back an answer to a passed date or a research Step.
 EVENT_FOR_UNDO_OF_ANSWER = (
     "MATCH (e:Event {id: $id}) "
     "RETURN e.id AS id, e.kind AS kind, e.op AS op, e.before_json AS before_json, e.actor AS actor, "

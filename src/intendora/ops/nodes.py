@@ -1,7 +1,7 @@
-"""Create or change a grid node, and record it (architecture 7.2, 7.3 and 21).
+"""Create or change a grid node, and record it.
 
 `node_properties` turns a node of the grid file into the properties that are stored: nested objects are flattened
-(`schedule_*`, `purpose_*`) or kept as JSON text (`look_back_json`, `obstacles_json`), null means not stored.
+(`schedule_*`, `purpose_*`) or kept as JSON text (`look_back_json`), null means not stored.
 """
 
 import json
@@ -9,7 +9,7 @@ from datetime import date
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Conflict, Invalid, NotFound, Refused, ids, run
+from intendora.ops import Conflict, Invalid, NotFound, Refused, ids, obstacles, run
 from intendora.ops.events import NothingMatched, append_event, to_json
 from intendora.ops.links import MANAGED, check_for_door, source_for
 
@@ -32,6 +32,8 @@ def node_properties(n):
             continue  # `live` means nothing on the centre: accepted in the file, never stored there
         props[key] = date.fromisoformat(v) if key in m.DATE_KEYS else v
     if typ == "Goal":
+        props.setdefault("role", "centre" if n.get("centre") is True else "ring")  # the file's `centre` flag is the role here, stored nowhere else
+        props.pop("centre", None)
         _flatten_goal(n, props)
     if typ == "Habit":
         _flatten_habit(n, props)
@@ -42,9 +44,8 @@ def _flatten_goal(n, props):
     for key, value in (n.get("purposes") or {}).items():
         if value is not None:
             props[m.purpose_property(key)] = value
-    for key in ("look_back", "obstacles"):
-        if n.get(key) is not None:
-            props[f"{key}_json"] = json.dumps(n[key], sort_keys=True, ensure_ascii=False)
+    if n.get("look_back") is not None:
+        props["look_back_json"] = json.dumps(n["look_back"], sort_keys=True, ensure_ascii=False)
 
 
 def _flatten_habit(n, props):
@@ -54,7 +55,7 @@ def _flatten_habit(n, props):
     props["schedule_kind"] = sch["kind"]
     if sch["kind"] == "weekdays":
         props["schedule_weekdays"] = list(sch["weekdays"])
-    if sch["kind"] == "monthly":  # one weekday of the month; the first Monday unless the file says otherwise (A-5)
+    if sch["kind"] == "monthly":  # one weekday of the month; the first Monday unless the file says otherwise
         props["schedule_nth"] = sch.get("nth") if sch.get("nth") is not None else 1
         props["schedule_weekday"] = sch.get("weekday") or "monday"
 
@@ -78,7 +79,7 @@ def _check_successor_chain(tx, desired):
 
 
 def placement_source(desired, existing, actor, path=""):
-    """`desired` with its `placement_reason_source` settled: the file's, checked, or derived from who writes (AD-20)."""
+    """`desired` with its `placement_reason_source` settled: the file's, checked, or derived from who writes."""
     reason = desired.get("placement_reason")
     if reason is None:
         return {k: v for k, v in desired.items() if k != "placement_reason_source"}
@@ -91,7 +92,7 @@ def placement_source(desired, existing, actor, path=""):
 
 
 def check_live_goals(tx):
-    """`live` means something only on the centre's direct children (AD-18): refuse it anywhere else."""
+    """`live` means something only on the centre's direct children: refuse it anywhere else."""
     rows = tx.query(q.GOALS_WITH_LIVE_OUTSIDE_THE_CENTRE)
     if rows:
         raise Refused(
@@ -101,8 +102,12 @@ def check_live_goals(tx):
         )
 
 
-def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None, op="load_node"):
-    """Write the node when it is new or differs; one `changed` event (named `op`) in either case. Returns True when it wrote."""
+def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None, op="load_node", plans=None):
+    """Write the node when it is new or differs; one `changed` event (named `op`) in either case. Returns True when it wrote.
+
+    `plans` is the goal's obstacle plans as the file lists them (None when it lists none): they are written as Obstacle nodes, and the event
+    carries them as `obstacles` in its before and after, so History still shows what the plans were.
+    """
     if desired.get("placement_reason") is not None and desired.get("placement_reason_source") is None:
         raise Refused(
             "a_placement_reason_needs_its_source",
@@ -113,18 +118,23 @@ def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None,
     after = dict(desired)
     if step_after is not None:
         after["step_of"] = step_after
+    plans_before = obstacles.plans_of(tx.query, desired["id"]) if plans is not None and existing is not None else None
+    if plans is not None:
+        after["obstacles"] = plans
     if existing is None:
         stamped = {**desired, "created_at": ctx.clock(), "created_by": ctx.actor}
         if not tx.query(q.CREATE_NODE[typ], {"props": stamped}):
             raise NothingMatched(f"node {desired['id']} was not created")
+        if plans is not None:
+            obstacles.put_plans(tx, desired["id"], plans)
         append_event(tx, ctx, op, node_id=desired["id"], after=after)
         return True
-    managed = {k: v for k, v in existing.items() if k in m.NODE_FILE_KEYS}
+    managed = {k: v for k, v in existing.items() if k in m.NODE_FILE_KEYS and (k in desired or k not in m.SETUP_FIELDS)}
     revived = existing.get("archived_at")  # a file that lists an archived node brings it back
-    if managed == desired and step_before == step_after and revived is None:
+    if managed == desired and step_before == step_after and revived is None and plans_before == plans:
         return False
     if managed != desired or revived is not None:
-        kept = {k: v for k, v in existing.items() if k not in m.NODE_FILE_KEYS and k != "archived_at"}
+        kept = {k: v for k, v in existing.items() if k not in managed and k != "archived_at"}
         if not tx.query(q.UPDATE_NODE, {"id": desired["id"], "props": {**kept, **desired}}):
             raise NothingMatched(f"node {desired['id']} was not found")
     before = dict(managed)
@@ -132,6 +142,9 @@ def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None,
         before["archived_at"] = revived
     if step_before is not None:
         before["step_of"] = step_before
+    if plans is not None:
+        before["obstacles"] = plans_before
+        obstacles.put_plans(tx, desired["id"], plans)
     append_event(tx, ctx, op, node_id=desired["id"], before=before, after=after)
     return True
 
@@ -167,7 +180,7 @@ def retire_node(tx, ctx, node_id, existing, at):
     append_event(tx, ctx, "retire_node", node_id=node_id, before=managed, after={**managed, "archived_at": at}, at=at)
 
 
-# ---------------------------------------------------------------- edit_node (step 10a1)
+# ---------------------------------------------------------------- edit_node
 _NOT_EDITED = {"id", "type", "centre", "live", "role", "predecessor_id", "placement_reason", "placement_reason_source"}
 _SCHEDULE_FIELDS = ("schedule_kind", "schedule_weekdays", "schedule_nth", "schedule_weekday")
 _BOOLS = ("important", "urgent", "ongoing")
@@ -187,7 +200,7 @@ def editable_fields(typ):
     return keys - _NOT_EDITED - set(_NESTED)
 
 
-def _clean_value(typ, name, value):  # noqa: ARG001, C901
+def _clean_value(_typ, name, value):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     """The stored form of one edited value, or Invalid/Refused. None means 'no value' (the property is removed)."""
     where = f"fields.{name}"
     if name in _BOOLS:
@@ -242,13 +255,13 @@ def _clean_value(typ, name, value):  # noqa: ARG001, C901
     raise Invalid("an_unknown_field_is_refused", f"'{name}' is not a field of this command.", where)
 
 
-def _edit_rules(typ, desired, fields, node_id):  # noqa: ARG001
+def _edit_rules(typ, desired, fields, _node_id):
     """The rules of the type that the touched fields can break, judged on the node as it would be stored."""
     where = "fields"
     touched = set(fields)
     if typ == "Goal" and touched & {"ongoing", "test_of_done"}:
         blank = not (desired.get("test_of_done") or "").strip()
-        if desired.get("centre") is True:
+        if desired.get("role") == "centre":
             if desired.get("ongoing") is True:
                 raise Refused("the_centre_is_never_ongoing", "The centre goal ends: it cannot be ongoing.", where)
             if blank:
@@ -272,12 +285,15 @@ def _json_form(value):
     return json.loads(to_json({"v": value}))["v"]
 
 
-def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
-    """Change properties of one node in place, refused when it changed since the caller read it (architecture 8.2, Story 9.1)."""
+def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
+    """Change properties of one node in place, refused when it changed since the caller read it."""
     from intendora.ops import record
 
-    key = record.check_body(body, ("node_id", "version", "fields"))
+    key = record.check_body(body, ("node_id", "version", "fields", "reason"))
     node_id = record._required_text(body, "node_id")
+    why = record._text(body, "reason")  # the one line of why, optional; blank is refused
+    if why is not None and not why.strip():
+        raise Invalid("a_reason_cannot_be_empty", "A reason says why in words, or is left out.", "reason")
     version = body.get("version")
     if isinstance(version, bool) or not isinstance(version, int) or version < 0:
         raise Invalid("a_version_is_needed", "'version' is the node's seq as it was read: a whole number.", "version")
@@ -285,6 +301,8 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
     if not isinstance(fields, dict) or not fields:
         raise Invalid("fields_are_needed", "'fields' names at least one property to change.", "fields")
     command = {"node_id": node_id, "fields": _json_form(fields)}
+    if why is not None:
+        command["reason"] = why
 
     def matches(first):
         try:
@@ -321,6 +339,9 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
         for name, value in wanted.items():
             if value is None:
                 desired.pop(name, None)
+        if "target_date" in wanted and "date_precision" not in wanted and "date_precision" in desired:
+            desired.pop("date_precision")  # a month date edited to a day is a day: it no longer reads as a month
+            wanted["date_precision"] = None
         _edit_rules(typ, desired, wanted, node_id)
         changed = [k for k in wanted if props.get(k) != desired.get(k)]
         if not changed:
@@ -331,6 +352,7 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
             tx, ctx, "edit_node", node_id=node_id, idempotency_key=key,
             before={"id": node_id, **{k: props.get(k) for k in changed}},
             after={"id": node_id, **{k: desired.get(k) for k in changed}},
+            why=why,
         )  # fmt: skip
         return {"replayed": False, "node_id": node_id, "changed": True}, [event]
 
@@ -340,7 +362,7 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
     )  # fmt: skip
 
 
-# ---------------------------------------------------------------- create_node, archive_node and set_live (step 10b1)
+# ---------------------------------------------------------------- create_node, archive_node and set_live
 _NEEDED_ON_CREATION = {"ongoing", "test_of_done", "target_date", "result"}
 _ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 # What the page offers when a parent's eight positions are held: the three choices, by the keys the create_node call takes for each.
@@ -400,12 +422,12 @@ def make_node(tx, ctx, typ, title, wanted, *, op, key=None, after=None, record=T
     return node_id, props, event
 
 
-def create_node(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
-    """ "Add here": a new node and its SUPPORTS link under its parent, in one transaction (architecture 8.2, Story 9.2)."""
+def create_node(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
+    """ "Add here": a new node and its SUPPORTS link under its parent, in one transaction."""
     from intendora.ops import record
 
     key = record.check_body(
-        body, ("type", "title", "fields", "parent_id", "position", "waiting", "swap", "reason", "later_idea")
+        body, ("type", "title", "fields", "parent_id", "position", "waiting", "swap", "reason")
     )
     typ = body.get("type")
     if not isinstance(typ, str) or typ not in m.NODE_TYPES:
@@ -432,43 +454,31 @@ def create_node(store, body, *, actor, via, now=None, connection=None, centre=No
         )
     if swap and position is None:
         raise Invalid("a_swap_names_a_position", "A swap names the position to take.", "position")
-    idea = body.get("later_idea")
-    if idea is not None and (not isinstance(idea, str) or not idea.strip()):
-        raise Invalid(
-            "later_idea_names_a_set_aside_idea", "'later_idea' is the key of an idea set aside.", "later_idea"
-        )
-    if idea is not None and (via != "web" or actor != "person"):
-        raise Refused(
-            "placing_an_idea_is_the_persons",
-            "Placing an idea set aside happens in the app, by the person.",
-            "later_idea",
-        )
     if waiting and position is not None:
         raise Invalid("a_waiting_link_has_no_position", "A waiting node takes no position.", "position")
     command = json.loads(to_json({"type": typ, "title": title, "fields": fields, "parent_id": parent_id,
                                   "position": position, "waiting": waiting, "reason": reason,
-                                  **({"swap": True} if swap else {}),
-                                  **({"later_idea": idea} if idea is not None else {})}))  # fmt: skip
+                                  **({"swap": True} if swap else {})}))  # fmt: skip
 
     def work(tx, ctx, _seen):
         from intendora.ops import swap as swap_mod
 
         if not tx.query(q.NODE_BY_ID, {"id": parent_id}):
             raise NotFound("no_such_node", f"There is no node '{parent_id}'.", "parent_id")
-        if position is None and not waiting and not swap:  # noqa: SIM102
-            if tx.query(q.LIVE_POSITIONED_CHILDREN, {"parent": parent_id, "child": ""})[0]["n"] >= 8:
-                raise Refused(
-                    "the_eight_positions_are_full",
-                    "Some of these belong under a new middle Goal.",
-                    "position",
-                    "Group some under a new middle Goal, keep this one off the grid, or swap it with one already placed.",
-                    detail=FULL_CHOICES,
-                )
+        if (
+            position is None
+            and not waiting
+            and not swap
+            and tx.query(q.LIVE_POSITIONED_CHILDREN, {"parent": parent_id, "child": ""})[0]["n"] >= 8
+        ):
+            raise Refused(
+                "the_eight_positions_are_full",
+                "Some of these belong under a new middle Goal.",
+                "position",
+                "Group some under a new middle Goal, keep this one off the grid, or swap it with one already placed.",
+                detail=FULL_CHOICES,
+            )
         wanted = clean_fields(typ, fields)
-        if idea is not None:
-            held = tx.query(q.GET_DRAFT, {"key": idea})
-            if not held or held[0]["props"].get("question") != "L.0":
-                raise NotFound("no_such_idea_set_aside", f"There is no idea set aside under '{idea}'.", "later_idea")
         one = (
             waiting or swap
         )  # a node that waits or swaps is ONE event: the node, its link and, for a swap, the holder that stepped aside
@@ -478,13 +488,17 @@ def create_node(store, body, *, actor, via, now=None, connection=None, centre=No
         stepped = None
         if swap:
             stepped = swap_mod.demote_holder(tx, parent_id, position)  # the holder waits first, so the eight are seven
+        square = position
+        if square is None and not waiting:  # a node given no square takes the lowest free one, as the setup's links do
+            used = {r["position"] for r in tx.query(q.KEEP_USED_POSITIONS, {"parent": parent_id})}
+            square = next((p for p in range(1, 9) if p not in used), None)
         desired = {
             "parent_id": parent_id,
             "reason": reason,
             "reason_source": source_for(ctx.actor, reason, None, None, None, "reason"),
         }
-        if position is not None:
-            desired["position"] = position
+        if square is not None:
+            desired["position"] = square
         check_for_door(tx, "SUPPORTS", node_id, parent_id, desired)
         link_id = ids.link_id()
         link = {**desired, "id": link_id, "waiting": waiting, "created_at": ctx.clock(), "created_by": ctx.actor}
@@ -501,8 +515,6 @@ def create_node(store, body, *, actor, via, now=None, connection=None, centre=No
         else:
             linked = append_event(tx, ctx, "create_node", node_id=node_id, link_id=link_id, after=summary)
             written = [made, linked]
-        if idea is not None:  # placed through the normal way of adding a node: the idea is no longer set aside
-            tx.query(q.DELETE_DRAFTS, {"keys": [idea]})
         return {"replayed": False, "node_id": node_id, "link_id": link_id}, written
 
     return run.write(
@@ -516,11 +528,11 @@ def archive_in_tx(tx, ctx, node_id):
     from intendora.ops import record
 
     typ, props = record._node(tx, node_id)
-    if props.get("centre") is True:
+    if props.get("role") == "centre":
         raise Refused("the_centre_is_never_archived", "The centre Goal stays.", "node_id")
     if props.get("archived_at") is not None:
         raise Refused("that_node_is_already_archived", "This node is already archived.", "node_id")
-    if tx.query(q.LIVE_SUPPORT_CHILDREN_10B1, {"id": node_id})[0]["n"]:
+    if tx.query(q.LIVE_SUPPORT_CHILDREN, {"id": node_id})[0]["n"]:
         raise Refused(
             "a_node_with_live_children_is_archived_after_them",
             "Something still supports this node. Move or archive that first.",
@@ -542,22 +554,22 @@ def archive_in_tx(tx, ctx, node_id):
     at = ctx.clock()
     ended = []
     for link_type in MANAGED:
-        for row in tx.query(q.LIVE_LINKS_TOUCHING_10B1[link_type], {"id": node_id}):
+        for row in tx.query(q.LIVE_LINKS_TOUCHING[link_type], {"id": node_id}):
             stored = row["props"]
             updated = {k: v for k, v in stored.items() if k != "position"}
             updated["ended_at"] = at
             if "position" in stored:
                 updated["position_was"] = stored["position"]
-            if tx.query(q.UPDATE_LINK_BY_ID_10A1[link_type], {"id": stored["id"], "props": updated})[0]["n"] != 1:
+            if tx.query(q.UPDATE_LINK_BY_ID[link_type], {"id": stored["id"], "props": updated})[0]["n"] != 1:
                 raise NothingMatched(f"the link {stored['id']} was not found")
             ended.append(stored["id"])
-    if not tx.query(q.ARCHIVE_NODE_10B1, {"id": node_id, "at": at}):
+    if not tx.query(q.CONFIRM_SET_ARCHIVED, {"id": node_id, "at": at}):
         raise NothingMatched(f"node {node_id} was not found")
     return typ, at, ended
 
 
 def archive_node(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Take a node off the grid: `archived_at` set and its links ended, nothing deleted (architecture 8.2, Story 9.2)."""
+    """Take a node off the grid: `archived_at` set and its links ended, nothing deleted."""
     from intendora.ops import record
 
     key = record.check_body(body, ("node_id",))
@@ -579,7 +591,7 @@ def archive_node(store, body, *, actor, via, now=None, connection=None, centre=N
 
 
 def set_live(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Make a related Goal live or park it; more live goals than the limit is said once and accepted (Story 9.2)."""
+    """Make a related Goal live or park it; more live goals than the limit is said once and accepted."""
     from intendora.ops import record
 
     key = record.check_body(body, ("node_id", "live"))
@@ -591,7 +603,7 @@ def set_live(store, body, *, actor, via, now=None, connection=None, centre=None)
 
     def work(tx, ctx, _seen):
         typ, props = record._node(tx, node_id)
-        if typ != "Goal" or not tx.query(q.IS_RELATED_GOAL_10B1, {"id": node_id})[0]["n"]:
+        if typ != "Goal" or not tx.query(q.IS_RELATED_GOAL, {"id": node_id})[0]["n"]:
             raise Refused(
                 "only_a_related_goal_is_live_or_parked",
                 "Only a Goal that supports the centre is made live or parked.",
@@ -599,14 +611,14 @@ def set_live(store, body, *, actor, via, now=None, connection=None, centre=None)
             )
         if bool(props.get("live", True)) == live:
             return {"replayed": False, "changed": False}, []
-        if not tx.query(q.SET_LIVE_10B1, {"id": node_id, "live": live}):
+        if not tx.query(q.SET_LIVE, {"id": node_id, "live": live}):
             raise NothingMatched(f"node {node_id} was not found")
         event = append_event(
             tx, ctx, "set_live", node_id=node_id, idempotency_key=key, before={"id": node_id, "live": not live},
             after={"command": command, "id": node_id, "live": live},
         )  # fmt: skip
         result = {"replayed": False, "changed": True}
-        count = tx.query(q.LIVE_RELATED_GOALS_10B1)[0]["n"]
+        count = tx.query(q.LIVE_RELATED_GOALS)[0]["n"]
         limit = ctx.settings.get("live_limit", 3)
         if live and count > limit:
             result["message"] = f"That makes {count} live goals. Keep it, or park one?"

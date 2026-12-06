@@ -90,29 +90,43 @@ def test_the_built_wheel_carries_what_start_demo_needs_the_page_files_and_the_co
     assert "intendora/home.py" in names
 
 
-def _start_here():
+FOUR_HEADINGS = ["Use case", "How it uses Relate", "Setup and run", "Where the data lives"]
+
+
+def _section(title):
     text = (ROOT / "README.md").read_text()
     heads = list(re.finditer(r"^## (.+)$", text, re.M))
     assert heads, "the README has no sections"
-    first = heads[0]
-    end = heads[1].start() if len(heads) > 1 else len(text)
-    return first.group(1).strip(), text[first.end() : end]
+    for i, h in enumerate(heads):
+        if h.group(1).strip() == title:
+            end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+            return text[h.end() : end]
+    raise AssertionError(f"the README has no '## {title}' section")
 
 
-def test_the_readme_first_section_is_start_here_and_holds_the_steps_in_order():
-    title, body = _start_here()
-    assert title == "Start here"
+def test_the_readme_opens_with_judges_and_then_the_four_headings_in_order():
+    text = (ROOT / "README.md").read_text()
+    heads = [m.group(1).strip() for m in re.finditer(r"^## (.+)$", text, re.M)]
+    assert heads[:4] == FOUR_HEADINGS, heads[:4]
+    first = text.index("## ")
+    judges = text.index("**For judges**")
+    assert judges < first, "the For judges block must come before the first heading"
+    assert "uv run intendora demo" in text[judges:first], "the no-key demo is not in the judges block"
+
+
+def test_setup_and_run_holds_the_steps_in_order():
+    body = _section("Setup and run")
     marks = [
+        "--demo",  # the no-key demo comes first
         "curl -LsSf https://astral.sh/uv/install.sh | sh",
         "astral.sh/uv/install.ps1",
         "archive/refs/tags/v",  # changed: the manual route is the GitHub archive, no PyPI name
         "intendora connect claude-code",
-        "--demo",
     ]
     at = []
     for m in marks:
         i = body.find(m, at[-1] + 1 if at else 0)
-        assert i >= 0, f"{m!r} is missing or out of order in Start here"
+        assert i >= 0, f"{m!r} is missing or out of order in Setup and run"
         at.append(i)
     assert "powershell" in body.lower()
     assert "once published" not in body.lower()  # changed

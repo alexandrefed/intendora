@@ -5,7 +5,6 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 OLD = "Ctrl" + "-C"
 NEW = "Control-C"
-STOP_LINE = "Press Control-C to stop (the Control key, also on a Mac)."
 
 
 def src_files():
@@ -23,22 +22,18 @@ def test_no_readme_or_source_string_says_the_short_form():
     assert not found, f"still says the short form: {found}"
 
 
-def test_the_readme_and_the_source_do_say_control_c():
+def test_the_readme_says_control_c():
     assert NEW in (ROOT / "README.md").read_text(encoding="utf-8"), "README no longer says how to stop"
-    assert any(NEW in p.read_bytes().decode("utf-8", errors="ignore") for p in src_files())
 
 
-def test_start_and_share_print_the_exact_stop_line():
-    texts = {p.name: p.read_text(encoding="utf-8") for p in src_files() if p.suffix == ".py"}
-    for name in ("cli.py", "share.py"):
-        assert STOP_LINE in texts[name], f"{name} does not print the exact stop line"
+# `start` and `share` printing the exact stop line is checked by running them: tests/service/test_start_prints_the_stop_line.py and test_share_prints_phone_path.py.
 
 
-# ---- the installers (release 0.2.2): `intendora start` prints the stop key, so the installers must not say it too
+# ---- the installers (release 0.3.0): `intendora start` prints the stop key, so the installers must not say it too
 
 INSTALLERS = {"install.sh": ROOT / "install.sh", "install.ps1": ROOT / "install.ps1"}
 STARTING_LINE = "Starting Intendora. Next time, run: intendora"
-RELEASE_FOR_THIS_SLICE = "0.2.2"
+RELEASE_FOR_THIS_SLICE = "0.3.0"
 
 
 def installer_text(name):
@@ -75,7 +70,7 @@ def test_the_installers_still_end_by_starting_the_app():
     assert ps1 and all("start" not in ln for ln in ps1), ps1  # the guide, with no `start`
 
 
-def test_the_release_is_0_2_2():
+def test_the_release_is_0_3_0():
     import tomllib
 
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]

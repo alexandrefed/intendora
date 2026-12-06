@@ -20,8 +20,8 @@ UNREACHED = {}  # rule -> why no case can reach it
 
 
 def ask(store, body, who=WEB, now=NOW_MON, key=True, **more):
-    body = dict(body)
     """One call of the entry point; `key=True` adds a new idempotency key."""
+    body = dict(body)
     centre = body.pop("centre", None)
     body = {**body, **({"idempotency_key": f"c-{next(KEY):05d}"} if key is True else {})}
     return mod("ops.record").record_event(store, body, now=now, centre=centre, **who, **more)
@@ -1309,7 +1309,6 @@ EXPECTED = {
                         "morning_sentence": None,
                         "grid_time_and_place": None,
                         "first_today": {"node_id": "h-slots", "title": "Read", "minimum": "One minute."},
-                        "setup_theme": None,
                     }
                 },
             },
@@ -1368,7 +1367,6 @@ EXPECTED = {
                         "morning_sentence": None,
                         "grid_time_and_place": None,
                         "first_today": {"node_id": "h-slots", "title": "Read", "minimum": "One minute."},
-                        "setup_theme": None,
                     }
                 },
             },

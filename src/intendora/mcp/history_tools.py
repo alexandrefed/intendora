@@ -1,4 +1,4 @@
-"""The chain and the two history reads of the connector: `goal_chain`, `read_history`, `read_reflections` (slice 5a3, Story 4.1).
+"""The chain and the two history reads of the connector: `goal_chain`, `read_history`, `read_reflections`.
 
 All three only read. The result passes through the wrapper's one privacy filter like every other tool, so the centre's purposes
 are on top of a chain only while the person lets an AI read their why.
@@ -12,18 +12,21 @@ _READ_ONLY = {"readOnlyHint": True, "openWorldHint": False}
 _DAY = "The day, written YYYY-MM-DD."
 
 
-def goal_chain(store, caller, node_id):  # noqa: ARG001
+def goal_chain(store, caller, node_id):
     """Follow the chain from any square up to the centre Goal: every path, each hop with its reason and whose words the reason is, and the centre Goal's own fields, its purposes among them, on top."""
+    del caller  # unused: the signature is fixed by its callers
     return chain.goal_chain(store, node_id)
 
 
-def read_history(store, caller, node_id=None, day=None, page=1, include_note_shown=False):  # noqa: ARG001
+def read_history(store, caller, node_id=None, day=None, page=1, include_note_shown=False):
     """Read the events of one node, of one day, or of everything, newest first, twenty to a page, each with a plain sentence of what happened. The events that only record what the page showed are left out unless include_note_shown is true."""
+    del caller  # unused: the signature is fixed by its callers
     return history.read_history(store, node_id=node_id, day=day, page=page, include_note_shown=include_note_shown)
 
 
-def read_reflections(store, caller, **days):  # noqa: ARG001
+def read_reflections(store, caller, **days):
     """Read the person's morning lines (sleep, what went well, what to do differently) about each day from `from` to `to`, both included; the latest save for a day is its entry."""
+    del caller  # unused: the signature is fixed by its callers
     return {"reflections": _plain(reflect.read_reflections(store, days.get("from"), days.get("to")))}
 
 

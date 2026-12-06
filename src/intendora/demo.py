@@ -4,6 +4,7 @@ The committed store `demo/store-<grid>` is never written. Each run replaces `<va
 moves every date by (today - the store's `demo_anchor_day`) days and records today as the copy's own anchor day.
 """
 
+import contextlib
 import datetime
 import json
 import os
@@ -114,8 +115,9 @@ def _shift_json(text, days):
 def make_copy(grid, today, var):
     """Copy `demo/store-<grid>` to `<var>/demo-store`, replacing any earlier copy, and move its dates to `today`.
 
-    The copy then records a few synthetic Dones on `today` (Story 6.2) so the grid shows colour at once.
+    The copy then records a few synthetic Dones on `today` so the grid shows colour at once.
     """
+    from intendora import queries as q
     from intendora.store import open_store
 
     source = DEMO_DIR / f"store-{grid}"
@@ -128,13 +130,13 @@ def make_copy(grid, today, var):
     shutil.copytree(source, target)
     store = open_store(str(target))
     try:
-        anchor = store.query("MATCH (m:Meta {key: 'schema'}) RETURN m.demo_anchor_day AS a")[0]["a"]
+        anchor = store.query(q.DEMO_ANCHOR_DAY)[0]["a"]
         if isinstance(anchor, str):
             anchor = datetime.date.fromisoformat(anchor)
         days = (today - anchor).days
         if days:
             store.transaction(lambda tx: _move(tx, days))
-        store.query("MATCH (m:Meta {key: 'schema'}) SET m.demo_anchor_day = $d RETURN count(m) AS n", {"d": today})
+        store.query(q.DEMO_SET_ANCHOR_DAY, {"d": today})
         _morning_dones(store, grid, today)
     finally:
         store.close()
@@ -182,10 +184,8 @@ def _morning_dones(store, grid, today):
     for k, node_id in enumerate(chosen, start=1):
         moment = start + span * k / (len(chosen) + 1)
         body = {"kind": "done", "node_id": node_id, "idempotency_key": f"demo-morning-{today}-{node_id}", "note": NOTE}
-        try:  # noqa: SIM105
+        with contextlib.suppress(Refused, Invalid):  # resting today, or waiting for its turn: it simply gets no Done
             record.record_event(store, body, actor="person", via=VIA, now=moment)
-        except (Refused, Invalid):  # resting today, or waiting for its turn: it simply gets no Done
-            pass
 
 
 def make_empty(var):
@@ -207,22 +207,23 @@ def make_empty(var):
 
 def _move(tx, days):
     """Move every date-typed property of nodes, events, links, the meta and settings records by `days`."""
+    from intendora import queries as q
+
     for label, key in (("Node", "id"), ("Event", "id"), ("Meta", "key"), ("Settings", "key")):
-        for row in tx.query(f"MATCH (n:{label}) RETURN n.{key} AS k, properties(n) AS p"):
-            _set(tx, f"MATCH (n:{label} {{{key}: $k}})", "n", {"k": row["k"]}, row["p"], days, skip=(key,))
+        for row in tx.query(q.DEMO_RECORDS[label]):
+            moved = _moved(row["p"], days, skip=(key,))
+            if moved:
+                tx.query(q.DEMO_MOVE_RECORD[label], {"k": row["k"], "moved": moved})
     for link in ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF"):
-        for row in tx.query(f"MATCH (a:Node)-[r:{link}]->(b:Node) RETURN a.id AS a, b.id AS b, properties(r) AS p"):
-            _set(
-                tx,
-                f"MATCH (a:Node {{id: $a}})-[r:{link}]->(b:Node {{id: $b}})",
-                "r",
-                {"a": row["a"], "b": row["b"]},
-                row["p"],
-                days,
-            )
+        for row in tx.query(q.DEMO_LINKS[link]):
+            moved = _moved(row["p"], days)
+            if moved:
+                tx.query(q.DEMO_MOVE_LINK[link], {"a": row["a"], "b": row["b"], "moved": moved})
 
 
-def _set(tx, match, var, params, props, days, skip=()):
+def _moved(props, days, skip=()):
+    """The properties whose value changes when shifted by `days`, with their new values."""
+    out = {}
     for name, value in props.items():
         if name in skip or not KEY.match(name):
             continue
@@ -233,20 +234,23 @@ def _set(tx, match, var, params, props, days, skip=()):
         else:
             continue
         if moved != value:
-            tx.query(f"{match} SET {var}.{name} = $v RETURN count(*) AS n", {**params, "v": moved})
+            out[name] = moved
+    return out
 
 
-ACTIVE = None  # set while a demo is served: {"var": Path}; None in every other service
 _SWAP = threading.Lock()
 
 
-def swap(store, grid):
-    """Replace the served copy with a fresh, date-moved copy of `grid`, in place: every holder of `store` sees the new one."""
-    if ACTIVE is None or grid not in (*GRIDS, "blank"):
+def swap(store, grid, var):
+    """Replace the served copy with a fresh, date-moved copy of `grid`, in place: every holder of `store` sees the new one.
+
+    `var` is the folder the copies are made in: the one the running demo was started with (the app keeps it as `state.demo_var`).
+    """
+    if var is None or grid not in (*GRIDS, "blank"):
         raise ValueError(grid)
     with _SWAP:
         store.close()
-        path = make_empty(ACTIVE["var"]) if grid == "blank" else make_copy(grid, today_for(grid), ACTIVE["var"])
+        path = make_empty(var) if grid == "blank" else make_copy(grid, today_for(grid), var)
         store.__init__(str(path))
 
 
@@ -263,41 +267,48 @@ def demo_command(args):
     try:
         today = today_for(grid)
     except ValueError as e:
-        print(f"bad_today: {e}", file=sys.stderr)  # noqa: T201
+        print(f"bad_today: {e}", file=sys.stderr)
         return cli.EXIT_REFUSED
     try:
         store_path = make_copy(grid, today, var_folder())
     except FileNotFoundError as e:
-        print(f"no_demo_store: {e}", file=sys.stderr)  # noqa: T201
+        print(f"no_demo_store: {e}", file=sys.stderr)
         return cli.EXIT_REFUSED
     port, held, skipped = cli._hold_free_port(args.port)
     if port is None:
-        print(f"no_free_port: no port from {args.port} up is free. Name another with --port.", file=sys.stderr)  # noqa: T201
+        print(f"no_free_port: no port from {args.port} up is free. Name another with --port.", file=sys.stderr)
         return cli.EXIT_REFUSED
     for busy in skipped:
-        print(f"Port {busy} is busy, so Intendora uses port {port}.", flush=True)  # noqa: T201
-    global ACTIVE
-    ACTIVE = {"var": var_folder()}
+        print(f"Port {busy} is busy, so Intendora uses port {port}.", flush=True)
     url = f"http://127.0.0.1:{port}/"
     chosen = args.grid is not None  # the command line made the choice
-    print(f"Intendora starts the demo '{grid}' as of {today.isoformat()}, a fresh copy in {store_path}", flush=True)  # noqa: T201
+    print(f"Intendora starts the demo '{grid}' as of {today.isoformat()}, a fresh copy in {store_path}", flush=True)
     if not chosen:
-        print(f"Choose how to start: {url}demo", flush=True)  # noqa: T201
-    print(f"Page: {url}", flush=True)  # noqa: T201
-    print("Press Control-C to stop (the Control key, also on a Mac).", flush=True)  # noqa: T201
+        print(f"Choose how to start: {url}demo", flush=True)
+    print(f"Page: {url}", flush=True)
+    print("Press Control-C to stop (the Control key, also on a Mac).", flush=True)
     if not args.no_browser:
         opened = url if chosen else f"{url}demo"
         threading.Timer(1.0, lambda: webbrowser.open(opened)).start()
     try:
         app.serve(
-            str(store_path), "127.0.0.1", port, "Intendora", [], [], None, announce=False, page_socket=held, demo=grid
+            str(store_path),
+            "127.0.0.1",
+            port,
+            "Intendora",
+            [],
+            [],
+            None,
+            announce=False,
+            page_socket=held,
+            demo=grid,
+            demo_var=var_folder(),
         )
     except KeyboardInterrupt:
         pass
     except Invalid as e:
-        print(f"{e.rule}: {e.message}", file=sys.stderr)  # noqa: T201
+        print(f"{e.rule}: {e.message}", file=sys.stderr)
         return cli.EXIT_REFUSED
     finally:
-        ACTIVE = None
         held.close()
     return 0

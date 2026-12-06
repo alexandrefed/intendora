@@ -253,7 +253,19 @@ def test_the_privacy_switch_still_holds_through_the_new_tools(world):
 
 
 # ---------------------------------------------------------------- the rate limit, on read_day (thresholds as m-split pins them)
-def test_more_than_the_burst_of_read_day_calls_at_once_is_refused_and_the_rest_are_real_days(world):
+class _FrozenTime:
+    """The limiter's own clock, held still: a loaded machine spreads 40 calls over seconds and the bucket refills 5 a second, so the count of refusals
+    would depend on speed. With the clock frozen the burst is exactly the bucket: 20 allowed, the rest refused."""
+
+    @staticmethod
+    def monotonic():
+        return 1000.0
+
+
+def test_more_than_the_burst_of_read_day_calls_at_once_is_refused_and_the_rest_are_real_days(world, monkeypatch):
+    from fastmcp.server.middleware import rate_limiting
+
+    monkeypatch.setattr(rate_limiting, "time", _FrozenTime)
     w = world()
     session = open_session(w.live, w.token)
 
@@ -264,7 +276,8 @@ def test_more_than_the_burst_of_read_day_calls_at_once_is_refused_and_the_rest_a
         messages = list(pool.map(one, range(40)))
     refused = [m for m in messages if "error" in m and "rate limit" in json.dumps(m).lower()]
     allowed = [m for m in messages if "result" in m and not m["result"].get("isError")]
-    assert len(refused) >= 10 and len(allowed) >= 15, (len(refused), len(allowed), messages[:1])
+    # the limiter's clock is frozen, so the burst is exactly the bucket: 20 tokens, one already spent opening the session, so 19 allowed and 21 refused
+    assert (len(allowed), len(refused)) == (19, 21), (len(allowed), len(refused), messages[:1])
     assert all(len(m["result"]["structuredContent"]["cells"]) == 81 for m in allowed)
 
 

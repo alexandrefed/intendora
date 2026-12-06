@@ -1,4 +1,4 @@
-// The low-capacity day (Story 10.5; experience/04-daily-use.md "After two quiet days"): after two quiet days a quiet banner above the board asks
+// The low-capacity day: after two quiet days a quiet banner above the board asks
 // `Would a low-capacity day suit today?` once, with the obstacle plans under it; accepting records the day, declining changes nothing; while the
 // day is on, a banner says so with `Restore full day`. `Low-capacity day` in the menu sets it on any day. Which squares rest is the service's:
 // this file only sends `set_low_capacity` and `reverse_event` and shows the words.
@@ -49,10 +49,8 @@ export async function mount(app) {
   };
 
   const noteText = (low) => {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (low && low.list_empty) return WORDS.empty;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    return (low && low.worst_day_note) || WORDS.on;
+    if (low?.list_empty) return WORDS.empty;
+    return (low?.worst_day_note) || WORDS.on;
   };
 
   function activeBanner(low) {
@@ -89,8 +87,7 @@ export async function mount(app) {
     app.applyPatch(lastCtx(), out.answer.patch);
     const made = (out.answer.events || []).find((e) => e.kind === "low_capacity");
     if (made) eventId = made.id;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const low = { ...(header.low_capacity || {}), ...((out.answer.patch.header || {}).low_capacity || {}) };
+    const low = { ...(header.low_capacity || {}), ...(out.answer.patch.header?.low_capacity || {}) };
     put(activeBanner(low));
   }
 

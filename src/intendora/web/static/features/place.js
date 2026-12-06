@@ -1,4 +1,4 @@
-// Placing, moving and retiring things on the grid (Story 9.2). An empty square of an opened block says `Add here` and its panel
+// Placing, moving and retiring things on the grid. An empty square of an opened block says `Add here` and its panel
 // offers it; a placed square's panel offers `Move`, `Retire` and `Archive`; a full Goal offers `Add here` itself, a Goal with a free
 // position offers the node that waits for it, and a parked related Goal offers `Make live`. Every key is one write through
 // app.write; the answer's patch repaints only the squares it lists.
@@ -23,7 +23,6 @@ const WORDS = {
   result: "Result",
   minimum: "What is the smallest version that still counts on a bad day?",
   needMinimum: "Say the smallest version that still counts before you add a habit.",
-  which: "Which goal does this serve?",
   needReason: "Say how this helps before you add it.",
   needGoal: "Choose which goal this serves first.",
   used: "This position is already used under this Goal. Choose another position.",
@@ -163,16 +162,14 @@ export async function mount(app) {
   };
 
   // ---------------------------------------------------------------- Add here: the form
-  // `parent` is {id, title, position, ctx}; for an idea set aside it is null until the person names the Goal it serves.
-  function openForm({ ctx, parent, from, idea }) {
+  // `parent` is {id, title, position, ctx}.
+  function openForm({ ctx, parent, from }) {
     const root = el("div", "panel place-form");
     const head = heading(WORDS.add, parent ? parent.title : "");
     root.append(head.who);
     const state = { type: "Step", parent, values: {} };
     let sending = false;
 
-    // Which goal does this serve? (only for an idea set aside)
-    const goalBox = el("div", "place-row");
     const reasonBox = el("div", "place-row");
     const reasonLabel = el("label");
     const reason = el("textarea", "pit");
@@ -185,28 +182,7 @@ export async function mount(app) {
       reasonLabel.textContent = `How does this help ${next.title}?`;
       reasonBox.hidden = false;
     };
-    if (idea) {
-      goalBox.append(el("p", "place-ask", WORDS.which));
-      const tiles = el("div", "stiles");
-      tiles.setAttribute("role", "group");
-      tiles.setAttribute("aria-label", WORDS.which);
-      for (const goal of relatedGoals(ctx)) {
-        const tile = el("button", "stile", goal.title);
-        tile.type = "button";
-        tile.setAttribute("aria-pressed", "false");
-        press(tile);
-        tile.addEventListener("click", () => {
-          for (const t of tiles.children) t.setAttribute("aria-pressed", String(t === tile));
-          setParent(goal);
-        });
-        tiles.append(tile);
-      }
-      goalBox.append(tiles);
-      root.append(goalBox);
-      reasonBox.hidden = true;
-    } else {
-      setParent(parent);
-    }
+    setParent(parent);
 
     // The type
     const typeBox = el("div", "place-row");
@@ -257,7 +233,6 @@ export async function mount(app) {
     title.type = "text";
     title.id = `place-name-${titleId}`;
     title.setAttribute("enterkeyhint", "next");
-    title.value = idea ? idea.words : "";
     titleLabel.htmlFor = title.id;
     titleBox.append(titleLabel, title);
     root.append(titleBox, extras, reasonBox);
@@ -286,19 +261,14 @@ export async function mount(app) {
         ...extra,
       };
       if (Object.keys(fields).length) out.fields = fields;
-      if (idea) out.later_idea = idea.key;
       return out;
     };
     const finish = (out) => {
       app.sheet.close();
       return out;
     };
-    // The tapped position, or the first free one of the Goal's block; null when none is free (the server then says the eight are full).
-    const position = () => {
-      if (state.parent.position !== undefined && state.parent.position !== null) return state.parent.position;
-      const centre = ctx.grid.cells.find((c) => c.node_id === state.parent.id && isCentre(c.cell));
-      return (centre && blockAround(ctx, centre.cell).free[0]) || null;
-    };
+    // The tapped position, or null: the server then gives the lowest free one, or says the eight are full.
+    const position = () => (state.parent.position !== undefined ? state.parent.position : null);
 
     const ninthChoices = (offered) => {
       choices.replaceChildren();
@@ -409,8 +379,7 @@ export async function mount(app) {
     app.sheet.close();
     const hint = el("p", "move-hint", WORDS.hint);
     hint.setAttribute("role", "status");
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const moves = tile.closest(".blockwrap") && tile.closest(".blockwrap").querySelector(".moves");
+    const moves = tile.closest(".blockwrap")?.querySelector(".moves");
     if (moves) moves.after(hint);
     moving = { node_id: node.node_id, parent_id: parentId, ctx, from: tile.dataset.cell, hint };
   }
@@ -454,8 +423,7 @@ export async function mount(app) {
   async function makeLive(ctx, node, say) {
     const out = await send(ctx, "set_live", { node_id: node.node_id, live: true });
     if (!out.ok) return say.say(out.message);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const sentence = out.answer.result && out.answer.result.message;
+    const sentence = out.answer.result?.message;
     if (!sentence) {
       app.sheet.close();
       return recorded(ctx, out);
@@ -480,8 +448,7 @@ export async function mount(app) {
   // The rows a feature adds to a square's panel, from where the person touched.
   decoratePanel((panel, node) => {
     const touched = last;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!touched || !touched.el.isConnected || touched.el.dataset.node !== node.node_id) return;
+    if (!touched?.el.isConnected || touched.el.dataset.node !== node.node_id) return;
     const ctx = lastCtx();
     const rows = panel.querySelector(".rows");
     if (!rows) return;
@@ -513,8 +480,7 @@ export async function mount(app) {
           read(`/api/node/${encodeURIComponent(node.node_id)}`).then((got) => {
             if (!got.ok || !panel.isConnected) return;
             for (const id of got.answer.waiting || []) {
-              // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-              const name = (got.answer.titles || {})[id] || id;
+              const name = got.answer.titles?.[id] || id;
               rows.append(row(`Place ${name} here`, () => placeWaiting(ctx, id, node.node_id, cell, say)));
             }
             if (rows.querySelector(":scope > .row:last-child") && (got.answer.waiting || []).length) panel.append(say.node);
@@ -533,8 +499,7 @@ export async function mount(app) {
 
   // ---------------------------------------------------------------- a tap while a node is being moved
   function onMoveClick(e, tile) {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const here = tile && tile.closest('[data-view="block"]') ? tile : null;
+    const here = tile?.closest('[data-view="block"]') ? tile : null;
     if (!here || here.dataset.cell === moving.from || isCentre(here.dataset.cell)) {
       const wasSource = here && here.dataset.cell === moving.from;
       clearMoving();
@@ -576,8 +541,7 @@ export async function mount(app) {
   document.addEventListener(
     "click",
     (e) => {
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const tile = e.target.closest && e.target.closest('[role="gridcell"][data-cell]');
+      const tile = e.target.closest?.('[role="gridcell"][data-cell]');
       if (tile) last = { el: tile, cell: tile.dataset.cell, inBlock: !!tile.closest('[data-view="block"]') };
       if (moving) return onMoveClick(e, tile);
       if (tile && last.inBlock && !tile.dataset.node && !e.target.closest("button")) openEmpty(tile, false);
@@ -588,8 +552,7 @@ export async function mount(app) {
     "keydown",
     (e) => {
       if (e.key === "Escape") return clearMoving();
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const tile = e.target.closest && e.target.closest('[role="gridcell"][data-cell]');
+      const tile = e.target.closest?.('[role="gridcell"][data-cell]');
       if (!tile || e.target !== tile) return;
       last = { el: tile, cell: tile.dataset.cell, inBlock: !!tile.closest('[data-view="block"]') };
       if ((e.key === "Enter" || e.key === " ") && last.inBlock && !tile.dataset.node && !moving) {
@@ -599,10 +562,4 @@ export async function mount(app) {
     },
     true,
   );
-
-  // An idea set aside, placed now: the later-ideas page announces it; the same form opens with its words.
-  document.addEventListener("intendora:place-idea", (e) => {
-    const d = e.detail || {};
-    openForm({ ctx: app.main, parent: null, from: null, idea: { key: d.key, words: d.words || "" } });
-  });
 }

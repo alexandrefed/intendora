@@ -80,7 +80,7 @@ def test_each_run_says_only_its_own_changes_even_when_two_run_in_one_process(mon
     notes = iter(["/a/first.json: to undo, delete it", "/b/second.json: to undo, delete it"])
 
     def route(_args):
-        share._note_change(next(notes))
+        share.note_change(next(notes))
         return 0
 
     monkeypatch.setattr(share, "_route", route)

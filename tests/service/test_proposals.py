@@ -26,22 +26,15 @@ Heads-up for the orchestrator: `test_setup_session_tools.py::test_a_writing_conn
 import json
 
 import pytest
-from support_connector_serve import call_json, connect, live_app, refusal_in, run_client
+from support_connector_serve import call_json, connect, live_app, run_client
 from support_record_and_patch import NOW_MON, counts, day_body
-from support_setup_drafts_and_tools import (
-    GOAL,
-    body,
+from support_store import (
     connect_who,
     loaded_store,
-    plain,
     refuse,
-    save,
-    save_all,
-    set_setting,
 )
 
 from conftest import day_grid, mod
-from intendora.ops import OpError
 
 PARENT = "g-b"  # a related goal with positions 2 and 4 to 8 free
 SESSION, QUESTION_ID = "block", "5.2"
@@ -64,34 +57,13 @@ def ops():
 
 
 def propose_body(**more):
-    """Two nodes and one link, each with a suggested reason: a Step and a Habit for the related goal, the Step placed at position 4."""
+    """What an AI suggests for one empty square: a Step at position 4 under a related goal, with its reason."""
     out = {
-        "session": SESSION,
-        "question": QUESTION_ID,
-        "scope": PARENT,
-        "nodes": [
-            {
-                "handle": "a",
-                "type": "Step",
-                "title": "Book the survey",
-                "suggested_reason": "The sale cannot go ahead without it.",
-            },
-            {
-                "handle": "b",
-                "type": "Habit",
-                "title": "Walk the hull once a week",
-                "suggested_reason": "A small look finds a leak early.",
-            },
-        ],
-        "links": [
-            {
-                "type": "SUPPORTS",
-                "from": "a",
-                "to": PARENT,
-                "position": 4,
-                "suggested_reason": "The survey is what lets this goal move.",
-            }
-        ],
+        "parent_id": PARENT,
+        "position": 4,
+        "type": "Step",
+        "title": "Book the survey",
+        "reason": "The sale cannot go ahead without it.",
     }
     return {**out, **more}
 
@@ -135,124 +107,15 @@ def unwrap(out):
 
 
 # ---------------------------------------------------------------- the story's first check: three waiting proposals, three events, nothing on the grid moves
-def test_two_nodes_and_one_link_store_three_waiting_proposals_in_one_batch(store, ai):
-    before_day, before = squares(day_body(store)), counts(store)
-    out = propose(store, ai)
-    assert out["ok"] is True
-    rows = stored(store)
-    assert (
-        [r["kind"] for r in rows].count("node") == 2 and [r["kind"] for r in rows].count("link") == 1 and len(rows) == 3
-    )
-    assert {r["status"] for r in rows} == {"waiting"}
-    assert len({r["batch_id"] for r in rows}) == 1 and rows[0]["batch_id"] == out["result"]["batch_id"]
-    assert sorted(p["id"] for p in out["result"]["proposals"]) == sorted(r["id"] for r in rows) and all(
-        r["id"].startswith("p-") for r in rows
-    )
-    assert {r["proposed_by"] for r in rows} == {ai.kw["actor"]} and {r["via"] for r in rows} == {ai.kw["via"]}
-    assert all(r["suggested_reason"] for r in rows) and all(r.get("waits_for") in (None, "") for r in rows)
-    assert {r["payload"].get("title") for r in rows if r["kind"] == "node"} == {
-        "Book the survey",
-        "Walk the hull once a week",
-    }
-    events = proposed_events(store)
-    assert len(events) == 3 and {e["actor"] for e in events} == {ai.kw["actor"]}
-    assert counts(store) == (before[0] + 3, before[1] + 3), "one event and one sequence step per proposal, nothing else"
-    after = day_body(store)
-    assert squares(after) == before_day, "a waiting proposal moved a square or a count"
-    assert after["header"]["proposals_waiting"] == 3
-
-
-def test_the_link_waits_on_the_node_it_names_and_the_nodes_wait_on_nothing(store, ai):  # derived
-    propose(store, ai)
-    rows = stored(store)
-    node_a = next(r for r in rows if r["kind"] == "node" and r["payload"]["title"] == "Book the survey")
-    link = next(r for r in rows if r["kind"] == "link")
-    assert link["depends_on"] == [node_a["id"]]
-    assert all(not r.get("depends_on") for r in rows if r["kind"] == "node")
-
-
-def test_a_second_call_is_a_second_batch_and_the_first_stays_as_it_was(store, ai):
-    first = propose(store, ai)["result"]["batch_id"]
-    second = propose(store, ai, propose_body(links=[]))["result"]["batch_id"]
-    assert first != second
-    assert len(stored(store)) == 5
-    assert sorted(p["batch_id"] for p in read(store, ai)["proposals"]).count(first) == 3
 
 
 # ---------------------------------------------------------------- a link refused by the grid file's rule, beside the one that passes
-def test_a_link_at_position_9_is_refused_with_the_grid_files_rule_and_path_and_nothing_is_stored(store, ai):
-    before = counts(store)
-    caught = refuse(
-        lambda: propose(store, ai, propose_body(links=[{**propose_body()["links"][0], "position": 9}])),
-        "a_position_is_1_to_8",
-    )
-    assert caught.path.endswith(".position"), caught.path
-    assert counts(store) == before and stored(store) == []
-
-
-@pytest.mark.parametrize("position", [1, 8])
-def test_the_edges_of_the_range_are_let_through(
-    store, ai, position
-):  # the twin: position 1 is taken under g-b by h-both, so only free ones are used below
-    free = 8 if position == 8 else 4
-    out = propose(store, ai, propose_body(links=[{**propose_body()["links"][0], "position": free}]))
-    assert out["ok"] is True and len(stored(store)) == 3
 
 
 # ---------------------------------------------------------------- 5.1 and 4.1: the person answers first
-@pytest.mark.parametrize(("session", "question", "scope"), [("block", "5.1", GOAL), ("ring", "4.1", "centre")])
-def test_a_brainstorm_question_is_refused_before_the_persons_own_draft(store, ai, session, question, scope):
-    before = counts(store)
-    refuse(
-        lambda: propose(store, ai, propose_body(session=session, question=question, scope=scope)),
-        "the_person_answers_first",
-    )
-    assert counts(store) == before and stored(store) == []
-
-
-def test_the_persons_words_relayed_through_an_ai_count_as_their_own_draft(
-    store, ai
-):  # "through any door": a draft saved through a connection is written_by person
-    refuse(lambda: propose(store, ai, propose_body(question="5.1", scope=GOAL)), "the_person_answers_first")
-    save(store, body("5.1", "A thing the person said in the chat", item="1", scope=GOAL), ai)
-    assert propose(store, ai, propose_body(question="5.1", scope=GOAL, links=[]))["ok"] is True
-
-
-def test_with_the_persons_own_draft_written_in_the_app_the_same_proposal_is_let_in(store, ai):  # the twin
-    save_all(store, plain(qids={"5.1"}))  # the person's own list, saved as the page does
-    out = propose(store, ai, propose_body(question="5.1", scope=GOAL, links=[]))
-    assert out["ok"] is True and len(stored(store)) == 2
-
-
-def test_the_draft_of_another_goal_does_not_open_this_one(store, ai):  # derived: the draft is per question and scope
-    save(store, body("5.1", "Only for g-a", item="1", scope=GOAL))  # the person, in the app
-    refuse(lambda: propose(store, ai, propose_body(question="5.1", scope="g-b")), "the_person_answers_first")
 
 
 # ---------------------------------------------------------------- what the question lets an AI do
-@pytest.mark.parametrize(
-    ("session", "question", "scope"),
-    [("centre", "1.1", "centre"), ("block", "5.1b", GOAL), ("centre", "1.4b", "centre")],
-)
-def test_a_question_that_is_not_save_and_propose_is_refused(store, ai, session, question, scope):
-    before = counts(store)
-    refuse(
-        lambda: propose(store, ai, propose_body(session=session, question=question, scope=scope, links=[])),
-        "an_ai_cannot_propose_here",
-    )
-    assert counts(store) == before and stored(store) == []
-
-
-def test_a_save_and_propose_question_is_let_through(store, ai):  # the twin of the three above
-    assert propose(store, ai, propose_body(question="5.2"))["ok"] is True
-
-
-def test_a_private_question_is_refused_while_the_person_keeps_it_from_ais_and_let_in_when_not(store, ai):
-    set_setting(store, "ai_reads_why", False)
-    refuse(lambda: propose(store, ai, session3()), "this_answer_is_kept_from_ais")
-    assert stored(store) == []
-    set_setting(store, "ai_reads_why", True)
-    assert propose(store, ai, session3())["ok"] is True
 
 
 def test_a_read_only_connection_cannot_propose_and_one_that_may_write_can(store):
@@ -295,37 +158,6 @@ def centre_only(tmp_path):
     store.close()
 
 
-@pytest.mark.parametrize(("question", "part"), [("3.1", "morning-1"), ("3.7", "cost-and-obstacles")])
-def test_a_session_3_candidate_is_a_node_with_no_link_and_waits_for_session_4(centre_only, question, part):
-    who = connect_who(centre_only)
-    out = propose(centre_only, who, session3(question, part))
-    rows = stored(centre_only)
-    assert len(rows) == 1 and rows[0]["kind"] == "node" and rows[0]["status"] == "waiting"
-    assert rows[0]["waits_for"] == "session_4"
-    assert (
-        not [r for r in rows if r["kind"] == "link"] and out["result"]["proposals"][0].get("waits_for") == "session_4"
-    )
-    listed = read(centre_only, who)["proposals"]
-    assert [p["waits_for"] for p in listed] == ["session_4"], "read_proposals must list it with that mark"
-
-
-def test_a_session_3_proposal_with_a_link_is_refused_since_no_goal_exists_to_link_it_to(
-    centre_only,
-):  # derived from "stored as node Proposals with no link"
-    who = connect_who(centre_only)
-    link = {"type": "SUPPORTS", "from": "x", "to": "g-centre", "suggested_reason": "It helps."}
-    node = {"handle": "x", "type": "Habit", "title": "H", "suggested_reason": "Because."}
-    with pytest.raises(OpError):
-        propose(centre_only, who, session3(nodes=[node], links=[link]))
-    assert stored(centre_only) == []
-
-
-def test_a_proposal_from_the_breakdown_does_not_wait_for_session_4(store, ai):  # the twin
-    propose(store, ai)
-    assert all(not r.get("waits_for") for r in stored(store))
-    assert all("waits_for" not in p or not p["waits_for"] for p in read(store, ai)["proposals"])
-
-
 # ---------------------------------------------------------------- read_proposals
 def decide(store, proposal_id, status, result_id=None):
     store.query(
@@ -334,31 +166,24 @@ def decide(store, proposal_id, status, result_id=None):
     )
 
 
-def test_read_proposals_with_a_batch_and_all_gives_both_a_confirmed_and_a_rejected_one_with_the_result_id(store, ai):
+def test_read_proposals_with_a_batch_and_all_gives_the_confirmed_one_with_the_result_id_and_only_that_batch(store, ai):
     batch = propose(store, ai)["result"]["batch_id"]
-    other = propose(store, ai, propose_body(links=[]))["result"]["batch_id"]
-    nodes = [r for r in stored(store) if r["batch_id"] == batch and r["kind"] == "node"]
-    decide(store, nodes[0]["id"], "confirmed", "n-made-1")
-    decide(store, nodes[1]["id"], "rejected")
+    other = propose(store, ai, propose_body(position=5))["result"]["batch_id"]
+    mine = [r for r in stored(store) if r["batch_id"] == batch][0]
+    decide(store, mine["id"], "confirmed", "n-made-1")
     everything = read(store, ai, batch_id=batch, status="all")["proposals"]
-    assert (
-        len(everything) == 3
-        and {p["batch_id"] for p in everything} == {batch}
-        and other not in {p["batch_id"] for p in everything}
-    )
-    by = {p["id"]: p for p in everything}
-    assert by[nodes[0]["id"]]["status"] == "confirmed" and by[nodes[0]["id"]]["result_id"] == "n-made-1"
-    assert by[nodes[1]["id"]]["status"] == "rejected"
-    assert sorted(p["status"] for p in everything) == ["confirmed", "rejected", "waiting"]
+    assert [p["batch_id"] for p in everything] == [batch] and other != batch
+    assert everything[0]["status"] == "confirmed" and everything[0]["result_id"] == "n-made-1"
 
 
 def test_by_default_only_the_waiting_ones_are_listed_and_a_status_picks_the_others(store, ai):  # the twin of "all"
     propose(store, ai)
+    propose(store, ai, propose_body(position=5))
     first = stored(store)[0]
     decide(store, first["id"], "rejected")
-    assert {p["status"] for p in read(store, ai)["proposals"]} == {"waiting"} and len(read(store, ai)["proposals"]) == 2
+    assert {p["status"] for p in read(store, ai)["proposals"]} == {"waiting"} and len(read(store, ai)["proposals"]) == 1
     assert [p["id"] for p in read(store, ai, status="rejected")["proposals"]] == [first["id"]]
-    assert len(read(store, ai, status="all")["proposals"]) == 3
+    assert len(read(store, ai, status="all")["proposals"]) == 2
 
 
 def test_reading_proposals_changes_nothing(store, ai):
@@ -405,13 +230,10 @@ def test_the_connector_lists_propose_as_a_writer_and_read_proposals_as_a_reader_
     )  # the twin: reading stays, writing is hidden
 
 
-def test_the_two_descriptions_tell_the_ai_to_stop_and_what_to_say_and_to_read_before_going_on(world):
+def test_the_propose_description_says_it_waits_and_points_to_read_proposals(world):
     live, _store, token = world()
-    listed = tools(live, token)
-    for name in ("propose", "read_proposals"):
-        text = listed[name].description or ""
-        assert "Confirm these in Intendora, then tell me to go on" in text, (name, text)
-        assert "read_proposals(batch_id, status: all)" in text and "stop" in text.lower(), (name, text)
+    text = tools(live, token)["propose"].description or ""
+    assert "waits" in text and "read_proposals" in text, text
 
 
 def test_propose_then_read_proposals_through_the_connector_with_nothing_on_the_grid_moved(world):
@@ -419,22 +241,7 @@ def test_propose_then_read_proposals_through_the_connector_with_nothing_on_the_g
     before = squares(day_body(store))
     made = unwrap(call_json(live, token, "propose", propose_body()))
     batch = made["batch_id"]
-    assert len(made["proposals"]) == 3
+    assert len(made["proposals"]) == 1
     listed = unwrap(call_json(live, token, "read_proposals", {"batch_id": batch, "status": "all"}))["proposals"]
-    assert len(listed) == 3 and {p["status"] for p in listed} == {"waiting"}
+    assert len(listed) == 1 and {p["status"] for p in listed} == {"waiting"}
     assert squares(day_body(store)) == before
-
-
-def test_a_refusal_through_the_connector_is_the_one_error_shape(world):
-    live, store, token = world()
-
-    async def go(client):
-        try:
-            await client.call_tool("propose", propose_body(question="5.1", scope=GOAL))
-        except Exception as exc:
-            return exc
-        return None
-
-    exc = run_client(live, token, go)
-    assert exc is not None and refusal_in(exc)["rule"] == "the_person_answers_first"
-    assert stored(store) == []

@@ -1,8 +1,8 @@
-"""The Obsidian export: one Markdown file per node, its live links as wiki links with their reasons (Story 11.3, FR-44).
+"""The Obsidian export: one Markdown file per node, its live links as wiki links with their reasons.
 
 It writes files from the same read the deep dive shows (`ops.graph.graph_nodes`) and only `.md` files, where the person names: never
 inside the store, never inside a repository. Only the person exports, as for `intendora export`. It is not the Obsidian adapter of
-Story 4.6; nothing it writes calls it that.
+the check of an agent's task notes; nothing it writes calls it that.
 """
 
 import pathlib
@@ -49,8 +49,9 @@ def _note(node):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def export_obsidian(store, out_dir, *, now=None):  # noqa: ARG001
+def export_obsidian(store, out_dir, *, now=None):
     """Write the folder; returns `{ok: True, path, files}`, `files` being the notes (the README is not counted)."""
+    del now  # unused: the signature is fixed by its callers
     _refuse_unsafe(store, out_dir)
     nodes = graph_nodes(store)
     for node in nodes:

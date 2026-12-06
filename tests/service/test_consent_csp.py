@@ -8,7 +8,7 @@ policy, `form-action 'self'` included, because the page carries its policy in th
 
 import asyncio
 
-from intendora.web.app import CSP, SecurityHeaders
+from intendora.web.middleware import CSP, SecurityHeaders
 
 
 def headers_for(path, inner_headers=()):

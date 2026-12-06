@@ -1,7 +1,7 @@
 """Slice 5a-position: the start-up check accepts script 2.0 and still refuses a broken one. Written by the tester; the builder never edits tests/.
 
-Pins N1 and N11 (a trigger the service does not know stops it), the start-up checks the build note asks of `needs_forms` and `keep_writes_forms`
-(an unknown part in `needs`, an unknown `writes` value), the unchanged rules of B2 over version 2's shape, and the derivation of the accepted
+Pins N1 and N11 (a trigger the service does not know stops it), the start-up check the build note asks of `needs_forms`
+(an unknown part in `needs`), the unchanged rules of B2 over version 2's shape, and the derivation of the accepted
 store names from `model.py` and the Settings fields instead of a list typed from 1.5.
 
 Names the builder must implement:
@@ -11,7 +11,6 @@ Names the builder must implement:
     rule ids (new, chosen here; the brief left them open)
         a_part_needs_a_part_that_does_not_exist     `<part id> needs: ...` naming the unknown part
         a_trigger_is_not_understood                 `<part id> suggested_from: ...` (N11), naming the part
-        a_keep_write_is_not_understood              `<question id> keep_writes: ...` for a `writes` value outside `keep_writes_forms`
         a_condition_is_not_understood               also for a BRANCH `when` (`<branch id> when: ...`)
 
 Choices of the tester: broken copies are made from the approved file (`script_v2_walk.approved_v2()`), so each test fails today for the one reason
@@ -20,8 +19,6 @@ scalar `LOOK_BACK_KEYS` and `settings.<key>` for `SETTINGS_KEYS`; nothing else i
 """
 
 import copy
-
-import pytest
 
 from conftest import mod
 from script_v2_walk import approved_v2, part, question_index
@@ -120,14 +117,14 @@ def test_a_reworded_question_condition_is_not_understood_and_a_branch_condition_
     ]  # twin of the first: a known form pointing nowhere
 
 
-def test_a_new_question_with_an_answer_shape_the_table_does_not_know_is_refused():
+def test_a_new_question_that_stores_a_name_the_schema_table_does_not_know_is_refused():
     def add(script):
         extra = copy.deepcopy(question_index(script)["4.8"])
-        extra.update(id="4.zz", kind="never_seen_before", answer_shape='one call, item `"0"`: a thing no table knows')
+        extra.update(id="4.zz", stores="never_seen_before")
         part(script, "what-waits")["questions"].append(extra)
 
     problems = check(variant(add))
-    assert any(p.startswith("4.zz answer_shape: a_draft_value_has_the_wrong_shape") for p in problems), problems
+    assert any(p.startswith("4.zz stores: a_question_stores_an_unknown_name") for p in problems), problems
 
 
 # ---------------------------------------------------------------- what only version 2 has
@@ -150,27 +147,3 @@ def test_a_trigger_the_service_does_not_know_stops_it_naming_the_part_and_a_know
         assert (
             check(variant(lambda s, t=known: part(s, "quiet-day")["suggested_from"].__setitem__("trigger", t))) == []
         ), known
-
-
-def test_a_keep_writes_form_the_script_does_not_define_is_named_and_a_defined_one_passes():
-    def unknown(script):
-        question_index(script)["4.8"]["keep_writes"][0]["writes"] = "teleport"
-
-    problems = check(variant(unknown))
-    assert len(problems) == 1 and problems[0].startswith("4.8 keep_writes: a_keep_write_is_not_understood")
-    forms = approved_v2()["keep_writes_forms"]
-    assert "teleport" not in forms and "parked_draft" in forms
-    # the vocabulary also carries a key `test` that is its own note, not a form: it is not a way to write
-    problems = check(variant(lambda s: question_index(s)["4.8"]["keep_writes"][0].__setitem__("writes", "test")))
-    assert len(problems) == 1 and "a_keep_write_is_not_understood" in problems[0]
-    assert (
-        check(variant(lambda s: question_index(s)["4.8"]["keep_writes"][0].__setitem__("writes", "parked_draft"))) == []
-    )
-
-
-@pytest.mark.parametrize("qid", ["1.9", "4.7", "4.11", "L.0", "L.1", "5.1b", "4.10", "4.9", "4.8", "3.9b"])
-def test_each_new_question_of_version_2_is_checked_by_its_shape_not_waved_through(qid):
-    q = copy.deepcopy(question_index(approved_v2())[qid])
-    assert (
-        mod("content.shapes").entry(q) is not None
-    )  # a question the table does not know would be `a_draft_value_has_the_wrong_shape`

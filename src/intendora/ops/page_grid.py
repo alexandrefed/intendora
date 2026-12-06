@@ -1,12 +1,12 @@
 """The page's read: nine blocks of nine cells in reading order around one node (moved unchanged from the old server).
 
 `page_grid(store, node_id=None)` reads after the day roll. It returns the centre's own block in the middle and, around it, the
-block of each cell that has children, row by row, so the page draws what it is given. An unknown id raises KeyError.
+block of each cell that has children, row by row, so the page draws what it is given. An unknown id raises NotFound (`no_such_node`).
 """
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import roll
+from intendora.ops import NotFound, roll
 
 
 def _type(labels):
@@ -20,7 +20,9 @@ def _ref(row):
 def _node(store, node_id):
     rows = store.query(q.PAGE_NODE, {"id": node_id}) if node_id is not None else store.query(q.PAGE_CENTRE)
     if not rows:
-        raise KeyError(node_id if node_id is not None else "no centre in the store")
+        if node_id is None:
+            raise NotFound("no_such_node", "There is no centre node in the store.", "node_id")
+        raise NotFound("no_such_node", f"There is no node '{node_id}'.", "node_id")
     return _ref(rows[0])
 
 

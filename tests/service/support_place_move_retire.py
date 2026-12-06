@@ -33,7 +33,7 @@ from conftest import mini_grid, mod
 
 LIVE_SENTENCE = "That makes {n} live goals. Keep it, or park one?"
 NINTH = "Some of these belong under a new middle Goal."
-USED = "This position is already used under this Goal. Choose another position."
+USED = "This position is already used under this Goal."
 
 
 def placing_grid():

@@ -20,8 +20,7 @@ const key = () => {
 
 const csrf = () => {
   const meta = document.querySelector('meta[name="intendora-csrf"]');
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const value = meta && meta.getAttribute("content");
+  const value = meta?.getAttribute("content");
   return value || null;
 };
 
@@ -44,8 +43,7 @@ export async function read(path, { probe = false } = {}) {
     answer = null;
   }
   if (answer && answer.ok !== false && response.ok) return { ok: true, answer, kept: response.headers.get(KEPT) === "1" };
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const text = answer && answer.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
+  const text = answer?.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
   // `app`: the answer is Intendora's own error (the one error shape), not the phone door's sign-in refusal and not a provider's page.
   const own = !!answer && answer.ok === false && !!answer.error && typeof answer.error === "object" && answer.error.code !== SIGN_IN;
   return { ok: false, message: text || UNSAVED, ...(own ? { app: true, said: text } : {}) };
@@ -124,11 +122,9 @@ async function send(operation, body, centre) {
     announce(answer);
     return { ok: true, answer };
   }
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const text = answer && answer.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
+  const text = answer?.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
   const failure = { ok: false, message: text || UNSAVED };
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  if (answer && answer.error) {
+  if (answer?.error) {
     if (typeof answer.error.code === "string") failure.code = answer.error.code;
     if (typeof answer.error.rule === "string") failure.rule = answer.error.rule;
     if (answer.error.detail !== undefined) failure.detail = answer.error.detail;

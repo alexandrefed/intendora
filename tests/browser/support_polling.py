@@ -2,7 +2,7 @@
 
 Not a test file (pytest does not collect it). Every wait here is a CONDITION with a deadline, never a guess at how long something takes:
 
-    poll_until(fn, seconds=3.0, step=0.05)          -> True when `fn()` turned true within `seconds`, else False (one last look at the deadline)
+    poll_until(fn, seconds=3.0, step=0.05, page=None) -> True when `fn()` turned true within `seconds`, else False (one last look at the deadline); with `page` each step gives Playwright a turn, so request events arrive
     poll_value(fn, seconds=3.0, step=0.1)           -> the first true value `fn()` returned, else the last value it returned
     poll_settled(read, hold, seconds, step, same)   -> the value `read()` held unchanged (by `same`, equal by default) for `hold` seconds (the last value when time runs out, or an AssertionError naming `what` when given)
     poll_quiet(state, quiet, seconds, step, busy, each) -> True once `state()` has not changed (and `busy()` is false) for `quiet` seconds
@@ -15,12 +15,16 @@ import contextlib
 import time
 
 
-def poll_until(fn, seconds=3.0, step=0.05):
+def poll_until(fn, seconds=3.0, step=0.05, page=None):
+    """With `page`, each poll step is a Playwright call (`wait_for_timeout`), so the page's request events are delivered while the test waits; without it, a plain sleep."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if fn():
             return True
-        time.sleep(step)  # the poll step of this helper, not a fixed wait in a test
+        if page is not None:
+            page.wait_for_timeout(step * 1000)
+        else:
+            time.sleep(step)  # the poll step of this helper, not a fixed wait in a test
     return bool(fn())
 
 
@@ -70,7 +74,7 @@ def watch_for(page, bad, seconds, step=0.05):
     """A 'nothing may happen' window that is the test's subject: look every `step` (with a Playwright call, so request events arrive) until `bad()` turns true or `seconds` pass.
 
     Returns whether it happened; the test asserts its own message right after."""
-    return poll_until(lambda: (page.evaluate("true"), bad())[1], seconds, step)
+    return poll_until(bad, seconds, step, page=page)
 
 
 def let_the_page_idle(page):

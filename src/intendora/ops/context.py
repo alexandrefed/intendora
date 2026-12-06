@@ -1,4 +1,4 @@
-"""The context an operation runs in: who acts, through which door, the stored settings and the clock (8.1, AD-6)."""
+"""The context an operation runs in: who acts, through which door, the stored settings and the clock."""
 
 from dataclasses import dataclass
 from datetime import datetime

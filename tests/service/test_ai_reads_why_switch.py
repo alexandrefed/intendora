@@ -15,9 +15,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from support_record_and_patch import ORIGIN, good, new_key, post
-from support_setup_drafts_and_tools import connect_who, loaded_store, settings_events
-
-from conftest import mod
+from support_store import loaded_store, settings_events
 
 NOW = datetime(2026, 12, 7, 10, 0, tzinfo=ZoneInfo("Europe/Paris"))
 
@@ -51,21 +49,6 @@ def test_a_new_store_has_the_switch_on_and_off_is_stored_at_once(app, store):
     assert after["ai_reads_why"] is False
     assert not any(k.startswith("pending_") for k in after), "a privacy choice never waits for the next day"
     assert events(store) == before + 1
-
-
-def test_the_next_ai_read_follows_the_switch_at_once(app, store):
-    who = connect_who(store, "ChatGPT")
-
-    def reported():
-        return mod("ops.setup_read").read_session_script(store, session="centre", scope=None, now=NOW, **who.kw)[
-            "ai_reads_why"
-        ]
-
-    assert reported() is True
-    good(post(app, "set_settings", {"ai_reads_why": False, "idempotency_key": new_key()}))
-    assert reported() is False
-    good(post(app, "set_settings", {"ai_reads_why": True, "idempotency_key": new_key()}))
-    assert reported() is True
 
 
 def test_turning_it_on_again_is_one_event_and_a_repeat_changes_nothing(app, store):

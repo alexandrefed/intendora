@@ -1,4 +1,4 @@
-"""`note_shown`: what the app shows once is recorded on the server, so no device asks again (architecture AD-21, 8.2).
+"""`note_shown`: what the app shows once is recorded on the server, so no device asks again.
 
 One call is one transaction. A call that sets something new writes one `changed` event (op `note_shown`); a call that sets
 nothing new writes nothing. The day is the person's day (the day start), never the calendar date.
@@ -10,7 +10,7 @@ from intendora.ops.events import NothingMatched, append_event
 from intendora.ops.record import check_body
 
 WHATS = (
-    "morning_strip", "date_question", "research_question", "review_listing", "revisit_question", "low_capacity_suggestion",
+    "morning_strip", "date_question", "research_question", "review_listing", "low_capacity_suggestion",
 )  # fmt: skip
 NAMES_NOTHING = ("morning_strip", "low_capacity_suggestion")
 SETTING_OF = {
@@ -49,7 +49,7 @@ def _date_of(typ, props, what, node_id):
     return props[key]
 
 
-def note_shown(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
+def note_shown(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     key = check_body(body, ("what", "targets"))
     what = body.get("what")
     if not isinstance(what, str) or what not in WHATS:
@@ -68,14 +68,6 @@ def note_shown(store, body, *, actor, via, now=None, connection=None, centre=Non
             if current is None or str(current)[:10] != today.isoformat():
                 before[prop], after[prop] = current, today
                 if not tx.query(q.NOTE_SHOWN_SETTING[prop], {"value": today})[0]["n"]:
-                    raise NothingMatched("the Settings record was not found")
-        elif what == "revisit_question":
-            rows = tx.query(q.GET_SETTINGS)
-            current = list((rows[0]["props"] if rows else {}).get("revisit_at_first_monthly") or [])
-            left = [x for x in current if x not in targets]
-            if left != current:
-                before["revisit_at_first_monthly"], after["revisit_at_first_monthly"] = current, left
-                if not tx.query(q.NOTE_SHOWN_SETTING["revisit_at_first_monthly"], {"value": left})[0]["n"]:
                     raise NothingMatched("the Settings record was not found")
         else:
             prop = NODE_PROP_OF[what]

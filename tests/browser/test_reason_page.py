@@ -89,7 +89,7 @@ def test_use_these_words_sits_beside_a_suggested_or_carried_reason_and_beside_no
     try:
         for node, words, note, use, edit in (
             ("g-pantry", PANTRY, "Suggested by Intendora", True, True),
-            ("g-meals", MEALS, "Suggested by orchestrator", True, True),
+            ("g-meals", MEALS, "Suggested by your AI", True, True),
             ("g-guests", GUESTS, "Carried from Pantry in order", True, True),
             ("g-health", "Not yet known", None, False, True),
         ):
@@ -220,7 +220,7 @@ def test_a_suggested_placement_reason_of_a_waiting_successor_is_kept_on_the_node
         sent = capture_requests(page)
         view = open_details(page, "m-dinner-party", phone)
         box = reason_box(view, SUCCESSOR)
-        assert "Suggested by orchestrator" in box.inner_text()
+        assert "Suggested by your AI" in box.inner_text()
         answer = press_write(page, keys(box)["use"], "keep_reason", phone, what="the key")
         assert answer.json()["ok"] is True, answer.text()
         asked = [body(r) for r in writes(sent) if "keep_reason" in r.url]

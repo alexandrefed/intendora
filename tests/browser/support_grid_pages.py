@@ -33,7 +33,7 @@ from conftest import mod
 TZ = ZoneInfo("Europe/Lisbon")
 CLOCK = datetime(2026, 12, 7, 10, 0, tzinfo=TZ)
 LOADED_AT = datetime(2026, 11, 30, 9, 0, tzinfo=TZ)
-FIRST_LOAD_MS = 15000
+FIRST_LOAD_MS = 30000
 PHONE = {"width": 390, "height": 844}
 DESKTOP = {"width": 1280, "height": 800}
 
@@ -160,7 +160,7 @@ def open_page(browser, url, viewport="phone", reduced=False, scheme="light", ini
     )
     if init_script:
         context.add_init_script(init_script)
-    context.set_default_timeout(4000)
+    context.set_default_timeout(10000)
     page = context.new_page()
     page.goto(
         url + "/app", wait_until="load", timeout=FIRST_LOAD_MS

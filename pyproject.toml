@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "0.2.2"
+version = "0.3.0"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 readme = "README.md"
 license = "Apache-2.0"
@@ -77,8 +77,24 @@ ignore = ["E501"]
 max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
-"src/intendora/cli.py" = ["T20"]
+"src/intendora/cli/*.py" = ["T20"]
+# the modules whose printing is their real output: the command line's own entry points and the one line the web app prints at start
+"src/intendora/demo.py" = ["T20"]
+"src/intendora/entry.py" = ["T20"]
+"src/intendora/restore_check.py" = ["T20"]
+"src/intendora/share/saved.py" = ["T20"]  # the hidden-input prompt prints its own text
+"src/intendora/signin/__init__.py" = ["T20"]  # print_line is the one place the sign-in prints
+"src/intendora/web/app.py" = ["T20"]  # the line that names the store being served
 "scripts/**" = ["T20"]
+# the names of errors are the vocabulary of the operations and their tests (Refused, Invalid, NotFound...): renaming them would touch every caller
+"src/intendora/client.py" = ["N818"]
+"src/intendora/gridfile.py" = ["N818"]
+"src/intendora/ops/__init__.py" = ["N818"]
+"src/intendora/ops/events.py" = ["N818"]
+"src/intendora/ops/history.py" = ["N818"]
+"src/intendora/ops/keep.py" = ["N818"]
+"src/intendora/schema.py" = ["N818"]
+"src/intendora/store.py" = ["N818"]
 "tests/**" = ["ARG001"]  # pytest fixtures taken for their side effect, and helpers with a fixed signature
 
 # the source archive carries what building the wheel needs, plus the licence, the readme and the docs people read; tests, CI, scripts, design sources and retired code stay in the repository only (`demo/` stays: the wheel force-includes it)
@@ -88,7 +104,6 @@ exclude = [
     "/.github",
     "/scripts",
     "/design",
-    "/_retired-*",
     "/run",
     "/biome.json",
     "/install.sh",

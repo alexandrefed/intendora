@@ -135,7 +135,7 @@ def test_with_nothing_found_the_list_is_in_the_base_order_with_chatgpt_first_and
         assert not any(found_in(items)), "something was marked found on an empty computer"
         assert default == 1
         chatgpt_line = squash(items[0][1])
-        assert "needs a paid plan" in chatgpt_line
+        assert "paid plans only" in chatgpt_line  # T1 pin change (install lane): the list says it plainly
         assert interrupt_and_finish(t) == 130
 
 
@@ -446,7 +446,9 @@ def test_path_w_without_ngrok_or_tailscale_gives_the_install_lines_exits_2_and_r
         flat = squash(t.text)
         assert all(line in flat for line in INSTALL_LINES)
         assert "intendora share" not in flat, "the old command name is still printed"
-        assert not connection_file(w).exists()
+        assert connection_file(w).exists(), (
+            "T1 pin change (install lane): the AI is remembered as pending so the next run resumes at the ngrok sign-up"
+        )
 
 
 def test_path_w_with_an_ngrok_account_and_no_tailscale_asks_only_for_the_domain(tmp_path):

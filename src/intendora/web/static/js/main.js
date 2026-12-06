@@ -9,7 +9,6 @@ import { milestoneWords, prefetchLinks } from "./milestone.js";
 import { write, read, offlineShell, OFFLINE } from "./api.js";
 import { createNotice } from "./notice.js";
 import { createViews } from "./views.js";
-import { isSetupDue } from "./setup_due.js";
 import { mountAll } from "/app-features.js";
 import { createMenu } from "./menu.js";
 import { createFreshness } from "./freshness.js";
@@ -18,7 +17,7 @@ const day = JSON.parse(document.getElementById("day").textContent);
 // The panel's and the keys' own colours derive from the board's tokens (colour.js) and are set on the page before anything draws, setup screens included.
 applyDerived(readTheme());
 
-// Every interface word is English (Story 5.1): the date follows the person's locale setting, never the browser's.
+// Every interface word is English: the date follows the person's locale setting, never the browser's.
 // No such setting is stored yet, so the day carries none and English (en-GB) is used.
 const DEFAULT_LOCALE = "en-GB";
 const label = document.getElementById("day-label");
@@ -193,8 +192,7 @@ async function perform(ctx, action, body) {
       /* a browser that refuses is not a failure */
     }
   }
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const eventId = out.answer.undo && out.answer.undo.event_id;
+  const eventId = out.answer.undo?.event_id;
   // The first Done of the day that moves a Milestone says which one (EXPERIENCE: "Recorded. Moves [Milestone] forward. Undo").
   const words = eventId && (action === "done" || action === "do_it_anyway") ? await milestoneWords(ctx, body.node_id, day.day) : "";
   busy = false;
@@ -246,7 +244,7 @@ const showPanel = (ctx, square, byKeyboard, own = false) => {
   });
 };
 
-// A press on a Goal of the 9x9 travels to its 3x3 and opens no panel (decision 0013); every other square opens its panel, and so
+// A press on a Goal of the 9x9 travels to its 3x3 and opens no panel; every other square opens its panel, and so
 // does a Goal that has no 3x3 to travel to on the grid shown.
 const press = (ctx, square, byKeyboard) => {
   const node = ctx.grid.nodeOf(square.dataset.node);
@@ -260,8 +258,9 @@ const press = (ctx, square, byKeyboard) => {
 // The one extension point of the page's rows: a feature registers `app.decorate(kind, fn)`; the code that renders a row of that kind
 // (today `"reason"`, in views.js) calls each `fn(row element, the row's data)` as it builds the row.
 const decorators = {};
-// biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-const decorate = (kind, row, info) => (decorators[kind] || []).forEach((fn) => fn(row, info));
+const decorate = (kind, row, info) => {
+  for (const fn of decorators[kind] || []) fn(row, info);
+};
 
 // One context per grid the page holds: the overview first, then a Goal's own 9x9 for each one opened from it. Only the last
 // is in the document; the others wait, with their state, for the way back.
@@ -307,8 +306,7 @@ function makeContext(data, centre, title) {
 document.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
   const t = e.target;
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  if (t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+  if (t?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
   if (notice.undoLast()) e.preventDefault();
   else if (recording) {
     undoWhenRecorded = true;
@@ -326,16 +324,15 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   }
 });
 const slot = document.getElementById("board-slot");
-// Until a related goal is kept the page asks its setup questions in place of the grid: never a blank wall of squares.
-// biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-const setupState = (day.header && day.header.setup) || {};
-const goalsKept = (day.cells || []).filter((c) => c.node_id).length;
-const setupDue = isSetupDue(setupState, goalsKept);
+// Until a goal is kept the page asks its setup questions in place of the grid: never a blank wall of squares.
+const setupDue = !(day.cells || []).some((c) => c.node_id); // the full setup screen only while the grid is empty; once a saved goal is on the grid, the grid shows with the compact setup card above it
 // Every feature mounts from /app-features.js, in file-name order, before the grid takes its place (the marked-AI list sits above it).
 const app = {
   day, shell, sheet, notice, main, trail, slot, setupDue, applyPatch, write,
-  // biome-ignore lint/suspicious/noAssignInExpressions: existing finding, ratchet of 30 Nov
-  decorate: (kind, fn) => (decorators[kind] ||= []).push(fn),
+  decorate: (kind, fn) => {
+    decorators[kind] ??= [];
+    decorators[kind].push(fn);
+  },
   decorated: decorate, // runs the registered decorators of a kind: what the screens that a feature opens call as they are built
   // Opens a Goal's or Milestone's own 9x9 from the grid on show (the way `Open goal grid` does) and resolves once it is on show.
   openGrid: (nodeId) => openGoalGrid(trail[trail.length - 1], nodeId, null),
@@ -344,7 +341,52 @@ const app = {
 };
 await mountAll(app);
 if (!setupDue) slot.replaceWith(main.el);
-if (setupDue) import("./setup.js").then((m) => m.mountSetup({ host: slot, day, notice, decorate }));
+// GR28: one line above the grid until the person's first tap on a square, remembered per viewer; a store that fails shows it.
+let tapHint = null;
+if (!setupDue) {
+  const HINT_KEY = "intendora:square-tapped";
+  let tapped = false;
+  try {
+    tapped = !!localStorage.getItem(HINT_KEY);
+  } catch {
+    tapped = false;
+  }
+  if (!tapped) {
+    tapHint = make("p", "tap-hint", "Tap a square to see what it is and why it is there");
+    tapHint.dataset.tapHint = "";
+    const band = document.querySelector(".notices"); // the band above the grid is always there, so the line costs no height
+    if (band) band.append(tapHint);
+    else main.el.before(tapHint);
+    document.addEventListener("click", (e) => {
+      if (!tapHint || !e.target.closest?.(".sq")) return;
+      tapHint.remove();
+      tapHint = null;
+      try {
+        localStorage.setItem(HINT_KEY, "1");
+      } catch {
+        /* no storage: the line only stays until the page is left */
+      }
+    }, true);
+  }
+}
+if (setupDue) import("./setup.js").then((m) => m.mountSetup({ host: slot }));
+// While a setup is going on, Home shows its next question above the grid (GR28), so the question is in the first screen of a phone.
+// The day's own header already carries that question (null once the setup is finished), so the card is drawn from it and the page asks for nothing else at load.
+else if (day.header?.setup?.next) import("./setup.js").then((m) => m.mountSetup({ host: main.el, compact: true, initial: day.header.setup }));
+// A finished setup opens the first day by itself, once: right after the save that finished it (the page reloads), or on the first load that finds it finished.
+const finishedHere = day.header?.setup?.finished === true && !localStorage.getItem("intendora:first-day-seen");
+if (sessionStorage.getItem("intendora:first-day") || finishedHere) {
+  sessionStorage.removeItem("intendora:first-day");
+  localStorage.setItem("intendora:first-day-seen", "1");
+  document.dispatchEvent(new CustomEvent("intendora:first-day")); // the setup's last part, right after the save that finished it
+}
+// `Setup questions` in the menu, opens the same screen in place of what is on show.
+const openSetup = (goal) => {
+  document.getElementById("setup-home")?.remove(); // the full screen takes the place of the Home card
+  return !document.getElementById("setup") && import("./setup.js").then((m) => m.mountSetup({ host: trail[trail.length - 1].el, back: true, goal }));
+};
+document.addEventListener("intendora:menu", (e) => e.detail.item === "setup" && openSetup());
+document.addEventListener("intendora:break-down", (e) => openSetup(e.detail.node_id)); // the panel's `Break this goal down`: the setup asks about that goal
 if (!setupDue && day.header && day.header.nothing_scheduled) {
   const note = make("p", "nothing", "Nothing scheduled");
   main.el.before(note);
@@ -397,13 +439,11 @@ async function openGoalGrid(from, nodeId, opener) {
   try {
     const r = await fetch(`/api/day?centre=${encodeURIComponent(nodeId)}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
     body = await r.json();
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!body || body.ok !== true || !Array.isArray(body.cells)) throw new Error("not ok");
+    if (body?.ok !== true || !Array.isArray(body.cells)) throw new Error("not ok");
   } catch (_) {
     opening = false;
     waiting.replaceWith(from.el);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
     return notice.problem("That grid could not be read. Try again.");
   }
   opening = false;
@@ -429,8 +469,7 @@ function leaveTo(index) {
   const first = trail[index + 1];
   trail[trail.length - 1].el.replaceWith(target.el);
   trail.length = index + 1;
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const back = first.opener && first.opener.isConnected ? first.opener : target.board.querySelector('[data-cell="5-5"]');
+  const back = first.opener?.isConnected ? first.opener : target.board.querySelector('[data-cell="5-5"]');
   if (back) back.focus({ preventScroll: true });
   if (fresh) fresh.arrive(target);
 }

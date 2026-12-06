@@ -7,7 +7,7 @@
 .mr-body h4 { margin: var(--spacing-3) 0 var(--spacing-2); font-size: 16px; font-weight: 680; }
 .mr-body p { margin: 0 0 var(--spacing-2); overflow-wrap: anywhere; }
 .mr-label { font-size: var(--typography-small-font-size); font-weight: 700; color: var(--text-secondary); }
-.mr-fact, .mr-revisit { margin: 0 0 var(--spacing-2); }
+.mr-fact { margin: 0 0 var(--spacing-2); }
 .mr-keys, .mr-nav { display: flex; flex-wrap: wrap; gap: var(--spacing-3); }
 .mr button { min-height: 44px; min-width: 44px; }
 .mr-problem { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }

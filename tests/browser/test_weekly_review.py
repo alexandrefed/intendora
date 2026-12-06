@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 15b2: he does the weekly review on its screen, branch by branch (Story 10.2; experience/04-daily-use.md "The weekly review"; EXPERIENCE.md menu row `Weekly review`). BROWSER TEST MACHINE ONLY.
 Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -30,19 +29,7 @@ import re
 from datetime import date, datetime
 
 import pytest
-from support_page_steps import (  # noqa: F401
-    BROWSER,
-    OBSTACLES,
-    PHONE,
-    SUNDAY,
-    TZ,
-    VIEWPORTS,
-    Page,
-    browser,
-    record,
-    service,
-    tall_enough,
-)
+from support_page_steps import BROWSER, OBSTACLES, PHONE, SUNDAY, TZ, VIEWPORTS, Page, record, service, tall_enough
 
 from conftest import mod
 

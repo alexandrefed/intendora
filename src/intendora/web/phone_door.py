@@ -83,7 +83,7 @@ class PhoneDoor:
         secure = "; Secure" if self.secure else ""
         return f"{self.cookie_name}={token}; Max-Age={IDLE_SECONDS}; Path=/; SameSite=Lax{secure}; HttpOnly"
 
-    async def __call__(self, scope, receive, send):  # noqa: C901
+    async def __call__(self, scope, receive, send):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
         if scope["type"] != "http" or not scope.get("state", {}).get("public_route"):
             return await self.app(scope, receive, send)
         path, method = scope["path"], scope["method"]

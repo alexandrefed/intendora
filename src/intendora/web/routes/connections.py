@@ -1,4 +1,4 @@
-"""`GET /api/connections` and the operations that connect, approve and disconnect an AI (slice 5b).
+"""`GET /api/connections` and the operations that connect, approve and disconnect an AI.
 
 The caller is the one `WriteDoor` stored in `request.scope["state"]["caller"]`; this module never works it out. A token is in
 the one response that makes it and in no other.

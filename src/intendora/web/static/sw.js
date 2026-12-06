@@ -45,8 +45,7 @@ async function signInRefusal(response) {
   if (response.status !== 401) return false;
   try {
     const body = await response.clone().json();
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    return !!(body && body.error && body.error.code === SIGN_IN_CODE);
+    return !!(body?.error && body.error.code === SIGN_IN_CODE);
   } catch (_) {
     return false;
   }

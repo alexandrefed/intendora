@@ -161,7 +161,7 @@ class Client:
         self.context = browser.new_context(**kw)
         self.page = self.context.new_page()
         self.page.add_init_script(WATCH_GRID)
-        self.page.set_default_timeout(5000)
+        self.page.set_default_timeout(10000)
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.requests = []

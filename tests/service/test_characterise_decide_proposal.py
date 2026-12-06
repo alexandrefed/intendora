@@ -12,7 +12,7 @@ import itertools
 import pytest
 from support_characterise import answer_of, normalise, rules_answered, rules_in, unreached
 from support_record_and_patch import NOW_MON, counts
-from support_setup_drafts_and_tools import connect_who, loaded_store
+from support_store import connect_who, loaded_store
 
 from conftest import mod
 
@@ -22,7 +22,11 @@ CLI = {"actor": "person", "via": "cli"}
 AGENT = {"actor": "agent:replay", "via": "cli"}
 AI = {"actor": "agent:replay", "via": "ai:replay"}
 PERSON_BY_AN_AI = {"actor": "person", "via": "ai:replay"}
-UNREACHED = {}  # rule -> why no case can reach it
+UNREACHED = {
+    "choose_the_parent_first": "only a candidate that waits for the related goals has it, and `propose` makes only one empty square now",
+    "confirm_the_node_first": "only a link proposal has it, and `propose` makes only one empty square now",
+    "the_parent_is_a_goal": "a square proposal names a parent that `propose` already checked; the candidate branch is gone",
+}  # rule -> why no case can reach it
 PARENT = "g-b"  # a related Goal: h-both is at position 1 and h-b-only at 3, the other places are free
 
 
@@ -70,44 +74,33 @@ def start(tmp_path):
 
 
 def batch(store, who):
-    """A Step and a Habit proposed into the block part of `g-b`, and the link of the Step to `g-b` (it names the Step as `proposal:<id>`). Returns {"step", "habit", "link"}."""
-    body = {
-        "session": "block",
-        "question": "5.2",
-        "scope": PARENT,
-        "nodes": [
-            {
-                "handle": "a",
-                "type": "Step",
-                "title": "Book the survey",
-                "suggested_reason": "The sale cannot go ahead without it.",
-            },
-            {
-                "handle": "b",
-                "type": "Habit",
-                "title": "Walk the hull once a week",
-                "suggested_reason": "A small look finds a leak early.",
-            },
-        ],
-        "links": [
-            {
-                "type": "SUPPORTS",
-                "from": "a",
-                "to": PARENT,
-                "position": 4,
-                "suggested_reason": "The survey is what lets this goal move.",
-            }
-        ],
-    }
-    made = mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)["result"]["proposals"]
-    titled = {p["id"]: p for p in made}
-    rows = store.query("MATCH (p:Proposal) RETURN p.id AS id, p.payload_json AS j")
-    by = {r["id"]: r["j"] for r in rows}
-    return {
-        "step": next(i for i in titled if titled[i]["kind"] == "node" and "survey" in by[i]),
-        "habit": next(i for i in titled if titled[i]["kind"] == "node" and "hull" in by[i]),
-        "link": next(i for i in titled if titled[i]["kind"] == "link"),
-    }
+    """A Step (position 4) and a Habit (position 5) proposed for two empty squares of `g-b`. Returns {"step", "habit"}."""
+    ops = mod("ops.proposals")
+    step = ops.propose(
+        store,
+        {
+            "parent_id": PARENT,
+            "position": 4,
+            "type": "Step",
+            "title": "Book the survey",
+            "reason": "The sale cannot go ahead without it.",
+        },
+        now=NOW_MON,
+        **who.kw,
+    )["result"]["proposals"][0]["id"]
+    habit = ops.propose(
+        store,
+        {
+            "parent_id": PARENT,
+            "position": 5,
+            "type": "Habit",
+            "title": "Walk the hull once a week",
+            "reason": "A small look finds a leak early.",
+        },
+        now=NOW_MON,
+        **who.kw,
+    )["result"]["proposals"][0]["id"]
+    return {"step": step, "habit": habit}
 
 
 def kept(store, *keys):
@@ -125,28 +118,6 @@ def square(
         "title": title,
         **({"reason": reason} if reason else {}),
         **({"fields": fields} if fields else {}),
-    }
-    return mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)["result"]["proposals"][0]["id"]
-
-
-def stored_link(store, who, position=1):
-    """A link proposal between two nodes that are already in the grid."""
-    body = {
-        "session": "block",
-        "question": "5.2",
-        "scope": PARENT,
-        "links": [
-            {"type": "SUPPORTS", "from": "h-b-only", "to": "g-c", "position": position, "suggested_reason": "It helps."}
-        ],
-    }
-    return mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)["result"]["proposals"][0]["id"]
-
-
-def candidate(store, who):
-    """A Goal an AI proposes for question 3.1: it waits for the related goals (`waits_for`)."""
-    body = {
-        "question": "3.1",
-        "nodes": [{"handle": "a", "type": "Goal", "title": "Sail more", "suggested_reason": "It is what I want."}],
     }
     return mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)["result"]["proposals"][0]["id"]
 
@@ -230,18 +201,6 @@ def refused_fields_is_empty(store, who):
 def refused_fields_is_a_list(store, who):
     ids = batch(store, who)
     return answer(store, lambda: decide(store, {"proposal_id": ids["step"], "decision": "edit", "fields": ["title"]}))
-
-
-@case
-def refused_parent_id_is_blank(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["step"], use_suggested_reason=True, parent_id=" "))
-
-
-@case
-def refused_parent_id_is_a_number(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["step"], use_suggested_reason=True, parent_id=7))
 
 
 @case
@@ -370,24 +329,6 @@ def refused_an_edit_that_empties_the_title(store, who):
 
 
 @case
-def edited_the_position_of_a_link_proposal(store, who):
-    pid = stored_link(store, who)
-    return answer(store, lambda: decide(store, {"proposal_id": pid, "decision": "edit", "fields": {"position": 3}}))
-
-
-@case
-def refused_an_edit_of_a_link_proposal_that_names_a_title(store, who):
-    pid = stored_link(store, who)
-    return answer(store, lambda: decide(store, {"proposal_id": pid, "decision": "edit", "fields": {"title": "x"}}))
-
-
-@case
-def refused_an_edit_of_a_link_position_out_of_range(store, who):
-    pid = stored_link(store, who)
-    return answer(store, lambda: decide(store, {"proposal_id": pid, "decision": "edit", "fields": {"position": 99}}))
-
-
-@case
 def edited_the_position_of_a_square_proposal(store, who):
     pid = square(store, who)
     return answer(store, lambda: decide(store, {"proposal_id": pid, "decision": "edit", "fields": {"position": 5}}))
@@ -412,50 +353,6 @@ def rejected_with_the_persons_words(store, who):
     return answer(
         store, lambda: decide(store, {"proposal_id": ids["habit"], "decision": "reject", "reason": "Not now."})
     )
-
-
-@case
-def rejected_a_node_that_a_link_builds_on(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: decide(store, {"proposal_id": ids["step"], "decision": "reject"}))
-
-
-# ---------------------------------------------------------------- a confirmation while the part is not yet kept: it becomes a draft
-@case
-def confirmed_with_the_persons_words_becomes_a_draft(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["step"], reason="I want the survey done before the season."))
-
-
-@case
-def confirmed_with_the_suggested_words_becomes_a_draft(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["habit"], use_suggested_reason=True))
-
-
-@case
-def confirmed_a_link_before_its_node_becomes_a_draft(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["link"], reason="The survey is what starts it."))
-
-
-@case
-def confirmed_a_node_rewrites_the_link_that_names_it(store, who):
-    ids = batch(store, who)
-    return answer(store, lambda: confirm(store, ids["step"], use_suggested_reason=True))
-
-
-@case
-def confirmed_the_link_after_its_node(store, who):
-    ids = batch(store, who)
-    confirm(store, ids["step"], use_suggested_reason=True)
-    return answer(store, lambda: confirm(store, ids["link"], use_suggested_reason=True))
-
-
-@case
-def confirmed_a_candidate_for_the_related_goals_becomes_a_draft(store, who):
-    pid = candidate(store, who)
-    return answer(store, lambda: confirm(store, pid, reason="I would like that."))
 
 
 @case
@@ -496,77 +393,6 @@ def confirmed_a_step_in_a_kept_part_makes_the_step(store, who):
     return answer(store, lambda: confirm(store, ids["step"], reason="In my words.", fields={"important": True}))
 
 
-@case
-def refused_a_link_that_names_a_proposal_in_a_kept_part(store, who):
-    ids = batch(store, who)
-    kept(store, f"block:{PARENT}")
-    return answer(store, lambda: confirm(store, ids["link"], use_suggested_reason=True))
-
-
-@case
-def confirmed_a_link_after_its_node_in_a_kept_part(store, who):
-    ids = batch(store, who)
-    kept(store, f"block:{PARENT}")
-    confirm(store, ids["step"], use_suggested_reason=True)
-    return answer(store, lambda: confirm(store, ids["link"], use_suggested_reason=True))
-
-
-@case
-def confirmed_a_link_between_stored_nodes_in_a_kept_part(store, who):
-    pid = stored_link(store, who, position=1)
-    kept(store, f"block:{PARENT}")
-    return answer(store, lambda: confirm(store, pid, use_suggested_reason=True))
-
-
-@case
-def refused_a_link_into_a_taken_place_in_a_kept_part(store, who):
-    pid = stored_link(store, who, position=1)
-    store.query(
-        "MATCH (a:Node {id:'h-parked'}), (b:Node {id:'g-c'}) CREATE (a)-[:SUPPORTS {id:'l-held', position:1, reason:'x', rank:1}]->(b)"
-    )
-    kept(store, f"block:{PARENT}")
-    return answer(store, lambda: confirm(store, pid, use_suggested_reason=True))
-
-
-@case
-def refused_a_candidate_with_no_parent_chosen(store, who):
-    pid = candidate(store, who)
-    kept(store, "morning-1")
-    return answer(store, lambda: confirm(store, pid, reason="I would like that."))
-
-
-@case
-def refused_a_candidate_under_a_node_that_is_not_a_goal(store, who):
-    pid = candidate(store, who)
-    kept(store, "morning-1")
-    return answer(
-        store,
-        lambda: confirm(
-            store, pid, reason="I would like that.", parent_id="h-both", fields={"test_of_done": "I have sailed more."}
-        ),
-    )
-
-
-@case
-def refused_a_candidate_goal_with_no_test_of_done(store, who):
-    pid = candidate(store, who)
-    kept(store, "morning-1")
-    return answer(store, lambda: confirm(store, pid, reason="I would like that.", parent_id="g-a"))
-
-
-@case
-def confirmed_a_candidate_with_its_parent_chosen(store, who):
-    pid = candidate(store, who)
-    kept(store, "morning-1")
-    return answer(
-        store,
-        lambda: confirm(
-            store, pid, reason="I would like that.", parent_id="g-a", fields={"test_of_done": "I have sailed more."}
-        ),
-    )
-
-
-# ---------------------------------------------------------------- a proposal for one empty square: it reaches the grid at once
 @case
 def confirmed_a_square_step_with_the_suggested_words(store, who):
     pid = square(store, who, position=2)
@@ -661,7 +487,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -672,25 +498,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull '
+                    'once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_unknown_field": {
@@ -706,7 +522,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -717,25 +533,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_no_key": {
@@ -751,7 +557,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -762,25 +568,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a week", '
+                    '"type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_by_an_agent": {
@@ -796,7 +592,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -807,25 +603,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_by_the_person_on_the_command_line": {
@@ -841,7 +627,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -852,25 +638,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": '
+                    '"Walk the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_by_the_person_through_an_ai": {
@@ -886,7 +662,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -897,25 +673,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the '
+                    'hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_proposal_id_missing": {
@@ -931,7 +697,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -942,25 +708,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull '
+                    'once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_proposal_id_blank": {
@@ -976,7 +732,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -987,25 +743,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once '
+                    'a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_decision_unknown": {
@@ -1021,7 +767,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1032,25 +778,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_decision_missing": {
@@ -1066,7 +802,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1077,25 +813,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_fields_is_empty": {
@@ -1111,7 +837,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1122,25 +848,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_fields_is_a_list": {
@@ -1156,7 +872,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1167,115 +883,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
-        },
-    },
-    "refused_parent_id_is_blank": {
-        "refused": {"code": "invalid", "rule": "parent_id_is_an_id", "path": "parent_id"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 51,
-        },
-    },
-    "refused_parent_id_is_a_number": {
-        "refused": {"code": "invalid", "rule": "parent_id_is_an_id", "path": "parent_id"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_an_edit_names_nothing": {
@@ -1291,7 +907,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1302,25 +918,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull '
+                    'once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_reason_is_not_text": {
@@ -1336,7 +942,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1347,25 +953,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once '
+                    'a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_use_suggested_reason_is_not_true_or_false": {
@@ -1381,7 +977,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1392,25 +988,16 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, '
+                    '"title": "Walk the hull once a week", '
+                    '"type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_both_the_suggested_words_and_typed_ones": {
@@ -1426,7 +1013,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1437,25 +1024,16 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, '
+                    '"title": "Walk the hull once a week", '
+                    '"type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_a_confirmation_with_no_reason": {
@@ -1471,7 +1049,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1482,25 +1060,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_a_confirmation_with_a_blank_reason": {
@@ -1516,7 +1084,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1527,25 +1095,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": '
+                    '"Walk the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_a_confirmation_with_the_suggestion_switched_off": {
@@ -1561,7 +1119,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1572,25 +1130,16 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, '
+                    '"title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_no_such_proposal": {
@@ -1606,7 +1155,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1617,25 +1166,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_a_confirmed_proposal_is_decided": {
@@ -1647,46 +1186,30 @@ EXPECTED = {
                     "id": "<id1>",
                     "kind": "node",
                     "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id1>",
+                    "result_id": "<id2>",
                     "reason": "The sale cannot go ahead without it.",
                     "reason_source": "suggested:agent:chatgpt",
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
-                    "id": "<id2>",
+                    "id": "<id3>",
                     "kind": "node",
                     "status": "waiting",
                     "result_id": None,
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
                 },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "draft:g-b|5.2|<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
             ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                }
-            ],
-            "events": 52,
+            "nodes": 26,
+            "live_links": 23,
+            "drafts": [],
+            "events": 53,
         },
     },
     "refused_a_rejected_proposal_is_decided": {
@@ -1702,7 +1225,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1713,25 +1236,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "depends_on_rejected",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
+            "events": 51,
         },
     },
     "refused_an_edit_of_a_decided_proposal": {
@@ -1747,7 +1260,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1758,25 +1271,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "depends_on_rejected",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
+            "events": 51,
         },
     },
     "refused_no_suggested_words_to_use": {
@@ -1815,7 +1318,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1826,25 +1329,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "depends_on_rejected",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
+            "events": 51,
         },
     },
     "refused_a_centre_that_does_not_exist": {
@@ -1860,7 +1353,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1871,35 +1364,25 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the '
+                    'hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "edited_the_title_of_a_node_proposal": {
         "returned": {
             "ok": True,
             "result": {"replayed": False, "proposal_id": "<id1>", "status": "waiting", "undoable": True},
-            "events": [{"id": "<id2>", "seq": 52, "kind": "changed"}],
+            "events": [{"id": "<id2>", "seq": 51, "kind": "changed"}],
             "undo": {"operation": "reverse_event", "event_id": "<id2>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {}},
-            "seq": 52,
+            "patch": {"base_seq": 50, "nodes": [], "cells": [], "header": {}},
+            "seq": 51,
             "day": "2026-12-07",
         },
         "events_written": 1,
@@ -1913,7 +1396,8 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey and the lift", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the '
+                    'survey and the lift", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1924,25 +1408,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the '
+                    'hull once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
+            "events": 51,
         },
     },
     "refused_an_edit_of_a_field_the_proposal_does_not_carry": {
@@ -1958,7 +1432,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -1969,25 +1443,16 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, '
+                    '"title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 51,
+            "events": 50,
         },
     },
     "refused_an_edit_that_empties_the_title": {
@@ -2003,7 +1468,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -2014,102 +1479,15 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk '
+                    'the hull once a week", "type": "Habit"}',
                     "depends_on": None,
                 },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 51,
-        },
-    },
-    "edited_the_position_of_a_link_proposal": {
-        "returned": {
-            "ok": True,
-            "result": {"replayed": False, "proposal_id": "<id1>", "status": "waiting", "undoable": True},
-            "events": [{"id": "<id2>", "seq": 50, "kind": "changed"}],
-            "undo": {"operation": "reverse_event", "event_id": "<id2>"},
-            "patch": {"base_seq": 49, "nodes": [], "cells": [], "header": {}},
-            "seq": 50,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "h-b-only", "position": 3, "to": "g-c", "type": "SUPPORTS"}',
-                    "depends_on": None,
-                }
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
             "events": 50,
-        },
-    },
-    "refused_an_edit_of_a_link_proposal_that_names_a_title": {
-        "refused": {"code": "invalid", "rule": "an_unknown_field_is_refused", "path": "fields.title"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "h-b-only", "position": 1, "to": "g-c", "type": "SUPPORTS"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 49,
-        },
-    },
-    "refused_an_edit_of_a_link_position_out_of_range": {
-        "refused": {"code": "invalid", "rule": "a_position_is_1_to_8", "path": "fields.position"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "h-b-only", "position": 1, "to": "g-c", "type": "SUPPORTS"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 49,
         },
     },
     "edited_the_position_of_a_square_proposal": {
@@ -2170,10 +1548,10 @@ EXPECTED = {
         "returned": {
             "ok": True,
             "result": {"replayed": False, "proposal_id": "<id1>", "status": "rejected", "undoable": True},
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_rejected"}],
+            "events": [{"id": "<id2>", "seq": 51, "kind": "proposal_rejected"}],
             "undo": {"operation": "reverse_event", "event_id": "<id2>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {"proposals_waiting": 2}},
-            "seq": 52,
+            "patch": {"base_seq": 50, "nodes": [], "cells": [], "header": {"proposals_waiting": 1}},
+            "seq": 51,
             "day": "2026-12-07",
         },
         "events_written": 1,
@@ -2187,7 +1565,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -2198,35 +1576,25 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull once a '
+                    'week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
+            "events": 51,
         },
     },
     "rejected_with_the_persons_words": {
         "returned": {
             "ok": True,
             "result": {"replayed": False, "proposal_id": "<id1>", "status": "rejected", "undoable": True},
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_rejected"}],
+            "events": [{"id": "<id2>", "seq": 51, "kind": "proposal_rejected"}],
             "undo": {"operation": "reverse_event", "event_id": "<id2>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {"proposals_waiting": 2}},
-            "seq": 52,
+            "patch": {"base_seq": 50, "nodes": [], "cells": [], "header": {"proposals_waiting": 1}},
+            "seq": 51,
             "day": "2026-12-07",
         },
         "events_written": 1,
@@ -2240,7 +1608,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
@@ -2251,575 +1619,25 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": "Not now.",
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": "Walk the hull '
+                    'once a week", "type": "Habit"}',
                     "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
                 },
             ],
             "nodes": 25,
             "live_links": 22,
             "drafts": [],
-            "events": 52,
-        },
-    },
-    "rejected_a_node_that_a_link_builds_on": {
-        "returned": {
-            "ok": True,
-            "result": {"replayed": False, "proposal_id": "<id1>", "status": "rejected", "undoable": True},
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_rejected"}],
-            "undo": {"operation": "reverse_event", "event_id": "<id2>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {"proposals_waiting": 1}},
-            "seq": 52,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "rejected",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "depends_on_rejected",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 52,
-        },
-    },
-    "confirmed_with_the_persons_words_becomes_a_draft": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:g-b|5.2|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 51,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "block", "scope": "g-b", "count": 1}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 2,
-                },
-            },
-            "seq": 52,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id1>",
-                    "reason": "I want the survey done before the season.",
-                    "reason_source": "person",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "draft:g-b|5.2|<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id1>",
-                    "reason": "I want the survey done before the season.",
-                    "reason_source": "person",
-                }
-            ],
-            "events": 52,
-        },
-    },
-    "confirmed_with_the_suggested_words_becomes_a_draft": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:g-b|5.2|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 51,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "block", "scope": "g-b", "count": 1}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 2,
-                },
-            },
-            "seq": 52,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id2>",
-                    "reason": "A small look finds a leak early.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id2>",
-                    "reason": "A small look finds a leak early.",
-                    "reason_source": "suggested:agent:chatgpt",
-                }
-            ],
-            "events": 52,
-        },
-    },
-    "confirmed_a_link_before_its_node_becomes_a_draft": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:g-b|5.2|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 51,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "block", "scope": "g-b", "count": 1}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 2,
-                },
-            },
-            "seq": 52,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id3>",
-                    "reason": "The survey is what starts it.",
-                    "reason_source": "person",
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [{"key": "g-b|5.2|<id3>", "reason": "The survey is what starts it.", "reason_source": "person"}],
-            "events": 52,
-        },
-    },
-    "confirmed_a_node_rewrites_the_link_that_names_it": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:g-b|5.2|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 52, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 51,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "block", "scope": "g-b", "count": 1}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 2,
-                },
-            },
-            "seq": 52,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "draft:g-b|5.2|<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                }
-            ],
-            "events": 52,
-        },
-    },
-    "confirmed_the_link_after_its_node": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:g-b|5.2|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 53, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 52,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "block", "scope": "g-b", "count": 2}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 1,
-                },
-            },
-            "seq": 53,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id3>",
-                    "reason": "The survey is what lets this goal move.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"from": "draft:g-b|5.2|<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                },
-                {
-                    "key": "g-b|5.2|<id3>",
-                    "reason": "The survey is what lets this goal move.",
-                    "reason_source": "suggested:agent:chatgpt",
-                },
-            ],
-            "events": 53,
-        },
-    },
-    "confirmed_a_candidate_for_the_related_goals_becomes_a_draft": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "draft:centre|3.1|<id1>",
-            },
-            "events": [{"id": "<id2>", "seq": 50, "kind": "proposal_confirmed"}],
-            "undo": None,
-            "patch": {
-                "base_seq": 49,
-                "nodes": [],
-                "cells": [],
-                "header": {
-                    "setup": {
-                        "complete": False,
-                        "next_session": "centre",
-                        "label": "First sitting · 1 of 6",
-                        "drafts_waiting": [{"session": "morning-1", "scope": "centre", "count": 1}],
-                        "parts": [
-                            {
-                                "id": "centre",
-                                "label": "First sitting · 1 of 6",
-                                "offered": True,
-                                "kept": False,
-                                "optional": False,
-                            }
-                        ],
-                    },
-                    "proposals_waiting": 0,
-                },
-            },
-            "seq": 50,
-            "day": "2026-12-07",
-        },
-        "events_written": 1,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "draft:centre|3.1|<id1>",
-                    "reason": "I would like that.",
-                    "reason_source": "person",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Sail more", "type": "Goal"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [{"key": "centre|3.1|<id1>", "reason": "I would like that.", "reason_source": "person"}],
-            "events": 50,
+            "events": 51,
         },
     },
     "confirmed_again_with_the_same_key_replays": {
         "returned": {
             "ok": True,
             "result": {"replayed": True},
-            "events": [{"id": "<id1>", "seq": 52, "kind": "proposal_confirmed"}],
+            "events": [{"id": "<id1>", "seq": 53, "kind": "proposal_confirmed"}],
             "undo": None,
-            "patch": {"base_seq": 52, "nodes": [], "cells": [], "header": {}},
-            "seq": 52,
+            "patch": {"base_seq": 53, "nodes": [], "cells": [], "header": {}},
+            "seq": 53,
             "day": "2026-12-07",
         },
         "events_written": 0,
@@ -2829,46 +1647,30 @@ EXPECTED = {
                     "id": "<id1>",
                     "kind": "node",
                     "status": "confirmed",
-                    "result_id": "draft:g-b|5.2|<id1>",
+                    "result_id": "<id2>",
                     "reason": "The sale cannot go ahead without it.",
                     "reason_source": "suggested:agent:chatgpt",
                     "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
                 },
                 {
-                    "id": "<id2>",
+                    "id": "<id3>",
                     "kind": "node",
                     "status": "waiting",
                     "result_id": None,
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": '
+                    '"Walk the hull once a week", "type": "Habit"}',
                     "depends_on": None,
                 },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "draft:g-b|5.2|<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
             ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [
-                {
-                    "key": "g-b|5.2|<id1>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                }
-            ],
-            "events": 52,
+            "nodes": 26,
+            "live_links": 23,
+            "drafts": [],
+            "events": 53,
         },
     },
     "confirmed_a_habit_in_a_kept_part_makes_the_habit": {
@@ -2883,282 +1685,18 @@ EXPECTED = {
             },
             "events": [
                 {"id": "<id3>", "seq": 53, "kind": "proposal_confirmed"},
-                {"id": "<id4>", "seq": 52, "kind": "changed"},
-            ],
-            "undo": {"operation": "reverse_event", "event_id": "<id3>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {"proposals_waiting": 2}},
-            "seq": 53,
-            "day": "2026-12-07",
-        },
-        "events_written": 2,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "<id3>",
-                    "reason": "A small look finds a leak early.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id4>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 26,
-            "live_links": 22,
-            "drafts": [],
-            "events": 53,
-        },
-    },
-    "confirmed_a_step_in_a_kept_part_makes_the_step": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "<id2>",
-                "undoable": True,
-            },
-            "events": [
-                {"id": "<id3>", "seq": 53, "kind": "proposal_confirmed"},
-                {"id": "<id4>", "seq": 52, "kind": "changed"},
-            ],
-            "undo": {"operation": "reverse_event", "event_id": "<id3>"},
-            "patch": {"base_seq": 51, "nodes": [], "cells": [], "header": {"proposals_waiting": 2}},
-            "seq": 53,
-            "day": "2026-12-07",
-        },
-        "events_written": 2,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "<id2>",
-                    "reason": "In my words.",
-                    "reason_source": "person",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id4>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "<id2>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 26,
-            "live_links": 22,
-            "drafts": [],
-            "events": 53,
-        },
-    },
-    "refused_a_link_that_names_a_proposal_in_a_kept_part": {
-        "refused": {"code": "refused", "rule": "confirm_the_node_first", "path": "proposal_id"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id2>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "proposal:<id1>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 51,
-        },
-    },
-    "confirmed_a_link_after_its_node_in_a_kept_part": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "<id2>",
-                "undoable": True,
-            },
-            "events": [
-                {"id": "<id3>", "seq": 55, "kind": "proposal_confirmed"},
-                {"id": "<id4>", "seq": 54, "kind": "changed"},
+                {"id": "<id4>", "seq": 51, "kind": "changed"},
+                {"id": "<id5>", "seq": 52, "kind": "changed"},
             ],
             "undo": {"operation": "reverse_event", "event_id": "<id3>"},
             "patch": {
-                "base_seq": 53,
+                "base_seq": 50,
                 "nodes": [
                     {
-                        "node_id": "<id5>",
-                        "type": "step",
-                        "state": "active",
-                        "title": "Book the survey",
-                        "owner": "person",
-                        "icon": "check",
-                        "image": None,
-                        "priority": "n",
-                        "target": 1,
-                        "done_today": 0,
-                        "level": 0.0,
-                        "badge": "0/1",
-                        "time_slots": [],
-                        "next_step": None,
-                        "ready": False,
-                        "waiting_ack": False,
-                        "through_ai": False,
-                        "ai_name": None,
-                        "even_just": None,
-                        "suggested_next": False,
-                        "goal_colour": None,
-                        "actions": ["done", "skip", "details", "why", "history"],
-                        "undo_event_id": None,
-                        "ack_event_id": None,
-                        "seq": 54,
-                        "label": "Book the survey, Step, 0 of 1 today",
-                    }
-                ],
-                "cells": [{"cell": "2-6", "node_id": "<id5>"}],
-                "header": {"proposals_waiting": 1},
-            },
-            "seq": 55,
-            "day": "2026-12-07",
-        },
-        "events_written": 2,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "confirmed",
-                    "result_id": "<id2>",
-                    "reason": "The sale cannot go ahead without it.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Book the survey", "type": "Step"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id3>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Walk the hull once a week", "type": "Habit"}',
-                    "depends_on": None,
-                },
-                {
-                    "id": "<id4>",
-                    "kind": "link",
-                    "status": "confirmed",
-                    "result_id": "<id5>",
-                    "reason": "The survey is what lets this goal move.",
-                    "reason_source": "suggested:agent:chatgpt",
-                    "decision_reason": None,
-                    "payload_json": '{"from": "<id2>", "position": 4, "to": "g-b", "type": "SUPPORTS"}',
-                    "depends_on": ["<id1>"],
-                },
-            ],
-            "nodes": 26,
-            "live_links": 23,
-            "drafts": [],
-            "events": 55,
-        },
-    },
-    "confirmed_a_link_between_stored_nodes_in_a_kept_part": {
-        "returned": {
-            "ok": True,
-            "result": {
-                "replayed": False,
-                "proposal_id": "<id1>",
-                "status": "confirmed",
-                "result_id": "<id2>",
-                "undoable": True,
-            },
-            "events": [
-                {"id": "<id3>", "seq": 51, "kind": "proposal_confirmed"},
-                {"id": "<id4>", "seq": 50, "kind": "changed"},
-            ],
-            "undo": {"operation": "reverse_event", "event_id": "<id3>"},
-            "patch": {
-                "base_seq": 49,
-                "nodes": [
-                    {
-                        "node_id": "h-b-only",
+                        "node_id": "<id2>",
                         "type": "habit",
                         "state": "active",
-                        "title": "h-b-only",
+                        "title": "Walk the hull once a week",
                         "owner": "person",
                         "icon": "repeat",
                         "image": None,
@@ -3179,130 +1717,66 @@ EXPECTED = {
                         "actions": ["done", "done_yesterday", "details", "why", "history"],
                         "undo_event_id": None,
                         "ack_event_id": None,
-                        "seq": 50,
-                        "label": "h-b-only, Habit, 0 of 1 today",
+                        "seq": 52,
+                        "label": "Walk the hull once a week, Habit, 0 of 1 today",
                     }
                 ],
-                "cells": [{"cell": "1-7", "node_id": "h-b-only"}],
-                "header": {"proposals_waiting": 0},
+                "cells": [{"cell": "3-6", "node_id": "<id2>"}],
+                "header": {
+                    "morning_strip": {
+                        "yesterday_open": [
+                            {"node_id": "h-b-only", "title": "h-b-only"},
+                            {"node_id": "h-both", "title": "h-both"},
+                            {"node_id": "h-count2", "title": "h-count2"},
+                            {"node_id": "h-daily", "title": "h-daily"},
+                            {"node_id": "h-slots", "title": "Read"},
+                            {"node_id": "<id2>", "title": "Walk the hull once a week"},
+                        ],
+                        "morning_sentence": None,
+                        "grid_time_and_place": None,
+                        "first_today": {"node_id": "h-slots", "title": "Read", "minimum": "One minute."},
+                    },
+                    "proposals_waiting": 1,
+                },
             },
-            "seq": 51,
+            "seq": 53,
             "day": "2026-12-07",
         },
-        "events_written": 2,
+        "events_written": 3,
         "world": {
             "proposals": [
                 {
                     "id": "<id1>",
-                    "kind": "link",
+                    "kind": "node",
+                    "status": "waiting",
+                    "result_id": None,
+                    "reason": None,
+                    "reason_source": None,
+                    "decision_reason": None,
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
+                    "depends_on": None,
+                },
+                {
+                    "id": "<id2>",
+                    "kind": "node",
                     "status": "confirmed",
-                    "result_id": "<id2>",
-                    "reason": "It helps.",
+                    "result_id": "<id3>",
+                    "reason": "A small look finds a leak early.",
                     "reason_source": "suggested:agent:chatgpt",
                     "decision_reason": None,
-                    "payload_json": '{"from": "h-b-only", "position": 1, "to": "g-c", "type": "SUPPORTS"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 5, '
+                    '"title": "Walk the hull once a week", '
+                    '"type": "Habit"}',
                     "depends_on": None,
-                }
+                },
             ],
-            "nodes": 25,
+            "nodes": 26,
             "live_links": 23,
             "drafts": [],
-            "events": 51,
+            "events": 53,
         },
     },
-    "refused_a_link_into_a_taken_place_in_a_kept_part": {
-        "refused": {"code": "refused", "rule": "one_node_per_position_under_a_parent", "path": "position"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "link",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"from": "h-b-only", "position": 1, "to": "g-c", "type": "SUPPORTS"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 23,
-            "drafts": [],
-            "events": 49,
-        },
-    },
-    "refused_a_candidate_with_no_parent_chosen": {
-        "refused": {"code": "refused", "rule": "choose_the_parent_first", "path": "parent_id"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Sail more", "type": "Goal"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 49,
-        },
-    },
-    "refused_a_candidate_under_a_node_that_is_not_a_goal": {
-        "refused": {"code": "refused", "rule": "the_parent_is_a_goal", "path": "parent_id"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Sail more", "type": "Goal"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 49,
-        },
-    },
-    "refused_a_candidate_goal_with_no_test_of_done": {
-        "refused": {"code": "refused", "rule": "this_stays_a_draft_until_it_is_whole", "path": "fields"},
-        "events_written": 0,
-        "world": {
-            "proposals": [
-                {
-                    "id": "<id1>",
-                    "kind": "node",
-                    "status": "waiting",
-                    "result_id": None,
-                    "reason": None,
-                    "reason_source": None,
-                    "decision_reason": None,
-                    "payload_json": '{"title": "Sail more", "type": "Goal"}',
-                    "depends_on": None,
-                }
-            ],
-            "nodes": 25,
-            "live_links": 22,
-            "drafts": [],
-            "events": 49,
-        },
-    },
-    "confirmed_a_candidate_with_its_parent_chosen": {
+    "confirmed_a_step_in_a_kept_part_makes_the_step": {
         "returned": {
             "ok": True,
             "result": {
@@ -3313,27 +1787,27 @@ EXPECTED = {
                 "undoable": True,
             },
             "events": [
-                {"id": "<id3>", "seq": 52, "kind": "proposal_confirmed"},
-                {"id": "<id4>", "seq": 50, "kind": "changed"},
-                {"id": "<id5>", "seq": 51, "kind": "changed"},
+                {"id": "<id3>", "seq": 53, "kind": "proposal_confirmed"},
+                {"id": "<id4>", "seq": 51, "kind": "changed"},
+                {"id": "<id5>", "seq": 52, "kind": "changed"},
             ],
             "undo": {"operation": "reverse_event", "event_id": "<id3>"},
             "patch": {
-                "base_seq": 49,
+                "base_seq": 50,
                 "nodes": [
                     {
                         "node_id": "<id2>",
-                        "type": "goal",
-                        "state": "goal",
-                        "title": "Sail more",
+                        "type": "step",
+                        "state": "active",
+                        "title": "Book the survey",
                         "owner": "person",
-                        "icon": "target",
+                        "icon": "check",
                         "image": None,
-                        "priority": "n",
-                        "target": 0,
+                        "priority": "i",
+                        "target": 1,
                         "done_today": 0,
-                        "level": 0,
-                        "badge": "0 due",
+                        "level": 0.0,
+                        "badge": "0/1",
                         "time_slots": [],
                         "next_step": None,
                         "ready": False,
@@ -3343,18 +1817,17 @@ EXPECTED = {
                         "even_just": None,
                         "suggested_next": False,
                         "goal_colour": None,
-                        "actions": ["open_block", "confirm_achieved", "add_successor", "details", "why", "history"],
+                        "actions": ["done", "skip", "details", "why", "history"],
                         "undo_event_id": None,
                         "ack_event_id": None,
-                        "seq": 51,
-                        "label": "Sail more, Goal",
-                        "not_broken_down": True,
+                        "seq": 52,
+                        "label": "Book the survey, Step, 0 of 1 today",
                     }
                 ],
-                "cells": [{"cell": "2-1", "node_id": "<id2>"}],
-                "header": {"proposals_waiting": 0},
+                "cells": [{"cell": "2-6", "node_id": "<id2>"}],
+                "header": {"proposals_waiting": 1},
             },
-            "seq": 52,
+            "seq": 53,
             "day": "2026-12-07",
         },
         "events_written": 3,
@@ -3365,17 +1838,30 @@ EXPECTED = {
                     "kind": "node",
                     "status": "confirmed",
                     "result_id": "<id2>",
-                    "reason": "I would like that.",
+                    "reason": "In my words.",
                     "reason_source": "person",
                     "decision_reason": None,
-                    "payload_json": '{"title": "Sail more", "type": "Goal"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Book the survey", "type": "Step"}',
                     "depends_on": None,
-                }
+                },
+                {
+                    "id": "<id3>",
+                    "kind": "node",
+                    "status": "waiting",
+                    "result_id": None,
+                    "reason": None,
+                    "reason_source": None,
+                    "decision_reason": None,
+                    "payload_json": '{"parent_id": "g-b", "position": 5, "title": '
+                    '"Walk the hull once a week", "type": '
+                    '"Habit"}',
+                    "depends_on": None,
+                },
             ],
             "nodes": 26,
             "live_links": 23,
             "drafts": [],
-            "events": 52,
+            "events": 53,
         },
     },
     "confirmed_a_square_step_with_the_suggested_words": {
@@ -3590,7 +2076,6 @@ EXPECTED = {
                         "morning_sentence": None,
                         "grid_time_and_place": None,
                         "first_today": {"node_id": "h-slots", "title": "Read", "minimum": "One minute."},
-                        "setup_theme": None,
                     },
                     "proposals_waiting": 0,
                 },
@@ -3828,16 +2313,12 @@ RULES = [
     "a_decision_is_confirm_or_reject",
     "an_edit_names_what_to_change",
     "an_unknown_field_is_refused",
-    "choose_the_parent_first",
-    "confirm_the_node_first",
     "deciding_a_proposal_happens_in_the_app",
     "fields_are_a_list_of_names_and_values",
     "no_such_proposal",
     "one_reason_not_two",
-    "parent_id_is_an_id",
     "proposal_id_is_needed",
     "reason_is_text",
-    "the_parent_is_a_goal",
     "there_are_no_words_to_use",
     "this_proposal_is_already_decided",
     "this_stays_a_draft_until_it_is_whole",
@@ -3859,7 +2340,7 @@ def test_every_case_is_recorded_and_no_other():
 def test_the_cases_hold_both_refusals_and_successes():
     refused = [n for n, a in EXPECTED.items() if "refused" in a]
     returned = [n for n, a in EXPECTED.items() if "returned" in a]
-    assert len(refused) >= 25 and len(returned) >= 20
+    assert len(refused) >= 25 and len(returned) >= 10
     assert all(EXPECTED[n]["events_written"] == 0 for n in refused), "a refusal writes nothing"
     assert all(EXPECTED[n]["events_written"] >= 1 for n in returned if not n.endswith("replays"))
 

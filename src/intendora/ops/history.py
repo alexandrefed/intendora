@@ -1,15 +1,19 @@
-"""The history of a node, of a day, or of everything: events newest first, each with a plain sentence (architecture 8.2 `read_history`).
+"""The history of a node, of a day, or of everything: events newest first, each with a plain sentence.
 
-A read only. The events that only record what the page showed (`note_shown`, AD-21) are left out unless asked for. The stored
+A read only. The events that only record what the page showed are left out unless asked for. The stored
 `before_json` and `after_json` are never returned: a sentence says what happened.
 """
 
+import json
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 
+from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Invalid, NotFound
+from intendora.ops import Invalid, NotFound, Refused, obstacles
 from intendora.ops.day import parse_date
+from intendora.ops.events import NothingMatched, to_json
+from intendora.ops.links import taken_position_message
 
 PAGE_SIZE = 20
 VERBS = {
@@ -49,6 +53,10 @@ def _wording(row):
     name = str(row["title"] or row["node_id"]).rstrip(".")  # the sentence ends once, whatever the title ends with
     if row.get("op") == "roll_day":  # the day turned: a finished Step leaves its square and keeps its link
         return f"Intendora moved {name} off today's grid: it was finished on an earlier day."
+    if (
+        row.get("op") == "apply_with_yes"
+    ):  # the AI asked, the person said yes in the chat: the page adds `through [AI], yes in the chat`
+        return f"{_who(row['actor'])} added {name}."
     verb = VERBS.get(kind, kind.replace("_", " "))
     return f"{_who(row['actor'])} {verb} {name}."
 
@@ -62,7 +70,7 @@ def _reversal(store, event_id):
     (None when it can be reversed). The sentence comes from `record.check_reversible`, the one place those refusals live."""
     from intendora.ops import OpError, record
 
-    by = store.query(q.EVENT_FOR_REVERSAL_10E1, {"id": event_id})
+    by = store.query(q.EVENT_FOR_REVERSAL, {"id": event_id})
     try:
         record.check_reversible(store, event_id)
     except OpError as refusal:
@@ -91,19 +99,14 @@ def read_history(store, node_id=None, day=None, page=1, include_note_shown=False
         for extra in ("time_slot", "note", "evidence"):
             if r.get(extra) is not None:
                 event[extra] = r[extra]
+        event["why"] = r.get("why")  # the one line of why the writer gave, or null
         event["wording"] = _wording(r)
         event["reversed_by"], event["cannot_reverse"] = _reversal(store, r["id"])
         events.append(event)
     return {"events": events, "page": page, "page_size": PAGE_SIZE, "total": len(rows)}
 
 
-# ---------------------------------------------------------------- reversing a change, and rebuilding a day (step 10e1; architecture 8.4, 7.6)
-import json  # noqa: E402
-
-from intendora import model as m  # noqa: E402
-from intendora.ops import Refused  # noqa: E402
-from intendora.ops.events import NothingMatched, to_json  # noqa: E402
-
+# ---------------------------------------------------------------- reversing a change, and rebuilding a day
 AGAIN = "This was changed again since. Reverse the later change first."
 CREATED = "This change created something, so there is nothing to restore. Archive it instead."
 # The operations whose `changed` events hold the state they replaced (`before_json`) and the state they set (`after_json`).
@@ -157,7 +160,7 @@ def _target(tx, found):
     """`(kind, current props, id, from node id)` of what the event changed: a link, a node or the settings."""
     if found["link_id"]:
         for typ in _LINK_KINDS:
-            rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": found["link_id"]})
+            rows = tx.query(q.LINK_BY_ID[typ], {"id": found["link_id"]})
             if rows:
                 return "link", dict(rows[0]["props"]), (typ, found["link_id"], rows[0]["from_id"], rows[0]["to_id"])
         raise NotFound("no_such_link", f"There is no link '{found['link_id']}'.", "event_id")
@@ -174,7 +177,7 @@ def _target(tx, found):
 
 def _write(tx, kind, ident, props):
     if kind == "link":
-        updated = tx.query(q.UPDATE_LINK_BY_ID_10A1[ident[0]], {"id": ident[1], "props": props})
+        updated = tx.query(q.UPDATE_LINK_BY_ID[ident[0]], {"id": ident[1], "props": props})
         ok = updated and updated[0]["n"] == 1
     elif kind == "node":
         ok = tx.query(q.UPDATE_NODE, {"id": ident, "props": props})
@@ -192,7 +195,7 @@ def _link_position_free(tx, ident, props, wanted):
     if tx.query(q.POSITION_TAKEN, {"parent": parent, "position": position, "child": ident[2]})[0]["n"]:
         raise Refused(
             "one_node_per_position_under_a_parent",
-            "That position is used by something else now. Move that first.",
+            taken_position_message(tx.query, parent, ident[2]),
             "event_id",
         )
 
@@ -201,14 +204,14 @@ def end_links(tx, link_ids, at):
     """End each link by its id the way `archive_node` does: `ended_at` set, the position kept as `position_was`."""
     for link_id in link_ids:
         for typ in _LINK_KINDS:
-            rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": link_id})
+            rows = tx.query(q.LINK_BY_ID[typ], {"id": link_id})
             if rows:
                 stored = rows[0]["props"]
                 props = {k: v for k, v in stored.items() if k != "position"}
                 props["ended_at"] = at
                 if "position" in stored:
                     props["position_was"] = stored["position"]
-                tx.query(q.UPDATE_LINK_BY_ID_10A1[typ], {"id": link_id, "props": props})
+                tx.query(q.UPDATE_LINK_BY_ID[typ], {"id": link_id, "props": props})
                 break
 
 
@@ -218,7 +221,7 @@ _end_links = end_links  # the name the rest of this module uses
 def reopen_links(tx, link_ids):
     for link_id in link_ids:
         for typ in _LINK_KINDS:
-            rows = tx.query(q.LINK_BY_ID_10A1[typ], {"id": link_id})
+            rows = tx.query(q.LINK_BY_ID[typ], {"id": link_id})
             if rows:
                 stored = rows[0]["props"]
                 props = {k: v for k, v in stored.items() if k not in ("ended_at", "position_was")}
@@ -236,11 +239,33 @@ def reopen_links(tx, link_ids):
                         props["waiting"] = True
                     else:
                         props["position"] = was
-                tx.query(q.UPDATE_LINK_BY_ID_10A1[typ], {"id": link_id, "props": props})
+                tx.query(q.UPDATE_LINK_BY_ID[typ], {"id": link_id, "props": props})
                 break
 
 
 _reopen_links = reopen_links  # the name the rest of this module uses
+
+
+def _plans_split(snapshot):
+    """`(snapshot without the plan keys, plans or None)`: an event's obstacle plans, as the list `obstacles` or as the older text `obstacles_json`.
+
+    An event recorded before schema 4 holds the plans as text; it is read here as the same list, so undoing it puts back Obstacle nodes, never the old
+    property. A text that does not parse is logged and read as no plans.
+    """
+    rest = {k: v for k, v in snapshot.items() if k not in ("obstacles", "obstacles_json")}
+    if "obstacles" in snapshot:
+        listed = snapshot["obstacles"]
+    elif isinstance(snapshot.get("obstacles_json"), str):
+        try:
+            listed = json.loads(snapshot["obstacles_json"])
+        except ValueError:
+            obstacles.LOG.error("damaged saved JSON in an event, plans not restored: field obstacles_json")
+            return rest, None
+    else:
+        return rest, None
+    if not isinstance(listed, list):
+        return rest, None
+    return rest, [{"when": p.get("when"), "i_will": p.get("i_will")} for p in listed if isinstance(p, dict)]
 
 
 def check_restore(tx, found):
@@ -249,6 +274,10 @@ def check_restore(tx, found):
     if before is None:
         raise Refused("a_change_that_created_something_is_archived", CREATED, "event_id")
     kind, props, ident = _target(tx, found)[0:3]
+    before, _ = _plans_split(before)
+    after, after_plans = _plans_split(after)
+    if kind == "node" and after_plans is not None and obstacles.plans_of(tx.query, ident) != after_plans:
+        raise Refused("this_was_changed_again_since", AGAIN, "event_id")
     if "links_ended" in after or "links_ended" in before:  # an archiving, or the reversal of one
         if "links_ended" in after and props.get("archived_at") is None:
             raise Refused("this_was_changed_again_since", AGAIN, "event_id")
@@ -273,15 +302,24 @@ def restore_change(tx, found, check=True):
         raise Refused("a_change_that_created_something_is_archived", CREATED, "event_id")
     if check:
         check_restore(tx, found)
+    kind, props, ident = _target(tx, found)[0:3]
+    before, before_plans = _plans_split(before)
+    after, after_plans = _plans_split(after)
     if "links_ended" in after or "links_ended" in before:  # an archiving, or the reversal of one
         return _restore_archive(tx, found, before, after, check)
-    kind, props, ident = _target(tx, found)[0:3]
     set_by_event = _state_of(after)
     keys = (set(before) | set(set_by_event)) - _META
     wanted = {k: before.get(k) for k in keys}
     if kind == "link":
         _link_position_free(tx, ident, props, wanted)
     now_state = {k: _plain_value(props.get(k)) for k in keys}
+    plans_back = None
+    if kind == "node" and (
+        before_plans is not None or after_plans is not None
+    ):  # the plans are Obstacle nodes (ADR 0008)
+        plans_back = before_plans if before_plans is not None else []
+        now_state["obstacles"] = obstacles.plans_of(tx.query, ident)
+        obstacles.put_plans(tx, ident, plans_back)
     for k, v in wanted.items():
         if v is None:
             props.pop(k, None)
@@ -292,10 +330,12 @@ def restore_change(tx, found, check=True):
     node_id = ident[2] if kind == "link" else ident if kind == "node" else None
     link_id = ident[1] if kind == "link" else None
     shaped = {"settings": wanted} if kind == "settings" else wanted
+    if plans_back is not None:
+        shaped = {**shaped, "obstacles": plans_back}
     return node_id, link_id, {**named, **now_state}, {**named, **shaped}
 
 
-def _restore_archive(tx, found, before, after, check):  # noqa: ARG001
+def _restore_archive(tx, found, before, after, _check):
     """An archiving is put back (the node unarchived, its ended links reopened); the reversal of one is put back by archiving again."""
     kind, props, node_id = _target(tx, found)[0:3]
     if "links_ended" in after:  # the archiving itself
@@ -323,7 +363,7 @@ def _restore_archive(tx, found, before, after, check):  # noqa: ARG001
     )
 
 
-class _Rebuilt(Exception):  # noqa: N818
+class _Rebuilt(Exception):
     def __init__(self, body):
         super().__init__("rebuilt")
         self.body = body
@@ -342,14 +382,14 @@ def rebuild_day(store, day, *, now=None):
     the_day = parse_date(day) if isinstance(day, str) else day
 
     def job(tx):
-        for found in tx.query(q.EVENTS_AFTER_DAY_10E1, {"day": the_day}):
+        for found in tx.query(q.EVENTS_AFTER_DAY, {"day": the_day}):
             if found["kind"] != "changed" or found["before_json"] is None:
                 continue
             if found["op"] == "answer_date_question":
                 dates.restore_answer(tx, found)
             elif found["op"] in RESTORABLE_OPS:
                 restore_change(tx, found, check=False)
-        tx.query(q.DELETE_EVENTS_AFTER_DAY_10E1, {"day": the_day})
+        tx.query(q.DELETE_EVENTS_AFTER_DAY, {"day": the_day})
         ctx = context_for(tx.query, "person", "web", now=now)
         # "As it stood at the end of that day": the person's today is that day, so what is said about today (the header) is that day's
         end = day_ops.day_start_at(the_day + timedelta(days=1), ctx.settings) - timedelta(seconds=1)

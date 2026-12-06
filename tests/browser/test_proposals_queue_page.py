@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 10d: he decides on each waiting proposal in the Proposals queue with his own reason (Story 9.4; EXPERIENCE.md menu row `Proposals` "its row shows how many are waiting"; the mock-up view
 "2. Proposals queue"; Story 7.3's `Use these words`). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -27,19 +26,10 @@ DOM contract the builder implements (derived: the same hooks as the setup screen
 """
 
 import re
+from datetime import timedelta
 
 import pytest
-from support_page_steps import (  # noqa: F401  (`browser` is a fixture used by name)
-    BROWSER,
-    DESKTOP,
-    MONDAY,
-    PHONE,
-    VIEWPORTS,
-    Page,
-    browser,
-    service,
-    tall_enough,
-)
+from support_page_steps import BROWSER, MONDAY, PHONE, VIEWPORTS, Page, service, tall_enough
 from support_panel_and_notice_pages import open_panel_of
 
 from conftest import mod
@@ -48,20 +38,15 @@ pytestmark = [pytest.mark.browser, BROWSER]
 
 PARENT = "g-pantry"
 TITLE_A, TITLE_B = "Order the varnish", "Walk the shelves weekly"
-REASON_A, REASON_B, REASON_LINK = (
+REASON_A, REASON_B = (
     "The hull cannot be finished without it.",
     "A small look finds a leak early.",
-    "Ordering is what lets this branch move.",
 )
 OWN = "Because I will not start without it."
 REFUSAL = "Say why, in your own words, or use the suggested ones."
 DATE_WORDS = "This stays a draft until it has a date."
 LIST = '[data-list="proposals"]'
 ONE = f"{LIST} [data-proposal]"
-
-
-def keep_part(store, *keys):
-    store.query("MATCH (s:Settings {key:'settings'}) SET s.setup_kept = $k RETURN s.key AS k", {"k": list(keys)})
 
 
 def who(store):
@@ -71,64 +56,37 @@ def who(store):
     return {"actor": f"agent:{made['slug']}", "via": f"ai:{made['id']}", "connection": made["id"]}
 
 
-def propose(store, who_, nodes, links=(), session="block", question="5.2", scope=PARENT):
+def propose(store, who_, body, later=0):
     out = mod("ops.proposals").propose(
-        store,
-        {"session": session, "question": question, "scope": scope, "nodes": nodes, "links": list(links)},
-        now=MONDAY,
-        **who_,
+        store, {"parent_id": PARENT, **body}, now=MONDAY + timedelta(minutes=later), **who_
     )
-    return [p["id"] for p in out["result"]["proposals"]]
+    return out["result"]["proposals"][0]["id"]
 
 
 def batch(store):
-    """A Step, a Habit, and the link of the Step under g-pantry at position 4; the part is kept (outside a session)."""
-    keep_part(store, f"block:{PARENT}")
-    ids = propose(
-        store,
-        who(store),
-        [
-            {"handle": "a", "type": "Step", "title": TITLE_A, "suggested_reason": REASON_A},
-            {"handle": "b", "type": "Habit", "title": TITLE_B, "suggested_reason": REASON_B},
-        ],
-        [{"type": "SUPPORTS", "from": "a", "to": PARENT, "position": 4, "suggested_reason": REASON_LINK}],
-    )
-    batch.ids = ids
-    return ids
-
-
-def only_step_and_link(store):
-    keep_part(store, f"block:{PARENT}")
-    batch.ids = propose(
-        store,
-        who(store),
-        [{"handle": "a", "type": "Step", "title": TITLE_A, "suggested_reason": REASON_A}],
-        [{"type": "SUPPORTS", "from": "a", "to": PARENT, "position": 4, "suggested_reason": REASON_LINK}],
-    )
+    """A Step at position 4 and a Habit at position 5, each for one empty square under g-pantry."""
+    who_ = who(store)
+    batch.ids = [
+        propose(store, who_, {"position": 4, "type": "Step", "title": TITLE_A, "reason": REASON_A}),
+        propose(store, who_, {"position": 5, "type": "Habit", "title": TITLE_B, "reason": REASON_B}, later=1),
+    ]
+    return batch.ids
 
 
 def milestone(store):
-    keep_part(store, f"block:{PARENT}")
-    batch.ids = propose(
-        store,
-        who(store),
-        [
+    batch.ids = [
+        propose(
+            store,
+            who(store),
             {
+                "position": 6,
                 "type": "Milestone",
                 "title": "Varnish is on",
-                "test_of_done": "Two coats, dry to the touch.",
-                "suggested_reason": "It ends the hull work.",
-            }
-        ],
-    )
-
-
-def candidate(store):
-    keep_part(store, "morning-1")
-    batch.ids = propose(
-        store, who(store), [{"type": "Habit", "title": "A fixed Saturday slot", "suggested_reason": "It worked for the course."}],
-        session="morning-1", question="3.1", scope="centre",
-    )  # fmt: skip
+                "fields": {"test_of_done": "Two coats, dry to the touch."},
+                "reason": "It ends the hull work.",
+            },
+        )
+    ]
 
 
 def status_of(store, pid):
@@ -171,7 +129,7 @@ def test_the_menu_row_counts_the_waiting_proposals_and_opens_them_one_at_a_time_
     with service(seed=batch) as svc:
         p = Page(browser, svc.url, viewport)
         try:
-            assert count_of(p) == 3
+            assert count_of(p) == 2
             open_queue(p)
             region = p.page.locator(LIST)
             assert region.get_attribute("role") == "region"
@@ -183,7 +141,7 @@ def test_the_menu_row_counts_the_waiting_proposals_and_opens_them_one_at_a_time_
                 button = key(p, name)
                 assert button.count() == 1 and tall_enough(button.bounding_box()), name
             assert TITLE_A not in p.page.locator(".board").inner_text(), "a proposal is on the grid"
-            assert count_of(p) == 3, "opening the queue changed a count"
+            assert count_of(p) == 2, "opening the queue changed a count"
             p.settle()
             assert p.writes() == [] and p.errors == []
             if p.phone:
@@ -252,24 +210,24 @@ def test_confirming_with_my_own_words_sends_one_write_creates_the_node_and_goes_
                 "the node was not created"
             )
             assert p.poll(lambda: TITLE_B in shown_title(p)), "the next proposal does not show"
-            assert count_of(p) == 2
+            assert count_of(p) == 1
             assert p.board_same() and p.errors == []
         finally:
             p.close()
 
 
 def test_use_these_words_fills_the_field_and_confirm_sends_the_suggestion_and_no_reason(browser):
-    with service(seed=only_step_and_link) as svc:
+    with service(seed=batch) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
             open_queue(p)
             field(p).fill("It is only a step.")
             p.hit(key(p, "Confirm"))
             assert p.poll(lambda: status_of(svc.store, batch.ids[0]) == "confirmed")
-            assert p.poll(lambda: REASON_LINK in p.visible_text(ONE)), "the link's proposal did not follow the node's"
+            assert p.poll(lambda: REASON_B in p.visible_text(ONE)), "the next proposal did not follow"
             p.settle()  # the page may still repaint the card once more after the decision's own answer
             p.hit(key(p, "Use these words"))
-            assert field(p).input_value() == REASON_LINK
+            assert field(p).input_value() == REASON_B
             before = len(p.posts("decide_proposal"))
             answer = p.hit_and_wait_for(key(p, "Confirm"), "decide_proposal")
             assert answer["ok"] is True, answer
@@ -277,7 +235,7 @@ def test_use_these_words_fills_the_field_and_confirm_sends_the_suggestion_and_no
             assert sent["use_suggested_reason"] is True and "reason" not in sent, sent
             link = svc.store.query(
                 "MATCH (:Node)-[r:SUPPORTS]->(:Node {id:$p}) WHERE r.reason = $r RETURN r.reason_source AS s",
-                {"p": PARENT, "r": REASON_LINK},
+                {"p": PARENT, "r": REASON_B},
             )
             assert len(link) == 1 and link[0]["s"].startswith("suggested:agent:"), link
         finally:
@@ -285,8 +243,8 @@ def test_use_these_words_fills_the_field_and_confirm_sends_the_suggestion_and_no
 
 
 # ---------------------------------------------------------------- rejecting
-def test_reject_sends_one_write_and_what_builds_on_it_says_so_and_can_only_be_rejected(browser):
-    with service(seed=only_step_and_link) as svc:
+def test_reject_sends_one_write_and_the_proposal_is_rejected(browser):
+    with service(seed=batch) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
             open_queue(p)
@@ -295,11 +253,7 @@ def test_reject_sends_one_write_and_what_builds_on_it_says_so_and_can_only_be_re
             sent = p.body_of(p.posts("decide_proposal")[0])
             assert sent["decision"] == "reject" and sent["proposal_id"] == batch.ids[0], sent
             assert status_of(svc.store, batch.ids[0]) == "rejected" and nodes_titled(svc.store, TITLE_A) == []
-            assert p.poll(lambda: "Depends on a rejected proposal" in p.visible_text(LIST)), p.text()
-            assert key(p, "Reject").count() == 1 and key(p, "Confirm").count() == 0, (
-                "a proposal built on a rejected one cannot be confirmed"
-            )
-            assert status_of(svc.store, batch.ids[1]) == "depends_on_rejected"
+            assert status_of(svc.store, batch.ids[1]) == "waiting"
         finally:
             p.close()
 
@@ -354,30 +308,12 @@ def test_a_milestone_with_no_date_asks_for_it_and_confirm_sends_the_date(browser
 
 
 # ---------------------------------------------------------------- a candidate that waits for the related Goals
-def test_a_candidate_that_waits_for_the_related_goals_offers_a_parent_and_confirm_sends_it(browser):
-    with service(seed=candidate) as svc:
-        p = Page(browser, svc.url, PHONE)
-        try:
-            open_queue(p)
-            assert "related Goals" in p.visible_text(ONE), p.visible_text(ONE)
-            chooser = p.page.locator(f"{ONE} select")
-            p.need(f"{ONE} select")
-            assert chooser.locator("option").count() >= 2
-            chooser.select_option(PARENT)
-            field(p).fill(OWN)
-            answer = p.hit_and_wait_for(key(p, "Confirm"), "decide_proposal")
-            assert answer["ok"] is True, answer
-            sent = p.body_of(p.posts("decide_proposal")[0])
-            assert sent["parent_id"] == PARENT and sent["reason"] == OWN, sent
-            assert len(nodes_titled(svc.store, "A fixed Saturday slot")) == 1
-        finally:
-            p.close()
 
 
 # ---------------------------------------------------------------- a square a waiting proposal touches has a row to it
 def test_the_panel_of_a_square_a_proposal_touches_offers_a_row_to_that_proposal_and_another_square_does_not(browser):
-    """Story 9.4: "a square that a waiting proposal touches, when its panel opens, then it offers a row to that proposal". The link proposal of the batch touches `g-pantry`
-    (its parent); a square nothing touches has no such row. Derived hook: `button[data-action="open_proposal"]`, whose words name a proposal; it opens the queue on that proposal."""
+    """Story 9.4: "a square that a waiting proposal touches, when its panel opens, then it offers a row to that proposal". The proposals of the batch touch `g-pantry`
+    (their parent); a square nothing touches has no such row. Derived hook: `button[data-action="open_proposal"]`, whose words name a proposal; it opens the queue on that proposal."""
     with service(seed=batch) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
@@ -386,15 +322,17 @@ def test_the_panel_of_a_square_a_proposal_touches_offers_a_row_to_that_proposal_
             dialog = p.need('[role="dialog"]')
             row = dialog.locator('button[data-action="open_proposal"]')
             p.need('[role="dialog"] button[data-action="open_proposal"]')
-            assert row.count() == 1 and "proposal" in row.inner_text().lower() and tall_enough(row.bounding_box()), (
-                row.inner_text()
-            )
+            assert (
+                row.count() == 2
+                and "proposal" in row.first.inner_text().lower()
+                and tall_enough(row.first.bounding_box())
+            ), row.first.inner_text()
             p.settle()
             assert p.writes() == [], "opening a panel wrote something"
-            p.hit(row)
+            p.hit(row.first)
             p.need(ONE)
-            assert p.page.locator(LIST).count() == 1 and batch.ids[2] in p.page.eval_on_selector_all(
-                "[data-proposal]", "els => els.map(e => e.dataset.proposal)"
+            assert p.page.locator(LIST).count() == 1 and set(batch.ids) & set(
+                p.page.eval_on_selector_all("[data-proposal]", "els => els.map(e => e.dataset.proposal)")
             ), "the row did not open the proposal that touches the square"
             p.reload()  # leave the queue: a fresh overview, where a Step nothing touches opens its panel with a plain tap
             other = p.open_panel("s-clean-out")

@@ -41,7 +41,7 @@ import pytest
 from support_backup_restore_export import demo_store
 from support_place_move_retire import link_count, node_count, node_props
 from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, TZ, counts, good, new_key, nodes_of
-from support_setup_drafts_and_tools import refuse
+from support_store import refuse
 
 from conftest import mod
 

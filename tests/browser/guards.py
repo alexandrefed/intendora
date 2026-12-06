@@ -4,8 +4,7 @@
     internal_text(page)      the internal text visible on the page: `main` and every open sheet, dialog, menu and notice
     untappable_keys(page, check_size=True)    every key inside the viewport that is under 44 px tall (touch size only; overview squares exempt), or that something else is drawn over at its centre
 
-Both return a list of readable lines, empty when the screen is clean. A caller decides what a line costs: see `test_page_guards.py`, which lists them when
-INTENDORA_GUARDS_STRICT is unset and fails on them when it is 1.
+Both return a list of readable lines, empty when the screen is clean. A caller decides what a line costs: see `test_page_guards.py`, which fails on them.
 
 Rules read from the walks (29 Nov): a raw handle (`new:5.3.1`, `g-1a2b3c4d`), an unfilled slot (`[centre goal]`), `PLACEHOLDER`, a stray `.?`, `undefined`, `null`, `NaN` or
 `[object Object]` is never meant for a person; a key is at least 44 px tall and nothing covers it. A key scrolled out of the viewport is skipped (a sticky bar scrolls it clear by design).

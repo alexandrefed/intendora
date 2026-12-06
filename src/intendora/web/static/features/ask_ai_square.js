@@ -62,8 +62,7 @@ export async function mount(app) {
         if (tab) tab.opener = null;
         const out = await app.write("square_prompt", body);
         const words = wordsOf(out);
-        // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        if (!words || !words.linked) {
+        if (!words?.linked) {
           if (tab) tab.close();
           return say(out.ok ? WORDS.copyFailed : out.message);
         }
@@ -80,11 +79,9 @@ export async function mount(app) {
         say("");
         // Written within the tap, with the words still on their way.
         const asked = app.write("square_prompt", body);
-        // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        const fullOf = (out) => (wordsOf(out) || {}).full || "";
+        const fullOf = (out) => wordsOf(out)?.full || "";
         try {
-          // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-          if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          if (window.ClipboardItem && navigator.clipboard?.write) {
             const blob = asked.then((out) => {
               if (!fullOf(out)) throw new Error(out.message || WORDS.copyFailed);
               return new Blob([fullOf(out)], { type: "text/plain" });

@@ -1,4 +1,4 @@
-"""The tools of slice 5b2: the daily question, the low-capacity day and the audits (Story 4.2).
+"""The tools for the daily question, the low-capacity day and the audits.
 
 `set_low_capacity` relays the person's own words (as `skip_session` does): the person, through this connection. The reads write
 nothing; the audits only report and never undo a write.
@@ -14,8 +14,9 @@ _KEY = {
 }
 
 
-def read_daily_question(store, caller):  # noqa: ARG001
-    """Read whether the person chose a daily question from you (`agent_company`) and the day it was last asked. Ask it only when `agent_company` is `daily_question` and it was not asked today."""
+def read_daily_question(store, caller):
+    """Whether the person chose a daily question from you (`agent_company` is `daily_question`) and the day it was last asked."""
+    del caller  # unused: the signature is fixed by its callers
     return daily_question.read_daily_question(store)
 
 

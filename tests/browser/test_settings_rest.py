@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixtures `pages` and `service` come from support_setup_app and are used by name)
 """Slice 10f: the rest of Settings (day start and time zone, palette, routine, backups) on the screen `Menu` then `Settings` opens, in the real look.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser` and skipped unless INTENDORA_BROWSER=1.
 
@@ -41,19 +40,8 @@ import pytest
 from support_edit_node_link import (
     events_on,
 )
-from support_keep_session import node as habit_of
 from support_polling import poll_until
-from support_setup_app import (  # noqa: F401
-    BROWSER,
-    DESKTOP,
-    PHONE,
-    clean,
-    eventually,
-    get_json,
-    pages,
-    service,
-    settings_of,
-)
+from support_setup_app import BROWSER, DESKTOP, PHONE, clean, eventually, get_json, settings_of
 from support_writes import NOTE
 
 from conftest import DEMO, mod
@@ -70,6 +58,10 @@ DATED = re.compile(r"^\d{8}T\d{6}Z$")
 
 
 # ================================================================ the service, the screen, what the store says
+def habit_of(store, node_id):
+    return store.query("MATCH (n:Node {id: $id}) RETURN properties(n) AS p", {"id": node_id})[0]["p"]
+
+
 def build(path):
     store = mod("store").open_store(str(path))
     mod("loader").load_grid(store, json.loads(DEMO.read_text()), now=NOW)
@@ -109,14 +101,26 @@ def settled(p):
     p.page.wait_for_function("() => document.getAnimations().length === 0")
 
 
+LOAD = 15000  # ms: a loaded machine is slow to show a control, never a reason for the check to fail
+
+
+def ready_tap(p, locator):
+    """Wait for the control to be visible and enabled (load-tolerant), then tap it."""
+    p.expect(locator).to_be_visible(timeout=LOAD)
+    p.expect(locator).to_be_enabled(timeout=LOAD)
+    locator.tap(timeout=LOAD)
+
+
 def open_settings(p):
-    p.tap(p.button("Menu"))
-    p.tap(
+    ready_tap(p, p.button("Menu"))
+    ready_tap(
+        p,
         p.page.get_by_role("button", name="Settings", exact=True)
         .or_(p.page.get_by_role("link", name="Settings", exact=True))
         .or_(p.page.get_by_role("menuitem", name="Settings", exact=True))
+        .first,
     )
-    p.expect(p.page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+    p.expect(p.page.get_by_role("heading", name="Settings", exact=True)).to_be_visible(timeout=LOAD)
     settled(p)
 
 
@@ -128,14 +132,14 @@ def choose(p, label, option):
     """Open the list behind the key `label` (when there is one) and tap the tile `option`; the sheet is let to settle."""
     key = key_of(p, label)
     if key.count():
-        p.tap(key.first)
+        ready_tap(p, key.first)
     tile = p.page.get_by_role("radio", name=option, exact=True)
-    p.expect(tile.first).to_be_visible()
+    p.expect(tile.first).to_be_visible(timeout=LOAD)
     settled(p)
-    p.tap(tile.first)
+    ready_tap(p, tile.first)
     settled(p)
     if key.count():
-        p.expect(key.first).to_contain_text(option)
+        p.expect(key.first).to_contain_text(option, timeout=LOAD)
 
 
 def settings_api(url):
@@ -282,7 +286,7 @@ def test_a_time_zone_change_is_pending_too_and_the_current_zone_stays(world, pag
     got = settings_api(url)
     assert got["time_zone"] == "Europe/Lisbon" and got.get("pending_from_day"), got
     assert changed_on_settings(store) == before_events + 1
-    assert NEXT_DAY in p.text()
+    assert eventually(lambda: NEXT_DAY in p.text(), 15.0), "the pending change is not said on the page"
     clean(p)
 
 

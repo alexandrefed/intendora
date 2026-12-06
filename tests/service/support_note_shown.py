@@ -6,7 +6,7 @@ body, the write result of architecture 8.1 (support_record_and_patch.good) or th
 Names the tests expect the builder to implement (architecture AD-21 and 8.2 row `note_shown`; Story 10.1; the brief gives the operation and what it
 sets, the field names are the tester's, "derived"):
     note_shown  {what, targets?, idempotency_key}
-        what     one of morning_strip, date_question, research_question, review_listing, revisit_question, low_capacity_suggestion
+        what     one of morning_strip, date_question, research_question, review_listing, low_capacity_suggestion
         targets  a list: node ids for date_question, research_question and review_listing; question ids for revisit_question; absent for the
                  two that name nothing
         sets (AD-21): morning_strip -> Settings.morning_strip_shown_day = the person's day; low_capacity_suggestion ->

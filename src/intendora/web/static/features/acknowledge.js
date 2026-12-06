@@ -1,8 +1,7 @@
-// What his agent did, and what he does about it (Story 8.1): in a square's panel while its agent work waits, and in the list the menu's
+// What his agent did, and what he does about it: in a square's panel while its agent work waits, and in the list the menu's
 // `Awaiting your acknowledgement` opens. Acknowledge or Reopen sends one `acknowledge` (the agent's done and the outcome); Review evidence only
 // shows the evidence the agent gave. The agent's name, its evidence and whether its AI was disconnected come from the service's own lists.
-// biome-ignore lint/correctness/noUnusedImports: existing finding, ratchet of 30 Nov
-import { read, write } from "/static/js/api.js";
+import { read } from "/static/js/api.js";
 
 const WORDS = {
   waiting: "Awaiting your acknowledgement",
@@ -31,15 +30,13 @@ export async function mount(app) {
     if (linked.ok) aIs = new Map((linked.answer.connections || []).map((c) => [c.slug, c]));
   }
   // The page makes no data call at load: the lists are read now only when the day says work waits, so the panel can name the agent at once.
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (((app.day && app.day.header) || {}).agent_work_waiting > 0) await refresh();
+    if ((app.day?.header)?.agent_work_waiting > 0) await refresh();
 
   const last = () => app.trail[app.trail.length - 1];
   // Who did it: `Done by <agent>`, and for an AI's work `, from <AI name>, disconnected` once its connection was disconnected.
   const byWords = (item) => {
     const link = aIs.get(item.agent);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const from = link && link.revoked_at ? `, from ${link.name}, disconnected` : "";
+    const from = link?.revoked_at ? `, from ${link.name}, disconnected` : "";
     return `Done by ${link ? link.name : item.agent}${from}`;
   };
 
@@ -126,8 +123,7 @@ export async function mount(app) {
     await refresh();
     if (list) return;
     away = last().el;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!away || !away.isConnected) return;
+    if (!away?.isConnected) return;
     list = el("section", "ack-list");
     list.dataset.list = "awaiting";
     list.setAttribute("role", "region");

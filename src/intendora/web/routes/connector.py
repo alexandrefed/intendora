@@ -1,4 +1,4 @@
-"""`GET /api/connector`: the two addresses an AI can be given (slice 11b-1), for the person only.
+"""`GET /api/connector`: the two addresses an AI can be given, for the person only.
 
 `public_address` is the public sign-in's address when the sign-in is on, else null. It was worked out once, when the app was built.
 """

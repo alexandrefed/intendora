@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 import support_setup_app
+from support_first_day import first_day_store, to_the_last_question
 from support_setup_app import BROWSER, NOW_MON
-from test_setup_first_day_app import first_day_store, to_the_last_question
 
 pytestmark = [pytest.mark.browser, BROWSER]
 

@@ -25,7 +25,6 @@ import re
 import sys
 
 import pytest
-from support_setup_app import pages  # noqa: F401
 from support_setup_app import service as private_service  # noqa: F401  (a fixture the tests take by name)
 from test_phone_browser import SQUARES, phone, served, sign_in, the_code  # noqa: F401
 

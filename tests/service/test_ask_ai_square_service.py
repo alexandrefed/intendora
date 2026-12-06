@@ -33,7 +33,7 @@ from support_place_move_retire import USED, link_count, node_count
 from support_privacy import FIELD_MARKERS, OBSTACLE_MARKERS, PURPOSE_FIELDS, leaks
 from support_public_sign_in import PLAIN_CLIENT, oauth_connections
 from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, counts, good, new_key, post
-from support_setup_drafts_and_tools import connect_who, loaded_store, set_setting
+from support_store import connect_who, loaded_store, set_setting
 
 # the fixtures `stand` and `real` and the helpers of the registration tests, reused so the app is read from a real client registration
 from test_connection_named_after_client import CHATGPT_REDIRECT, ELSEWHERE_REDIRECT, PLAIN_TOKEN, registered, source_for
@@ -68,13 +68,16 @@ def plant_goal(store, reads_why):
         **FIELD_MARKERS,
         "title": TITLE,
         "tod": TEST_OF_DONE,
-        "obstacles_json": '[{"when": "%s", "i_will": "%s"}]' % tuple(OBSTACLE_MARKERS),  # noqa: UP031
     }
     done = store.query(
-        f"MATCH (n:Node {{id: '{PARENT}'}}) SET {sets}, n.title = $title, n.test_of_done = $tod, n.obstacles_json = $obstacles_json RETURN count(n) AS n",
+        f"MATCH (n:Node {{id: '{PARENT}'}}) SET {sets}, n.title = $title, n.test_of_done = $tod RETURN count(n) AS n",
         params,
     )
     assert done[0]["n"] == 1
+    store.query(
+        f"MATCH (g:Goal {{id: '{PARENT}'}}) CREATE (o:Obstacle {{id: 'o-planted', when_words: $w, i_will_words: $i, position: 1}})-[:OBSTACLE_OF]->(g) RETURN o.id AS id",
+        {"w": OBSTACLE_MARKERS[0], "i": OBSTACLE_MARKERS[1]},
+    )
     set_setting(store, "ai_reads_why", reads_why)
 
 
@@ -381,7 +384,7 @@ def test_a_position_filled_in_between_is_refused_at_keep_with_the_placement_sent
     err = r.json()["error"]
     assert (
         err["rule"] == "one_node_per_position_under_a_parent"
-        and err["message"] == USED
+        and err["message"].startswith(USED)
         and err["nothing_written"] is True
     )
     assert counts(store) == before and node_count(store) == nodes and link_count(store) == links

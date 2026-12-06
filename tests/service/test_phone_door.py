@@ -96,10 +96,8 @@ DECLARED_OPERATIONS = (
     "set_low_capacity",
     "approve_connection",
     "revoke_ai",
-    "keep_session",
-    "save_draft",
-    "open_session",
-    "skip_session",
+    "save",
+    "remove",
 )
 FEATURE_ROUTES = {
     "/app-features.js",
@@ -107,7 +105,6 @@ FEATURE_ROUTES = {
 }  # the page split: declared in APP_PHONE_ROUTES or by a route module
 DECLARED_GETS = (
     "/",
-    "/page-modules.js",
     "/app-features.js",
     "/app-features.css",
     "/static/page.js",
@@ -121,7 +118,7 @@ DECLARED_GETS = (
     "/api/connector",
     "/api/health",
     "/api/settings",
-    "/api/setup/script",
+    "/api/setup/state",
 )
 
 
@@ -362,7 +359,6 @@ def test_1_step_5_no_session_the_page_goes_to_sign_in_and_everything_else_is_401
         "/api/health",
         "/api/connections",
         "/static/page.js",
-        "/page-modules.js",
         "/app-features.js",
         "/app-features.css",
     ):
@@ -930,8 +926,8 @@ def test_9_the_table_of_2_3_is_what_the_modules_declare():
         "connections": ({"/api/connections"}, {"approve_connection", "revoke_ai"}),
         "connector": ({"/api/connector"}, set()),
         "health": ({"/api/health"}, set()),
-        "keep": (set(), {"keep_session"}),
-        "setup": ({"/api/setup/script"}, {"save_draft", "open_session", "skip_session"}),
+        "setup": ({"/api/setup/state"}, set()),
+        "setup_save": (set(), {"save", "remove"}),
         "settings_rest": (
             {"/api/settings/screen"},
             set(),
@@ -948,7 +944,6 @@ def test_9_phone_reach_names_the_apps_own_routes_and_collects_the_modules():
     reach = mod("web.phone_reach")
     assert {
         "/",
-        "/page-modules.js",
         "/static/{path:path}",
         "/api/day",
         "/api/grid",
@@ -988,7 +983,7 @@ def test_9_phone_reach_names_the_apps_own_routes_and_collects_the_modules():
         "/api/health",
         "/api/settings",
         "/api/settings/screen",
-        "/api/setup/script",
+        "/api/setup/state",
         "/app",
         "/manifest.webmanifest",
         "/static/icons",
@@ -997,10 +992,8 @@ def test_9_phone_reach_names_the_apps_own_routes_and_collects_the_modules():
     assert set(operations) == {
         "approve_connection",
         "revoke_ai",
-        "keep_session",
-        "save_draft",
-        "open_session",
-        "skip_session",
+        "save",
+        "remove",
         "finish_review",
     }
 

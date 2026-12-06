@@ -22,8 +22,7 @@ export function mount(app) {
 }
 
 function mountMarkedAi({ before, day, nodeOf, apply, notice }) {
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  let rows = ((day.header && day.header.marked_through_ai) || []).slice();
+  let rows = ((day.header?.marked_through_ai) || []).slice();
   if (!rows.length) return;
   const newest = Math.max(...rows.map((r) => r.seq));
   let busy = false;
@@ -49,8 +48,7 @@ function mountMarkedAi({ before, day, nodeOf, apply, notice }) {
   const titleOf = (r) => {
     if (typeof r.title === "string" && r.title.trim()) return r.title;
     const n = nodeOf(r.node_id);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    return (n && n.title) || "";
+    return (n?.title) || "";
   };
 
   const paint = () => {
@@ -90,8 +88,7 @@ function mountMarkedAi({ before, day, nodeOf, apply, notice }) {
     if (!out.ok) return notice.problem(out.message);
     const patch = out.answer.patch || {};
     apply(patch);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const listed = patch.header && patch.header.marked_through_ai;
+    const listed = patch.header?.marked_through_ai;
     rows = Array.isArray(listed) ? listed.slice() : rows.filter((r) => r.event_id !== id);
     paint();
   });

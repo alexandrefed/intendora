@@ -1,4 +1,4 @@
-"""Statements of step 7e: the Dones that matter, what they earned, and the nearest Milestone of a square (decision 0010, points 3 and 4).
+"""Statements: the Dones that matter, what they earned, and the nearest Milestone of a square.
 
 A Done that matters carries `"matters": true` and its `reward` in its event's `after_json` (the way `record_event` writes it), so
 nothing else is stored: undoing the Done takes the reward out of every count.
@@ -9,7 +9,7 @@ REWARD_PREVIOUS = (
     f"MATCH (e:Event {{kind: 'done'}}) WHERE {_MATTERS} "
     "RETURN e.seq AS seq, e.day AS day, e.after_json AS after_json ORDER BY e.seq DESC LIMIT 1"
 )
-REWARD_ALL = (  # every kept Done that mattered, oldest first: the lines shown, for the 180-day guard, min_seen and the arcs (decision 0016)
+REWARD_ALL = (  # every kept Done that mattered, oldest first: the lines shown, for the 180-day guard, min_seen and the arcs
     f"MATCH (e:Event {{kind: 'done'}}) WHERE {_MATTERS} "
     "RETURN e.seq AS seq, e.day AS day, e.after_json AS after_json ORDER BY e.seq"
 )

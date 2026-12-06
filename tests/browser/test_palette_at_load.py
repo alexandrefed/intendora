@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Step 10f: the palette is painted at load from the day's header, with no request beyond the day read (Story 9.6; 6a3's rule "no second request at load"; 15a's "one note_shown is all the page sends"). BROWSER TEST MACHINE ONLY.
 Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -12,7 +11,7 @@ import json
 import pathlib
 
 import pytest
-from support_page_steps import BROWSER, MONDAY, VIEWPORTS, Page, browser, service  # noqa: F401
+from support_page_steps import BROWSER, MONDAY, VIEWPORTS, Page, service
 
 pytestmark = [pytest.mark.browser, BROWSER]
 

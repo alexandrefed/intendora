@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixtures `pages` and `service` come from support_setup_app and are used by name)
 """Step 12a, the privacy switch on the page: the person switches off his AI's reading of his why, his look back and his obstacle plans, and sees that it is off.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser` and skipped unless INTENDORA_BROWSER=1.
 
@@ -34,25 +33,16 @@ from support_privacy import (
     OBSTACLE_MARKERS,
     PRIVATE_MARKERS,
     leaks,
-    parts_with_drafts,
     planted_store,
 )
-from support_setup_app import (  # noqa: F401  (first: it puts tests/service on the path)
-    BROWSER,
-    DESKTOP,
-    get_json,
-    pages,
-    service,
-    settings_of,
-    squash,
-)
+from support_setup_app import BROWSER, DESKTOP, get_json, settings_of, squash
 
 pytestmark = [pytest.mark.browser, BROWSER]
 
 SWITCH = "Let connected AIs read my why and my look back"
 OFF_LINE = "Off. No connected AI reads your why or your look back."
 TOKEN = re.compile(r"itd_[A-Za-z0-9_-]{43}")
-READS = ("read_node", "goal_chain", "read_history", "read_grid", "read_day", "read_session_script")
+READS = ("read_node", "goal_chain", "read_history", "read_grid", "read_day", "read_setup")
 
 
 # ---------------------------------------------------------------- an AI that reads, with the key the page made
@@ -100,8 +90,6 @@ def arguments_for(tool):
     calls = [base]
     if "node_id" in props and "node_id" not in required:
         calls.append({"node_id": "g-centre"})
-    if "session" in props:
-        calls += [{"session": part} for part in parts_with_drafts()]
     return calls
 
 

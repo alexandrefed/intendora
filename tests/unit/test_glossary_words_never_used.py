@@ -6,8 +6,7 @@ listed in `NOT_ENFORCED` with their reason instead of being skipped silently (a 
 
 Text scanned (the exact fields, so a new field is a decision, not an accident):
 
-1. The served setup script `src/intendora/content/sessions.json` (`sessions-v2.json` is a byte-identical copy and is checked to stay
-   one). Per question: `text`, `why`, `ai_note`, `ai_guidance`, `note`, `stores_nothing_because`, `choices`, `alternative_answers`,
+1. The served setup script `src/intendora/content/sessions.json` (the one copy of it). Per question: `text`, `why`, `ai_note`, `ai_guidance`, `note`, `stores_nothing_because`, `choices`, `alternative_answers`,
    `text_variants[].text`. Per part: `title`, `label`, `label_later_runs`, `labels_by_run`, `purpose`, `ai_may`, `person_decides`,
    `good_enough`, `screen_notes`, `flow_steps`, `extra_sections[].heading` and `.text`. Per branch: `description` and its questions
    (same fields). The top-level `rules[].text`, `moments[].when`, `.where`, `.brings_back`, `triggers[].what`, `.offered`, and
@@ -50,7 +49,7 @@ NOT_ENFORCED = {
     word: ORDINARY
     for word in (
         "save", "script", "grid", "name", "off", "target", "revision", "version", "message", "comment", "complete", "home",
-        "menu", "exception", "entry", "current", "label", "note", "title", "stage", "refresh", "approve", "squares",
+        "menu", "exception", "entry", "current", "label", "title", "stage", "refresh", "approve", "squares",
     )
 }  # fmt: skip
 
@@ -62,10 +61,6 @@ _CANCEL = "closes an edit form, it does not reverse a recorded event (the glossa
 _ZOOM = "magnifies the page's picture, it is not a name for a goal's 3x3 (the glossary's trail)"
 _REJECT = "refuses a proposal, it does not reopen a reached Goal (the glossary's Reopen)"
 ALLOWED = {
-    (
-        "mcp tools",
-        "routine (the Habits of one goal)",
-    ): "the setup part's internal id, which decision 0018 keeps, glossed in the same words",
     ("content/reward_lines.json", "one of their tasks was literally"): _JOKE,
     ("content/reward_lines.json", "That task just proved him"): _JOKE,
     ("content/reward_lines.json", "ordinary finished tasks"): _JOKE,
@@ -90,7 +85,6 @@ ALLOWED = {
         "content/sessions.json",
         "parked or archived; nothing is deleted",
     ): "rule 8 offers a choice between two states; archived is its own state (the glossary's Archived row), and the sentence says no node is destroyed",
-    ("web/static/js/setup.js", "Reject"): _REJECT,
     ("web/static/features/proposals_queue.js", "Reject"): _REJECT,
 }
 
@@ -430,12 +424,6 @@ def test_the_page_scan_reads_shown_words_and_leaves_identifiers_keys_and_comment
     assert shown == ["Plan your daily action", "Move your   sub-goal"]
 
 
-def test_the_two_served_copies_stay_one():
-    assert (CONTENT / "sessions.json").read_bytes() == (CONTENT / "sessions-v2.json").read_bytes()
-    assert (CONTENT / "guide.md").read_bytes() == (CONTENT / "guide-v2.md").read_bytes()
-    assert (CONTENT / "connector.md").read_bytes() == (CONTENT / "connector-v2.md").read_bytes()
-
-
 def test_the_scan_has_something_to_look_at_in_every_source():
     seen = {}
     for source, _, text in everything_read():
@@ -443,11 +431,11 @@ def test_the_scan_has_something_to_look_at_in_every_source():
     for expected in (
         "content/sessions.json",
         "content/guide.md",
-        "content/connector.md",
         "mcp tools",
         "content/reward_lines.json",
     ):
         assert seen.get(expected, 0) > 5, expected
+    assert seen.get("content/connector.md", 0) > 0  # the connector instructions are two short paragraphs now
     assert sum(v for k, v in seen.items() if k.startswith("web/static")) > 100
 
 

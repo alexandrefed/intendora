@@ -1,9 +1,7 @@
-// The calm question for a passed date, and a research Step's yes or no (Story 10.4; experience/04-daily-use.md "When a date passes"). On the
+// The calm question for a passed date, and a research Step's yes or no. On the
 // details of a Goal, Milestone or Step whose date has passed, once: the question in the story's own words, its choices, and `Recorded. Undo`
 // after an answer. The service decides what an answer does (`answer_date_question`, `answer_research`); the page asks once because it notes the
 // question when it paints it (`note_shown`), and the square keeps its look: no mark, no red.
-// biome-ignore lint/correctness/noUnusedImports: existing finding, ratchet of 30 Nov
-import { read } from "/static/js/api.js";
 
 const WORDS = {
   milestone: "The target date has passed. Change the plan, re-date with a reason, shrink it, or drop it?",
@@ -31,7 +29,14 @@ const el = (tag, cls, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-const day = (value) => (value ? String(value).slice(0, 10) : null);
+// A month ("2026-12") is passed only after its last day; a full date is that day. Both forms of a stored month read the same.
+const day = (value) => {
+  if (!value) return null;
+  const text = String(value);
+  if (!/^\d{4}-\d{2}$/.test(text)) return text.slice(0, 10);
+  const last = new Date(Date.UTC(Number(text.slice(0, 4)), Number(text.slice(5, 7)), 0)).getUTCDate();
+  return `${text}-${String(last).padStart(2, "0")}`;
+};
 
 export async function mount(app) {
   const lastCtx = () => app.trail[app.trail.length - 1];
@@ -51,8 +56,7 @@ export async function mount(app) {
     return null;
   }
 
-  // biome-ignore lint/correctness/noUnusedFunctionParameters: existing finding, ratchet of 30 Nov
-  async function answer(view, node, operation, body, after) {
+  async function answer(node, operation, body, after) {
     app.notice.clearProblem();
     const out = await app.write(operation, { node_id: node.id, ...body }, lastCtx().centre);
     if (!out.ok) return app.notice.problem(out.message);
@@ -74,7 +78,7 @@ export async function mount(app) {
     refresh();
   }
 
-  function redateForm(view, node, block) {
+  function redateForm(node, block) {
     const form = el("div", "pd-redate");
     const date = el("input");
     date.type = "date";
@@ -102,7 +106,7 @@ export async function mount(app) {
       alert = null;
       if (!reason.value.trim()) return say(WORDS.needsReason);
       if (!date.value) return say(WORDS.needsDate);
-      answer(view, node, "answer_date_question", { answer: "redate", reason: reason.value.trim(), date: date.value });
+      answer(node, "answer_date_question", { answer: "redate", reason: reason.value.trim(), date: date.value });
     });
     form.append(dateLabel, date, reasonLabel, reason, save);
     block.append(form);
@@ -113,7 +117,7 @@ export async function mount(app) {
     const node = data.node;
     const kind = kindOf(node);
     if (!kind) return;
-    const centre = node.centre === true;
+    const centre = node.role === "centre";
     const block = el("section", "pd-question");
     block.dataset.question = kind;
     const asks = kind === "research" ? WORDS.research : centre ? WORDS.centre : WORDS.milestone;
@@ -127,18 +131,18 @@ export async function mount(app) {
       b.dataset.answer = choice;
       b.addEventListener("click", () => {
         if (choice === "redate") {
-          if (!block.querySelector(".pd-redate")) redateForm(view, node, block);
+          if (!block.querySelector(".pd-redate")) redateForm(node, block);
           return;
         }
-        if (kind === "research") return answer(view, node, "answer_research", { answer: choice });
+        if (kind === "research") return answer(node, "answer_research", { answer: choice });
         if (choice === "change_plan") {
-          return answer(view, node, "answer_date_question", { answer: choice }, async () => {
+          return answer(node, "answer_date_question", { answer: choice }, async () => {
             await app.openGrid(node.id);
             const ctx = lastCtx();
             if (ctx.centre === node.id) ctx.views.openBlock(node.id, null);
           });
         }
-        return answer(view, node, "answer_date_question", { answer: choice });
+        return answer(node, "answer_date_question", { answer: choice });
       });
       keys.append(b);
     }

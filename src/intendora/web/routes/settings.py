@@ -1,4 +1,4 @@
-"""`GET /api/settings`: the settings the person sees on the page (slice 12a2), for the person only.
+"""`GET /api/settings`: the settings the person sees on the page, for the person only.
 
 The answer is what the connector's `read_settings` returns, from the one operations function both call.
 """

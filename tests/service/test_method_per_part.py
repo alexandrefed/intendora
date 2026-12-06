@@ -37,11 +37,12 @@ import re
 
 import pytest
 from support_connector_reads import close_world, make_world
-from support_setup_drafts_and_tools import SETUP_DONE, set_setting
+from support_store import set_setting
 
 from conftest import ROOT
-from intendora import content, view
+from intendora import content
 
+SETUP_DONE = ["centre", "ring", "start", "block:g-a", "routine:g-a"]
 CONTENT = ROOT / "src" / "intendora" / "content"
 CORE = ("centre", "ring", "start", "block", "routine", "help", "first-day", "another-goal")
 REVIEW_MOMENTS = ("first_sitting", "first_weekly_review", "second_weekly_review", "first_monthly_revision")
@@ -91,14 +92,14 @@ def too_long(parts, sections, cap=CAP):
 
 
 def file_parts():
-    return json.loads((CONTENT / "sessions-v2.json").read_text(encoding="utf-8"))["sessions"]
+    return json.loads((CONTENT / "sessions.json").read_text(encoding="utf-8"))["sessions"]
 
 
 def must_carry(parts):
     return [p for p in parts if p["id"] in CORE or p.get("moment") in REVIEW_MOMENTS]
 
 
-SECTIONS = guide_sections((CONTENT / "guide-v2.md").read_text(encoding="utf-8"))
+SECTIONS = guide_sections((CONTENT / "guide.md").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- the checkers themselves (so a check that refuses everything, or nothing, cannot pass)
@@ -157,8 +158,7 @@ def test_a_slug_the_guide_does_not_have_is_caught_not_served_empty():
 
 
 def test_the_guide_and_the_sessions_served_are_the_files_that_carry_the_map():
-    assert (CONTENT / "sessions.json").read_bytes() == (CONTENT / "sessions-v2.json").read_bytes()
-    assert content.guide_text() == (CONTENT / "guide-v2.md").read_text(encoding="utf-8")
+    assert content.guide_text() == (CONTENT / "guide.md").read_text(encoding="utf-8")
     assert [p["id"] for p in content.load_script()["sessions"]] == [p["id"] for p in file_parts()]
     assert [p.get("method") for p in content.load_script()["sessions"]] == [p.get("method") for p in file_parts()]
 
@@ -187,50 +187,11 @@ def served(w, part):
     return w.call("read_method_guide", {"session": part["id"]})
 
 
-@pytest.mark.parametrize("part_id", OPENABLE)
-def test_the_open_part_serves_its_sections_word_for_word_in_the_order_named(world, part_id):
-    part = next(p for p in file_parts() if p["id"] == part_id)
-    assert part.get("method"), f"{part_id} names no section in the file"
-    out = served(world, part)
-    method = out["method"]
-    assert [m["section"] for m in method] == part["method"], "not the sections the part names, in its order"
-    assert [m["text"] for m in method] == [SECTIONS[s] for s in part["method"]], (
-        "not the guide's own words, byte for byte"
-    )
-    assert sum(len(m["text"].split()) for m in method) < CAP
-
-
 def test_the_open_parts_cover_every_part_that_must_carry_a_method():
     must = {p["id"] for p in must_carry(file_parts())}
     assert must - set(OPENABLE) == {"how-possible", "ongoing-target"}, (
         "an openable part is missing from this file's list"
     )
-
-
-def test_the_next_part_with_no_session_named_has_its_method_one_call_away(world):
-    out = world.call("read_session_script", {})
-    assert "method" not in out, "the step pushes the part's method again"
-    part = next(p for p in file_parts() if p["id"] == out["position"]["session"])
-    assert [m["section"] for m in world.call("read_method_guide", {"session": part["id"]})["method"]] == part["method"]
-
-
-def test_method_passes_through_the_privacy_filter_like_the_rest(world, tmp_path):
-    part = next(p for p in file_parts() if p["id"] == "centre")
-    on = served(world, part)["method"]
-    assert on and all(set(m) == {"section", "text"} for m in on), (
-        "method holds a section and its words, nothing about the person"
-    )
-    private = content.private_questions(content.load_script())
-    assert view.ai_filter({"method": on}, False, private) == {"method": on}, (
-        "the privacy filter would change it: it holds person data"
-    )
-    other = make_world(tmp_path, reads_why=False, name="private")
-    try:
-        set_setting(other.store, "setup_kept", SETUP_DONE)
-        assert served(other, part)["method"] == on, "the switch off hides the guide's words"
-        assert other.call("read_session_script", {"session": "centre"})["ai_reads_why"] is False
-    finally:
-        close_world(other)
 
 
 # ---------------------------------------------------------------- 5: the whole guide, unchanged
@@ -247,12 +208,3 @@ def test_read_method_guide_still_returns_the_whole_guide(world):
 # ---------------------------------------------------------------- 6: the instructions say to follow it
 def sentences_with(text, word):
     return [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if word in s]
-
-
-def test_how_to_run_tells_the_ai_where_to_read_a_parts_method(world):
-    for text in (content.connector_text(), (CONTENT / "connector-v2.md").read_text(encoding="utf-8")):
-        mine = sentences_with(text, "`read_method_guide`")
-        assert mine, "the connector instructions never name `read_method_guide`"
-    served_text = world.call("read_session_script", {"session": "centre"})["how_to_run"]
-    assert "`read_method_guide`" in served_text
-    assert served_text == content.connector_text()

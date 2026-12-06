@@ -400,10 +400,10 @@
   {
    "type": "SUPPORTS",
    "from": "h-market",
-   "to": "m-shop-list",
+   "to": "g-meals",
    "reason": "Fresh food from one place makes the list short.",
-   "position": 1,
-   "rank": 1
+   "position": 4,
+   "rank": 4
   },
   {
    "type": "SUPPORTS",

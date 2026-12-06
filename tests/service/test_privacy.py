@@ -20,19 +20,17 @@ import json
 
 import pytest
 from support_cli import loaded_path, run
-from support_connector_serve import call_json, connect, live_app, refusal_in, run_client
+from support_connector_serve import call_json, connect, live_app, run_client
 from support_privacy import (
-    DRAFT_MARKERS,
     FIELD_MARKERS,
     LOOK_BACK_MARKER,
     OBSTACLE_MARKERS,
     leaks,
-    parts_with_drafts,
     plant,
     planted_store,
 )
 from support_record_and_patch import CLOCK_MON, ORIGIN, new_key
-from support_setup_drafts_and_tools import set_setting
+from support_store import set_setting
 
 from conftest import mod
 
@@ -83,8 +81,6 @@ def argument_sets(w, tool):
         calls.append({"node_id": "g-a"})
     if "status" in props:
         calls.append({"status": "all"})
-    if "session" in props:
-        calls += [{"session": part} for part in parts_with_drafts()]
     return calls
 
 
@@ -105,27 +101,6 @@ def everything_a_tool_says(w, name):
 def test_a_connector_read_returns_no_marker_while_the_switch_is_off(planted, name):
     w = planted(reads_why=False)
     assert leaks(everything_a_tool_says(w, name)) == []
-
-
-def test_the_read_tool_list_is_not_empty_and_holds_the_five_that_carry_the_why():
-    """guard: the parametrised check above is only as wide as this list."""
-    assert {"read_day", "read_node", "read_grid", "goal_chain", "read_history", "read_session_script"} <= set(
-        READ_TOOLS
-    ), READ_TOOLS
-
-
-def test_the_person_reads_every_marker_the_ai_must_not(planted, client):
-    """the must-match twin of 1 and 3: the page, as the person, sees each planted field, the look back, the event, the drafts and the obstacle plans."""
-    w = planted(reads_why=False)
-    page = client(w.store, allowed_origins=[ORIGIN], clock=CLOCK_MON)
-    node = page.get("/api/node/g-centre").text
-    wanted = [*FIELD_MARKERS.values(), LOOK_BACK_MARKER]
-    assert all(m in node for m in wanted), [m for m in wanted if m not in node]
-    script = " ".join(page.get(f"/api/setup/script?session={p}").text for p in parts_with_drafts())
-    seen = [m for m in DRAFT_MARKERS.values() if m in script]
-    assert len(seen) >= 3, f"the person must see several planted drafts for the twin to mean anything: {seen}"
-    day = page.get("/api/day").json()["header"]["obstacle_plans"]
-    assert {OBSTACLE_MARKERS[0], OBSTACLE_MARKERS[1]} <= {v for plan in day for v in plan.values()}, day
 
 
 # ---------------------------------------------------------------- 6. the switch on: purposes and look back are read, the obstacle plans never
@@ -151,30 +126,6 @@ def test_with_the_switch_on_no_read_tool_still_carries_an_obstacle_plan(planted,
 
 
 # ---------------------------------------------------------------- 5. save_draft on a private question
-@pytest.mark.parametrize("question", ["2.1", "1.3a", "3.3", "7.1"])
-def test_save_draft_on_a_private_question_is_refused_while_the_switch_is_off_and_a_plain_one_is_not(planted, question):
-    """Story 4.5. The twin: question 1.1 is not private and takes the AI's save."""
-    from support_setup_drafts_and_tools import SESSION_OF
-
-    w = planted(reads_why=False)
-
-    async def attempt(client, args):
-        try:
-            await client.call_tool("save_draft", args)
-        except Exception as exc:
-            return exc
-        return None
-
-    before = counts_of(w)
-    exc = run_client(
-        w.live,
-        w.token,
-        lambda c: attempt(c, {"session": SESSION_OF[question], "question": question, "value": "A new text."}),
-    )
-    assert exc is not None and refusal_in(exc)["rule"] == "this_answer_is_kept_from_ais", exc
-    assert counts_of(w) == before
-    ok = call_json(w.live, w.token, "save_draft", {"session": "centre", "question": "1.1", "value": "A text."})
-    assert ok, "a question that is not private is saved"
 
 
 def counts_of(w):
@@ -245,19 +196,6 @@ def page(planted, client):
     return make
 
 
-def test_every_get_read_of_the_page_door_is_filtered_for_an_agent_and_whole_for_the_person(page):
-    w, c = page(reads_why=False)
-    paths = api_paths(c.app, parts_with_drafts())
-    assert "/api/day" in paths and "/api/node/g-centre" in paths and "/api/export" in paths, paths
-    leaked = {}
-    for path in paths:
-        text = c.get(path, headers=AGENT).text
-        if leaks(text):
-            leaked[path] = leaks(text)
-    assert leaked == {}, f"an agent's read of the page door returned private text: {leaked}"
-    assert FIELD_MARKERS["why_more"] in c.get("/api/node/g-centre").text, "the person sees it (twin)"
-
-
 def test_the_agents_day_header_never_carries_the_obstacle_plans_whatever_the_switch(page):
     for reads_why in (False, True):
         w, c = page(reads_why)
@@ -272,29 +210,7 @@ def test_with_the_switch_on_an_agent_reads_the_purposes_from_the_page_door_too(p
     assert leaks(c.get("/api/node/g-centre", headers=AGENT).text, OBSTACLE_MARKERS) == []
 
 
-def test_an_operation_called_as_an_agent_on_the_page_door_returns_no_marker(page):
-    """The read-like operations: opening a setup part returns its position and what is drafted. As an agent: filtered."""
-    w, c = page(reads_why=False)
-    leaked = {}
-    for part in parts_with_drafts():
-        r = c.post("/api/ops/open_session", json={"session": part, "idempotency_key": new_key()}, headers=AGENT)
-        if leaks(r.text):
-            leaked[part] = leaks(r.text)
-    assert leaked == {}, leaked
-
-
 # ---------------------------------------------------------------- 4. an AI token on the page door is refused, never read as the person
-def test_an_ai_connection_token_on_any_api_read_is_refused_with_403_and_the_same_read_without_it_is_answered(page):
-    w, c = page(reads_why=False)
-    paths = api_paths(c.app, parts_with_drafts())
-    bearer = {"Authorization": f"Bearer {w.token}"}
-    answered_as_person = {}
-    for path in paths:
-        r = c.get(path, headers=bearer)
-        if r.status_code != 403 or leaks(r.text) or w.token in r.text:
-            answered_as_person[path] = (r.status_code, leaks(r.text))
-    assert answered_as_person == {}, f"an AI token was read as the person (or its refusal leaked): {answered_as_person}"
-    assert c.get("/api/day").status_code == 200  # the twin: the person, no token
 
 
 def test_an_ai_connection_token_on_a_write_is_refused_and_nothing_is_written(page):

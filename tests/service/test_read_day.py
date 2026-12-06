@@ -36,7 +36,7 @@ SETTINGS = {"time_zone": "Europe/Paris", "day_start": "04:00"}
 
 HEADER_KEYS = {
     "nothing_scheduled", "morning_strip", "marked_through_ai", "review_due_today", "low_capacity",
-    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "revisit", "palette", "reviews_done_today",
+    "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "palette", "reviews_done_today",
 }  # fmt: skip
 BODY_KEYS = {"day", "seq", "generated_at", "next_day_start_at", "header", "cells", "nodes"}
 STATE_KEYS = {

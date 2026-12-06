@@ -12,8 +12,8 @@ Contract pinned here (the builder makes it true):
     Order                    where order matters the file name says it with a numeric prefix (`20-marked_ai.js`, `50-confirm.js`);
                              `50-b.js`, `20-a.js`, `c.js` mount as 20-a, 50-b, c.
     create_app(..., app_features_dir=<folder>)  where the two answers read from (default: the folder above); the name is the
-                             tester's, derived from `page_modules_dir`.
-    Headers                  the same as `/page-modules.js` gives (content-security-policy, nosniff, cache-control).
+                             tester's, derived from `app_features_dir`.
+    Headers                  the same as the shell `/` gives (content-security-policy, nosniff, cache-control).
     static/app.html          styles: tokens.css, app.css and /app-features.css only; scripts: the JSON day block and main.js only.
     static/js/main.js        imports /app-features.js and no single feature file.
     Both routes are in the route golden and declared as phone routes (APP_PHONE_ROUTES or a route module's PHONE_ROUTES).
@@ -139,14 +139,14 @@ def test_with_no_feature_css_the_styles_are_empty_and_ok(client, store, tmp_path
 
 # ------------------------------------------------------------------ headers and methods
 @pytest.mark.parametrize("path", ROUTES)
-def test_each_answer_carries_the_same_headers_as_the_page_modules_answer(client, store, path):
+def test_each_answer_carries_the_same_headers_as_the_shell(client, store, path):
     c = client(store)
-    mine, old, shell = c.get(path), c.get("/page-modules.js"), c.get("/")
+    mine, shell = c.get(path), c.get("/")
     assert mine.status_code == 200, path
     assert mine.headers["content-security-policy"] == shell.headers["content-security-policy"]
     assert "unsafe-inline" not in mine.headers["content-security-policy"]
     assert mine.headers["x-content-type-options"] == "nosniff"
-    assert mine.headers.get("cache-control") == old.headers.get("cache-control"), (mine.headers, old.headers)
+    assert mine.headers.get("cache-control") is None, mine.headers  # as the retired module loader answered
 
 
 @pytest.mark.parametrize("path", ROUTES)
@@ -220,9 +220,9 @@ def test_main_imports_the_features_answer_and_no_single_feature_file():
 
 
 # ------------------------------------------------------------------ the route lists
-def test_both_answers_are_served_and_the_old_route_stays(client, store):
+def test_both_answers_are_served(client, store):
     c = client(store)
-    for path in (*ROUTES, "/page-modules.js"):  # the last is the allowed twin: the old route stays
+    for path in ROUTES:
         assert c.get(path).status_code == 200, path
 
 
@@ -232,7 +232,7 @@ def test_both_answers_are_declared_phone_routes():
     declared = {*reach.APP_PHONE_ROUTES, *routes}
     for path in ROUTES:
         assert path in declared, f"{path} is not a declared phone route"
-    assert {"/app", "/page-modules.js"} <= declared  # the allowed twin: what was declared stays
+    assert "/app" in declared  # what was declared stays
 
 
 # ------------------------------------------------------------------ the offline worker (step 17b; checked once its worker is on main)

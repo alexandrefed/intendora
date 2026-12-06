@@ -441,17 +441,6 @@ def folder_with(tmp_path, name, files):
 
 
 @case
-def the_page_modules_come_from_the_folder_given(tmp_path):
-    folder = folder_with(tmp_path, "mods", {"b.js": "//b", "a.js": "//a", "_hidden.js": "//h", "notes.txt": "x"})
-    return one(tmp_path, "GET", "/page-modules.js", build_kw={"page_modules_dir": folder})
-
-
-@case
-def the_page_modules_of_a_folder_that_is_not_there_are_empty(tmp_path):
-    return one(tmp_path, "GET", "/page-modules.js", build_kw={"page_modules_dir": tmp_path / "nowhere"})
-
-
-@case
 def the_app_features_script_comes_from_the_folder_given(tmp_path):
     folder = folder_with(tmp_path, "feat", {"two.js": "//2", "one.js": "//1", "_skip.js": "//s", "one.css": "a{}"})
     return one(tmp_path, "GET", "/app-features.js", build_kw={"app_features_dir": folder})
@@ -1058,6 +1047,7 @@ EXPECTED = {
                 "offers_add_successor",
                 "offers_change_successor",
                 "ok",
+                "research",
                 "successors",
                 "titles",
                 "waiting",
@@ -1484,12 +1474,12 @@ EXPECTED = {
         },
         "body": {
             "keys": [
-                "drafts",
                 "events",
                 "exported_at",
                 "format",
                 "links",
                 "nodes",
+                "obstacles",
                 "ok",
                 "proposals",
                 "seq",
@@ -2509,55 +2499,6 @@ EXPECTED = {
             "phones": False,
             "public_address": None,
             "backup_dir": "<dir>",
-            "start_checks": 1,
-            "clock": "callable",
-        },
-    },
-    "the_page_modules_come_from_the_folder_given": {
-        "status": 200,
-        "headers": {
-            "content-type": "text/javascript; charset=utf-8",
-            "content-security-policy": "default-src 'self'; base-uri 'none'; form-action "
-            "'self'; frame-ancestors 'none'",
-            "x-content-type-options": "nosniff",
-            "referrer-policy": "<id1>",
-        },
-        "body": 'import "/static/modules/a.js";\nimport "/static/modules/b.js";\n',
-        "state": {
-            "allowed_origins": ["http://testserver"],
-            "keep": 30,
-            "label": "Intendora",
-            "demo": False,
-            "demo_grid": None,
-            "own_signin": False,
-            "phones": False,
-            "public_address": None,
-            "backup_dir": None,
-            "start_checks": 1,
-            "clock": "callable",
-        },
-    },
-    "the_page_modules_of_a_folder_that_is_not_there_are_empty": {
-        "status": 200,
-        "headers": {
-            "content-type": "text/javascript; charset=utf-8",
-            "content-security-policy": "default-src 'self'; base-uri 'none'; "
-            "form-action 'self'; frame-ancestors "
-            "'none'",
-            "x-content-type-options": "nosniff",
-            "referrer-policy": "<id1>",
-        },
-        "body": "",
-        "state": {
-            "allowed_origins": ["http://testserver"],
-            "keep": 30,
-            "label": "Intendora",
-            "demo": False,
-            "demo_grid": None,
-            "own_signin": False,
-            "phones": False,
-            "public_address": None,
-            "backup_dir": None,
             "start_checks": 1,
             "clock": "callable",
         },

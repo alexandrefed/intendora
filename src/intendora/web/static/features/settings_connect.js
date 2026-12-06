@@ -57,8 +57,7 @@ export function mount(app) {
   async function open() {
     if (screen || opening) return;
     const shown = document.getElementById("setup") || app.trail[app.trail.length - 1].el;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!shown || !shown.isConnected) return;
+    if (!shown?.isConnected) return;
     away = shown;
     opening = true;
 
@@ -129,8 +128,7 @@ export function mount(app) {
       say("");
       const out = await write("connect_ai", { name: field.value, read_only: readOnly });
       if (!out.ok) return say(out.message);
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      let token = out.answer.result && out.answer.result.token;
+      let token = out.answer.result?.token;
       field.value = "";
       if (token) showKey(token);
       token = null;
@@ -282,8 +280,7 @@ export function mount(app) {
     if (listed.ok) connections = listed.answer.connections || [];
     else if (!onPhone) say(listed.message);
     if (settings.ok) {
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const stored = settings.answer.settings && settings.answer.settings.ai_reads_why;
+      const stored = settings.answer.settings?.ai_reads_why;
       reads = stored === undefined || stored === null ? true : !!stored;
       paintSwitch();
     } else say(settings.message);

@@ -12,8 +12,8 @@ Refusing case first (words carrying `;` `,` `\\` and a line break, red today: th
 
 import pytest
 import support_setup_app
+from support_first_day import first_day_store, the_first_day_is_open, to_the_last_question
 from support_setup_app import BROWSER, NOW_MON
-from test_setup_first_day_app import first_day_store, to_the_last_question
 
 pytestmark = [pytest.mark.browser, BROWSER]
 
@@ -65,3 +65,10 @@ def test_plain_words_come_out_unchanged(service, pages):
     assert value_of(text, "DESCRIPTION") == PLAIN, text
     assert value_of(text, "LOCATION") == PLAIN, text
     assert value_of(text, "SUMMARY") == "Your grid"
+
+
+def test_a_finished_setup_opens_the_first_day(service, pages):
+    url, _store, _ = service(first_day_store(due=True), now=NOW_MON)
+    p = pages(url)
+    the_first_day_is_open(p)
+    assert p.page.locator("#first-day .fd-line").count() >= 1

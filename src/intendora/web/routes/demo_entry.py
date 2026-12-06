@@ -28,14 +28,15 @@ def _not_found():
     )
 
 
-async def entry(request):  # noqa: ARG001
-    if demo.ACTIVE is None:
+async def entry(request):
+    if request.app.state.demo_var is None:
         return _not_found()
     return HTMLResponse(_PAGE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
 
 
 async def choose(request):
-    if demo.ACTIVE is None:
+    var = request.app.state.demo_var
+    if var is None:
         return _not_found()
     body = parse_qs((await request.body()).decode("utf-8", "replace"), keep_blank_values=True)
     grid = (body.get("grid") or [""])[0]
@@ -45,7 +46,7 @@ async def choose(request):
             400,
             media_type="application/json",
         )
-    await anyio.to_thread.run_sync(lambda: demo.swap(request.app.state.store, grid))
+    await anyio.to_thread.run_sync(lambda: demo.swap(request.app.state.store, grid, var))
     request.app.state.demo_grid = None if grid == "blank" else grid
     return Response(status_code=303, headers={"Location": "/"})
 

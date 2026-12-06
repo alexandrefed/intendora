@@ -1,7 +1,7 @@
-"""Recording what was done, and undoing it: `record_event`, `reverse_event` and `mark_delivered` (architecture 8.2, 8.4).
+"""Recording what was done, and undoing it: `record_event`, `reverse_event` and `mark_delivered`.
 
 Each takes the body a door received, checks its shape, then runs as one write through `run.write`: one transaction that
-checks the rules, writes the state and one event, and returns the patch. The caller's own key is the event's key (AD-5).
+checks the rules, writes the state and one event, and returns the patch. The caller's own key is the event's key.
 `actor` and `via` are the door's, never the body's.
 """
 
@@ -184,7 +184,7 @@ def _check_target(kind, late, state):
 
 
 def _landing_node(tx, typ, kind, state, rules_id):
-    """The node the event is written on: a Done sent for a Quest lands on its next Step (choice 9)."""
+    """The node the event is written on: a Done sent for a Quest lands on its next Step."""
     on = rules_id
     if typ == "Step" and kind == "done" and state["done_today"] >= 1:
         raise Refused("a_step_is_done_once", "This Step is already done. Undo the last Done to change it.", "node_id")
@@ -282,7 +282,7 @@ def _reopen_after_roll(tx, ctx, node_id):
 
 def _whole(tx, event_id):
     """The event with what it changed: `before_json`, `after_json` and the link it is on."""
-    rows = tx.query(q.EVENT_FOR_REVERSAL_10E1, {"id": event_id})
+    rows = tx.query(q.EVENT_FOR_REVERSAL, {"id": event_id})
     return rows[0] if rows else {}
 
 
@@ -308,7 +308,7 @@ def check_reversible(tx, event_id):
     is the one its reversal calls before it writes."""
     from intendora.ops import history
 
-    rows = tx.query(q.EVENT_FOR_REVERSAL_10E1, {"id": event_id})
+    rows = tx.query(q.EVENT_FOR_REVERSAL, {"id": event_id})
     if not rows:
         raise NotFound("no_such_event", f"There is no event '{event_id}'.", "event_id")
     found = rows[0]
@@ -319,11 +319,8 @@ def check_reversible(tx, event_id):
 
         successors.check_reverse(tx, found)
         return
-    if kind == "proposed":  # a pasted answer's proposals
-        from intendora.ops import paste
-
-        paste.check_undo(tx, event_id)
-        return
+    if kind == "proposed":  # a proposal waits; the person decides it
+        raise Refused("that_kind_of_event_is_not_undone_here", "This kind of event cannot be undone here.", "event_id")
     if op == "decide_proposal" and kind in (
         "proposal_confirmed",
         "proposal_rejected",
@@ -333,10 +330,10 @@ def check_reversible(tx, event_id):
 
         proposals.check_reverse_decision(tx, event_id)
         return
-    if op == "reopen_session":  # a reopened part of the setup
-        from intendora.ops import reopen
+    if op == "apply_with_yes":  # a yes in the chat: its node and link go together
+        from intendora.ops import proposals
 
-        reopen.check_reverse(tx, event_id)
+        proposals.check_reverse_yes(tx, found)
         return
     if op == "group_under":
         from intendora.ops import links
@@ -369,12 +366,12 @@ def check_reversible(tx, event_id):
         history.check_restore(tx, found)
 
 
-def reverse_event(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
+def reverse_event(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     key = _fields(body, ("event_id",))
     event_id = _required_text(body, "event_id")
     command = {"event_id": event_id}
 
-    def work(tx, ctx, before):  # noqa: ARG001, C901
+    def work(tx, ctx, _before):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
         rows = tx.query(q.EVENT_FOR_UNDO_OF_ANSWER, {"id": event_id})
         if not rows:
             raise NotFound("no_such_event", f"There is no event '{event_id}'.", "event_id")
@@ -389,7 +386,7 @@ def reverse_event(store, body, *, actor, via, now=None, connection=None, centre=
         from intendora.ops import links
         from intendora.ops import swap as swap_mod
 
-        # One dispatch by what the recorded event is: a pasted answer's proposals, a decision on a proposal, a reopened part, a grouping,
+        # One dispatch by what the recorded event is: a pasted answer's proposals, a decision on a proposal, a grouping,
         # a swap, or none of them (the other reverse paths follow). The branches exclude each other, so no event takes two.
         swapped = swap_mod.recorded(_whole(tx, event_id).get("after_json")) if found["kind"] == "changed" else None
         if found["op"] in (
@@ -400,29 +397,20 @@ def reverse_event(store, body, *, actor, via, now=None, connection=None, centre=
 
             written = successors.reverse(tx, ctx, event_id, key)
             return {"replayed": False, "event_id": written[0]["id"], "node_id": found["node_id"]}, written
-        if found["kind"] == "proposed":  # a pasted answer's proposals are taken back together (step 14b)
-            from intendora.ops import paste
-
-            written = paste.undo(tx, ctx, event_id, key, command)
-            return {"replayed": False, "event_id": written[0]["id"], "node_id": None}, written
         if found["op"] == "decide_proposal" and found["kind"] in ("proposal_confirmed", "proposal_rejected", "changed"):
             from intendora.ops import proposals  # a decision on a proposal: it waits again, and what it made goes
 
             written = proposals.reverse_decision(tx, ctx, event_id, key)
             return {"replayed": False, "event_id": written[0]["id"], "node_id": None}, written
-        if (
-            found["op"] == "reopen_session"
-        ):  # a reopened part of the setup is put back as kept, and the drafts it wrote go
-            from intendora.ops import reopen
+        if found["op"] == "apply_with_yes":  # a yes in the chat: the node is archived and its link ended, as one undo
+            from intendora.ops import proposals
 
-            written = reopen.reverse(tx, ctx, event_id, key)
-            return {"replayed": False, "event_id": written[0]["id"], "node_id": None}, written
+            written = proposals.reverse_yes(tx, ctx, found, event_id, key)
+            return {"replayed": False, "event_id": written[0]["id"], "node_id": found["node_id"]}, written
         if found["op"] == "group_under":  # the event that records a grouping puts it back as it was
             written = links.reverse_group(tx, ctx, event_id, key)
             return {"replayed": False, "event_id": written[0]["id"], "node_id": found["node_id"]}, written
-        if (
-            found["kind"] == "achieved" and found["op"] == "confirm_achieved"
-        ):  # a confirmation is put back as it was (step 9e)
+        if found["kind"] == "achieved" and found["op"] == "confirm_achieved":  # a confirmation is put back as it was
             from intendora.ops import confirm
 
             written = confirm.reopen_in_tx(tx, ctx, event_id, key)
@@ -435,19 +423,12 @@ def reverse_event(store, body, *, actor, via, now=None, connection=None, centre=
         )  # 8.4: a `changed` event restores its `before_json`
         from intendora.ops import history
 
-        idea = (
-            found["kind"] == "changed" and found["op"] == "let_it_go"
-        )  # `Let it go` removed an idea set aside: bring it back
-        changed = found["kind"] == "changed" and not answered and not idea
+        changed = found["kind"] == "changed" and not answered
         if changed:  # every other `changed` event: what it restores is its own `before_json`
             found = {**found, **_whole(tx, event_id)}
         restorable = changed and found["op"] in history.RESTORABLE_OPS
         if found["kind"] == "delivered":
             tx.query(q.REMOVE_DELIVERED_AT, {"id": found["node_id"]})
-        if idea:
-            from intendora.ops import setup_write
-
-            setup_write.restore_set_aside(tx, found["before_json"])
         if answered or found["op"] == "answer_research":
             from intendora.ops import dates
 
@@ -487,7 +468,7 @@ def mark_delivered(store, body, *, actor, via, now=None, connection=None, centre
     node_id = _required_text(body, "node_id")
     command = {"node_id": node_id}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         typ, props = _node(tx, node_id)
         if typ != "Quest":
             raise Invalid("only_a_quest_is_delivered", "Only a Quest is marked delivered.", "node_id")

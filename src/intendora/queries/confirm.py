@@ -3,7 +3,7 @@
 Each block below keeps the words of the file it came from; no statement changed.
 """
 
-# ---- The Cypher of slice 9c: confirming a Goal or Milestone (architecture 8.2, `confirm_achieved`).
+# ---- The Cypher of confirming a Goal or Milestone.
 CONFIRM_SET_ACHIEVED = "MATCH (n:Node {id: $id}) SET n.status = 'achieved', n.achieved_at = $at RETURN count(n) AS n"
 CONFIRM_SET_ARCHIVED = "MATCH (n:Node {id: $id}) SET n.archived_at = $at RETURN count(n) AS n"
 CONFIRM_POSITIONED_LINKS = (
@@ -25,7 +25,7 @@ CONFIRM_SATISFY = {
     ),
 }
 
-# ---- The Cypher of slice 9d: what the confirmation sheet reads about one Goal or Milestone (`read_node`).
+# ---- The Cypher of what the confirmation sheet reads about one Goal or Milestone (`read_node`).
 # The live, not archived supporters of a node, whether or not they hold a position.
 CONFIRM_SHEET_CHILDREN = (
     "MATCH (c:Node)-[r:SUPPORTS]->(:Node {id: $id}) WHERE r.ended_at IS NULL AND c.archived_at IS NULL "
@@ -45,14 +45,14 @@ CONFIRM_SHEET_EVENTS = (
     "ORDER BY e.seq"
 )
 
-# ---- Statements of step 9e: undoing or reopening a confirmation (architecture 8.2 `reopen`, 8.4 "What each reversal does").
+# ---- Statements: undoing or reopening a confirmation.
 # the node's `achieved` event that nothing has reversed yet, the newest
-ACHIEVED_EVENT_OF_NODE_9E = (
+ACHIEVED_EVENT_OF_NODE = (
     "MATCH (e:Event {kind: 'achieved'})-[:ON]->(n:Node {id: $id}) WHERE NOT (:Event)-[:REVERSES]->(e) "
     "RETURN e.id AS id ORDER BY e.seq DESC LIMIT 1"
 )
 # the event that gave a successor its place when a confirmation freed it: on the link the successor holds now
-PLACEMENT_EVENT_9E = (
+PLACEMENT_EVENT = (
     "MATCH (e:Event {op: 'confirm_achieved', link_id: $link}) WHERE e.seq > $seq AND e.kind IN ['replaced', 'changed'] "
     "RETURN e.id AS id, e.kind AS kind, e.before_json AS before_json, e.after_json AS after_json ORDER BY e.seq LIMIT 1"
 )

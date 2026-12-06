@@ -113,8 +113,7 @@ export function createFreshness({ day, trail, menu, onDay, onRefreshFailed = () 
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    sync().then((r) => r && r.newDay && say("A new day has started."));
+    sync().then((r) => r?.newDay && say("A new day has started."));
   });
 
   if (day.next_day_start_at) arm(day.next_day_start_at);

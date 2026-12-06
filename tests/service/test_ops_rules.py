@@ -100,13 +100,22 @@ def test_a_link_with_a_short_reason_is_allowed(loaded):
 @pytest.mark.parametrize("position", [0, 9, -1])
 def test_a_position_outside_1_to_8_is_refused(loaded, position):
     must_refuse(
-        loaded, "a_position_is_1_to_8", lambda: put_link(loaded, "SUPPORTS", "h-b", "m-spare", position=position)
+        loaded, "a_position_is_1_to_8", lambda: put_link(loaded, "SUPPORTS", "s-one", "m-spare", position=position)
     )
 
 
 @pytest.mark.parametrize("position", [1, 8])
 def test_the_edges_of_the_range_are_allowed(loaded, position):
-    assert put_link(loaded, "SUPPORTS", "h-b", "m-spare" if position == 1 else "g-centre", position=position) is True
+    assert (
+        put_link(
+            loaded,
+            "SUPPORTS",
+            "s-one" if position == 1 else "h-b",
+            "m-spare" if position == 1 else "g-centre",
+            position=position,
+        )
+        is True
+    )
 
 
 def test_a_taken_position_under_a_parent_is_refused_and_a_free_one_allowed(loaded):

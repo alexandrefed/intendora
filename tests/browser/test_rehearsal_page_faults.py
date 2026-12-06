@@ -1,4 +1,4 @@
-# ruff: noqa: F811  (the fixtures `world` and `pages` come from test_connect_ai_app and support_setup_app and are used by name)
+# ruff: noqa: F811  (the fixture `world` comes from another test file's screen and is used by name)
 """Three faults the ChatGPT rehearsal of 30 Nov 2026 found on the page. BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/.
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_rehearsal_page_faults.py
@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from support_polling import poll_until
-from support_setup_app import DESKTOP, PHONE, pages, squash  # noqa: F401
+from support_setup_app import DESKTOP, PHONE, squash
 from test_connect_ai_app import (  # noqa: F401  (the fixture `world` and its helpers)
     NOW,
     open_settings,

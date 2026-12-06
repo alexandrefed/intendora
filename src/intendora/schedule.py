@@ -1,4 +1,4 @@
-"""When a Habit is scheduled and what its target is (architecture 7.3 and 9.1). Pure: no store, no clock.
+"""When a Habit is scheduled and what its target is. Pure: no store, no clock.
 
 A Habit is given as the store keeps it, flattened: `schedule_kind`, `schedule_weekdays`, `schedule_nth`,
 `schedule_weekday`, `mode`, `time_slots` and `daily_target`.
@@ -11,7 +11,9 @@ from intendora.model import WEEKDAYS
 
 def scheduled_on(habit, day):
     """Is the Habit scheduled on `day` (a date)?"""
-    kind = habit.get("schedule_kind") or "daily"
+    kind = habit.get("schedule_kind")
+    if not kind:  # no days said yet
+        return False
     weekday = WEEKDAYS[day.weekday()]
     if kind == "daily":
         return True

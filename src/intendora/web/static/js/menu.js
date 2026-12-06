@@ -38,17 +38,12 @@ export function registerMenuRow(row) {
   if (!extra.some((r) => r.id === row.id)) extra.push(row);
 }
 
-// `Setup questions` stays while setup is incomplete, a part waits at its moment, or any part is offered and not yet kept (the list's own notion: `offered` and `kept` on `setup.parts`).
-const setupRowShown = (setup) =>
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  !(setup && setup.complete) || !!(setup && setup.next_session) || ((setup && setup.parts) || []).some((p) => p.offered && !p.kept);
-
 // The rows, in order. A row appears when its screen exists; `Setup questions` is derived from the setup state.
 const rows = (header, setupDue) => {
   const out = [{ id: "awaiting", label: "Awaiting your acknowledgement", icon: "hourglass-medium", count: header.agent_work_waiting || 0 }];
   out.push({ id: "weekly-review", label: "Weekly review", icon: "calendar-check" });
   if (!setupDue) out.push({ id: "glance", label: "Glance view", icon: "sun-horizon" });
-  if (setupRowShown(header.setup)) out.push({ id: "setup", label: "Setup questions", icon: "list-checks" });
+  out.push({ id: "setup", label: "Setup questions", icon: "list-checks" });
   out.push({ id: "low-capacity", label: "Low-capacity day", icon: "moon" });
   for (const r of extra) {
     if (r.when && !r.when(header)) continue; // a row that stands only while something holds (`when(header)`), such as a review that is due
@@ -81,8 +76,7 @@ export function createMenu({ host, header, onChoose, onOpen, setupDue = false })
   const focusItem = (i) => {
     const all = items();
     if (!all.length) return;
-    // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-    all.forEach((el, k) => (el.tabIndex = k === i ? 0 : -1));
+    for (const [k, el] of all.entries()) el.tabIndex = k === i ? 0 : -1;
     all[i].focus({ preventScroll: true });
   };
 

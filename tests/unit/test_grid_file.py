@@ -316,8 +316,8 @@ def test_every_allowed_pair_appears_in_the_demo_and_passes(demo):
         ("Quest", "Goal"),
         ("Step", "Goal"),
         ("Habit", "Goal"),
-        ("Habit", "Milestone"),
     } <= pairs
+    assert ("Habit", "Milestone") not in pairs  # GR24
     allowed(demo)
 
 

@@ -11,10 +11,10 @@ G_INTRO = (
 G_WHERE_HINT = "Run this on the machine where Intendora should live."
 Q_PLACE = "Where are you running this?"
 PLACE_HERE = "On the computer where I use my AI"
-PLACE_SERVER = "On a server or VPS (I reached it with ssh)"
-PLACE_NETWORK = "On another computer on my network (not the one I chat on)"
+PLACE_SERVER = "On this server or VPS (I reached it with ssh)"
+PLACE_NETWORK = "On another computer on my network (not this one)"
 Q_APP = "Which AI will you use with Intendora?"
-APP_CHATGPT = "ChatGPT (on the web, the app or your phone; needs a paid plan)"
+APP_CHATGPT = "ChatGPT (on the web, the app or your phone; paid plans only)"
 APP_CLAUDE_WEB = "Claude on the web or your phone (claude.ai)"
 APP_CLAUDE_ANY = "Claude (on the web, the desktop app or your phone, through a Claude connector)"
 APP_CLAUDE_DESKTOP = "Claude Desktop"
@@ -58,7 +58,10 @@ PROXY_NGINX = (
 PROXY_CERTBOT = (
     "Caddy gets its https certificate by itself; with nginx, get one first with certbot (certbot --nginx -d {domain})."
 )
-PROXY_WAIT = "Waiting for https://{domain} to reach Intendora (press Return to skip the check, Control-C to stop)..."
+PROXY_WAIT = (
+    "Waiting for https://{domain} to reach Intendora. A new domain can take 5 to 30 minutes to answer "
+    "(press Return to skip the check, Control-C to stop)..."
+)
 PROXY_OK = "Your domain reaches Intendora."
 PROXY_SLOW = (
     "Still no answer. The usual causes: the domain does not point at this server yet (DNS can take a while), "
@@ -82,6 +85,12 @@ IDE_OTHER_KEYS = "(for VS Code or Gemini CLI, write vscode or gemini-cli in plac
 UV_HINT = "(uv: astral.sh/uv)"
 NODE_HINT = "(it needs Node.js there: nodejs.org)"
 SAME_TAILNET = "(that computer must be signed in to the same Tailscale)"
+CC_ADD_LINE = "Or, if Claude Code is already installed there, add it yourself: claude mcp add --transport http intendora {url}/mcp"
+CC_CODE_LINE = (
+    "Then in Claude Code type /mcp, pick intendora and choose Authenticate. "
+    "The sign-in code appears in this terminal, the one where Intendora runs."
+)
+CURSOR_LINE = "For Cursor on that computer: uvx intendora connect cursor --to {url}"
 AFTER_REMOTE_APP = "Now in {app}: send: Set up my Intendora"
 PAGE_REMOTE = "On your phone or laptop, open {url}/ and sign in once with the code that appears here."
 TO_CLAUDE_CODE_AUTH = (
@@ -214,6 +223,10 @@ TOKEN_PLACEHOLDER = "<token>"
 # Claude Code.
 CC_CONSENT = "Intendora will run `claude mcp add` to add itself to Claude Code for every folder. Go ahead? [Y/n]"
 CC_REPLACE = "Claude Code already has a server named intendora. Replace it with this one? [Y/n]"
+OLD_KEY_STILL_WORKS = (
+    "The new key for {app} is in place, but {count} earlier key(s) could not be ended and still works. "
+    "End them in the app under Connected AIs."
+)
 CC_DECLINED = "Nothing was changed. Paste this line into a terminal yourself:"
 CC_NOT_ON_PATH = (
     "`claude` is not on this computer's PATH, so Intendora cannot add itself to Claude Code. "
@@ -223,7 +236,8 @@ CC_FAILED = "claude mcp add did not work ({reason}). Paste this line into a term
 
 # Claude Desktop needs Node.js (npx).
 NEED_NODE = (
-    "Claude Desktop reaches Intendora through a small Node.js helper (npx), and this computer has no Node.js. "
+    "Claude Desktop needs Node.js (a free helper from nodejs.org), and this computer does not have it. "
+    "Nothing is made public unless you say yes here. "
     "Use Intendora's public address instead? It works in Claude on the web and on your phone too. [Y/n]"
 )
 NEED_NODE_NO = "Install Node.js (nodejs.org), then run `intendora connect` again."
@@ -267,24 +281,34 @@ AFTER_CHATGPT = (
 )
 STEPS_CLAUDE_WEB = (
     "In Claude (claude.ai):\n"
-    "  1. Open Customize, then Connectors, then Add custom connector.\n"
-    "  2. Name: Intendora. URL: {url}/mcp. Press Add, then Connect.\n"
+    "  1. Open Plugins, press Add, then add a custom connector.\n"
+    "  2. Name: Intendora. URL: {url}/mcp. Keep the sign-in Claude detects (Sign in now, Register automatically), press Add, then Connect.\n"
     "  3. On Intendora's sign-in page, type the code that appears below, then press Connect.\n"
     "Added once, it also works in the Claude desktop app and on your phone."
 )
 STEPS_CLAUDE_WEB_NGROK = (
     "In Claude (claude.ai):\n"
-    "  1. Open Customize, then Connectors, then Add custom connector.\n"
-    "  2. Name: Intendora. URL: {url}/mcp. Press Add, then Connect.\n"
+    "  1. Open Plugins, press Add, then add a custom connector.\n"
+    "  2. Name: Intendora. URL: {url}/mcp. Keep the sign-in Claude detects (Sign in now, Register automatically), press Add, then Connect.\n"
     "  3. If ngrok shows a warning page first, press Visit Site.\n"
     "  4. On Intendora's sign-in page, type the code that appears below, then press Connect.\n"
     "Added once, it also works in the Claude desktop app and on your phone."
+)
+KEEP_AWAKE = (
+    "On this computer it works only while the computer is awake and this terminal stays open: "
+    "if it sleeps, your AI cannot reach Intendora until it wakes."
+)
+TEAM_PLAN = (
+    "If your Claude comes from your company or a Claude Team plan, only the plan's Owner can add a connector: "
+    "ask them to add it, or use a personal Claude account."
 )
 AFTER_CLAUDE_WEB = "Now in Claude: start a new chat and send: Set up my Intendora"
 STEPS_OTHER_WEB = (
     "In your AI's settings, add a custom connector (it may be called an app, a plugin or an MCP server). "
     "Name: Intendora. Address: {url}/mcp. Sign-in: OAuth. "
-    "On Intendora's sign-in page, type the code that appears below."
+    "On Intendora's sign-in page, type the code that appears below.\n"
+    "Gemini (gemini.google.com): as far as we know it does not let you add a connector of your own on the web. "
+    "If you do not see one in its settings, use Claude or ChatGPT instead; Gemini CLI works too (pick it in the first list)."
 )
 AFTER_OTHER_WEB = "Now in your AI: send: Set up my Intendora"
 
@@ -318,6 +342,7 @@ N4 = (
     "3. Copy your domain: dashboard.ngrok.com/domains "
     "(every free account already has one, such as quiet-otter-17.ngrok-free.dev; you create nothing)"
 )
+N5 = "When it asks for the authtoken, paste it and press Return: nothing shows while you paste, and that is normal."
 
 STEPS = {"chatgpt": STEPS_CHATGPT, "claude-web": STEPS_CLAUDE_WEB, "other-web": STEPS_OTHER_WEB}
 STEPS_NGROK = {"chatgpt": STEPS_CHATGPT_NGROK, "claude-web": STEPS_CLAUDE_WEB_NGROK, "other-web": STEPS_OTHER_WEB}
@@ -331,7 +356,7 @@ RESTART = {
 }
 
 
-# `intendora --help`: the whole text, one constant (plan section 6). `share` is registered but left out on purpose.
+# `intendora --help`: the whole text, one constant. `share` is registered but left out on purpose.
 H1 = """\
 Intendora: one goal in the centre of a 9x9 grid, broken down until each day shows what to do next.
 
@@ -348,6 +373,7 @@ Every day:
 
 Your data:
   intendora backup | restore | export | export-obsidian
+  intendora guide      write the setup questions out as one file, or change the words of one question
 
 For developers:
   intendora check | load | serve | connect-ai | tasks-check

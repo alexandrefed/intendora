@@ -24,16 +24,16 @@ sources:
 1. **The person writes; an agent proposes.** The goal, its why, the look back, every test of done and every reason are the person's own words. An agent may ask a question, reflect back what it heard and offer options. Whatever it suggests is a Proposal: it sits in no square and no count until the person confirms it and writes a reason.
 2. **The person answers first.** Before proposing anything in a brainstorm, an agent asks for the person's own list. If the person asks for ideas before writing anything, the agent asks once for even one of their own, and proposes if they still have none.
 3. **Quote, do not tidy.** When an agent records what a person said, it records their words.
-4. **"Not yet known" is an honest answer.** Never fill a gap with an invented reason, date or test. A missing reason is listed for later; a Goal or Milestone missing something it needs stays a draft.
+4. **"Not yet known" is an honest answer.** Never fill a gap with an invented reason, date or test. A missing reason is listed for later; a Goal or Milestone missing something it needs is saved at once.
 5. **No scores, no guilt.** Nothing is counted across days, nothing is called late or missed, and a quiet day leaves no mark.
-6. **Nothing said is lost.** Whatever the person answers ends, when they keep it, as a node, a link with its reason, a property or a setting, or as a parked draft shown again at a named moment.
+6. **Nothing said is lost.** Whatever the person answers is saved at once, as a node, a link with its reason, a property or a setting, or parked and shown again at a named moment.
 
 ## 2. The setup: a first sitting, then each question at its moment
 
-- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first draft of the goals around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes. Each part ends on `Keep these answers`, so stopping after any part loses nothing.
+- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first pass at the goals around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes. Every answer is saved at once, so stopping after any part loses nothing.
 - **One goal broken down is the least.** After the first goal's Habits, the person is asked once whether to break down another goal now or go to the grid, and may break down as many as they want in the same sitting. Few at a time works better; it is said once, never imposed.
 - **The other questions have a default moment** where the person already is: one short theme in each of the first three morning minutes (what has worked before, what did not work out, who else it is for); the first weekly review (the price, the obstacles and their plans, how possible the goal feels, the Habits after a week, the goals around the centre looked at again, which goals come first, what waits); the second weekly review (how long someone else took, a morning sentence, help, what follows each goal); the first monthly revision; or when something happens (the next step is not clear; the first quiet day).
-- **Nothing is locked to a day.** Any part can be opened at any time with `Do this now`, from `Setup questions` in the menu or from where it belongs (a goal's panel offers `Break this goal down`), in any order its real prerequisites allow. A person who wants to do everything in one long sitting can.
+- **Nothing is locked to a day.** Any part can be opened at any time, from where it belongs (a goal's panel offers `Break this goal down`), in any order its real prerequisites allow. A person who wants to do everything in one long sitting can.
 
 ## 3. Setting a goal
 
@@ -41,7 +41,7 @@ A goal is good enough when all of this is true:
 
 - **It is the person's own.** Ask whose goal it is. If part of it is someone else's, ask which part is theirs. Ask which reasons are true for them: someone else wants it, they would feel bad if they did not, they believe it matters, they enjoy it. Nothing is added up.
 - **It has a test of done:** one line that someone else could check. Ask: "Imagine it is done. What would someone else see that tells them it is done?" The check is: "If this line is true on that date, is it done?"
-- **It has a date.** A goal with no date can be kept, but its date is asked again at the monthly revision.
+- **It has a date.** A goal with no date is saved as it is, and its date is asked again at the monthly revision.
 - **It has a floor and a stretch, where the person can name them:** the least result that would still count, and a remarkable result, both on the same date. The test of done stays the one that counts.
 - **It has a why, written while the goal is fresh,** under four viewpoints: for the person, something that can be counted and something that cannot (in the first sitting); for others, the same two, and one real person it is for (a few mornings later). The price is asked once a week has made it concrete: "What will you say no to, to make room for this?", then "Knowing that, do you still choose it?" An agent never writes or proposes a why.
 
@@ -65,7 +65,7 @@ Ask about things that really happened, not opinions about the future, and ask th
 
 Around the centre sit up to eight Goals. They mix **the parts of the goal itself** (what must be built, learned or done) with **the foundations it depends on** (body, mind, learning, relationships and community, meaning and values, habits and environment, money, luck, rest, the craft). Eight is the most, not the target: fewer is fine.
 
-- **The first ring is a draft.** Nobody decides eight goals in one go. The names can change; an empty square shows `+` and invites, never nags. The ring is looked at again at the first weekly review and the first monthly revision.
+- **The first ring can change.** Nobody decides eight goals in one go. The names can change; an empty square shows `+` and invites, never nags. The ring is looked at again at the first weekly review and the first monthly revision.
 - **Each one needs the person's reason**: "How does this help the centre goal?"
 - **The one to start with** is the one that would make the others easier or unnecessary. Only that one needs a test of done on the first day; the others are unfinished, shown in their squares in a look of their own, until their turn comes.
 - **Each one is either reached (a test of done) or kept up (ongoing),** asked when it is broken down or chosen to be worked on.
@@ -115,7 +115,7 @@ This section is for you, the AI, when you help a person break one goal down. The
 - Three to five candidates at most, each built by the rules above, each with one line of why it serves the goal above it.
 - Label them as suggestions, and use the person's own words and examples.
 - Never a full plan: candidates for the question in hand only.
-- End by asking which they keep, change or drop. What they keep becomes theirs only when they keep it in Intendora, with their own reason.
+- End by asking which they keep, change or drop. What they keep is saved at once, with their own reason.
 
 <!-- Sources, by rule. O = docs/research/2026-11-23-goal-setting-methods-for-onboarding.md, S = docs/research/2026-11-26-setting-the-right-goals.md, line numbers. Milestone: O:101, :168, :188, :237; nearest only: O:96, :113, PRD FR-42; depends on the person: O:102, :180; spread dates: O:208. First step: O:104, :107, :176. Split signs: O:106, :109; "and" and "not today" are the planner's judgement. Research step: O:106, PRD FR-34. Daily action and minimum: O:100, :120, :184; S:148. Proposing: O:17; decision 0012, change 1; three to five is the planner's judgement. -->
 

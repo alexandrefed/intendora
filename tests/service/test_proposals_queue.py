@@ -23,8 +23,8 @@ import json
 import pytest
 from support_decide_proposal import REASON, decide, drafts, node_count, proposal, propose_batch
 from support_note_shown import refused_somehow
-from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, counts, day_body, good
-from support_setup_drafts_and_tools import connect_who, loaded_store, set_setting
+from support_record_and_patch import CLOCK_MON, NOW_MON, ORIGIN, counts, good
+from support_store import loaded_store, set_setting
 
 from conftest import mod
 
@@ -95,39 +95,11 @@ def test_confirming_the_node_proposal_creates_the_node_and_no_draft(mon, store, 
     assert "Step" in typ["l"] and typ["by"] == "person"
 
 
-def test_confirming_the_link_proposal_afterwards_creates_the_link_with_the_persons_reason_at_its_position(
-    mon, store, batch
-):
-    _, ids = batch
-    good(decide(mon, ids["step"], "confirm", reason="A step I will do."))
-    (made,) = node_by_title(store, "Book the survey")
-    assert f"proposal:{ids['step']}" not in proposal(store, ids["link"])["payload_json"], (
-        "the link proposal names the new node"
-    )
-    good(decide(mon, ids["link"], "confirm", reason=REASON))
-    (link,) = live_link(store, made, PARENT)
-    assert link["reason"] == REASON and link["reason_source"] == "person" and link["position"] == 4, link
-    assert made in {n["node_id"] for n in day_body(store)["nodes"]}, "the confirmed Step is a square of the grid"
-    assert proposal(store, ids["link"])["status"] == "confirmed"
-
-
-def test_use_these_words_gives_the_link_the_suggested_source_and_the_suggested_reason(mon, store, batch):
-    who, ids = batch
-    good(decide(mon, ids["step"], "confirm", reason="A step I will do."))
-    (made,) = node_by_title(store, "Book the survey")
-    good(decide(mon, ids["link"], "confirm", use_suggested_reason=True))
-    (link,) = live_link(store, made, PARENT)
-    assert (
-        link["reason_source"] == f"suggested:{who.kw['actor']}"
-        and link["reason"] == "The survey is what lets this goal move."
-    ), link
-
-
 # ---------------------------------------------------------------- a field the block could not carry
 def milestone_proposal(store, who):
     body = {
-        "session": "block", "question": "5.2", "scope": PARENT,
-        "nodes": [{"type": "Milestone", "title": "Survey done", "test_of_done": "The surveyor's report is in my hands.", "suggested_reason": "It marks the end of the hull checks."}],
+        "parent_id": PARENT, "position": 6, "type": "Milestone", "title": "Survey done",
+        "fields": {"test_of_done": "The surveyor's report is in my hands."}, "reason": "It marks the end of the hull checks.",
     }  # fmt: skip
     out = mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)
     return out["result"]["proposals"][0]["id"]
@@ -154,29 +126,6 @@ def test_a_milestone_with_no_date_stays_a_draft_until_it_is_given_one(mon, store
 
 
 # ---------------------------------------------------------------- a candidate that waits for the related Goals
-def candidate(store, who):
-    store.query("MATCH (s:Settings {key:'settings'}) SET s.ai_reads_why = true RETURN s.key AS k")
-    body = {
-        "session": "morning-1", "question": "3.1", "scope": "centre", "links": [],
-        "nodes": [{"type": "Habit", "title": "A fixed Saturday slot at the shed", "suggested_reason": "It worked for the library course."}],
-    }  # fmt: skip
-    out = mod("ops.proposals").propose(store, body, now=NOW_MON, **who.kw)
-    return out["result"]["proposals"][0]["id"]
-
-
-def test_a_candidate_that_waits_for_the_related_goals_is_confirmed_once_a_parent_is_chosen(client, store):
-    set_setting(store, "setup_kept", ["morning-1"])
-    who = connect_who(store, name="Walker")
-    pid = candidate(store, who)
-    assert proposal(store, pid)["waits_for"] == "session_4"
-    mon = client(store, allowed_origins=[ORIGIN], clock=CLOCK_MON)
-    before = counts(store)
-    refused_somehow(decide(mon, pid, "confirm", reason=REASON))  # no parent chosen yet
-    assert counts(store) == before and node_by_title(store, "A fixed Saturday slot at the shed") == []
-    good(decide(mon, pid, "confirm", reason=REASON, parent_id="g-a", fields={"minimum": "One minute."}))
-    (made,) = node_by_title(store, "A fixed Saturday slot at the shed")
-    (link,) = live_link(store, made, "g-a")
-    assert link["reason"] == REASON and link["reason_source"] == "person", link
 
 
 # ---------------------------------------------------------------- edit
@@ -231,22 +180,12 @@ def test_undoing_a_confirmed_node_takes_the_node_away_and_the_proposal_waits_aga
     good(decide(mon, ids["step"], "confirm", reason=REASON))  # and the person can decide again
 
 
-def test_undoing_a_confirmed_link_ends_the_link_and_the_proposal_waits_again(mon, store, batch):
-    _, ids = batch
-    good(decide(mon, ids["step"], "confirm", reason="A step I will do."))
-    (made,) = node_by_title(store, "Book the survey")
-    out = good(decide(mon, ids["link"], "confirm", reason=REASON))
-    assert live_link(store, made, PARENT)
-    good(reverse(mon, undo_of(out)))
-    assert live_link(store, made, PARENT) == [] and proposal(store, ids["link"])["status"] == "waiting"
-
-
-def test_undoing_a_rejection_brings_the_proposal_and_what_builds_on_it_back(mon, store, batch):
+def test_undoing_a_rejection_brings_the_proposal_back(mon, store, batch):
     _, ids = batch
     out = good(decide(mon, ids["step"], "reject"))
-    assert proposal(store, ids["link"])["status"] == "depends_on_rejected"
+    assert proposal(store, ids["step"])["status"] == "rejected"
     good(reverse(mon, undo_of(out)))
-    assert proposal(store, ids["step"])["status"] == "waiting" and proposal(store, ids["link"])["status"] == "waiting"
+    assert proposal(store, ids["step"])["status"] == "waiting"
 
 
 def test_undoing_an_edit_puts_the_title_back(mon, store, batch):

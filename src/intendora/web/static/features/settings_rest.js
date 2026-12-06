@@ -1,4 +1,4 @@
-// The rest of Settings (slice 10f), above `Connect your AI` on the screen `Menu` then `Settings` opens: the time zone, the day start, the palette,
+// The rest of Settings, above `Connect your AI` on the screen `Menu` then `Settings` opens: the time zone, the day start, the palette,
 // the time to give each day, the weekly review day, the worst-day list, the morning sentence and the when-and-where line, then `Back up now`
 // and `Export`. Every change saves at once, with no Save key. The page decides nothing: the choices, what is pending, the words of a backup and
 // which weekday the review is on all come from the service (GET /api/settings/screen); this file draws them and sends what the person chose.
@@ -39,8 +39,7 @@ const usePalette = (app, id) => {
 
 const csrf = () => {
   const meta = document.querySelector('meta[name="intendora-csrf"]');
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  return (meta && meta.getAttribute("content")) || null;
+  return (meta?.getAttribute("content")) || null;
 };
 
 async function postBackup() {
@@ -51,8 +50,7 @@ async function postBackup() {
     const response = await fetch("/api/settings/backup", { method: "POST", headers, credentials: "same-origin", body: "{}" });
     const answer = await response.json().catch(() => null);
     if (answer && answer.ok === true && response.ok) return { ok: true, answer };
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const text = answer && answer.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
+    const text = answer?.error && typeof answer.error.message === "string" ? answer.error.message.trim() : "";
     return { ok: false, message: text || "That did not save. Try again." };
   } catch (_) {
     return { ok: false, message: "That did not save. Try again." };
@@ -61,8 +59,7 @@ async function postBackup() {
 
 export function mount(app) {
   // The palette comes with the day the page already holds (its header names it): no read of its own at load.
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    usePalette(app, (app.day && app.day.header && app.day.header.palette) || "ember");
+    usePalette(app, (app.day?.header?.palette) || "ember");
 
   app.decorate("settings-screen", (root, info) => info.waits.push(build(app, root)));
 }
@@ -140,8 +137,7 @@ async function build(app, root) {
     const out = await read("/api/settings/screen");
     if (out.ok) data = out.answer.screen;
     else say(out.message);
-    // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-    paints.forEach((f) => f());
+    for (const f of paints) f();
   };
   const save = async (operation, body) => {
     say("");
@@ -150,12 +146,10 @@ async function build(app, root) {
       say(out.message);
       return false;
     }
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const state = out.answer.result && out.answer.result.state;
+    const state = out.answer.result?.state;
     if (state) {
       Object.assign(data, state); // the write's own answer says what changed: no second read
-      // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-      paints.forEach((f) => f());
+      for (const f of paints) f();
     } else await reload();
     return true;
   };
@@ -188,8 +182,7 @@ async function build(app, root) {
     const typed = dayField.value.trim();
     if (typed === data.day_start) return;
     pending.replaceChildren(el("p", "srest-line srest-now", `Saving ${typed}.`)); // only what was typed; the service's own words replace it
-    // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-    if (!(await save("set_settings", { day_start: typed }))) paints.forEach((f) => f());
+    if (!(await save("set_settings", { day_start: typed }))) for (const f of paints) f();
   });
   const nextDay = el("p", "srest-line");
   const pending = el("div", "srest-pending");
@@ -307,14 +300,12 @@ async function build(app, root) {
     wrote = null;
     const out = await postBackup();
     if (!out.ok) {
-      // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-      paints.forEach((f) => f());
+      for (const f of paints) f();
       return say(out.message);
     }
     wrote = out.answer.said;
     data = { ...data, last_backup: out.answer.last_backup };
-    // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-    paints.forEach((f) => f());
+    for (const f of paints) f();
   });
   const exportLink = el("a", "skey low srest-export", "Export");
   exportLink.href = "/api/settings/export";
@@ -343,7 +334,6 @@ async function build(app, root) {
     backupKeys, said, lastLines,
   ); // fmt: skip
   if (outKey) part.append(outKey);
-  // biome-ignore lint/suspicious/useIterableCallbackReturn: existing finding, ratchet of 30 Nov
-  paints.forEach((f) => f());
+  for (const f of paints) f();
   root.prepend(head, part);
 }

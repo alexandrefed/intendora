@@ -1,4 +1,4 @@
-# ruff: noqa: F811  (the fixtures `world`, `service` and `pages` come from sibling files and are used by name)
+# ruff: noqa: F811  (the fixture `world` comes from another test file's screen and is used by name)
 """The old page's `Connected AIs` tests, ported to the shell at `/` (Menu, then Settings). BROWSER TEST MACHINE ONLY.
 Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -16,7 +16,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
-from support_setup_app import BROWSER, PHONE, blank, pages, service, squash  # noqa: F401
+from support_setup_app import BROWSER, PHONE, blank, squash
 from test_connect_ai_app import (  # noqa: F401  (the service and the helpers of the screen's own tests)
     CHATGPT_CLIENT,
     NOW,

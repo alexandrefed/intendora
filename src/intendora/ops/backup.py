@@ -1,4 +1,4 @@
-"""Backup, restore and export (architecture AD-14, FR-39, NFR-3).
+"""Backup, restore and export.
 
 A backup is one job on the store's owner thread: flush, measure, then copy the store folder, so no write lands inside the
 copy. The copy is opened read-only by a child process (`python -m intendora.restore_check`), and only when it holds the same
@@ -28,8 +28,18 @@ EVENT_PAGE = 5000
 DEFAULT_KEEP = 30
 DATED = re.compile(r"^\d{8}T\d{6}Z$")
 LABEL = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+KEPT = re.compile(
+    r"^(\d{8}T\d{6}Z)(?:-([a-z0-9][a-z0-9-]{0,63}))?(\.part|\.failed)?$"
+)  # a dated folder, its label and its state
+KEEP_LABELLED = 3  # good copies kept per label
+KEEP_BROKEN = 2  # `.failed` and `.part` copies kept per label (each kind)
+MAX_MIGRATION_ATTEMPTS = 3
+ATTEMPTS_FILE = "migration-attempts.json"
 EXPORT_NAME = re.compile(r"^intendora-export-\d{8}\.json$")
-LEASE_FILES = (".cypherlite.writer",)  # a copy carries no lease of the store it was copied from
+LEASE_FILES = (
+    ".relate.writer",
+    ".cypherlite.writer",
+)  # a copy carries no lease of the store it was copied from (relate-db 1.5.0, then 1.3.0)
 LEGACY_MARKERS = (
     ".cypherlite.lock",
     ".cypherlite.writer",
@@ -49,7 +59,6 @@ def counts(query):
         "links": sum(one(cypher) for cypher in queries.COUNT_LINKS.values()),
         "events": one(queries.COUNT_EVENTS),
         "constraints": len(query(queries.SHOW_CONSTRAINTS)),
-        "drafts": one(queries.COUNT_DRAFTS),
         "schema_version": meta[0]["version"],
         "seq": meta[0]["seq"],
     }
@@ -188,6 +197,7 @@ def backup(store, backup_dir, *, keep=DEFAULT_KEEP, label=None, now=None):
         copy = _check_copy(part / "store")
     except OpError:
         part.rename(failed)
+        _thin_labelled(root)
         raise
     copy_photos = _photo_count(part / IMAGES)
     if copy != live or copy_photos != live_photos:
@@ -196,6 +206,7 @@ def backup(store, backup_dir, *, keep=DEFAULT_KEEP, label=None, now=None):
             {"ok": False, "at": _utc(now).isoformat(), "live": live, "copy": copy, "images": copy_photos},
         )
         part.rename(failed)
+        _thin_labelled(root)
         raise Unavailable(
             "the_backup_did_not_open_the_same",
             f"The copy opened with {json.dumps(copy, sort_keys=True)} and {copy_photos} photos but the live store held "
@@ -206,6 +217,7 @@ def backup(store, backup_dir, *, keep=DEFAULT_KEEP, label=None, now=None):
     )
     part.rename(final)
     _thin(root, keep)
+    _thin_labelled(root)
     return {"ok": True, "path": str(final), "counts": live}
 
 
@@ -219,6 +231,71 @@ def _thin(root, keep):
                 good.append(entry)
     for old in good[: max(0, len(good) - keep)]:
         shutil.rmtree(old)
+
+
+def _thin_labelled(root):
+    """Keep the newest `KEEP_LABELLED` good copies of each label and the newest `KEEP_BROKEN` `.failed` and `.part` ones; the unlabelled good ones are
+    `_thin`'s. The newest good copy of a label is never removed, so a label is never left with no copy it had."""
+    groups = {}
+    for entry in sorted(root.iterdir()):
+        found = KEPT.match(entry.name)
+        if not (found and entry.is_dir()) or (found[2] is None and found[3] is None):
+            continue
+        state = found[3]
+        if state is None:
+            check = _read_check_file(entry)
+            if check is None or check.get("ok") is not True:
+                continue
+        groups.setdefault((found[2], state), []).append(entry)
+    for (label, state), entries in groups.items():
+        keep = KEEP_LABELLED if state is None and label is not None else KEEP_BROKEN
+        if state is None and label is None:
+            continue
+        for old in entries[: max(0, len(entries) - keep)]:
+            shutil.rmtree(old)
+
+
+def has_good(root, label):
+    """True when `root` holds a good (checked, not `.part` or `.failed`) backup with this label."""
+    root = pathlib.Path(root)
+    if not root.is_dir():
+        return False
+    for entry in root.iterdir():
+        found = KEPT.match(entry.name)
+        if found and found[2] == label and found[3] is None and entry.is_dir():
+            check = _read_check_file(entry)
+            if check is not None and check.get("ok") is True:
+                return True
+    return False
+
+
+# ---------------------------------------------------------------- a migration that keeps failing
+class MigrationGivenUp(Invalid):
+    """The store's update failed `MAX_MIGRATION_ATTEMPTS` times: the service stops with a success code, so its launcher does not start it again."""
+
+
+def _attempts(root):
+    try:
+        data = json.loads((pathlib.Path(root) / ATTEMPTS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def migration_failures(root, pair):
+    """How many times the update `pair` (such as `1-to-3`) has failed since it last worked."""
+    found = _attempts(root).get(pair)
+    return found if isinstance(found, int) else 0
+
+
+def note_migration_failed(root, pair):
+    path = pathlib.Path(root) / ATTEMPTS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _write_json(path, {pair: migration_failures(root, pair) + 1})
+
+
+def clear_migration_failures(root):
+    (pathlib.Path(root) / ATTEMPTS_FILE).unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------- restore
@@ -362,7 +439,7 @@ def export_all(store, *, now=None):
             "links": links,
             "events": events,
             "settings": settings[0]["props"] if settings else {},
-            "drafts": [r["props"] for r in query(queries.ALL_DRAFTS)],
+            "obstacles": [dict(r) for r in query(queries.ALL_OBSTACLES)],
             "proposals": [r["props"] for r in query(queries.ALL_PROPOSALS)],
         }
 

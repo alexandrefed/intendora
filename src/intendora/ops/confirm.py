@@ -1,4 +1,4 @@
-"""Confirming a Goal or Milestone: `confirm_achieved` (architecture 8.2, 7.4 "Successor placement", Story 8.3).
+"""Confirming a Goal or Milestone: `confirm_achieved`.
 
 One write, one transaction. `yes` and `another_way` mark the node achieved and write one `achieved` event (the caller's
 key); the SUPPORTS links of the node that hold a position end and keep it as `position_was`; the REQUIRES and BLOCKS links
@@ -8,6 +8,7 @@ its successor. `not_yet` writes nothing. Any refusal, a placement the rules refu
 """
 
 import json
+import logging
 
 from intendora import model as m
 from intendora import queries as q
@@ -17,6 +18,7 @@ from intendora.ops.record import _fields, _node, _required_text, _text
 
 OUTCOMES = ("yes", "not_yet", "another_way")
 CHOICES = ("archive", "keep")
+LOG = logging.getLogger("intendora.errors")
 OP = "confirm_achieved"
 
 
@@ -52,7 +54,7 @@ def _habits_to_hand_over(tx, node_id, successor_id):
 
 
 def _hand_over_habits(tx, ctx, node_id, successor_id, at):
-    """The centre's review Habits move to its successor, with their position, rank and reason (A-17)."""
+    """The centre's review Habits move to its successor, with their position, rank and reason."""
     for habit in tx.query(q.ROLE_HABITS):
         live = [r["link"] for r in tx.query(q.LIVE_LINKS_BETWEEN, {"child": habit["id"], "parent": node_id})]
         if not live:
@@ -67,7 +69,7 @@ def _hand_over_habits(tx, ctx, node_id, successor_id, at):
         links.put_link(tx, ctx, "SUPPORTS", habit["id"], successor_id, desired, None, op=OP)
 
 
-def confirm_achieved(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
+def confirm_achieved(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     key = _fields(body, ("node_id", "outcome", "note", "open_children", "reason"))
     node_id = _required_text(body, "node_id")
     outcome, note, reason = body.get("outcome"), _text(body, "note"), _text(body, "reason")
@@ -84,7 +86,7 @@ def confirm_achieved(store, body, *, actor, via, now=None, connection=None, cent
         )
     command = {"node_id": node_id, "outcome": outcome, "note": note, "open_children": choice, "reason": reason}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         typ, props = _node(tx, node_id)
         if typ not in ("Goal", "Milestone"):
             raise Refused(
@@ -118,7 +120,7 @@ def confirm_achieved(store, body, *, actor, via, now=None, connection=None, cent
         successors = [
             r for r in tx.query(q.SUCCESSORS_OF, {"id": node_id}) if any(t in r["labels"] for t in m.NODE_TYPES)
         ]
-        heirs = [r["id"] for r in successors if "Goal" in r["labels"]] if props.get("centre") else []
+        heirs = [r["id"] for r in successors if "Goal" in r["labels"]] if props.get("role") == "centre" else []
         handed = _habits_to_hand_over(tx, node_id, heirs[0]) if heirs else []
         archived = kids if choice == "archive" else []
         achieved = events.append_event(
@@ -172,24 +174,29 @@ def confirm_achieved(store, body, *, actor, via, now=None, connection=None, cent
     )  # fmt: skip
 
 
-# ---------------------------------------------------------------- reopening (step 9e): undo of a confirmation, and the same by the node
+# ---------------------------------------------------------------- reopening: undo of a confirmation, and the same by the node
 AGAIN = history.AGAIN  # "This was changed again since. Reverse the later change first."
 
 
-def _load(raw):
+def _load(raw, node_id, field):
+    """The saved JSON of an event, `{}` when it is empty. Damaged text is logged (node and field) and read as `{}`, never silently."""
     try:
         return json.loads(raw) if raw else {}
     except ValueError:
+        LOG.error("damaged saved JSON read as empty: node %s, field %s", node_id, field)
         return {}
 
 
 def _check_successor(tx, held, achieved_seq):
     """What a successor that took a freed position was given, refused when its link changed since: `(link, event before, event after)`. Reads only."""
     link = held["link"]
-    placed = tx.query(q.PLACEMENT_EVENT_9E, {"link": link["id"], "seq": achieved_seq})
+    placed = tx.query(q.PLACEMENT_EVENT, {"link": link["id"], "seq": achieved_seq})
     if not placed:
         raise Refused("this_was_changed_again_since", AGAIN, "event_id")  # someone else holds the position now
-    before, after = _load(placed[0]["before_json"]), _load(placed[0]["after_json"])
+    before, after = (
+        _load(placed[0]["before_json"], link["id"], "before_json"),
+        _load(placed[0]["after_json"], link["id"], "after_json"),
+    )
     if (link.get("reason"), link.get("reason_source"), link.get("position")) != (
         after.get("reason"),
         after.get("reason_source"),
@@ -227,22 +234,25 @@ def check_reopen(tx, achieved_id):
     """Refuse (raise) what putting a confirmation back would refuse: the node, its ended links, the successors' links, the archived children
     or the handed Habits changed since. Reads only, so the History page can ask it of every row; returns what `reopen_in_tx` needs.
     `tx` may be the store."""
-    found = tx.query(q.EVENT_FOR_REVERSAL_10E1, {"id": achieved_id})[0]
+    found = tx.query(q.EVENT_FOR_REVERSAL, {"id": achieved_id})[0]
     node_id = found["node_id"]
-    after, before = _load(found["after_json"]), _load(found["before_json"])
+    after, before = (
+        _load(found["after_json"], node_id, "after_json"),
+        _load(found["before_json"], node_id, "before_json"),
+    )
     typ_props = tx.query(q.NODE_BY_ID, {"id": node_id})
     props = typ_props[0]["props"] if typ_props else {}
     if props.get("status") != "achieved" or not history._same(props.get("achieved_at"), after.get("achieved_at")):
         raise Refused("this_was_changed_again_since", AGAIN, "event_id")
     ended = list(after.get("ended_links") or [])
     for link_id in ended:  # each of the node's own links is still ended, as the confirmation left it
-        rows = tx.query(q.LINK_BY_ID_10A1["SUPPORTS"], {"id": link_id})
+        rows = tx.query(q.LINK_BY_ID["SUPPORTS"], {"id": link_id})
         if not rows or rows[0]["props"].get("ended_at") is None:
             raise Refused("this_was_changed_again_since", AGAIN, "event_id")
     successors = {r["id"] for r in tx.query(q.SUCCESSORS_OF, {"id": node_id})}
     held = []
     for link_id in ended:
-        row = tx.query(q.LINK_BY_ID_10A1["SUPPORTS"], {"id": link_id})[0]
+        row = tx.query(q.LINK_BY_ID["SUPPORTS"], {"id": link_id})[0]
         position, parent = row["props"].get("position_was"), row["to_id"]
         if position is None:
             continue
@@ -283,10 +293,10 @@ def reopen_in_tx(tx, ctx, achieved_id, key, *, op="reverse_event"):
     history.reopen_links(tx, plan["ended"])
     for link_id in after.get("satisfied_links") or []:
         for typ_ in ("REQUIRES", "BLOCKS"):
-            rows = tx.query(q.LINK_BY_ID_10A1[typ_], {"id": link_id})
+            rows = tx.query(q.LINK_BY_ID[typ_], {"id": link_id})
             if rows:
                 stored = {k: v for k, v in rows[0]["props"].items() if k != "satisfied_at"}
-                tx.query(q.UPDATE_LINK_BY_ID_10A1[typ_], {"id": link_id, "props": stored})
+                tx.query(q.UPDATE_LINK_BY_ID[typ_], {"id": link_id, "props": stored})
                 break
     for kid in plan["kids"]:
         tx.query(
@@ -310,18 +320,18 @@ def reopen_in_tx(tx, ctx, achieved_id, key, *, op="reverse_event"):
 
 
 def reopen(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """`reopen`: a confirmed Goal or Milestone is put back as it was (Story 8.5). The person, in the app; a node that is not achieved is refused."""
+    """`reopen`: a confirmed Goal or Milestone is put back as it was. The person, in the app; a node that is not achieved is refused."""
     key = _fields(body, ("node_id",))
     node_id = _required_text(body, "node_id")
     if via != "web" or actor != "person":
         raise Refused("reopening_happens_in_the_app", "Reopening a goal happens in the app, by the person.", "node_id")
     command = {"node_id": node_id}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         typ, props = _node(tx, node_id)
         if typ not in ("Goal", "Milestone"):
             raise Refused("only_a_goal_or_milestone_is_reopened", "Only a Goal or a Milestone is reopened.", "node_id")
-        latest = tx.query(q.ACHIEVED_EVENT_OF_NODE_9E, {"id": node_id})
+        latest = tx.query(q.ACHIEVED_EVENT_OF_NODE, {"id": node_id})
         if props.get("status") != "achieved" or not latest:
             raise Refused(
                 "this_node_is_not_achieved", "This was not confirmed, so there is nothing to reopen.", "node_id"

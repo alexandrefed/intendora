@@ -1,6 +1,5 @@
 // The first day (Session 8) in the app: above the grid, two sentences, then, once the first Done is recorded, the chain from the thing done up to the
-// centre Goal and its why (shown once), and the last question with `Remind me then`. Opened by the setup list's `Do this now` on the part `first-day`
-// (the document event `intendora:first-day`); it sits above the grid and never over it.
+// centre Goal and its why (shown once), and the last question with `Remind me then`. Opened by the document event `intendora:first-day`, which main.js sends when the last Keep finishes the setup; it sits above the grid and never over it.
 // The grid itself is the overview main.js paints; this file draws nothing in it. Text is always written through the DOM.
 import { read, write, onAnswer } from "/static/js/api.js";
 
@@ -11,6 +10,7 @@ const WORDS = {
   chainTitle: "What this is for",
   why: "Your why",
   saved: "Saved.",
+  lastQuestion: "When will you look at your grid tomorrow, and where?",
   offline: "Offline · this answer is not saved yet",
   retry: "Retry",
   remind: "Remind me then",
@@ -41,12 +41,10 @@ async function chainOf(app, startId) {
   if (!out.ok) return null;
   const { centre, paths } = out.answer;
   const path = (paths || [])[0];
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  if (!centre || !path || !path.length) return null;
+  if (!centre || !path?.length) return null;
   // the thing just done is a square on the grid; every hop carries the title of the node it reaches
   const started = app.main.grid.nodeOf(startId);
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const steps = [{ title: (started && started.title) || "", reason: "" }];
+  const steps = [{ title: (started?.title) || "", reason: "" }];
   for (const hop of path) steps.push({ title: hop.to === centre.id ? centre.title || hop.title || "" : hop.title || "", reason: hop.reason || "" });
   const why = [];
   for (const k of WHY_KEYS) {
@@ -124,24 +122,17 @@ function calendarFile(words, iso) {
 }
 
 // ---------------------------------------------------------------- the last question
-async function lastQuestion(app) {
-  const out = await read("/api/setup/script?session=first-day");
-  const script = out.ok ? out.answer : null;
-  const q = script && (script.questions || []).find((x) => x.id === "8.5");
-  if (!q) return null;
-  const heldDraft = (script.drafts || []).find((d) => d.question === "8.5" && d.item === "0");
-  let draft = heldDraft || null;
+function lastQuestion(app) {
   const box = el("div", "fd-last");
   box.dataset.question = "8.5";
   const textId = "fd-q-85";
-  box.append(el("p", "stext", q.text));
+  box.append(el("p", "stext", WORDS.lastQuestion));
   box.firstChild.id = textId;
   const field = el("textarea", "pit");
   field.rows = 3;
   field.setAttribute("aria-labelledby", textId);
   field.setAttribute("autocomplete", "off");
   field.setAttribute("autocapitalize", "sentences");
-  if (draft && typeof draft.value === "string") field.value = draft.value;
   const status = el("p", "sstatus");
   status.setAttribute("role", "status");
   const offline = el("div", "soffline");
@@ -166,14 +157,8 @@ async function lastQuestion(app) {
     while (waiting !== null) {
       const value = waiting;
       waiting = null;
-      const body = { session: "first-day", scope: "centre", question: "8.5", item: "0", value };
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      if (draft && draft.rev) body.base_rev = draft.rev;
-      const res = await write("save_draft", body);
+      const res = await write("save", { id: "settings", fields: { grid_time_and_place: value } });
       if (res.ok) {
-        // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-        const d = (res.answer.result || {}).draft || res.answer.draft;
-        if (d) draft = d;
         if (waiting === null) paint("saved");
       } else if (res.offline) {
         waiting = value;
@@ -194,8 +179,7 @@ async function lastQuestion(app) {
   const refreshLink = () => {
     if (!link) return;
     if (url) URL.revokeObjectURL(url);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    url = URL.createObjectURL(calendarFile(field.value.trim(), (app.day && app.day.day) || ""));
+    url = URL.createObjectURL(calendarFile(field.value.trim(), (app.day?.day) || ""));
     link.href = url;
   };
   const offer = () => {
@@ -247,8 +231,7 @@ export function mount(app) {
     if (remove) return;
     remove = onAnswer((answer) => {
       const event = (answer.events || [])[0];
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const node = answer.result && answer.result.node_id;
+      const node = answer.result?.node_id;
       if (event && node) recorded({ kind: event.kind, node_id: node });
     });
   };
@@ -259,8 +242,7 @@ export function mount(app) {
   };
 
   async function recorded(sent) {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!area || !area.isConnected) return;
+    if (!area?.isConnected) return;
     if (sent.kind !== "done" && sent.kind !== "planned_today") return;
     let chain = null;
     if (sent.kind === "done" && !chained) {
@@ -270,7 +252,7 @@ export function mount(app) {
     if (chain) area.querySelector(".fd-top").after(paintChain(chain));
     if (!asked) {
       asked = true;
-      const last = await lastQuestion(app);
+      const last = lastQuestion(app);
       if (last && area.isConnected) area.append(last);
     }
     if (chained) stop();
@@ -280,11 +262,9 @@ export function mount(app) {
     const found = document.getElementById("first-day");
     if (found) return found.scrollIntoView({ block: "start" });
     const holder = app.main.el.isConnected ? app.main.el : app.trail[app.trail.length - 1].el;
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (!holder || !holder.isConnected) return;
+    if (!holder?.isConnected) return;
     const fresh = await read("/api/day");
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const header = (fresh.ok && fresh.answer.header) || (app.day && app.day.header) || {};
+    const header = (fresh.ok && fresh.answer.header) || (app.day?.header) || {};
     area = el("section", "fd");
     area.id = "first-day";
     const top = el("div", "fd-top");

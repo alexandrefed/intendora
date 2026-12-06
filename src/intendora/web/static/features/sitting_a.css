@@ -1,5 +1,0 @@
-/* The first sitting's own screens: what the app says after an answer (the price) with its keys. */
-.ssay { display: flex; flex-direction: column; gap: var(--spacing-3); }
-.ssay:empty { display: none; }
-.ssay .skeys { position: static; margin-top: 0; }
-.skey[hidden] { display: none; }

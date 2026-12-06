@@ -15,15 +15,13 @@ export function buildGrid(day, theme, centreId = null) {
   const nodes = new Map(day.nodes.map((n) => [n.node_id, n]));
   // A node shown in two cells carries the marker once, on its first cell.
   const mark = (el, node, first) => {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (node && node.suggested_next && first) el.dataset.suggested = "true";
+    if (node?.suggested_next && first) el.dataset.suggested = "true";
     else delete el.dataset.suggested;
   };
   const board = document.createElement("div");
   board.className = "board";
   board.setAttribute("role", "grid");
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  board.setAttribute("aria-label", centreId ? `Grid of ${(nodes.get(centreId) || {}).title || "this goal"}` : "Today's grid");
+  board.setAttribute("aria-label", centreId ? `Grid of ${nodes.get(centreId)?.title || "this goal"}` : "Today's grid");
   board.dataset.view = "overview";
   if (centreId) board.dataset.centre = centreId;
   const squares = new Map();

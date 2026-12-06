@@ -377,7 +377,7 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
     listed = on_public(
         public, "POST", "/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, headers={**bearer, **session}
     )
-    assert listed.status_code == 200 and "save_draft" in listed.text, listed.text[:300]
+    assert listed.status_code == 200 and "read_setup" in listed.text, listed.text[:300]
     # the token and the code are not the page's to use: an AI's bearer is refused on the page, valid or not
     refused = on_public(public, "GET", "/api/day", headers={"Authorization": bearer["Authorization"]})
     assert refused.status_code == 403 and refused.json()["error"]["rule"] == "an_ai_token_does_not_open_the_page", (

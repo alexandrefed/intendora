@@ -1,4 +1,4 @@
-"""Every Cypher string, as a named constant with $parameters only (architecture section 14).
+"""Every Cypher string, as a named constant with $parameters only.
 
 A label or link type is placed in the text only from the fixed tables in intendora.model, so no file text can reach
 a query as code. Constants that depend on a type are dicts keyed by that type.
@@ -28,9 +28,14 @@ LIVE_CHILDREN_AT_POSITION = (
 
 # ---- nodes
 CREATE_NODE = {t: f"CREATE (n:Node:{m.LABELS[t]}) SET n = $props RETURN n.id AS id" for t in m.NODE_TYPES}
+CREATE_NODE["Goal"] = "CREATE (n:Node:Goal) SET n = $props, n.role = coalesce($props.role, 'ring') RETURN n.id AS id"  # a goal made after the setup takes a role
 UPDATE_NODE = "MATCH (n:Node {id: $id}) SET n = $props RETURN n.id AS id"
 
 # ---- links
+LIVE_PARENT_OF = (  # what a node sits under now: the other end of its live SUPPORTS link
+    "MATCH (n {id: $id})-[r:SUPPORTS]->(p) WHERE r.ended_at IS NULL "
+    "RETURN p.id AS id, p.title AS title, labels(p) AS labels, properties(r) AS link"
+)
 CREATE_LINK = {
     t: f"MATCH (a:Node {{id: $from_id}}), (b:Node {{id: $to_id}}) CREATE (a)-[r:{t}]->(b) SET r = $props RETURN count(r) AS n"
     for t in m.LINK_TYPES
@@ -50,8 +55,8 @@ LINK_EVENT_TO_EVENT = {
     for t in ("REVERSES", "ACKNOWLEDGES")
 }
 GOALS_WITH_LIVE_OUTSIDE_THE_CENTRE = (
-    "MATCH (g:Goal) WHERE g.live IS NOT NULL AND g.centre IS NULL AND g.archived_at IS NULL "
-    "AND NOT (g)-[:SUPPORTS]->(:Goal {centre: true}) RETURN g.id AS id"
+    "MATCH (g:Node:Goal) WHERE g.live IS NOT NULL AND g.role <> 'centre' AND g.archived_at IS NULL "
+    "AND NOT (g)-[:SUPPORTS]->(:Node:Goal {role: 'centre'}) RETURN g.id AS id"
 )
 EVENTS_ON_NODE = "MATCH (e:Event)-[:ON]->(n:Node {id: $id}) RETURN e.seq AS seq, e.actor AS actor, e.after_json AS after_json ORDER BY e.seq DESC"
 NODES_WITH_REASON_BUT_NO_SOURCE = (
@@ -83,7 +88,7 @@ CREATE_EVENT_ON_SETTINGS = (
 )
 
 # ---- the page (read only)
-PAGE_CENTRE = "MATCH (n:Goal {centre: true}) RETURN n.id AS id, n.title AS title, labels(n) AS labels LIMIT 1"
+PAGE_CENTRE = "MATCH (n:Node:Goal {role: 'centre'}) RETURN n.id AS id, n.title AS title, labels(n) AS labels LIMIT 1"
 PAGE_NODE = (
     "MATCH (n:Node {id: $id}) WHERE n.archived_at IS NULL RETURN n.id AS id, n.title AS title, labels(n) AS labels"
 )
@@ -96,7 +101,7 @@ PAGE_CHILDREN = (
     "AND c.archived_at IS NULL RETURN c.id AS id, c.title AS title, labels(c) AS labels, r.reason AS reason, r.position AS position"
 )
 
-# ---- the day read (architecture 9.1, AD-9): events first, one statement for the cells and the day's effective events
+# ---- the day read: events first, one statement for the cells and the day's effective events
 EFFECTIVE = "NOT EXISTS { MATCH (e)<-[:REVERSES]-(:Event) }"  # an event nothing reverses
 # the outcome of the acknowledgement of `e` that nothing reverses (reversing an acknowledgement makes the done wait again)
 ACK_OUTCOME = "head([(e)<-[:ACKNOWLEDGES]-(a:Event) WHERE NOT EXISTS { MATCH (a)<-[:REVERSES]-(:Event) } | a.outcome])"
@@ -104,7 +109,7 @@ DAY_CELLS = (
     "CALL () { MATCH (e:Event)-[:ON]->(x:Node) WHERE e.day = $day AND " + EFFECTIVE + " "
     "RETURN collect({id: x.id, eid: e.id, kind: e.kind, actor: e.actor, via: e.via, slot: e.time_slot, seq: e.seq, "
     "ack: " + ACK_OUTCOME + "}) AS ev } "
-    "MATCH (c:Goal {centre: true}) "
+    "MATCH (c:Node:Goal {role: 'centre'}) "
     "OPTIONAL MATCH (c)<-[r1:SUPPORTS]-(ring:Node) "
     "WHERE r1.ended_at IS NULL AND r1.position IS NOT NULL AND ring.archived_at IS NULL "
     "OPTIONAL MATCH (ring)<-[r2:SUPPORTS]-(ch:Node) "
@@ -114,11 +119,11 @@ DAY_CELLS = (
     "ring_labels: labels(ring), child: ch.id, child_position: r2.position, child_rank: r2.rank, "
     "child_props: properties(ch), child_labels: labels(ch)}) AS rows"
 )
-# The 9x9 around another centre (slice 2l): `DAY_CELLS` with the centre named by `$centre` instead of the `centre: true` Goal.
+# The 9x9 around another centre: `DAY_CELLS` with the centre named by `$centre` instead of the Goal whose role is centre.
 DAY_CELLS_AROUND = DAY_CELLS.replace(
-    "MATCH (c:Goal {centre: true}) ", "MATCH (c:Node {id: $centre}) WHERE c.archived_at IS NULL "
+    "MATCH (c:Node:Goal {role: 'centre'}) ", "MATCH (c:Node {id: $centre}) WHERE c.archived_at IS NULL "
 )
-# Every agent's done that waits for acknowledgement, in the whole store (H1, 9.1 amended), oldest first.
+# Every agent's done that waits for acknowledgement, in the whole store, oldest first.
 # Staged on purpose: the actor is the only filter on the scan, and the effectiveness and the acknowledgement are judged for the agent's
 # events alone (26 ms on 50,000 events against 175 ms when the kind and both judgements shared one WHERE). The rows carry their kind:
 # `ops/agent_work.py` keeps the dones, so the kind is not in the WHERE either.
@@ -130,7 +135,7 @@ AGENT_WORK_WAITING = (
 )
 # The role Habits (weekly review, monthly revision), whether or not they hold a position (finding 6).
 ROLE_HABITS = (
-    "MATCH (h:Habit) WHERE h.role IS NOT NULL AND h.archived_at IS NULL RETURN h.id AS id, properties(h) AS props"
+    "MATCH (h:Node:Habit) WHERE h.role IS NOT NULL AND h.archived_at IS NULL RETURN h.id AS id, properties(h) AS props"
 )
 LIVE_EDGES = (
     "MATCH (c:Node)-[r:SUPPORTS]->(p:Node) "
@@ -159,8 +164,9 @@ RESOLVED_ON_STEPS = (
     + " AS ack"
 )
 
-# ---- recording and undo (slice 2d)
+# ---- recording and undo
 NODE_BY_ID = "MATCH (n:Node {id: $id}) RETURN labels(n) AS labels, properties(n) AS props"
+ID_TAKEN = "MATCH (n) WHERE n.id = $id RETURN n.id AS id LIMIT 1"  # every label, not only `Node`
 EVENT_BY_KEY = (
     "MATCH (e:Event {idempotency_key: $key}) "
     "RETURN e.id AS id, e.seq AS seq, e.kind AS kind, e.op AS op, e.actor AS actor, e.after_json AS after_json, e.day AS day"
@@ -183,18 +189,18 @@ DAY_EVENTS_OF = (
     + " AS ack"
 )
 
-# ---- the morning lines (Appendix C, B1)
+# ---- the morning lines
 REFLECTION_ON_DAY = "MATCH (e:Event {kind: 'reflection'}) WHERE e.about_day = $day RETURN e.id AS id LIMIT 1"
 REFLECTIONS_BETWEEN = (
     "MATCH (e:Event {kind: 'reflection'}) WHERE e.about_day >= $from_day AND e.about_day <= $to_day "
     "RETURN e.id AS id, e.seq AS seq, e.about_day AS about_day, e.after_json AS after_json ORDER BY e.seq"
 )
 
-# ---- the day roll (slice 2g, AD-17)
+# ---- the day roll
 ROLL_GET = "MATCH (m:Meta {key: 'schema'}) RETURN m.rolled_through AS rolled"
 ROLL_SET = "MATCH (m:Meta {key: 'schema'}) SET m.rolled_through = $day RETURN count(m) AS n"
 ROLL_POSITIONED_STEPS = (
-    "MATCH (s:Step)-[r:SUPPORTS]->(p:Node) "
+    "MATCH (s:Node:Step)-[r:SUPPORTS]->(p:Node) "
     "WHERE r.ended_at IS NULL AND r.position IS NOT NULL AND s.archived_at IS NULL "
     "RETURN s.id AS id, p.id AS parent, properties(r) AS link ORDER BY p.id, r.position, s.id"
 )
@@ -221,7 +227,7 @@ LEFT_GRID_UNDER = (
     "RETURN c.id AS id, properties(r) AS link"
 )
 LEFT_GRID_LINKS_OF_STEP = (
-    "MATCH (s:Step {id: $id})-[r:SUPPORTS]->(p:Node) "
+    "MATCH (s:Node:Step {id: $id})-[r:SUPPORTS]->(p:Node) "
     "WHERE r.ended_at IS NULL AND r.position IS NULL AND r.left_grid_on IS NOT NULL "
     "RETURN p.id AS parent, properties(r) AS link ORDER BY r.id"
 )
@@ -235,7 +241,7 @@ NODE_LINKS = {
     for t in m.LINK_TYPES
 }
 
-# ---- readiness, acknowledging, the stacking rule and the invariant check (slice 2h)
+# ---- readiness, acknowledging, the stacking rule and the invariant check
 READINESS_SUPPORTERS = (
     "MATCH (c:Node)-[r:SUPPORTS]->(p:Node) WHERE p.id IN $ids AND r.ended_at IS NULL AND c.archived_at IS NULL "
     "RETURN p.id AS parent, properties(p) AS parent_props, c.id AS id, labels(c) AS labels, properties(c) AS props"
@@ -265,7 +271,7 @@ EMPTY_REASON_LINKS_OF = (
     "AND r.reason IS NOT NULL AND trim(r.reason) = '' RETURN r.id AS id ORDER BY r.id"
 )
 
-# ---- the day header and the low-capacity day (slice 2i)
+# ---- the day header and the low-capacity day
 # the days among $d0, $d1, $d2 that carry a low_capacity mark nothing reverses (the event is on Settings)
 LOW_CAPACITY_DAYS = (
     "MATCH (e:Event {kind: 'low_capacity'}) WHERE (e.day = $d0 OR e.day = $d1 OR e.day = $d2) AND "
@@ -298,13 +304,11 @@ PROPOSALS_WAITING = "MATCH (p:Proposal) WHERE p.status = 'waiting' RETURN count(
 COUNT_NODES = "MATCH (n:Node) RETURN count(n) AS n"
 COUNT_LINKS = {t: f"MATCH ()-[r:{t}]->() RETURN count(r) AS n" for t in m.LINK_TYPES}
 COUNT_EVENTS = "MATCH (e:Event) RETURN count(e) AS n"
-COUNT_DRAFTS = "MATCH (d:Draft) RETURN count(d) AS n"
 SHOW_CONSTRAINTS = "SHOW CONSTRAINTS"
 META_VERSION_AND_SEQ = "MATCH (m:Meta {key: 'schema'}) RETURN m.version AS version, m.seq AS seq"
 EXPORT_EVENTS_PAGE = (
     "MATCH (e:Event) WHERE e.seq > $after AND e.seq <= $top RETURN properties(e) AS props ORDER BY e.seq LIMIT $limit"
 )
-ALL_DRAFTS = "MATCH (d:Draft) RETURN properties(d) AS props ORDER BY d.key"
 ALL_PROPOSALS = "MATCH (p:Proposal) RETURN properties(p) AS props"
 
 

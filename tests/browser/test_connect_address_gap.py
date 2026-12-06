@@ -1,4 +1,4 @@
-# ruff: noqa: F811  (the fixtures `world` and `pages` come from sibling files and are used by name)
+# ruff: noqa: F811  (the fixture `world` comes from another test file's screen and is used by name)
 """Gap of the shell swap: Settings shows the public address exactly as the server gives it, and has the `Connected AIs` heading.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless
 INTENDORA_BROWSER=1.
@@ -15,7 +15,7 @@ so they hold before and after the shell takes `/`.
 """
 
 import pytest
-from support_setup_app import BROWSER, DESKTOP, PHONE, pages, squash  # noqa: F401
+from support_setup_app import BROWSER, DESKTOP, PHONE, squash
 from test_connect_ai_app import PUBLIC, open_settings, waiting, world  # noqa: F401
 
 pytestmark = [pytest.mark.browser, BROWSER]

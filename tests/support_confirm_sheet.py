@@ -10,7 +10,7 @@ Written by the tester; the builder never edits tests/. Every id and word below i
 Added here:
   Under m-cook-three (the Milestone the sheet is read for; not ready, it has open work):
     m-first       Milestone with no position, confirmed in `seed` on the day: evidence with a date
-    h-lists       Habit, the person recorded it today: a Habit record (evidence, never gating)
+    h-lists       Habit under g-meals (position 8; GR24: a Habit hangs under a Goal), the person recorded it today
     m-shop-list   (demo) open Milestone; also supports g-pantry at position 3, so it is what stays
     s-open-step   Step, still open
     s-done-step   Step, done by the person today
@@ -21,7 +21,7 @@ Added here:
     3 m-shop-list (the shared one)   4 m-solo, no successor   5 m-arch with the open Milestones m-arch-c1, m-arch-c2
     6 m-ready, its one Step s-ready done today (the ready diamond)
   Under g-health nothing is added. Under g-guests nothing is added.
-  Under g-meals position 4: g-sauce, a Goal that is not related to the centre (no `live`), with the successor g-sauce-next.
+  Under g-meals position 7 (4 holds the Habit h-market, GR24): g-sauce, a Goal that is not related to the centre (no `live`), with the successor g-sauce-next.
   Under g-meals position 5: m-keep with the open Milestone m-keep-c1 (the `keep` arm).
 """
 
@@ -136,7 +136,7 @@ def grid_9d():
     ]
     data["links"] += [
         sup("m-first", "m-cook-three", None, rank=2),
-        sup("h-lists", "m-cook-three", 2),
+        sup("h-lists", "g-meals", 8),
         sup("s-open-step", "m-cook-three", 3),
         sup("s-done-step", "m-cook-three", 4),
         sup("s-agent-wait", "m-cook-three", 5),
@@ -149,7 +149,7 @@ def grid_9d():
         sup("m-arch-c1", "m-arch", 1),
         sup("m-arch-c2", "m-arch", 2),
         sup("s-ready", "m-ready", 1),
-        sup("g-sauce", "g-meals", 4),
+        sup("g-sauce", "g-meals", 7),
         sup("m-keep", "g-meals", 5),
         sup("m-keep-c1", "m-keep", 1),
     ]

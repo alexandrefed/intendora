@@ -28,7 +28,7 @@ from support_record_and_patch import CLOCK_MON
 
 from conftest import mod
 
-KEYS = {"format", "exported_at", "seq", "nodes", "links", "events", "settings", "drafts", "proposals"}
+KEYS = {"format", "exported_at", "seq", "nodes", "links", "events", "settings", "proposals", "obstacles"}
 NAME = re.compile(r"intendora-export-(\d{8})\.json")
 
 
@@ -67,7 +67,7 @@ def test_an_export_has_the_eight_keys_and_the_lengths_the_store_has(tmp_path):
         )
         assert want["nodes"] > 0 and want["links"] > 0 and want["events"] > 0
         assert out["seq"] == want["seq"] == max(field(e, "seq") for e in out["events"])
-        assert out["drafts"] == [] and out["proposals"] == []
+        assert out["proposals"] == []
         assert isinstance(out["settings"], dict) and out["settings"]["time_zone"] == "Europe/Lisbon"
         stamp = datetime.fromisoformat(out["exported_at"])
         assert abs((datetime.now(UTC) - stamp.astimezone(UTC)).total_seconds()) < 600
@@ -93,24 +93,13 @@ def test_an_export_names_every_node_and_every_event_by_id(tmp_path):
         store.close()
 
 
-def test_a_draft_in_the_store_is_in_the_export_and_a_store_with_none_has_an_empty_list(tmp_path):
-    store = demo_store(tmp_path)
-    try:
-        assert export_of(store)["drafts"] == []
-        store.query("CREATE (d:Draft {key: 'a-draft'}) RETURN d.key AS key")
-        out = export_of(store)
-        assert len(out["drafts"]) == 1 and "a-draft" in json.dumps(out["drafts"], default=str)
-    finally:
-        store.close()
-
-
 def test_an_export_of_a_store_with_nothing_in_it_has_empty_lists_and_an_object_for_settings(tmp_path):
     store = mod("store").open_store(str(tmp_path / "empty"))
     try:
         mod("schema").ensure(store)
         out = export_of(store)
         assert set(out) == KEYS
-        for key in ("nodes", "links", "events", "drafts", "proposals"):
+        for key in ("nodes", "links", "events", "proposals"):
             assert out[key] == [], key
         assert isinstance(out["settings"], dict)
     finally:

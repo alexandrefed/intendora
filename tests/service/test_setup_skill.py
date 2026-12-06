@@ -3,7 +3,7 @@
 MCP's Skills extension (`io.modelcontextprotocol/skills`) is pinned through FastMCP's own client, on the real wire:
   * the connector declares the extension when it answers a client that asks for it;
   * `skills/list` returns exactly one skill, `set-up-my-intendora`, whose description says "Set up my Intendora";
-  * reading it gives a SKILL.md with frontmatter (`name`, `description`) and a body that starts with `read_session_script` and says to confirm each answer;
+  * reading it gives a SKILL.md with frontmatter (`name`, `description`) and a body that starts with `read_setup` and says to confirm each answer;
   * it needs the same token as the tools (no token and an unknown token are refused with 401; a private token gets it);
   * the text holds nothing private (the publication scan's patterns, no loopback address, no user path);
   * the `setup` prompt is still offered, unchanged.
@@ -18,7 +18,7 @@ import httpx2 as httpx
 import pytest
 from fastmcp.skills.client import SkillsClientExtension
 from support_connector_serve import UNKNOWN_TOKEN, connect, live_app, run_client
-from support_setup_drafts_and_tools import blank_store
+from support_store import blank_store
 
 SKILLS = "io.modelcontextprotocol/skills"
 NAME = "set-up-my-intendora"
@@ -96,11 +96,11 @@ def test_the_skill_md_has_frontmatter_with_the_name_and_a_description(world):
     assert re.search(r"^description:\s*\S", front, re.MULTILINE), front
 
 
-def test_the_skill_body_starts_with_read_session_script_and_says_to_confirm_every_answer(world):
+def test_the_skill_body_starts_with_read_setup_and_says_to_confirm_every_answer(world):
     _, body = frontmatter_and_body(skill_md(world))
-    assert "read_session_script" in body, body
+    assert "read_setup" in body, body
     assert "confirm" in body.lower(), body
-    assert body.index("read_session_script") < len(body) // 2, "the start of the setup is not near the top of the text"
+    assert body.index("read_setup") < len(body) // 2, "the start of the setup is not near the top of the text"
 
 
 # ---------------------------------------------------------------- 4: the same token as the tools
@@ -126,7 +126,7 @@ def test_a_skills_request_without_a_token_or_with_an_unknown_one_is_refused_like
 def test_a_private_token_client_gets_the_skill_and_still_gets_the_tools(world):
     live, token = world
     assert [s.frontmatter.name for s in with_skills(live, token, lambda c: c.list_skills())] == [NAME]
-    assert "read_session_script" in {t.name for t in run_client(live, token, lambda c: c.list_tools())}
+    assert "read_setup" in {t.name for t in run_client(live, token, lambda c: c.list_tools())}
 
 
 # ---------------------------------------------------------------- 5: nothing private
@@ -157,4 +157,4 @@ def test_the_setup_prompt_is_still_offered_with_its_title_and_start(world):
 
     found, text = run_client(live, token, look)
     assert found["setup"].title == "Set up my Intendora"
-    assert "read_session_script" in text and "Intendora" in text
+    assert "read_setup" in text and "Intendora" in text

@@ -12,10 +12,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
-from support_setup_position import kept
 
 from conftest import DEMO, mod
-from intendora.ops import OpError
 
 TZ = ZoneInfo("Europe/Lisbon")
 NOW = datetime(2026, 12, 7, 10, 0, tzinfo=TZ)
@@ -33,7 +31,7 @@ def inside_grid():
     grid["links"].append(
         {
             "type": "SUPPORTS", "from": "g-inside", "to": "g-meals", "reason": "Knife skills make suppers quick.",
-            "position": 4, "rank": 4,
+            "position": 5, "rank": 5,
         }
     )  # fmt: skip
     return grid
@@ -69,16 +67,3 @@ def test_in_the_read_centred_on_a_goal_its_nested_goal_does_not_offer_it_either(
     assert (
         "break_down" in states(store)["g-pantry"]["actions"]
     )  # the twin: the main read still offers it where it applies
-
-
-def test_GUARD_session_5_is_refused_for_the_nested_goal_and_accepted_for_one_around_the_centre(store):  # noqa: N802
-    kept(store, "centre", "ring")  # `block` needs the ring kept
-    setup = mod("ops.setup_write")
-
-    def open_block(scope):
-        return setup.open_session(store, {"session": "block", "scope": scope}, actor="person", via="web", now=NOW)
-
-    with pytest.raises(OpError) as refused:
-        open_block("g-inside")
-    assert refused.value.rule == "this_part_needs_another_first", (refused.value.rule, refused.value.message)
-    assert open_block("g-pantry")["ok"] is True  # the twin: a goal around the centre

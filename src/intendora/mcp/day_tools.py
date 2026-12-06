@@ -1,4 +1,4 @@
-"""The two read tools of the connector: `read_day` and `read_settings` (slice 5a1, Story 4.1).
+"""The two read tools of the connector: `read_day` and `read_settings`.
 
 Both only read: no event, no sequence number. The result passes through the wrapper's one privacy filter like every other tool.
 """
@@ -15,8 +15,9 @@ def read_day(store, caller, date=None, centre=None, now=None):
     return day_ops.read_day(store, actor=caller["actor"], via=caller["via"], day=date, now=now, centre=centre)
 
 
-def read_settings(store, caller):  # noqa: ARG001
+def read_settings(store, caller):
     """Read the settings the person can see on the page, such as the time zone and the start of the day. No secret and no connection token is ever in it."""
+    del caller  # unused: the signature is fixed by its callers
     return settings_ops.read_settings(store)
 
 

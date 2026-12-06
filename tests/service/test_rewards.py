@@ -15,7 +15,7 @@ The contract (derived; the spec gives the behaviour, not the names):
     `milestone`: the title of the nearest Milestone the Done's node supports (up its chain), given in the answer of the first Done that matters of the day that has one; later Dones of that day get None; the next day again.
     `day_line`: the sentence `That was what mattered today. The rest is extra.` in the answer of the first Done that matters of the day, and None after; the day's header has `what_mattered_done`, false until a Done that matters is recorded that day and true after (an undone one does not count).
     `even_just`: the state of the square that carries `suggested_next` has `even_just` = the Habit's `minimum`; every other square's is None (or absent).
-The grid is `mini_grid()` with `h-a` important (under g-a; the suggested-next square), `h-b` not important (worst-day list: `h-b`), and a Milestone `m-sail` under g-a with the important Habit `h-m` under it.
+The grid is `mini_grid()` with `h-a` important (under g-a; the suggested-next square), `h-b` not important (worst-day list: `h-b`), and a Milestone `m-sail` under g-a with the important Step `h-m` under it (GR24: a Habit hangs under a Goal only).
 """
 
 import copy
@@ -70,17 +70,10 @@ def reward_grid():
             "target_date": "2027-03-01",
             **base,
         },
-        {
-            "id": "h-m",
-            "type": "Habit",
-            "title": "Sand the hull",
-            "minimum": "One stroke.",
-            "daily_target": 1,
-            "mode": "count",
-            "time_slots": [],
-            "schedule": {"kind": "daily"},
-            **{**base, "important": True},
-        },  # fmt: skip
+        *[
+            {"id": step, "type": "Step", "title": "Sand the hull", **{**base, "important": True}}
+            for step in ("h-m", "h-m2", "h-m3")
+        ],  # GR24: a Habit never hangs under a Milestone, so the thing done under it is a Step
     ]
     data["links"] += [
         {
@@ -91,14 +84,17 @@ def reward_grid():
             "position": 4,
             "rank": 4,
         },
-        {
-            "type": "SUPPORTS",
-            "from": "h-m",
-            "to": "m-sail",
-            "reason": "Sanding is how she floats.",
-            "position": 1,
-            "rank": 1,
-        },
+        *[
+            {
+                "type": "SUPPORTS",
+                "from": step,
+                "to": "m-sail",
+                "reason": "Sanding is how she floats.",
+                "position": at_,
+                "rank": at_,
+            }
+            for at_, step in enumerate(("h-m", "h-m2", "h-m3"), 1)
+        ],
     ]
     return data
 
@@ -242,9 +238,9 @@ def test_the_first_done_that_matters_with_a_milestone_names_it_once_a_day(mon, c
     assert done(mon, "h-a")["reward"]["milestone"] is None, "g-a is a Goal, not a Milestone"
     first = done(mon, "h-m")["reward"]["milestone"]
     assert first == "The boat floats", "the Milestone the Habit moves forward is not named"
-    assert done(mon, "h-m")["reward"]["milestone"] is None, "named twice in a day"
+    assert done(mon, "h-m2")["reward"]["milestone"] is None, "named twice in a day"
     clock.now = at(8)
-    assert done(mon, "h-m")["reward"]["milestone"] == "The boat floats", "the next day names it again"
+    assert done(mon, "h-m3")["reward"]["milestone"] == "The boat floats", "the next day names it again"
 
 
 # ---------------------------------------------------------------- what mattered today

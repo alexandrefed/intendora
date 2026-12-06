@@ -16,16 +16,13 @@
     try {
       const raw = input && typeof input === 'object' && 'url' in input ? input.url : String(input);
       url = new URL(raw, location.href);
-    // biome-ignore lint/correctness/noUnusedVariables: existing finding, ratchet of 30 Nov
-    } catch (e) {
+    } catch {
       return original.call(this, input, init);
     }
     if (url.origin !== location.origin) return original.call(this, input, init);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const method = String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
+    const method = String((init?.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
     const headers = new Headers(input && typeof input === 'object' && 'headers' in input ? input.headers : undefined);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (init && init.headers) for (const [k, v] of new Headers(init.headers)) headers.set(k, v);
+    if (init?.headers) for (const [k, v] of new Headers(init.headers)) headers.set(k, v);
     headers.set('ngrok-skip-browser-warning', '1');
     if (method !== 'GET' && method !== 'HEAD') {
       const value = csrfValue();

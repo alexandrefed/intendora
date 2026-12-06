@@ -1,7 +1,7 @@
-"""The two write tools of the connector: `record_event` and `reverse_last` (slice 5b1, Story 4.2).
+"""The two write tools of the connector: `record_event` and `reverse_last`.
 
 What the person reports through their AI is their own Done, so the square moves at once; what the AI did itself is the agent's
-Done and waits for the person's acknowledgement (AD-7). Who is recorded is fixed here from the connection and `who_did_it`; the
+Done and waits for the person's acknowledgement. Who is recorded is fixed here from the connection and `who_did_it`; the
 caller never names an actor or a door.
 """
 
@@ -13,7 +13,7 @@ WHO = ("person", "this_ai")
 
 
 def record_event(store, caller, kind=None, node_id=None, who_did_it=None, idempotency_key=None, now=None, **more):
-    """Record what happened on a Quest, Step or Habit square: a done, a skipped, a planned_today or an extra. Done is an event: it is written once, never edited, and the person can undo it. Say who did it: `person` for what the person reported to you (their square moves at once), `this_ai` for what you did yourself (it waits for the person to acknowledge it)."""
+    """Record what happened on a Quest, Step or Habit square: a done, a skipped, a planned_today or an extra. Done is an event: it is written once, never edited, and the person can undo it. Say who did it: `person` for what the person told you they did (their square moves at once; record nothing as theirs that they did not say), `this_ai` for what you did yourself (it waits for the person to acknowledge it)."""
     if who_did_it not in WHO:
         raise Invalid("who_did_it_is_person_or_this_ai", "Say who did it: the person, or this AI.", "who_did_it")
     if "done_yesterday" in more:

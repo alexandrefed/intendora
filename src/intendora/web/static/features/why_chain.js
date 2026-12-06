@@ -1,4 +1,4 @@
-// `Why` on a square's panel (Story 11.1; EXPERIENCE.md `Why`): the single square opens with the chain from the centre Goal down to the square, one
+// `Why` on a square's panel: the single square opens with the chain from the centre Goal down to the square, one
 // list for each way up, each link with its reason and whose words it is, and the centre Goal's why at the top, in the person's own words.
 // Choosing `Why` writes nothing. The chain is read by `loadChain`, titles and all: each hop names the node it goes up to.
 import { read } from "/static/js/api.js";
@@ -39,8 +39,8 @@ export async function mount(app) {
   const sourceNote = (hop) => {
     const s = hop.reason_source || "person";
     if (s === "suggested:system") return "Suggested by Intendora";
-    if (s.startsWith("suggested:agent:")) return `Suggested by ${s.slice(16)}`;
-    if (s.startsWith("suggested:")) return `Suggested by ${s.slice(10)}`;
+    if (s.startsWith("suggested:agent:")) return "Suggested by your AI";
+    if (s.startsWith("suggested:")) return "Suggested by your AI";
     if (s.startsWith("carried:")) return "Carried from an earlier position";
     return "";
   };
@@ -69,8 +69,7 @@ export async function mount(app) {
     if (!member) return ctx.views.openBlock(id, null);
     const b = blockOf(member.cell);
     const centre = (ctx.grid.cells || []).find((c) => c.cell === centreCell(b));
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    ctx.views.openBlock(centre && centre.node_id ? centre.node_id : id, null);
+    ctx.views.openBlock(centre?.node_id ? centre.node_id : id, null);
   }
 
   async function paint(host, nodeId, ownTitle) {
@@ -81,8 +80,7 @@ export async function mount(app) {
     // Each hop names the node it goes up to (`hop.title`); the square asked about is known from its own details, the centre from the chain.
     const titles = new Map([[nodeId, ownTitle]]);
     for (const path of chain.paths) for (const h of path) titles.set(h.to, h.title);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    if (chain.centre && chain.centre.id) titles.set(chain.centre.id, chain.centre.title);
+    if (chain.centre?.id) titles.set(chain.centre.id, chain.centre.title);
     if (!chain.paths.length) return host.append(el("p", "why-none", WORDS.none));
     for (const path of chain.paths) {
       const list = el("ol", "why-path");

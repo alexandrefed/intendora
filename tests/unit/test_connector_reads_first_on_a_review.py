@@ -12,7 +12,7 @@ import pytest
 CONTENT = Path(__file__).resolve().parents[2] / "src" / "intendora" / "content"
 
 
-@pytest.mark.parametrize("name", ["connector.md", "connector-v2.md"])
+@pytest.mark.parametrize("name", ["connector.md"])
 def test_a_review_or_the_setup_means_read_the_script_first(name):
     text = " ".join((CONTENT / name).read_text().split())
     # one step at a time (30 Nov): the rule is the loop's first step; the waiting part itself is the step the read answers

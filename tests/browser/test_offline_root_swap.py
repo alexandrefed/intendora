@@ -18,17 +18,7 @@ import re
 
 import pytest
 from support_polling import let_the_page_idle, poll_until
-from test_offline_worker import (  # noqa: F401  (the front, the phone and the service of the worker's own tests)
-    BANNER,
-    COMPUTER_ONLY,
-    FETCH_DAY,
-    NEXT_DAY,
-    STAMP,
-    Front,
-    Phone,
-    browser,
-    service,
-)
+from test_offline_worker import BANNER, COMPUTER_ONLY, FETCH_DAY, NEXT_DAY, STAMP, Phone, service
 
 pytestmark = [
     pytest.mark.browser,
@@ -51,7 +41,7 @@ class RootPhone(Phone):
     def reload_offline(self):
         self.offline(True)
         self.page.reload(wait_until="load")
-        self.page.wait_for_selector(GRID, timeout=5000)
+        self.page.wait_for_selector(GRID, timeout=15000)
 
     def seed(self):
         self.open()
@@ -65,7 +55,7 @@ class RootPhone(Phone):
         let_the_page_idle(self.page)
 
 
-def test_an_online_launch_at_the_root_asks_the_server_for_the_root_and_paints_its_day(browser):  # noqa: F811
+def test_an_online_launch_at_the_root_asks_the_server_for_the_root_and_paints_its_day(browser):
     with service() as (url, front):
         p = RootPhone(browser, url, front)
         try:
@@ -82,7 +72,7 @@ def test_an_online_launch_at_the_root_asks_the_server_for_the_root_and_paints_it
             p.close()
 
 
-def test_offline_the_root_paints_the_last_grid_with_its_time_under_the_banner(browser):  # noqa: F811
+def test_offline_the_root_paints_the_last_grid_with_its_time_under_the_banner(browser):
     with service() as (url, front):
         p = RootPhone(browser, url, front)
         try:
@@ -103,7 +93,7 @@ def test_offline_the_root_paints_the_last_grid_with_its_time_under_the_banner(br
             p.close()
 
 
-def test_a_phone_that_last_opened_the_app_path_and_launches_the_root_offline_still_paints_its_last_grid(browser):  # noqa: F811
+def test_a_phone_that_last_opened_the_app_path_and_launches_the_root_offline_still_paints_its_last_grid(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)  # opens `/app`, as a phone does that was set up before the swap
         try:
@@ -112,14 +102,14 @@ def test_a_phone_that_last_opened_the_app_path_and_launches_the_root_offline_sti
             assert online
             p.offline(True)
             p.page.goto(url + "/", wait_until="load")
-            p.page.wait_for_selector(GRID, timeout=5000)
+            p.page.wait_for_selector(GRID, timeout=15000)
             assert p.nodes() == online, "the root offline did not paint the grid the phone last read"
             assert BANNER in p.text(), "the offline words are missing"
         finally:
             p.close()
 
 
-def test_a_403_on_the_root_reaches_the_page_as_sent_and_is_never_kept_for_offline(browser):  # noqa: F811
+def test_a_403_on_the_root_reaches_the_page_as_sent_and_is_never_kept_for_offline(browser):
     with service() as (url, front):
         p = RootPhone(browser, url, front)
         try:

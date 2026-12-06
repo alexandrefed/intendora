@@ -66,8 +66,8 @@ def consent_html(
         <div class="container">
             <p class="brand">Intendora</p>
             <h1>Let {app} help with your Intendora?</h1>
-            <p>{app} asks to read your setup and save your answers as drafts, so it can take you through your questions. It sees only what
-            Intendora lets an AI see, nothing becomes final until you keep it in Intendora, and you can disconnect it any time under Connected AIs.</p>
+            <p>{app} asks to read your setup and save your answers, so it can take you through your questions. It sees only what
+            Intendora lets an AI see, it cannot change your main goal or move anything, and you can disconnect it any time under Connected AIs.</p>
             {verified}
             <div class="where"><span>If you connect it, {app} gets its key at:</span><code>{where}</code></div>
             <form id="consentForm" method="POST" action="">

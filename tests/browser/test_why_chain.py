@@ -137,7 +137,7 @@ def test_the_centre_goal_comes_first_with_its_purposes_in_the_persons_own_words(
     "node_id,hop,note",
     [
         ("g-pantry", "g-pantry", "Suggested by Intendora"),
-        ("m-cook-three", "g-meals", "Suggested by orchestrator"),
+        ("m-cook-three", "g-meals", "Suggested by your AI"),
     ],
 )
 def test_a_reason_that_is_not_the_persons_carries_who_it_is_from_beside_it(

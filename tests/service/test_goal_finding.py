@@ -46,9 +46,8 @@ def test_each_question_says_its_part_and_serves_its_bullet():
     assert d4["why"].endswith(
         "If you like, this test can be your first goal: you can write it that way when you come back to the first question."
     )
-    assert b1["why"].endswith(
-        "If what you wrote is a way you want to live rather than something you finish, put here one thing that would show you are going that way."
-    )
+    # T1 pin change (seed 2.0.13): 1.2 is asked before 1.1b, so the why now points at the test of done asked a little later
+    assert b1["why"].endswith("the line that shows you are going that way is your test of done, asked a little later.")
     assert "What one thing, true by a date, would show you are going that way?" in b1["ai_note"]
     assert "do not add goals of your own" not in d2["ai_note"] and "up to three lines" in d2["ai_note"]
     served = {qid: content.how_for(question(qid))[0]["text"] for qid in ("1.d4", "1.1b", "1.d2")}

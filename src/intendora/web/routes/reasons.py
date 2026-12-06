@@ -1,4 +1,4 @@
-"""The `keep_reason` operation, served at `POST /api/ops/keep_reason` (step 10c). The door decides who is calling."""
+"""The `keep_reason` operation, served at `POST /api/ops/keep_reason`. The door decides who is calling."""
 
 from intendora.ops.links import keep_reason
 

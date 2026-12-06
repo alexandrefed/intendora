@@ -6,9 +6,9 @@ the tester's report):
     intendora.store.Store.path                 the folder the store was opened on
     intendora.store.Store.flushed(work)        owner-thread job: flush, then work(tx) with autocommit ON; returns work's result
     intendora.store.open_store(path, read_only=False)
-    intendora.ops.backup.counts(query)         {nodes, links, events, constraints, drafts, schema_version, seq}
+    intendora.ops.backup.counts(query)         {nodes, links, events, constraints, schema_version, seq}
     intendora.ops.backup.backup(store, backup_dir, *, keep=30, label=None, now=None) -> {ok, path, counts}
-    intendora.ops.backup.export_all(store)     {format, exported_at, seq, nodes, links, events, settings, drafts, proposals}
+    intendora.ops.backup.export_all(store)     {format, exported_at, seq, nodes, links, events, settings, proposals}
     intendora.restore_check                    `python -m intendora.restore_check <store folder>` prints counts as JSON, exit 0; one line, exit 2
     POST /api/backup {label?, keep?}, GET /api/export, create_app(..., backup_dir=None, keep=30)
     intendora backup | restore | export, and `intendora serve --backup-dir`
@@ -99,7 +99,6 @@ def live_counts(store):
         "links": sum(one(f"MATCH ()-[r:{t}]->() RETURN count(r) AS n") for t in FOUR),
         "events": one("MATCH (e:Event) RETURN count(e) AS n"),
         "constraints": len(store.query("SHOW CONSTRAINTS")),
-        "drafts": one("MATCH (d:Draft) RETURN count(d) AS n"),
         "schema_version": meta["version"],
         "seq": meta["seq"],
     }

@@ -8,7 +8,7 @@ and every no-op checks the event count and `Meta.seq` before and after. "derived
 """
 
 import pytest
-from support_header import header_of_door, set_setting
+from support_header import header_of_door
 from support_note_shown import (
     day_text,
     note,
@@ -151,16 +151,3 @@ def test_a_review_listing_marks_each_listed_node_in_one_event(mon, store):
     # listing one more later marks only the new one
     good(note(mon, "review_listing", ["m-late", "m-late2", "s-research"]))
     assert counts(store) == (before[0] + 1, before[1] + 1)
-
-
-def test_a_revisit_question_leaves_the_list_once_and_a_question_not_in_it_writes_nothing(mon, store):
-    set_setting(store, "revisit_at_first_monthly", ["6.3", "6.4"])
-    before = counts(store)
-    body = good(note(mon, "revisit_question", ["6.3"]))
-    assert settings(store)["revisit_at_first_monthly"] == ["6.4"]
-    assert counts(store) == (before[0] + 1, before[1] + 1) and len(body["events"]) == 1
-    assert good(note(mon, "revisit_question", ["6.3"]))["events"] == [] and counts(store) == (
-        before[0] + 1,
-        before[1] + 1,
-    )
-    assert settings(store)["revisit_at_first_monthly"] == ["6.4"]

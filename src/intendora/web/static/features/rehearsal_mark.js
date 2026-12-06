@@ -2,8 +2,7 @@
 // The service says it with one meta tag on the page; nothing is read or sent.
 export function mount(app) {
   const meta = document.querySelector('meta[name="intendora-rehearsal"]');
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  if (!meta || meta.getAttribute("content") !== "1") return;
+  if (meta?.getAttribute("content") !== "1") return;
   const top = app.shell.querySelector(".top");
   if (!top) return;
   const mark = document.createElement("p");

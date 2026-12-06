@@ -36,13 +36,14 @@ def signed_in(tmp_path):
 def test_the_sdk_client_signs_in_with_the_code_and_calls_the_connector(signed_in):
     live, store, (storage, tools, read, draft, _answer), _logs, _tmp = signed_in
     assert storage.tokens and storage.tokens.access_token and storage.tokens.refresh_token
-    assert {"save_draft", "read_session_script"} <= set(tools), "the write tools are visible at once"
+    assert {"save", "read_setup"} <= set(tools), "the write tools are visible at once"
     assert read.is_error is False and draft.is_error is False
     paired = oauth_connections(store)
     assert len(paired) == 1 and paired[0]["name"] == "E2E" and paired[0].get("approved_at")
-    # the caller of both calls is the paired connection: its write is the one the store attributes to it
-    events = store.query("MATCH (e:Event)-[:ON]->(:Settings) WHERE e.op = 'save_draft' RETURN e.via AS via")
-    assert [e["via"] for e in events] == [f"ai:{paired[0]['id']}"]
+    # the caller of both calls is the paired connection: the goal it saved is in the store and the write is the one the connection shows
+    assert store.query("MATCH (g:Goal {id: 'run-a-marathon'}) RETURN g.id AS id") == [
+        {"id": "run-a-marathon"}
+    ]
     assert store.query("MATCH (c:Connection {id: $id}) RETURN c.last_write_at AS t", {"id": paired[0]["id"]})[0]["t"]
 
 

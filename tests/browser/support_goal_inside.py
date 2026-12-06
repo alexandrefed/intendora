@@ -38,6 +38,11 @@ def inside_grid(grandchild=False):
     data["nodes"].append(
         {"id": INSIDE, "type": "Goal", "title": INSIDE_TITLE, "test_of_done": "I dice an onion in a minute", **base}
     )
+    for link in data[
+        "links"
+    ]:  # GR24: the demo's Habit h-market holds position 4 of g-meals; this fixture's own goal needs it, so the Habit moves to the last square
+        if link.get("from") == "h-market" and link.get("to") == "g-meals":
+            link["position"], link["rank"] = 8, 8
     data["links"].append(
         {"type": "SUPPORTS", "from": INSIDE, "to": "g-meals", "reason": INSIDE_REASON, "position": 4, "rank": 4}
     )

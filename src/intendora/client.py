@@ -1,4 +1,4 @@
-"""The command line's HTTP client (architecture 8.1, AD-16): the standard library only, one request, JSON in and out.
+"""The command line's HTTP client: the standard library only, one request, JSON in and out.
 
 It sends `Intendora-Client: cli`, and `Intendora-Agent: <name>` when an agent runs the command, and never an `Origin`.
 """
@@ -11,7 +11,7 @@ DEFAULT_URL = "http://127.0.0.1:8771"
 TIMEOUT = 30
 
 
-class NotAnswering(Exception):  # noqa: N818
+class NotAnswering(Exception):
     """Nothing answered at the service address."""
 
 

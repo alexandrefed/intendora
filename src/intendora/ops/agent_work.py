@@ -1,4 +1,4 @@
-"""The list of agent work that waits for acknowledgement (architecture 8.2 `read_agent_work`; H1, A-28, FR-30).
+"""The list of agent work that waits for acknowledgement.
 
 Every agent's `done` in the whole store that no acknowledgement and no reversal has settled, oldest first, whether or not its
 node has a square on any grid. One read of one named query; nothing is stored.

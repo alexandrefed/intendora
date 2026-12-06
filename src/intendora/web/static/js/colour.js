@@ -1,4 +1,4 @@
-// The page's one colour model (AD-11): the Oklab mix and the WCAG contrast, giving the same numbers as src/intendora/colour.py.
+// The page's one colour model: the Oklab mix and the WCAG contrast, giving the same numbers as src/intendora/colour.py.
 // No token colour is typed here: the caller passes the values in.
 
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -34,8 +34,7 @@ function linearRgb(L, a, b) {
 
 function fromLab([L, a, b]) {
   const rgb = linearRgb(L, a, b);
-  // biome-ignore lint/style/useTemplate: existing finding, ratchet of 30 Nov
-  return "#" + rgb.map((c) => byte(c).toString(16).toUpperCase().padStart(2, "0")).join("");
+  return `#${rgb.map((c) => byte(c).toString(16).toUpperCase().padStart(2, "0")).join("")}`;
 }
 
 const clamp = (level) => Math.min(1, Math.max(0, level));

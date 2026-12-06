@@ -14,6 +14,15 @@ const ARROWS = { up: "↑", down: "↓", left: "←", right: "→" };
 const TYPE_WORD = { habit: "Habit", step: "Step", quest: "Quest", milestone: "Milestone", goal: "Goal" };
 const DAYS = { monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday" };
 
+// A date given as a month is stored as the month's last day with date_precision "month": read it back as "June 2027".
+// A later edit to another day leaves the precision behind, so it counts only while the date is still that last day.
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const targetDateWords = (n) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(n.target_date));
+  if (!m || n.date_precision !== "month") return n.target_date;
+  const last = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
+  return +m[3] === last ? `${MONTHS[+m[2] - 1]} ${m[1]}` : n.target_date;
+};
 const make = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -98,17 +107,14 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     zoomIn.disabled = view === "square";
     if (moves) {
       for (const dir of Object.keys(STEPS)) moves.querySelector(`[data-move="${dir}"]`).disabled = neighbour(block, dir) === null;
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const own = grid && grid.querySelector(`[data-cell="${centreOf(block)}"]`);
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const goal = own && own.dataset.node && nodeOf(own.dataset.node);
+      const own = grid?.querySelector(`[data-cell="${centreOf(block)}"]`);
+      const goal = own?.dataset.node && nodeOf(own.dataset.node);
       goalKey.hidden = !(goal && goal.type === "goal");
     }
   };
 
   const remember = (e) => {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const cell = e.target.closest && e.target.closest('[role="gridcell"][data-cell]');
+    const cell = e.target.closest?.('[role="gridcell"][data-cell]');
     if (cell) selected = cell.dataset.cell;
   };
   stage.addEventListener("pointerdown", remember, true);
@@ -192,7 +198,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
   const TILE_MIN = 92;
   const TILE_ROOMY = 124; // below this a stacked name no longer fits above a Done key
   function fitTiles() {
-    if (!(grid && grid.isConnected)) return;
+    if (!(grid?.isConnected)) return;
     const rows = [...grid.querySelectorAll(".block-row")];
     const roomFor = () => {
       grid.style.removeProperty("--tile-h");
@@ -210,8 +216,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
   }
   window.addEventListener("resize", fitTiles);
 
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const tileOf = (cell) => grid && grid.querySelector(`[data-cell="${cell}"]`);
+  const tileOf = (cell) => grid?.querySelector(`[data-cell="${cell}"]`);
 
   // ---------------------------------------------------------------- build and remove the block
   function build() {
@@ -230,15 +235,14 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     overview.dataset.action = "overview";
     overview.addEventListener("click", () => leaveBlock(null));
     moves.append(overview);
-    // The block's own Goal returns to the overview when it is pressed (decision 0013), so its panel opens from this key.
+    // The block's own Goal returns to the overview when it is pressed, so its panel opens from this key.
     // It lives inside the block (so it is the block's own) and is drawn at the left end of the arrows' row.
     goalKey = button("low", "Goal", "Open this Goal's panel");
     goalKey.dataset.action = "goal_panel";
     goalKey.hidden = true;
     goalKey.addEventListener("click", () => {
       const centre = grid && tileOf(centreOf(block));
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      if (centre && centre.dataset.node) openPanel(centre, true);
+      if (centre?.dataset.node) openPanel(centre, true);
     });
     moves.prepend(goalKey); // the key stands in the arrows' row, never over a square
     moves.setAttribute("role", "none");
@@ -308,8 +312,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     const token = ++busy;
     const t = theme();
     const goal = grid && tileOf(centreOf(block));
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const isGoal = goal && goal.dataset.node && nodeOf(goal.dataset.node).type === "goal";
+    const isGoal = goal?.dataset.node && nodeOf(goal.dataset.node).type === "goal";
     const b = block;
     board.hidden = false;
     board.style.pointerEvents = "none";
@@ -452,10 +455,9 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
   const sourceNote = (link, data) => {
     const s = link.reason_source || "person";
     if (s === "suggested:system") return "Suggested by Intendora";
-    if (s.startsWith("suggested:agent:")) return `Suggested by ${s.slice(16)}`;
+    if (s.startsWith("suggested:agent:")) return "Suggested by your AI";
     if (s.startsWith("carried:")) {
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const from = (data.carried_from || {})[link.id];
+      const from = data.carried_from?.[link.id];
       return from ? `Carried from ${from}` : "Carried from an earlier position";
     }
     return "";
@@ -507,7 +509,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
       return ul;
     };
     if (n.test_of_done && (n.type === "Goal" || n.type === "Milestone")) section("Test of done", make("p", "", n.test_of_done));
-    if (n.target_date) section("Target date", make("p", "", n.target_date));
+    if (n.target_date) section("Target date", make("p", "", targetDateWords(n)));
     if (n.type === "Quest" && n.result) section("Result", make("p", "", n.result));
     const steps = data.links.filter((l) => l.type === "STEP_OF").sort((a, b) => a.pos - b.pos);
     if (steps.length) section("Steps", list(steps.map((l) => titleOf(l.from))));
@@ -571,15 +573,13 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     try {
       const r = await fetch(`/api/node/${encodeURIComponent(nodeId)}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
       data = await r.json();
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      if (!data || data.ok !== true) throw new Error("not ok");
+      if (data?.ok !== true) throw new Error("not ok");
     } catch (_) {
       return problem("The details could not be read. Try again.");
     }
     if (token !== busy) return;
     const node = nodeOf(nodeId);
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const cell = (from && from.dataset && from.dataset.cell) || (day.cells.find((c) => c.node_id === nodeId) || {}).cell || "5-5";
+    const cell = (from?.dataset?.cell) || day.cells.find((c) => c.node_id === nodeId)?.cell || "5-5";
     selected = cell;
     origin = view === "block" ? { view: "block", block } : { view: "overview" };
     unbuildSquare();
@@ -592,8 +592,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     const head = make("div", "who");
     const h = make("h2", "", node ? node.title : data.node.title);
     h.id = "square-title";
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const kind = make("p", "", TYPE_WORD[(node && node.type) || data.node.type.toLowerCase()] || data.node.type);
+    const kind = make("p", "", TYPE_WORD[(node?.type) || data.node.type.toLowerCase()] || data.node.type);
     const words = make("div");
     words.append(h, kind);
     head.append(words);
@@ -694,8 +693,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     openDetails,
     refresh(patch) {
       if (!grid) return;
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('[role="gridcell"]');
+      const focused = document.activeElement?.closest?.('[role="gridcell"]');
       for (const n of patch.nodes || []) {
         for (const [cell, id] of cellNode) {
           const el = id === n.node_id && tileOf(cell);

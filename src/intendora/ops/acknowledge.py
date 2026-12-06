@@ -1,4 +1,4 @@
-"""Acknowledging an agent's work (architecture 8.2, 7.6, AD-7): the person accepts it, or reopens the Step.
+"""Acknowledging an agent's work: the person accepts it, or reopens the Step.
 
 Only in the app. One `acknowledged` event on the Step, with an ACKNOWLEDGES link to the agent's done.
 """
@@ -25,7 +25,7 @@ def acknowledge(store, body, *, actor, via, now=None, connection=None, centre=No
         )
     command = {"event_id": event_id, "outcome": outcome, "note": note}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         rows = tx.query(q.EVENT_FOR_UNDO, {"id": event_id})
         if not rows:
             raise NotFound("no_such_event", f"There is no event '{event_id}'.", "event_id")

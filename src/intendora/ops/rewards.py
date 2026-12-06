@@ -1,10 +1,10 @@
-"""Rewards (decision 0010, points 3 and 4, amended by decision 0016; Story 5.3): only a Done of what matters earns one.
+"""Rewards: only a Done of what matters earns one.
 
 What matters: on a low-capacity day, a Habit of the worst-day list; otherwise a square on a live goal marked important; and with
 nothing marked important anywhere, the first-ranked thing under each live goal. A Done that matters may carry a friendly line, the
 Milestone it moves forward and the day's closing sentence. The Milestone and the sentence come once a day.
 
-The line (decision 0016): the first Done that matters each day always gets one; after it a draw below the file's
+The line: the first Done that matters each day always gets one; after it a draw below the file's
 `base_probability_after_first` does; never more than `daily_max` a day. The special moments (the first Done ever, a low-capacity day,
 late night, early morning, the first of the day) fire whatever the draw, up to that cap, tried in that order, and one whose lines are
 all used gives way to the next. Otherwise an arc's next step that is due comes before the pool. A line is never shown again within

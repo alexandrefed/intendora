@@ -7,7 +7,7 @@ the tester's reading where the brief is silent). Names the builder must implemen
     intendora/web/routes/__init__.py        the loader: every module of the package whose name does not start with `_`, in file-name
                                             order, gathers its `ROUTES`, `OPERATIONS`, `START_CHECKS`
     intendora/web/routes/health.py   GET /api/health -> {ok, store, rehearsal, seq, setup_complete}
-    create_app(..., routes_package="intendora.web.routes", page_modules_dir=None)
+    create_app(..., routes_package="intendora.web.routes")
     a duplicate (method + path, or an operation name) raises a refusal whose rule is `a_route_is_declared_once` or
         `an_operation_is_declared_once` and whose message names BOTH declarers (a module's file name stem, or the word `app`
         for web/app.py); it may be raised while the package is imported or by create_app
@@ -237,9 +237,7 @@ def test_the_existing_reads_are_still_reads(client, store):  # GUARD
 
 
 # ---------------------------------------------------------------- the host check answers 421
-@pytest.mark.parametrize(
-    "path", ["/", "/api/day", "/api/health", "/api/caller", "/static/js/main.js", "/page-modules.js"]
-)
+@pytest.mark.parametrize("path", ["/", "/api/day", "/api/health", "/api/caller", "/static/js/main.js"])
 def test_a_host_that_is_not_served_gets_421_and_localhost_gets_200(client, store, path):  # check 8, second half
     c = client(store, allowed_origins=[ORIGIN], clock=CLOCK_MON)
     err = bad(c.get(path, headers={"Host": "rebind.evil.example"}), 421, "this_host_is_not_served")

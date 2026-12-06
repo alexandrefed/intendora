@@ -95,8 +95,7 @@ def notice_grid():
             n["important"] = True
     data["nodes"] += [
         {"id": "m-sail", "type": "Milestone", "title": "The boat floats", "test_of_done": "She floats.", "target_date": "2027-03-01", **base},
-        {"id": "h-m", "type": "Habit", "title": "Sand the hull", "minimum": "One stroke.", "daily_target": 1, "mode": "count",
-         "time_slots": [], "schedule": {"kind": "daily"}, **{**base, "important": True}},
+        {"id": "h-m", "type": "Step", "title": "Sand the hull", **{**base, "important": True}},  # GR24: a Habit never hangs under a Milestone
         {"id": "h-b2", "type": "Habit", "title": "Oil the winch", "minimum": "One drop.", "daily_target": 1, "mode": "count",
          "time_slots": [], "schedule": {"kind": "daily"}, **base},
     ]  # fmt: skip

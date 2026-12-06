@@ -1,4 +1,4 @@
-"""Adapters to the places an agent's tasks live (architecture FR-40, Appendix C B12). None is imported until a command asks for one by name.
+"""Adapters to the places an agent's tasks live. None is imported until a command asks for one by name.
 
 An adapter answers three read-only calls and never writes: `goal_of(task_ref)` is `(goal_ref, goal_reason)` or None, `tasks_for(goal_id)`
 lists the task references that point at the goal, `exists(task_ref)` is true or false. A task reference is `<system>:<id>`.

@@ -14,11 +14,11 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | block | A group of 3x3 squares. The 9x9 has nine blocks; the middle block holds the centre goal and its ring. | block index 0 to 8 in reading order, the first argument of `cell_of` | sector, quadrant, cell |
 | position | Where a node sits around its parent: 1 to 8, clockwise from the top-left, the centre of the block being the parent itself. Stored on the link to the parent. | `position` on the link; mapped to reading order by `READING_INDEX` in `src/intendora/model.py` | slot (the stored field named `slot` in older text means position), cell, index |
 | reading order | The order of the nine squares of a block read row by row, 0 to 8; 4 is the centre. | `READING_INDEX = {1:0, 2:1, 3:2, 4:5, 5:8, 6:7, 7:6, 8:3}` | position |
-| overview | The whole 9x9 of nine blocks, the screen the app opens on once the ring is kept. | `main` context in `main.js` (`app.main`) | home, board (the board is only the DOM container) |
+| overview | The whole 9x9 of nine blocks, the screen the app opens on once the ring is saved. | `main` context in `main.js` (`app.main`) | home, board (the board is only the DOM container) |
 | a goal's 3x3 | The block of one Goal or Milestone shown on its own, reached by pressing that Goal; the open ones are the trail. | `trail` in the features contract; `centre` query parameter on a write | zoom, detail view, sub-grid |
-| centre goal | The one main goal at the centre of the whole grid, until it is reached. | node `state: "centre"`; the `centre` property | main goal on screen only; never "root" |
+| centre goal | The one main goal at the centre of the whole grid, until it is reached. | node `state: "centre"`; the goal's `role` is `centre` | main goal on screen only; never "root" |
 | related goal | One of the eight goals around the centre goal. It shows twice: in the ring and as the centre of its own outer block. | node `state: "goal"` | sub-goal, child goal, pillar |
-| ring | The eight related goals around the centre goal in the middle block. In the first sitting it is a first draft. | the part `ring` of the setup script | circle, pillars |
+| ring | The eight related goals around the centre goal in the middle block. In the first sitting it can still change. | the part `ring` of the setup script | circle, pillars |
 | live | A related goal (and its branch) the person works on now; only live branches are broken down to the day. | `live` property; operation `set_live` | active (that is a square state), current |
 | parked | A branch set aside: visible, quiet, asks nothing. | `state: "parked"`; `parked_reason` | archived, paused, inactive |
 | archived | A node taken off the grid: its link ends, its square is freed, and it stays in History; it can be reopened from History. Offered beside parked when a related goal with children is removed or set aside. | `archived_at` set; `nodes.retire_node` | parked, deleted |
@@ -29,7 +29,7 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 
 | Term | Its one meaning | Code name | Never used for it |
 |---|---|---|---|
-| node | A Goal, Milestone, Quest, Step or Habit: the person's confirmed graph. | label `:Node`; `node_id` | item (an item belongs to a setup answer), draft, proposal |
+| node | A Goal, Milestone, Quest, Step or Habit: the person's graph. A save during the setup makes it final at once. | label `:Node`; `node_id` | item (an item belongs to a setup answer), proposal |
 | Goal | An outcome pursued for its own value; reached once, when its test of done is met and the person confirms. An ongoing goal has no test of done and is never ready. | `type: "goal"`, id prefix `g-` | objective, target |
 | Milestone | An intermediate outcome that shows progress toward a Goal; same rules as a Goal, and it carries a date. | `type: "milestone"`, id prefix `m-` | checkpoint, phase |
 | Quest | A finite series of Steps with a one-line result; its square shows the next Step. | `type: "quest"`, id prefix `q-` | project, task list |
@@ -39,24 +39,27 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | test of done | One line, written when a Goal or Milestone is created, that someone else could check. | `test_of_done` | criteria, definition of done |
 | successor | The node that takes a reached Goal's or Milestone's place in one parent relationship. | `successor_id`; the helper `place_successor` in `src/intendora/ops/placement.py` | next goal, replacement |
 | link | A typed connection between nodes (SUPPORTS, REQUIRES, BLOCKS) that carries a reason; a Step joins its Quest by STEP_OF. | `LINK_TYPES` in `src/intendora/model.py`; link id prefix `l-` | edge on screen, relation |
-| reason | Why a link holds, in someone's words, with whose words they are. | `reason` and `reason_source` (the person's, `suggested:`, `carried:`, `not_yet_known`) | note, comment |
+| reason | Why a link holds, in someone's words, with whose words they are. | `reason` and `reason_source` (the person's, `suggested:`, `carried:`, `not_yet_known`) | comment |
 
 ## The setup
 
 | Term | Its one meaning | Code name | Never used for it |
 |---|---|---|---|
-| session (code) / part (screen) | One named unit of the setup script that ends on `Keep these answers`; 23 of them, some repeated per goal. The code calls it a session; the screen calls it a part. | `sessions[]` in `src/intendora/content/sessions-v2.json` (`id` such as `centre`, `ring`); `read_session_script`, `keep_session`, `next_session`, the body field `session` | sitting, step, stage, module |
+| session (code) / part (screen) | One named unit of the setup script that whose answers are saved at once; 23 of them, some repeated per goal. The code calls it a session; the screen calls it a part. | `sessions[]` in `src/intendora/content/sessions.json` (`id` such as `centre`, `ring`); `read_session_script`, `next_session`, the body field `session` | sitting, step, stage, module |
 | sitting | A moment at which several parts run one after another, such as the first sitting (six parts). The screen counts parts inside it: `First sitting · 1 of 6`. | a session's `moment`, such as `first_sitting`; its `label` | session, part |
 | question id | The number of a question in the script, such as `4.2` or `5.1b`. Shown to no one. | `id` of a question; `question_id` in the setup position; body field `question` | question number on screen |
-| item | One answer of a question that is asked once per thing, numbered 1, 2 and so on, or the end mark `end`. | draft `item`; a question asked per item carries `repeat`, one asked once per thing carries `for_each` | node, entry |
-| handle | Any internal id: a node id (`g-…`, `m-…`, `q-…`, `s-…`, `h-…`), a link or event id, or a draft's `new:<question>.<item>` and `draft:<id>`. Never shown to a person. | `handle`; `titles[handle]` gives the person's words for it | name, label, title |
+| item | One answer of a question that is asked once per thing, numbered 1, 2 and so on, or the end mark `end`. | the saved answer's `item`; a question asked per item carries `repeat`, one asked once per thing carries `for_each` | node, entry |
+| handle | Any internal id: a node id (`g-…`, `m-…`, `q-…`, `s-…`, `h-…`), a link or event id. Never shown to a person. | `handle`; `titles[handle]` gives the person's words for it | name, label, title |
 | reminder line | The line above a question that says which thing it is about, in the person's own words. | `reminderFor` in `src/intendora/web/static/js/setup.js`; `position.reminder` | caption, subtitle, raw handle |
 | placeholder | A bracketed slot in a question's words, such as `[centre goal]` or `[test of done]`, filled from the store before the words are shown or sent to an AI. An unfilled placeholder is never shown. | `fill_placeholders` in `src/intendora/ops/setup_read.py` | variable, template tag |
-| draft | An answer of the setup not yet kept: a service record, never a node, never on the grid. | label `:Draft` | proposal, node, unsaved node |
+| the reason is the confirmation | A goal is linked to another goal only when the save carries the person's reason in their own words; until then it stands with no link and the next question asks how it helps. | `SUPPORTS` link with `reason`, `reason_source` | save (a save is the AI's write; the confirmation is the person's words) |
+| note | The person's own words as said, one thing per note, with no parent, no status, never on the grid. | label `:Note`, field `title` | — |
+| let go | A note the person has let go: hidden at once, erased after 30 days unless brought back; only the person's answer does it. | `let_go_at` | — |
+| FILLED_FROM | After the filing. A link from a Goal, Milestone, Step or Habit to the note whose exact words filled one of its fields. | relationship `FILLED_FROM {field}` | — |
+| CONTEXT_OF | After the filing. A link from a note to a Goal or Settings; refused until Settings exists. | relationship `CONTEXT_OF` | — |
 | proposal | Something an AI suggests that waits for the person to confirm or refuse; a service record, never a node. | label `:Proposal`; operations `propose`, `read_proposals`, `decide_proposal` | draft, suggestion on its own |
-| draft block | On a setup screen, the real block drawn with the waiting drafts laid over it as flat squares marked `Draft`; shown as `Your first draft`. It only reads the served script and the day. | `src/intendora/web/static/js/draftblock.js` | grid, squares (a draft is never a square of the grid) |
+| draft block | Retired 4 Dec 2026, replaced by: saved at once (K1). It was the real block drawn with the waiting drafts laid over it. | `src/intendora/web/static/js/draftblock.js` | grid, squares (a draft is never a square of the grid) |
 | paste prompt | The words the app writes for the person to paste into their own chat assistant, built by the service with every placeholder filled; the answer pasted back becomes waiting proposals. | `read_paste_prompt`, `propose_pasted` in `src/intendora/ops/paste.py` | script, template |
-| keep | Writing a part's answers into the store in one transaction, on the screen `Keep these answers`. | operation `keep_session` | save (on screen "save" is for single fields), commit |
 
 ## Actions and answers
 
@@ -83,3 +86,5 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | local route | The way an AI app on the same computer reaches Intendora: the private address on this machine, with a private key shown once. | `intendora connect <app>`; the local path `/mcp` on the service port | localhost link, private tunnel |
 | public address | The https address that lets an AI app on the web reach Intendora: Tailscale Funnel, ngrok or the person's own domain; it ends in `/mcp` when given to an AI app. | `--public-url` of `start`; the engine in `src/intendora/share.py` | tunnel link, URL on its own, public link |
 | web AI | An AI app that runs on its company's servers (Claude on the web, ChatGPT, Gemini, Grok, Perplexity, Le Chat), so it needs a public address. | the places `chatgpt`, `claude-web` and `other-web` of `intendora connect` | cloud app, remote AI, hosted AI |
+| starting square | A square that must hold something before the person starts working: the centre square, the ring's squares, and in the started goal's block its Milestone's, first Step's and Habits' squares. The weekly review day and the time to look at the grid are setup settings, not starting squares. | `StartingGroup` in the store; `ops/starting_squares.py` | setup piece, setup block, required block |
+| setup setting | Something the setup needs before work starts that is not a square: the weekly review day (the weekly review Habit's schedule) and the time and place to look at the grid tomorrow (`grid_time_and_place`, the first day's reminder). | Settings fields | (none) |

@@ -1,4 +1,4 @@
-"""`GET /api/traceability`: the traceability lists with the title of every node they name, for the page (step 16b).
+"""`GET /api/traceability`: the traceability lists with the title of every node they name, for the page.
 
 It is `traceability_with_titles` for the caller worked out from the headers exactly as for a write, answered as `{"ok": true, "lists": ..., "titles": ...}`.
 A read changes nothing. The connector's own `read_traceability` answer is not this one and is unchanged.
@@ -16,9 +16,8 @@ async def traceability(request):
     clock = request.app.state.clock
     now = clock() if callable(clock) else clock
     try:
-        from intendora.web.app import (
-            who_did_it,
-        )  # the caller as for a write; imported here because the app loads this module
+        # the caller as for a write
+        from intendora.web.answers import who_did_it
 
         actor, via = who_did_it(request.headers)
         body = await anyio.to_thread.run_sync(

@@ -37,7 +37,7 @@ from support_backup_restore_export import dated, folder_counts, names, rows, sta
 
 from conftest import ROOT, mod
 
-LABEL = "before-migration-1-to-2"
+LABEL = "before-migration-1-to-4"
 NEWER = "This store was made by a newer Intendora. Update the app."
 NOT_INSTALLED = "relate_db_1_5_0_is_needed: relate-db 1.5.0 is needed and is not installed. Run uv sync."
 
@@ -161,7 +161,7 @@ def test_the_backup_holds_the_old_store_and_the_live_store_is_migrated_when_it_l
     check = json.loads((tmp_path / "backups" / name / "restore-check.json").read_text())
     assert check["ok"] is True and check["copy"]["schema_version"] == 1
     assert spy.run_calls == 1
-    assert meta_version(s) == mod("model").SCHEMA_VERSION == 2  # the live store was migrated
+    assert meta_version(s) == mod("model").SCHEMA_VERSION == 4  # the live store was migrated
     assert spy.events.index("ensure") < spy.events.index("run")  # and the migration was done before anything listened
 
 
@@ -191,11 +191,11 @@ def test_the_label_is_made_from_the_two_versions_not_copied(
     monkeypatch,
 ):  # derived
     s = make_store(tmp_path / "store", demo, version=1)
-    monkeypatch.setattr(mod("model"), "SCHEMA_VERSION", 3)
-    monkeypatch.setitem(mod("schema").MIGRATIONS, 3, lambda tx: None)  # noqa: ARG005
+    monkeypatch.setattr(mod("model"), "SCHEMA_VERSION", 4)
+    monkeypatch.setitem(mod("schema").MIGRATIONS, 4, lambda _tx: None)
     code, text = serve(capsys, "--store", s)
     assert code == 0, text
-    assert [n for n in folders(s) if n.endswith("-before-migration-1-to-3")], folders(s)
+    assert [n for n in folders(s) if n.endswith("-before-migration-1-to-4")], folders(s)
 
 
 # ================================================================ a backup that cannot be taken stops the start
@@ -239,7 +239,7 @@ def test_when_the_backup_works_again_the_same_store_starts(spy, tmp_path, demo, 
     s = make_store(tmp_path / "store", demo, version=1)
     code, text = serve(capsys, "--store", s)
     assert code == 0 and "The store needs an update" not in text, text
-    assert spy.run_calls == 1 and meta_version(s) == 2
+    assert spy.run_calls == 1 and meta_version(s) == mod("model").SCHEMA_VERSION
 
 
 # ================================================================ a store that needs no backup

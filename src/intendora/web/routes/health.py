@@ -1,4 +1,4 @@
-"""`GET /api/health`: which store is served, and whether it is the rehearsal one (the served store, plan section 3)."""
+"""`GET /api/health`: which store is served, and whether it is the rehearsal one."""
 
 import pathlib
 

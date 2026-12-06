@@ -15,7 +15,7 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.2.2"
+INTENDORA_RELEASE="0.3.0"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
 # renovate: datasource=github-releases depName=astral-sh/uv
 UV_VERSION="0.12.23"
@@ -67,6 +67,10 @@ check_platform() {
     Linux)
       case "$machine" in
         x86_64 | aarch64 | arm64) ;;
+        armv7l | armv6l | armhf | arm)
+          # 32-bit ARM: the database Intendora is built on ships no build for it, so a hand install fails the same way; no manual route.
+          say "Intendora does not run on 32-bit ARM ($machine), such as an older Raspberry Pi. Use a 64-bit system on the same machine (on a Raspberry Pi 3 or newer, the 64-bit Raspberry Pi OS), or another computer." >&2
+          exit 1 ;;
         *) say "Intendora does not support $system on $machine." >&2; manual_route; exit 1 ;;
       esac
       musl=0

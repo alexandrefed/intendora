@@ -14,9 +14,10 @@ Tests are written first, by a tester, and the builder never edits them. That onl
 
 ## Decision
 
-- A test takes what it expects from the service's answer, the served setup script (`src/intendora/content/sessions-v2.json`), the projection or the story's own words, never from a list typed into the test.
+- A test takes what it expects from the service's answer, the served setup script (`src/intendora/content/sessions.json`), the projection or the story's own words, never from a list typed into the test.
 - A test checks where a thing is drawn and what it does, not only that it exists: a square's drawn row and column against its cell (ADR 0001), a panel's keys against the node's `actions`, a refusal by its `rule`.
-- An exact list is pinned only by the hosted sign-in golden (`tests/fixtures/hosted-signin-golden/`, checked by `tests/service/test_hosted_signin_pin.py`), because it guards a security boundary: a change to the public sign-in route table must be seen and agreed.
+- An exact list of routes is pinned only by the hosted sign-in golden (`tests/fixtures/hosted-signin-golden/`, checked by `tests/service/test_hosted_signin_pin.py`), because it guards a security boundary: a change to the public sign-in route table must be seen and agreed.
+- The one other kind of test that records answers is the characterisation test, and only for the five functions that were refactored under it: `record_event`, `keep_session`, `decide_proposal`, `create_app` and the phone page's `routes` (`tests/service/test_characterise_*.py`). Its expected answers are what the code answered on the day it was recorded, not what a story says, so it guards a refactor (the answer did not change), never a behaviour (the answer is right). When a function's answer changes on purpose, the test is re-recorded with `uv run python tests/service/characterise_record.py <name>` (the name after `test_characterise_`) in a reviewed change, and the diff of the recorded answers is read before it is committed. No other test records answers.
 - Every other test that pins a route list is replaced by a request to the routes it cares about and a check of their answers.
 - Browser tests wait for a condition, never for a fixed time. The fixed waits that exist are counted and the count may only go down.
 - Every test could have failed: it asserts a count or a value, and never passes on an empty store or an empty result.

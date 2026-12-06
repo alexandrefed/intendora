@@ -22,6 +22,16 @@ import sys
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+for _folder in (
+    "service",
+    "browser",
+):  # the support modules are plain modules of these folders; a plugin named below is imported before any test file puts its folder on the path
+    if str(ROOT / "tests" / _folder) not in sys.path:
+        sys.path.append(str(ROOT / "tests" / _folder))
+
+# The fixtures every browser test takes by name live next to their helpers (`service` and `pages` in support_setup_app, `browser` in support_page_steps)
+# and are registered here once, so no test file imports a fixture by name. A test file may still define a fixture of its own with the same name: it wins.
+pytest_plugins = ["support_setup_app", "support_page_steps"]
 FIXTURES = ROOT / "tests" / "fixtures"
 DEMO = FIXTURES / "demo-grid.json"
 BUILD = FIXTURES / "build-grid.json"
@@ -231,6 +241,16 @@ def _not_a_claude_session(monkeypatch):
     """Slice 3a: a command-line test run from a Claude session would otherwise act under the new rule (a Claude session
     must name its agent). A test that wants the rule sets CLAUDECODE itself."""
     monkeypatch.delenv("CLAUDECODE", raising=False)
+
+
+@pytest.fixture
+def world(tmp_path):
+    """A blank setup store with one approved AI connection: the world the setup tests act in (a test file may define its own `world`, which wins)."""
+    from support_g_world import World
+
+    made = World.open(tmp_path / "store")
+    yield made
+    made.close()
 
 
 @pytest.fixture

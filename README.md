@@ -18,12 +18,21 @@
 </p>
 
 <p align="center">
-  <a href="#start-here">Start here</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#what-you-get">What you get</a> ·
+  <a href="#use-case">Use case</a> ·
+  <a href="#how-it-uses-relate">How it uses Relate</a> ·
+  <a href="#setup-and-run">Setup and run</a> ·
+  <a href="#where-the-data-lives">Where the data lives</a> ·
   <a href="#questions">Questions</a> ·
   <a href="#commands">Reference</a>
 </p>
+
+**For judges** (Relate hackathon). Three things, none of which needs a key, an account or an AI:
+
+1. **Run the demo.** With [uv](https://docs.astral.sh/uv/) installed, run `git clone https://github.com/alexandrefed/intendora && cd intendora && uv run intendora demo`. It opens a finished example grid in your browser, on a fresh copy each time. Intendora itself never calls an AI model, so there is no key to supply.
+2. **Open the committed Relate store.** From the clone, run `uv run python -c "from intendora.store import open_store; s = open_store('demo/store-build', read_only=True); print([r['title'] for r in s.query('MATCH (n:Node) RETURN n.title AS title LIMIT 3')]); s.close()"`. It opens `demo/store-build` read-only, changes no file, and prints three goal titles. `demo/store-ohtani` opens the same way.
+3. **Relate version.** `relate-db==1.5.0`, pinned in `pyproject.toml`.
+
+Want your own grid instead? That route connects your own AI app: see [Connect your own AI](#connect-your-own-ai).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-dark.png">
@@ -31,6 +40,8 @@
 </picture>
 
 <p align="center"><em>One real day in an invented person's grid: the morning, and the same grid that evening.</em></p>
+
+## Use case
 
 **Who it is for.** You have read the books, bought the planner, and tried the app that was going to fix the other apps. Some of it worked for a week. You have had fourteen-hour days and zero days, and could not say which of them moved anything. Intendora is for you, and for anyone who cannot fix a goal or keep walking toward it: no goal yet, too many goals at once, or one goal and no path to it.
 
@@ -40,11 +51,47 @@
 
 **Who it is not for.** It is not for teams, and not for anyone who wants an AI to choose their goal. If you already know where you are going and how, you do not need it. If you enjoy tuning your productivity setup, it will bore you. It is no magic trick, just a tool, and a real mentor may do this better.
 
-## Start here
+## How it uses Relate
 
-In a terminal:
+**Mode: directory.** The grid is a Relate store kept as a folder on disk, opened by the same Python process that serves the page (embedded: there is no database server). It is not an in-memory store, and not a single file.
+
+**Why this mode.** A person's goals have to survive a restart, a power cut and a backup, so the store must live on disk. A folder lets one copy command back it up while it stays open, and lets a judge open a committed store with no setup. Embedded means nothing to install or run beside the app, which matters for someone who is not an engineer.
+
+**What the graph models.** A goal tool is a graph by nature, so the graph is the product, not a store behind it:
+- **Nodes** are the things in the plan: Goal, Milestone, Quest, Step and Habit, plus Notes for words that have no goal behind them yet. Each one has its own square (1 to 8) on its link to its parent, and the main goal sits in the centre.
+- **Links** carry the meaning. A `SUPPORTS` link says "this helps that goal" and holds the person's reason; `REQUIRES` and `BLOCKS` say what depends on what, each with a reason too; a Step belongs to a Quest. A goal or milestone may support a second goal through a second link with its own reason, so the Why chain shows every path up to the centre goal; a link that would make a loop is refused. A Habit hangs under its ring goal only, because a Habit goes on after the Milestone it helps reach is done. The 9x9 grid is drawn from these links and never stored.
+- **Events** record every change: each Done, Undo, link and edit is an event with its time and its author (the person, or an AI). A square's state is read from its events, which is how History can undo a change and keep an AI's work apart from the person's.
+- **The setup itself is in the graph.** The questions the setup asks, the order of its parts, what each part needs first and which refusals apply are nodes and links in the same store, read from there by the page and by your AI. There is no second copy of the guide in code.
+
+**What Relate does for it.** The store declares 39 named constraints (`src/intendora/schema.py`), so a rule holds whoever writes, the page or an AI. Examples: `one_node_per_position_under_a_parent` (one square per place), `a_link_needs_a_reason` (every link says why), `one_successor_per_node` (one thing comes next) and `a_command_is_recorded_once` (a repeated request is answered, not done twice). A write that breaks a rule is refused with the rule's name and nothing is kept. Every write goes through one thread, inside one transaction, so writes never interleave; a second program that tries to write is refused with `storage locked`. Backups copy the folder while the store stays open, then prove the copy opens with every node and constraint (`intendora backup`). Your AI reads and writes through the same operations as the page, under the same constraints, and through a privacy filter you control in Settings.
+
+**See a real store.** The two demo charts are committed as Relate stores, `demo/store-build` (30 nodes: the plan for building Intendora) and `demo/store-ohtani` (76 nodes: Shohei Ohtani's 2010 chart), made from `demo/build-grid.json` and `demo/ohtani-grid.json`. Each is under 200 KB. Both were opened read-only from a fresh clone before this release.
+
+## Setup and run
+
+### Run the demo (no key, no account, no AI)
+
+From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed:
+
+`uv run intendora demo`
+
+It opens a finished example in your browser: the plan for building Intendora, or Ohtani's own chart, with its dates moved to today and a few things already marked done, so you see the grid in colour at once. Open a square and its Why shows the chain up to the centre goal, with the person's reason on each link. It is synthetic data, marked as such on the page, and it never touches a grid of your own: each run makes a fresh copy (see [Where the data lives](#where-the-data-lives)). Add `--grid ohtani` for Ohtani's chart, `--port <n>` to choose a port, `--no-browser` to skip opening the page. Stop it with Control-C.
+
+Without a clone, `uvx intendora demo` does the same from the published release. `intendora start --demo` opens Ohtani's chart with the AI connector too, in a store kept apart from yours.
+
+### Connect your own AI
+
+This is the route for a grid of your own. Intendora does not call an AI itself: your AI app (Claude Code, Claude, ChatGPT, Gemini and others) asks the questions through a connector, and uses your own account with it. No key is shared with anyone.
+
+Open a terminal first. On Windows, open the Start menu, type PowerShell and press Return. On a Mac, press Command-Space (Spotlight), type Terminal and press Return. Then type this and press Return:
 
 `uvx intendora`
+
+On a Linux server you reached with ssh, `uvx` is usually missing: run `curl -LsSf https://intendora.sursora.com/install.sh | sh`. It installs uv and Intendora, then the questions start by themselves.
+
+Supported: macOS (Intel and Apple silicon), Linux on 64-bit x86 or ARM, and Windows on 64-bit Intel or AMD. Not supported: 32-bit ARM (an older Raspberry Pi, for example) and Windows on ARM.
+
+ChatGPT Free does not accept connectors, so it cannot be connected: use Claude or a paid ChatGPT plan, or look at the example first with `uvx intendora demo`.
 
 No uv? On macOS or Linux: `curl -LsSf https://intendora.sursora.com/install.sh | sh` · on Windows, in PowerShell: `powershell -ExecutionPolicy ByPass -c "irm https://intendora.sursora.com/install.ps1 | iex"`
 
@@ -54,7 +101,7 @@ Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every pro
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.2.2.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.0.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 
@@ -64,7 +111,7 @@ Open the script's address in a browser to read it first. The script is short: it
 
 **An AI app on the web or your phone** (Claude, ChatGPT, Gemini, Grok, Perplexity, Le Chat): these run on their companies' servers, so they cannot reach a program on your computer by themselves. The questions give your Intendora a public address that only your signed-in AI can use. It comes from Tailscale Funnel if you already use Tailscale, or from a free ngrok account (install ngrok from [ngrok.com/download](https://ngrok.com/download), sign up, and keep your authtoken and your static domain, which looks like `quiet-otter-17.ngrok-free.dev`). Then:
 
-1. The questions print the address to use, ending in `/mcp`. In your AI app, add a connector named Intendora with that address (in Claude: Settings, then Connectors; in ChatGPT, which needs a paid plan for this: Plugins, Add, Add custom MCP server, tick I understand, Create, then Connect). Added once on the web, the connector also works in the desktop and mobile apps of the same account.
+1. The questions print the address to use, ending in `/mcp`. In your AI app, add a connector named Intendora with that address (in Claude: Plugins, then Add; in ChatGPT, which needs a paid plan for this: Plugins, Add, Add custom MCP server, tick I understand, Create, then Connect). Added once on the web, the connector also works in the desktop and mobile apps of the same account.
 2. The app opens a sign-in page (ngrok may first show a warning page: choose Visit Site); press Connect, and your terminal prints a one-time code. Type it there.
 3. In a new chat, pick Intendora (in ChatGPT, from the + list, near its bottom) and send one message: `Set up my Intendora`.
 
@@ -80,7 +127,17 @@ ChatGPT Free and Microsoft Copilot do not accept connectors today. Use one of th
 
 </details>
 
-**Just looking?** `uvx intendora demo` opens a finished example in your browser: the build grid, or Ohtani's own chart, with its dates moved to today and a few things already marked done, so you see the grid in colour at once. It is synthetic data, marked as such on the page, and it never touches a grid of your own: each run makes a fresh copy (see Where your data lives). From a copy of this repository, `uv run intendora demo` does the same. Stop it with Control-C. `intendora start --demo` opens Ohtani's chart with the AI connector too, in a store kept apart from yours.
+## Where the data lives
+
+- **Your grid:** one folder, named by `INTENDORA_HOME` if you set it, otherwise `~/Library/Application Support/Intendora` on macOS, `%APPDATA%\Intendora` on Windows, and `~/.local/share/intendora` on Linux. The store is the `store` folder inside it; backups and exports go beside it. Nothing leaves your computer except what your own AI app is shown through its tools.
+- **The committed demo stores:** `demo/store-build` and `demo/store-ohtani` in this repository, a few hundred kilobytes in all. They are only ever copied, never opened for writing by the demo.
+- **`intendora demo`:** a fresh copy of the chart each time, in `var/demo-store` inside the repository when you run it from a copy of the source, or in a `demo` folder inside the data folder above when installed (`INTENDORA_DEMO_VAR` names another place). The copy is replaced on the next run.
+- **`intendora demo` and the date:** it dates the copy to the machine's day; `INTENDORA_TODAY=YYYY-MM-DD` names another day (a malformed value stops the command and names the setting).
+- **`intendora start --demo`:** a separate `demo-store` folder beside your own `store`, with its own phone sign-ins. Your grid is never opened.
+
+## Built with AI, and when
+
+Intendora was built with AI tools: Claude Code, with Claude models (mostly Sonnet and Opus) writing code and tests, and its author deciding what to build and reviewing the results. Commits made with them say so in their messages. The repository's first commit is dated 22 November 2026, inside the contest window that opened on 11 November 2026, and all the code here was written after it. The release before this one, 0.2.2, is the base the 0.3.0 changes build on.
 
 ## How it works
 
@@ -91,13 +148,13 @@ flowchart LR
     app["Intendora<br/>on your computer"]
     grid[("Your grid<br/>a Relate store, one folder")]
     you -- "talks with" --> ai
-    ai -- "connector: reads the script,<br/>saves your answers as drafts" --> app
-    you -- "keeps answers, marks Done,<br/>in the browser or on the phone" --> app
+    ai -- "connector: reads the script,<br/>saves your answers at once" --> app
+    you -- "confirms links, marks Done,<br/>in the browser or on the phone" --> app
     app --> grid
 ```
 
-1. **Your AI asks, one question at a time.** The setup is a script of short questions (your goal, how you will know it is done, the eight related goals, the first steps, the Habits). The AI reads one question, says in a line why it is asked, and saves your words as a draft.
-2. **You keep what is right.** Nothing becomes part of your grid until you keep it in Intendora. Your AI proposes; you confirm every square and every link, each with a reason.
+1. **Your AI asks, one question at a time.** The setup is a script of short questions (your goal, how you will know it is done, the eight related goals, the first steps, the Habits). The AI reads one question, says in a line why it is asked, and saves your words at once, as you said them.
+2. **You confirm what is right.** Your AI saves your words and proposes; you confirm every link, each with your reason. The main goal and where things sit change in the app, by you.
 3. **Each day shows what comes next.** The grid of the day holds your Habits and the Milestones in progress. Marking a milestone done brings the next one in; every Habit is counted with its date. History shows who did what, and can undo it.
 
 Your main goal stays in the centre until you reach it. Around it are eight related goals that serve it, each broken into milestones and steps of a few minutes. Your AI reads only what you allow (a switch in Settings), and the grid never leaves your computer.
@@ -130,23 +187,15 @@ Your main goal stays in the centre until you reach it. Around it are eight relat
 
 **Where does the method come from?** <a id="where-does-the-method-come-from"></a>From goal-setting research and a few good books, kept for what works and put in plain words; the authors are on the [credits page](https://github.com/alexandrefed/intendora/blob/main/CREDITS.md). You do not need to know any of it to use the grid.
 
-**What happens when my AI gets something wrong?** It cannot make anything final. Its answers are drafts until you keep them, a refused write says why in plain words, and every change it makes is marked as the AI's in History, where you can undo it.
+**What happens when my AI gets something wrong?** It cannot make anything final. It saves your words as you said them, a refused write says why in plain words, and every change it makes is marked as the AI's in History, where you can undo it.
 
-## How Intendora uses Relate
+## Settings read from the environment
 
-The grid is a graph, so it lives in a graph database: [Relate](https://pypi.org/project/relate-db/) (`relate-db`, pinned in `pyproject.toml`), embedded in the same Python process. There is no database server to install or run; the store is a folder on your disk.
+`INTENDORA_HOME` (the data folder), `INTENDORA_DEMO_VAR` (where `intendora demo` keeps its copy), `INTENDORA_TODAY` (the day `intendora demo` is dated to), `INTENDORA_AGENT` (the agent name on the command line) and `INTENDORA_STEP_LOG` (a file path: the setup tools append one JSON line per read and per save, `{at, door, suggested, saved}`, to follow what an AI was offered and what it kept; nothing is written when it is unset).
 
-- **The rules are the database's own.** The store declares 26 named constraints (`src/intendora/schema.py`), so a rule holds whoever writes: for example `one_node_per_position_under_a_parent` (one square per place), `a_link_needs_a_reason` (every link says why), `one_successor_per_node` (one thing comes next) and `a_command_is_recorded_once` (a repeated request is answered, not done twice). A write that breaks one is refused with the rule's name, and nothing is kept.
-- **Done is an event.** Nothing is ever overwritten to say what happened: every Done, Undo, link and change is an event with its time, its author and its place in order, and a square's state is read from those events. That is how History can reverse a change, and how your AI's work stays apart from yours.
-- **One writer.** One process holds the store, and every write goes through one thread, inside one transaction: writes never interleave, and each one sees the one before. A second program that tries to write is refused with `storage locked`. Backups copy the folder while the store stays open, then prove the copy opens with every node and constraint (`intendora backup`).
-- **Your AI reads through the same door.** The connector calls the same operations as the page, under the same constraints, through a privacy filter you control in Settings.
-- **See a real store.** The two demo charts are committed as Relate stores, `demo/store-build` and `demo/store-ohtani` (made from `demo/build-grid.json` and `demo/ohtani-grid.json`); `intendora demo` opens a fresh copy of one, so you can look at the graph Intendora keeps without setting anything up.
+## Settings for tests
 
-## Where your data lives
-
-- **Your grid:** one folder, named by `INTENDORA_HOME` if you set it, otherwise `~/Library/Application Support/Intendora` on macOS, `%APPDATA%\Intendora` on Windows, and `~/.local/share/intendora` on Linux. The store is the `store` folder inside it; backups and exports go beside it.
-- **`intendora demo`:** a fresh copy of the chart each time, in `var/demo-store` inside the repository when you run it from a copy of the source, or in a `demo` folder inside the data folder above when installed (`INTENDORA_DEMO_VAR` names another place). The copy is replaced on the next run.
-- **`intendora start --demo`:** a separate `demo-store` folder beside your own `store`, with its own phone sign-ins. Your grid is never opened.
+Five settings exist only so the checks can run the real command against a stand-in; none is for a person to use. They are read in one file, `src/intendora/seams.py`, which says what each replaces and why it has to be set in the environment (the checks run the tunnel command, `start` and `service` as child processes, which a function argument cannot reach): `INTENDORA_SHARE_START_COMMAND` (the command the tunnel command starts in place of `intendora start`), `INTENDORA_ADDRESS_CHECK_BASE` (the base the own-address check asks in place of `https://<host>`), `INTENDORA_PROXY_SLOW_AFTER` (seconds before the tunnel command says the proxy is slow), `INTENDORA_TAILSCALE_APP_BINARY` (the Tailscale command used when none is on the PATH) and `INTENDORA_SERVICE_HEALTH_WAIT` (seconds `intendora service` waits for the started service).
 
 ## Commands
 

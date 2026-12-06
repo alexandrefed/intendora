@@ -31,7 +31,7 @@ def inside_grid():
     grid["links"].append(
         {
             "type": "SUPPORTS", "from": "g-inside", "to": "g-meals", "reason": "Knife skills make suppers quick.",
-            "position": 4, "rank": 4,
+            "position": 5, "rank": 5,
         }
     )  # fmt: skip
     return grid

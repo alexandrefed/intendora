@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """A feature's `mount(app)` never awaits the network (the features contract, `features-contract.md`): `main.js` awaits every mount (`await mountAll(app)`) before the board goes in AND before it registers the offline worker
 (`/sw.js`, in the `load` listener it adds after the mounts), so one held or slow read inside a mount stops the grid from painting and stops offline mode, as the Settings screen's mount did at 10f. BROWSER TEST MACHINE ONLY.
 Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
@@ -11,7 +10,7 @@ seconds, the two things that come after the mounts in `main.js`: the board takes
 """
 
 import pytest
-from support_page_steps import BROWSER, PHONE, browser, service  # noqa: F401
+from support_page_steps import BROWSER, PHONE, service
 from support_polling import poll_until
 
 pytestmark = [pytest.mark.browser, BROWSER]

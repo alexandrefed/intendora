@@ -105,7 +105,7 @@ def open_root(browser, url, path="/", viewport="phone", csrf=None, wait=True):
     context = browser.new_context(
         viewport=PHONE if phone else DESKTOP, has_touch=phone, is_mobile=phone, timezone_id="Europe/Lisbon"
     )
-    context.set_default_timeout(5000)
+    context.set_default_timeout(10000)
     page = context.new_page()
     log = Log(page)
     if csrf is not None:
@@ -117,9 +117,9 @@ def open_root(browser, url, path="/", viewport="phone", csrf=None, wait=True):
             route.fulfill(status=resp.status, headers=headers, body=body)
 
         page.route(re.compile(r".*/(app)?(\?.*)?$"), inject)
-    page.goto(url + path, wait_until="load", timeout=15000)
+    page.goto(url + path, wait_until="load", timeout=30000)
     if wait:
-        page.wait_for_selector(SQUARES, timeout=15000)
+        page.wait_for_selector(SQUARES, timeout=30000)
     return context, page, log
 
 

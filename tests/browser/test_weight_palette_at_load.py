@@ -1,4 +1,3 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
 """Node `weight-palette-page` (part 1 of 2, Settings is test_weight_palette_settings.py): the page paints "Weight Lifts" (palette id `weight`) at load like `sunrise`.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
@@ -23,7 +22,7 @@ import json
 from pathlib import Path
 
 import pytest
-from support_page_steps import BROWSER, MONDAY, VIEWPORTS, Page, browser  # noqa: F401
+from support_page_steps import BROWSER, MONDAY, VIEWPORTS, Page
 from support_page_steps import service as served
 
 pytestmark = [pytest.mark.browser, BROWSER]

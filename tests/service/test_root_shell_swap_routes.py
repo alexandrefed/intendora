@@ -10,8 +10,7 @@ Contract fixed here (derived from the swap plan; the looks and wording are not a
     (and `/api/day` is 401 for it); with `demo=True` the root carries `<meta name="intendora-demo" content="1">`, without it does not.
   * On a public host `/` is 404 `no_such_route` (only the connector's paths answer there).
   * The old page's files are no longer served (`/static/page.js`, `/static/page.css`, `/static/index.html`, `/static/modules/keep_12c.js`
-    answer 404); the shell's own files are (`/static/js/main.js`, `/static/js/grid.js`). `/page-modules.js` still answers, with an empty
-    module, until the later tidy retires its route.
+    answer 404); the shell's own files are (`/static/js/main.js`, `/static/js/grid.js`). `/page-modules.js` is gone (404).
   * The manifest's `start_url` is `/`, and `GET` of it is the shell. (`POST /demo/choose` answering 303 to `/` needs the running demo's own
     state, so it is pinned in `test_demo_entry.py`, which runs the real command.)
 """
@@ -160,10 +159,8 @@ def test_the_shells_own_files_are_served(client, name):  # the twin of the retir
     assert r.status_code == 200 and "javascript" in r.headers["content-type"]
 
 
-def test_the_page_module_loader_still_answers_with_an_empty_module(client):
-    r = client.get("/page-modules.js")
-    assert r.status_code == 200 and "text/javascript" in r.headers["content-type"]
-    assert not re.findall(r"""import\s+["']""", r.text), r.text
+def test_the_page_module_loader_is_gone(client):
+    assert client.get("/page-modules.js").status_code == 404
 
 
 # ---------------------------------------------------------------- the manifest

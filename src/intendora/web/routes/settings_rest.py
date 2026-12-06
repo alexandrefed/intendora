@@ -1,4 +1,4 @@
-"""The rest of Settings (slice 10f): what the screen shows, `Back up now`, `Export`, and the weekly review day.
+"""The rest of Settings: what the screen shows, `Back up now`, `Export`, and the weekly review day.
 
 `GET /api/settings/screen` is the choices and the words, decided in `ops/settings_screen.py`. The three computer-only routes work with the
 folder the service was started with. Every change of this screen goes through `set_settings` (the one operation a phone reaches).

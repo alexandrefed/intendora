@@ -1,4 +1,4 @@
-"""What comes next after a Goal or a Milestone: adding it, removing it, undoing each, and what the page may offer (Story 7.4 "Successor placement").
+"""What comes next after a Goal or a Milestone: adding it, removing it, undoing each, and what the page may offer.
 
 A follow-up is a node that waits (`predecessor_id` = the node it comes after, `placement_reason` and its source = why), with no link of any kind and no square.
 Several wait in a chain, each behind the one before it; the first of them takes the freed position when the node is confirmed. The rules live once, in the
@@ -43,7 +43,7 @@ def why_not_add(typ, props):
             "An ongoing goal is never replaced, so nothing comes after it.",
             "node_id",
         )
-    if typ == "Goal" and props.get("centre") is True:
+    if typ == "Goal" and props.get("role") == "centre":
         return Refused(
             "the_centre_goal_is_followed_when_it_is_reached",
             "What comes after your main goal is chosen when it is reached.",
@@ -54,7 +54,7 @@ def why_not_add(typ, props):
 
 def is_placed(query, node_id):
     """Does any live link of any kind touch this node (a square on the grid, or a link of the layer)?"""
-    return any(query(q.LIVE_LINKS_TOUCHING_10B1[t], {"id": node_id}) for t in nodes.MANAGED)
+    return any(query(q.LIVE_LINKS_TOUCHING[t], {"id": node_id}) for t in nodes.MANAGED)
 
 
 def why_not_change(query, node_id, props):
@@ -111,7 +111,7 @@ def _text(body, name, rule, words):
 
 # ---------------------------------------------------------------- the operations
 def add_successor(store, body, *, actor, via, now=None, connection=None, centre=None):
-    """Make one new Goal or Milestone (by default the type of `node_id`), waiting at the end of its chain, with the person's reason (Story 7.4)."""
+    """Make one new Goal or Milestone (by default the type of `node_id`), waiting at the end of its chain, with the person's reason."""
     key = record.check_body(body, ("node_id", "title", "type", "fields", "reason"))
     if via != "web" or actor != "person":
         raise Refused("adding_what_comes_next_is_the_persons", NOT_ADDED, "node_id")
@@ -342,7 +342,7 @@ def check_reverse(tx, found):
 
 def reverse(tx, ctx, event_id, key):
     """Undo an add (archive what it made), a change (the old values back) or a removal (the node back between its neighbours): one compensating event."""
-    found = tx.query(q.EVENT_FOR_REVERSAL_10E1, {"id": event_id})[0]
+    found = tx.query(q.EVENT_FOR_REVERSAL, {"id": event_id})[0]
     kind, before, after, props = check_reverse(tx, found)
     node_id = found["node_id"]
     if kind == "add":  # nothing waits behind it (checked): archived and out of the chain, with this one event only

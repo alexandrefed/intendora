@@ -1,4 +1,4 @@
-"""What the Settings screen shows besides the Connect your AI part (slice 10f): the choices, the words and the last backup, all decided here.
+"""What the Settings screen shows besides the Connect your AI part: the choices, the words and the last backup, all decided here.
 
 The page draws what this returns and keeps no rule of its own: not what is pending, not which day a backup was, not what a list offers.
 """
@@ -91,8 +91,9 @@ def _report(path, live, when):
     }
 
 
-def screen_state(query, now):  # noqa: ARG001
+def screen_state(query, now):
     """The part of the screen a change of a setting moves. A write returns it, so the screen follows the write with no second read."""
+    del now  # unused: the signature is fixed by its callers
     rows = query(q.GET_SETTINGS)
     props = dict(rows[0]["props"]) if rows else {}
     props.setdefault("time_zone", "UTC")

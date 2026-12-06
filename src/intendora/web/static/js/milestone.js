@@ -1,5 +1,5 @@
 // The first Done of a day that moves a Milestone says which one: "Recorded. Moves [Milestone] forward. Undo" (EXPERIENCE,
-// daily use, decision 0010). It is said once a day; what the page asks for is the node's links, read when the Done is recorded.
+// daily use). It is said once a day; what the page asks for is the node's links, read when the Done is recorded.
 const keyOf = (day) => `intendora-moves-said-${day}`;
 
 const said = (day) => {

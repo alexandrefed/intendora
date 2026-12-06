@@ -11,6 +11,7 @@ import _thread
 import argparse
 import datetime
 import getpass
+import importlib
 import json
 import os
 import pathlib
@@ -20,6 +21,11 @@ import sys
 from intendora import appconfig, service, share
 from intendora import guide_words as words
 from intendora import home as home_mod
+
+try:  # loaded with the guide: every way through it ends by serving, and the page must not first be imported mid-run
+    importlib.import_module("intendora.web.app")
+except ImportError:  # a win32 run simulated on another OS: click wants msvcrt, which only Windows has
+    _web_app = None
 
 CONNECTION_FILE = "connection.json"
 EXIT_STOPPED = 130
@@ -302,6 +308,14 @@ class _Remote:
 
     def steps(self, url):
         line = words.RUN_ON_YOUR_COMPUTER.format(app=self.label, key=self.key, url=url) + f" {words.UV_HINT}"
+        if self.key == "claude-code":
+            return [
+                line,
+                words.CC_ADD_LINE.format(url=url),
+                words.CC_CODE_LINE,
+                words.CURSOR_LINE.format(url=url),
+                *([words.SAME_TAILNET] if self.tailnet else []),
+            ]
         if self.desktop:
             line += f" {words.NODE_HINT}"
         if self.tailnet:
@@ -324,6 +338,8 @@ def _remote_for(app, tailnet):
 def remote_route(place, app):
     """A server or another computer: look at what is installed, then the address question, or the private tailnet route for an app of the person's own."""
     _say(words.LOOKING)
+    if app == "claude-web":
+        _say(words.TEAM_PLAN)
     ts = share.read_tailscale()
     if place == "network" and app not in WEB_KEYS:
         return _private_route(place, app, ts)
@@ -520,6 +536,12 @@ class _WebMemory:
         if learned or not self.existed:
             self._write()
 
+    def on_missing(self):
+        """ngrok is not installed yet: remember the AI as pending, so the next `intendora` goes on at the ngrok sign-up, not at question 1."""
+        if self.app not in self.doc["pending"] and self.app not in self.doc["apps"]:
+            self.doc["pending"].append(self.app)
+        self._write()
+
     def on_connected(self):
         self.connected = True
         doc = self.doc
@@ -541,7 +563,13 @@ def _hooks(app, memory, steps, tailnet, offer=False):
     if offer:
         return _ServiceHooks(app, memory, remote)
     return share.WebHooks(
-        steps=steps, after=steps, on_address=memory.on_address, on_connected=memory.on_connected, remote=remote
+        steps=steps,
+        after=steps,
+        on_address=memory.on_address,
+        on_connected=memory.on_connected,
+        remote=remote,
+        on_ngrok_missing=memory.on_missing if memory.doc.get("address", "none") == "none" else None,
+        awake=memory.doc["place"] == "here",
     )
 
 
@@ -638,6 +666,8 @@ def _say_block(lines):
 
 
 def _web(app, doc):
+    if app == "claude-web":
+        _say(words.TEAM_PLAN)
     return _run_engine(app, _WebMemory(app, doc, existed=home_mod.data_home().exists()), steps=True)
 
 
@@ -672,7 +702,9 @@ def _local(app):
         return _local_claude_code(setup)
     place = appconfig.claude_desktop_place() if app in ("claude-desktop", "cursor") else None
     npx = detect()["npx"] if app == "claude-desktop" else None
-    if app == "claude-desktop" and place not in ("windows", "wsl") and not npx:
+    if (
+        app == "claude-desktop" and place != "wsl" and not npx
+    ):  # Windows needs Node.js too: the app starts it through cmd
         return _without_node(setup)
     return _local_file_app(setup, npx, place)
 
@@ -692,7 +724,9 @@ def _local_file_app(setup, npx, place):
     conn.placeholder_on_no = True  # a No makes no token: the guide makes one only after its last yes
     where = cli._app_snippet(app, "", "", npx=npx, place=place)[1]
     path = cli._app_file(app, where)
-    if path is None or cli._on_the_windows_side(app, place):
+    if path is None or cli._on_the_windows_side(
+        app, None if place == "windows" else place
+    ):  # Windows itself is written
         return _print_only(setup, conn, where, place)
     try:
         code = cli._write_app_file(conn, path, False, True, setup.changes)

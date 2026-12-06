@@ -2,7 +2,7 @@
 
 Every operation takes a `ctx` (actor, via, the clock) and runs inside the transaction its caller opened.
 A refusal is one of five errors, all with the same arguments; `intendora.ops.result.error_body` turns any of them
-into the one error shape every door returns (architecture 8.1).
+into the one error shape every door returns.
 """
 
 
@@ -20,31 +20,31 @@ class OpError(Exception):
         self.detail = detail  # optional structured help for the page, e.g. the choices of a refusal
 
 
-class Refused(OpError):  # noqa: N818
+class Refused(OpError):
     """A rule of the layer refused the write. Nothing was written."""
 
     code = "refused"
 
 
-class Invalid(OpError):  # noqa: N818
+class Invalid(OpError):
     """The input is not well formed."""
 
     code = "invalid"
 
 
-class NotFound(OpError):  # noqa: N818
+class NotFound(OpError):
     """What the input names does not exist."""
 
     code = "not_found"
 
 
-class Conflict(OpError):  # noqa: N818
+class Conflict(OpError):
     """Something changed elsewhere since the caller looked."""
 
     code = "conflict"
 
 
-class Unavailable(OpError):  # noqa: N818
+class Unavailable(OpError):
     """The store is locked, missing or too old."""
 
     code = "unavailable"

@@ -1,4 +1,4 @@
-"""The day read: today's 81 squares, each node's target, count and state, and the square to do next (architecture 9.1).
+"""The day read: today's 81 squares, each node's target, count and state, and the square to do next.
 
 Events first: one statement returns the day's effective events together with the centre, the ring and their
 positioned children, then a few small lookups add what the rules need (the live links, a Quest's Steps, how a Step was
@@ -13,7 +13,6 @@ from intendora import schedule, view
 from intendora.day import day_start_at
 from intendora.ops import Invalid, NotFound, run
 from intendora.ops import header as header_mod
-from intendora.ops import setup_position as session5_scope
 from intendora.ops.agent_work import waiting_rows
 from intendora.ops.context import Ctx
 from intendora.ops.low_capacity import kept_target
@@ -231,7 +230,7 @@ def check_centre(query, centre):
         raise Invalid(
             "a_grid_is_centred_on_a_goal_or_milestone", "A grid is centred on a Goal or a Milestone.", "centre"
         )
-    if found[0]["props"].get("centre") is True:
+    if found[0]["props"].get("role") == "centre":
         return None
     return centre
 
@@ -305,9 +304,7 @@ def _limit_break_down(query, states):
     goals = [s for s in states.values() if s["type"] == "goal" and "break_down" in s["actions"]]
     if not goals:
         return
-    related = session5_scope._related(
-        query
-    )  # the same function the Session 5 scope check reads, so the rule lives once
+    related = {r["id"] for r in query(q.RELATED_GOALS_OF_THE_CENTRE)}
     for state in goals:
         if state["node_id"] not in related:
             state["actions"] = [a for a in state["actions"] if a != "break_down"]

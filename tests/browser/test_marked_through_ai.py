@@ -153,7 +153,7 @@ class Page:
             viewport=viewport, has_touch=self.phone, is_mobile=self.phone, timezone_id="Europe/Lisbon"
         )
         self.page = self.context.new_page()
-        self.page.set_default_timeout(6000)
+        self.page.set_default_timeout(10000)
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.requests = []

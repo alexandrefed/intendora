@@ -1,4 +1,4 @@
-"""The daily question an AI may ask when the person chose it (architecture 8.2 `read_daily_question`, `note_daily_question_asked`, Story 4.2)."""
+"""The daily question an AI may ask when the person chose it."""
 
 from intendora import queries as q
 from intendora.ops import Refused, run
@@ -40,7 +40,7 @@ def note_daily_question_asked(store, body, *, actor, via, now=None, connection=N
             raise Refused(
                 "the_daily_question_is_already_noted_today", "The daily question is already noted today.", "day"
             )
-        if not tx.query(q.SET_DAILY_QUESTION_ASKED_5B2, {"day": today})[0]["n"]:
+        if not tx.query(q.SET_DAILY_QUESTION_ASKED, {"day": today})[0]["n"]:
             raise Refused("there_are_no_settings_yet", "There are no settings yet.", "day")
         event = append_event(
             tx, ctx, "note_daily_question_asked", on_settings=True, idempotency_key=key,

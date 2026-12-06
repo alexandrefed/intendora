@@ -1,29 +1,29 @@
 {
   "format_version": 5,
-  "next_node_id": 465,
-  "next_rel_id": 461,
-  "checkpoint_lsn": 267,
-  "commit_ts": 542,
+  "next_node_id": 607,
+  "next_rel_id": 703,
+  "checkpoint_lsn": 281,
+  "commit_ts": 585,
   "node_parts": [
     {
-      "path": "nodes/0-262144-3826452194a1358a0e44186fd5ee0909.parquet",
+      "path": "nodes/0-262144-bb3aecba86ce7582f4c8dbd23ef8549d.parquet",
       "id_lo": 0,
       "id_hi": 262144,
-      "rows": 465,
-      "bytes": 41597
+      "rows": 607,
+      "bytes": 133949
     }
   ],
   "rel_parts": [
     {
-      "path": "relationships/0-262144-5b129279d8391027dd51d5580d155ba2.parquet",
+      "path": "relationships/0-262144-6d28b705f6e46727b131c2060993abd4.parquet",
       "id_lo": 0,
       "id_hi": 262144,
-      "rows": 461,
-      "bytes": 10443
+      "rows": 703,
+      "bytes": 13731
     }
   ],
-  "bytes_per_node": 121.74026764333004,
-  "bytes_per_rel": 30.922545191612436,
+  "bytes_per_node": 295.23610394454636,
+  "bytes_per_rel": 22.37930192110289,
   "codec": "parquet",
   "indexes": [
     {
@@ -37,14 +37,74 @@
       "property": "id#RANGE#a_connection_has_one_id"
     },
     {
+      "name": "a_goal_has_one_id",
+      "label": "Goal",
+      "property": "id#RANGE#a_goal_has_one_id"
+    },
+    {
+      "name": "a_guide_method_has_one_key",
+      "label": "GuideMethod",
+      "property": "key#RANGE#a_guide_method_has_one_key"
+    },
+    {
+      "name": "a_guide_moment_has_one_key",
+      "label": "GuideMoment",
+      "property": "key#RANGE#a_guide_moment_has_one_key"
+    },
+    {
+      "name": "a_guide_part_has_one_key",
+      "label": "GuidePart",
+      "property": "key#RANGE#a_guide_part_has_one_key"
+    },
+    {
+      "name": "a_guide_question_has_one_key",
+      "label": "GuideQuestion",
+      "property": "key#RANGE#a_guide_question_has_one_key"
+    },
+    {
+      "name": "a_habit_has_one_id",
+      "label": "Habit",
+      "property": "id#RANGE#a_habit_has_one_id"
+    },
+    {
+      "name": "a_milestone_has_one_id",
+      "label": "Milestone",
+      "property": "id#RANGE#a_milestone_has_one_id"
+    },
+    {
       "name": "a_node_needs_a_unique_id",
       "label": "Node",
       "property": "id#RANGE#a_node_needs_a_unique_id"
     },
     {
+      "name": "a_note_has_one_id",
+      "label": "Note",
+      "property": "id#RANGE#a_note_has_one_id"
+    },
+    {
+      "name": "a_path_has_one_key",
+      "label": "Path",
+      "property": "key#RANGE#a_path_has_one_key"
+    },
+    {
       "name": "a_proposal_has_one_id",
       "label": "Proposal",
       "property": "id#RANGE#a_proposal_has_one_id"
+    },
+    {
+      "name": "a_research_reference_has_one_id",
+      "label": "ResearchRef",
+      "property": "id#RANGE#a_research_reference_has_one_id"
+    },
+    {
+      "name": "a_starting_point_has_one_key",
+      "label": "StartingPoint",
+      "property": "key#RANGE#a_starting_point_has_one_key"
+    },
+    {
+      "name": "a_step_has_one_id",
+      "label": "Step",
+      "property": "id#RANGE#a_step_has_one_id"
     },
     {
       "name": "a_token_is_used_once",
@@ -62,14 +122,14 @@
       "property": "id#RANGE#an_event_needs_a_unique_id"
     },
     {
+      "name": "an_obstacle_has_one_id",
+      "label": "Obstacle",
+      "property": "id#RANGE#an_obstacle_has_one_id"
+    },
+    {
       "name": "event_day",
       "label": "Event",
       "property": "day"
-    },
-    {
-      "name": "one_draft_per_question_item",
-      "label": "Draft",
-      "property": "key#RANGE#one_draft_per_question_item"
     },
     {
       "name": "one_node_per_position_under_a_parent",
@@ -85,6 +145,11 @@
       "name": "one_successor_per_node",
       "label": "Node",
       "property": "predecessor_id#RANGE#one_successor_per_node"
+    },
+    {
+      "name": "there_is_one_guide",
+      "label": "Guide",
+      "property": "key#RANGE#there_is_one_guide"
     },
     {
       "name": "there_is_one_meta_record",
@@ -129,13 +194,73 @@
       "property_type": null
     },
     {
-      "name": "a_habit_needs_a_minimum",
+      "name": "a_goal_has_one_id",
+      "relationship": false,
+      "label": "Goal",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_goal_needs_a_role",
+      "relationship": false,
+      "label": "Goal",
+      "properties": [
+        "role"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_guide_method_has_one_key",
+      "relationship": false,
+      "label": "GuideMethod",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_guide_moment_has_one_key",
+      "relationship": false,
+      "label": "GuideMoment",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_guide_part_has_one_key",
+      "relationship": false,
+      "label": "GuidePart",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_guide_question_has_one_key",
+      "relationship": false,
+      "label": "GuideQuestion",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_habit_has_one_id",
       "relationship": false,
       "label": "Habit",
       "properties": [
-        "minimum"
+        "id"
       ],
-      "kind": "exists",
+      "kind": "unique",
       "property_type": null
     },
     {
@@ -149,23 +274,13 @@
       "property_type": null
     },
     {
-      "name": "a_milestone_needs_a_date",
+      "name": "a_milestone_has_one_id",
       "relationship": false,
       "label": "Milestone",
       "properties": [
-        "target_date"
+        "id"
       ],
-      "kind": "exists",
-      "property_type": null
-    },
-    {
-      "name": "a_milestone_needs_a_test_of_done",
-      "relationship": false,
-      "label": "Milestone",
-      "properties": [
-        "test_of_done"
-      ],
-      "kind": "exists",
+      "kind": "unique",
       "property_type": null
     },
     {
@@ -184,6 +299,36 @@
       "label": "Node",
       "properties": [
         "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_note_has_one_id",
+      "relationship": false,
+      "label": "Note",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_note_needs_its_words",
+      "relationship": false,
+      "label": "Note",
+      "properties": [
+        "title"
+      ],
+      "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_path_has_one_key",
+      "relationship": false,
+      "label": "Path",
+      "properties": [
+        "key"
       ],
       "kind": "unique",
       "property_type": null
@@ -216,6 +361,46 @@
         "reason"
       ],
       "kind": "exists",
+      "property_type": null
+    },
+    {
+      "name": "a_research_reference_has_one_id",
+      "relationship": false,
+      "label": "ResearchRef",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_square_is_a_number",
+      "relationship": true,
+      "label": "SUPPORTS",
+      "properties": [
+        "position"
+      ],
+      "kind": "propertyType",
+      "property_type": "INTEGER"
+    },
+    {
+      "name": "a_starting_point_has_one_key",
+      "relationship": false,
+      "label": "StartingPoint",
+      "properties": [
+        "key"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_step_has_one_id",
+      "relationship": false,
+      "label": "Step",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
       "property_type": null
     },
     {
@@ -299,11 +484,11 @@
       "property_type": "ZONED DATETIME"
     },
     {
-      "name": "one_draft_per_question_item",
+      "name": "an_obstacle_has_one_id",
       "relationship": false,
-      "label": "Draft",
+      "label": "Obstacle",
       "properties": [
-        "key"
+        "id"
       ],
       "kind": "unique",
       "property_type": null
@@ -336,6 +521,16 @@
       "label": "Node",
       "properties": [
         "predecessor_id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "there_is_one_guide",
+      "relationship": false,
+      "label": "Guide",
+      "properties": [
+        "key"
       ],
       "kind": "unique",
       "property_type": null
@@ -399,6 +594,83 @@
         ],
         "with_properties": []
       },
+      "a_goal_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Goal"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_guide_method_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "GuideMethod"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "a_guide_moment_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "GuideMoment"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "a_guide_part_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "GuidePart"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "a_guide_question_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "GuideQuestion"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "a_habit_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Habit"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_milestone_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Milestone"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
       "a_node_needs_a_unique_id": {
         "kind": "Range",
         "relationship": false,
@@ -410,11 +682,66 @@
         ],
         "with_properties": []
       },
+      "a_note_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Note"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_path_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Path"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
       "a_proposal_has_one_id": {
         "kind": "Range",
         "relationship": false,
         "labels": [
           "Proposal"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_research_reference_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "ResearchRef"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "a_starting_point_has_one_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "StartingPoint"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "a_step_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Step"
         ],
         "properties": [
           "id"
@@ -454,6 +781,17 @@
         ],
         "with_properties": []
       },
+      "an_obstacle_has_one_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Obstacle"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
       "event_day": {
         "kind": "Range",
         "relationship": false,
@@ -462,17 +800,6 @@
         ],
         "properties": [
           "day"
-        ],
-        "with_properties": []
-      },
-      "one_draft_per_question_item": {
-        "kind": "Range",
-        "relationship": false,
-        "labels": [
-          "Draft"
-        ],
-        "properties": [
-          "key"
         ],
         "with_properties": []
       },
@@ -511,6 +838,17 @@
         ],
         "with_properties": []
       },
+      "there_is_one_guide": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Guide"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
       "there_is_one_meta_record": {
         "kind": "Range",
         "relationship": false,
@@ -537,16 +875,29 @@
     "index_options": {
       "a_command_is_recorded_once": {},
       "a_connection_has_one_id": {},
+      "a_goal_has_one_id": {},
+      "a_guide_method_has_one_key": {},
+      "a_guide_moment_has_one_key": {},
+      "a_guide_part_has_one_key": {},
+      "a_guide_question_has_one_key": {},
+      "a_habit_has_one_id": {},
+      "a_milestone_has_one_id": {},
       "a_node_needs_a_unique_id": {},
+      "a_note_has_one_id": {},
+      "a_path_has_one_key": {},
       "a_proposal_has_one_id": {},
+      "a_research_reference_has_one_id": {},
+      "a_starting_point_has_one_key": {},
+      "a_step_has_one_id": {},
       "a_token_is_used_once": {},
       "an_event_has_one_place_in_order": {},
       "an_event_needs_a_unique_id": {},
+      "an_obstacle_has_one_id": {},
       "event_day": {},
-      "one_draft_per_question_item": {},
       "one_node_per_position_under_a_parent": {},
       "one_step_per_place_in_a_quest": {},
       "one_successor_per_node": {},
+      "there_is_one_guide": {},
       "there_is_one_meta_record": {},
       "there_is_one_settings_record": {}
     },

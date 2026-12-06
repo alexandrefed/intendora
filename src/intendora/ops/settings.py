@@ -1,4 +1,4 @@
-"""The one Settings record (architecture 7.5): created or changed, and recorded as one event on it."""
+"""The one Settings record: created or changed, and recorded as one event on it."""
 
 import re
 from datetime import date, timedelta
@@ -10,7 +10,6 @@ from intendora.day import day_of
 from intendora.ops import Invalid, Refused, run
 from intendora.ops.events import NothingMatched, append_event
 from intendora.ops.record import check_body
-from intendora.queries import settings as settings_queries
 
 DAY_START_FORM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 PENDING_KEYS = ("pending_time_zone", "pending_day_start", "pending_from_day")
@@ -99,7 +98,7 @@ def promote_pending(tx, ctx):
 
 def move_weekly_review(tx, ctx, weekday, op="set_settings"):
     """Move the weekly review Habit to `weekday`: an ordinary edit of that Habit with its `changed` event (named `op`), never a second Habit.
-    The one place this is done, for `set_settings` and for the routine's Keep (6.9). True when the Habit moved, False when it was
+    The one place this is done, for `set_settings` and for the routine's Keep. True when the Habit moved, False when it was
     on that weekday already, None when there is no weekly review Habit."""
     from intendora.ops import nodes
 
@@ -175,8 +174,8 @@ def _checked_at_once(store, given):
     return out
 
 
-def set_settings(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901
-    """Change the day start and the time zone: a change is pending from the person's next day, never at once (AD-6).
+def set_settings(store, body, *, actor, via, now=None, connection=None, centre=None):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
+    """Change the day start and the time zone: a change is pending from the person's next day, never at once.
     `ai_reads_why` is the person's own switch and applies at once; no agent and no call through an AI can make it.
     `review_weekday` applies at once too: it moves the weekly review Habit to that day (an edit of that Habit)."""
     if (
@@ -243,7 +242,7 @@ def set_settings(store, body, *, actor, via, now=None, connection=None, centre=N
         )
     )
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         rows = tx.query(q.GET_SETTINGS)
         if not rows:
             raise Refused("there_are_no_settings_yet", "Load a grid first: there are no settings to change.")
@@ -275,7 +274,7 @@ def set_settings(store, body, *, actor, via, now=None, connection=None, centre=N
         if props == current and current == stored and not moved:
             return {"replayed": False, "changed": False}, []  # nothing differs: no pending change, no event
         if wanted and any(k in props for k in ("pending_time_zone", "pending_day_start")):
-            # never earlier than the day after the one the new values already reach: a change never moves today (A-21)
+            # never earlier than the day after the one the new values already reach: a change never moves today
             reached = day_of(
                 at,
                 {
@@ -322,7 +321,7 @@ def set_review_day(store, body, *, actor, via, now=None, connection=None, centre
             "a_review_weekday_is_a_day_of_the_week", "A review weekday is monday to sunday, in lower case.", "weekday"
         )
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         seq0 = tx.query(q.GET_SEQ)[0]["seq"]
         moved = move_weekly_review(tx, ctx, weekday, "set_review_day")
         if moved is None:
@@ -351,7 +350,7 @@ def set_review_day(store, body, *, actor, via, now=None, connection=None, centre
 
 def mark_ai_list_seen(store, body, *, actor, via, now=None, connection=None, centre=None):
     """The person has seen the "Marked through your AI" list through this event: what they reported through an AI up to
-    then counts for readiness (AD-7). The mark only moves forward; a lower or equal one writes nothing."""
+    then counts for readiness. The mark only moves forward; a lower or equal one writes nothing."""
     key = check_body(body, ("through_seq",))
     through = body.get("through_seq")
     if isinstance(through, bool) or not isinstance(through, int) or through < 0:
@@ -368,7 +367,7 @@ def mark_ai_list_seen(store, body, *, actor, via, now=None, connection=None, cen
         )
     command = {"through_seq": through}
 
-    def work(tx, ctx, before):  # noqa: ARG001
+    def work(tx, ctx, _before):
         rows = tx.query(q.GET_SETTINGS)
         if not rows:
             raise Refused("there_are_no_settings_yet", "Load a grid first: there are no settings to change.")
@@ -398,7 +397,7 @@ def mark_ai_list_seen(store, body, *, actor, via, now=None, connection=None, cen
 def read_settings(store):
     """The settings the person sees on the page, as the connector's `read_settings` and `GET /api/settings` both show them: only the keys of
     `AI_SETTINGS_KEYS`, never a secret or a token."""
-    rows = store.query(settings_queries.READ_SETTINGS)
+    rows = store.query(q.GET_SETTINGS)
     props = rows[0]["props"] if rows else {}
     # a pending day is stored as a date; both callers send JSON, so it leaves here written YYYY-MM-DD
     return {

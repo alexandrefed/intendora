@@ -1,16 +1,12 @@
 """After a week the person may say which hours they feel sharpest (excellence brief 5, setup script 2.0.4). Written by the lead.
 
 6.7c, after 6.7a and 6.7b in `routine-after-a-week`: a choice of morning, midday, afternoon, evening or it varies, `Not yet known` accepted; kept as
-the setting `sharpest_hours`, beside the daily time, which the person can change in Settings. The words are a draft for his veto. The guide gains the
+the setting `sharpest_hours`, beside the daily time, which the person can change in Settings. That the answer to 6.7c is stored as the setting is covered by the tester's test_g_later_parts.py (`test_a_later_parts_answers_are_stored_as_a_field_or_a_node[routine-after-a-week]`). The words are a draft for his veto. The guide gains the
 brief 5 sentence (end of section 8) and the brief 4 sentence (section 10), placed so no paragraph anchor of the steps moves.
 """
 
 import pytest
-from support_keep_session import inner, keep, settings
-from support_keepv2 import Sitting
 from support_record_and_patch import CLOCK_MON, ORIGIN, good, new_key, open_loaded, post
-from support_setup_drafts_and_tools import body
-from support_setup_drafts_and_tools import save as raw_save
 
 from conftest import mod
 from intendora import content
@@ -35,20 +31,6 @@ def test_6_7c_is_asked_after_a_week_after_6_7b_with_the_five_choices():
     assert q["stores"] == "settings.sharpest_hours" and q.get("ai_guidance")
     assert tuple(map(int, content.load_script()["version"].split("."))) >= (2, 0, 4)
     assert content.check_script(content.load_script()) == []
-
-
-@pytest.fixture
-def sitting(tmp_path):
-    s = Sitting(tmp_path / "real")
-    yield s
-    s.close()
-
-
-def test_the_answer_is_kept_as_the_setting_and_not_yet_known_keeps_nothing(sitting):
-    sitting.through("routine:new:4.1.4")
-    raw_save(sitting.store, {**body("6.7c", "morning"), "session": "routine-after-a-week"}, sitting.who)
-    inner(keep(sitting.store, "routine-after-a-week"))
-    assert settings(sitting.store)["sharpest_hours"] == "morning"  # must-match
 
 
 @pytest.fixture

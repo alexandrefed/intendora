@@ -100,7 +100,7 @@ class Page:
         self.url = url
         self.context = browser.new_context(viewport=PHONE, has_touch=True, is_mobile=True, timezone_id="Europe/Lisbon")
         self.page = self.context.new_page()
-        self.page.set_default_timeout(6000)
+        self.page.set_default_timeout(10000)
         self.errors, self.failed, self.answers = [], [], []
         self.page.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
         self.page.on("console", lambda m: self.errors.append(f"console: {m.text}") if m.type == "error" else None)
@@ -251,7 +251,7 @@ def test_an_empty_store_shows_the_setup_start_in_place_of_the_grid(browser):
     with service(blank=True) as url:
         p = Page(browser, url, wait_for="#setup")
         try:
-            p.page.get_by_text("Start with your main Goal").first.wait_for(state="visible")
+            p.page.locator("#setup").wait_for(state="visible")
             assert p.page.locator('[role="gridcell"][data-node]').count() == 0
             assert p.errors == [], p.errors
         finally:

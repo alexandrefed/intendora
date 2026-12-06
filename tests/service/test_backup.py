@@ -49,7 +49,7 @@ from support_record_and_patch import CLOCK_MON
 
 from conftest import mod
 
-COUNT_KEYS = {"nodes", "links", "events", "constraints", "drafts", "schema_version", "seq"}
+COUNT_KEYS = {"nodes", "links", "events", "constraints", "schema_version", "seq"}
 
 
 def backup_of(*a, **kw):
@@ -172,10 +172,9 @@ def test_a_read_only_open_changes_no_file_of_the_store(tmp_path):
 
 
 # ================================================================ counts
-def test_counts_has_exactly_the_seven_keys_and_each_equals_a_count_worked_out_by_hand(tmp_path):
+def test_counts_has_exactly_the_six_keys_and_each_equals_a_count_worked_out_by_hand(tmp_path):
     store = demo_store(tmp_path)  # the demo grid holds all four kinds of link
     try:
-        store.query("CREATE (d:Draft {key: 'one-draft'}) RETURN d.key AS key")
         got = mod("ops.backup").counts(store.query)
         want = live_counts(store)
         assert set(got) == COUNT_KEYS
@@ -183,7 +182,7 @@ def test_counts_has_exactly_the_seven_keys_and_each_equals_a_count_worked_out_by
         for kind in FOUR:  # a count of SUPPORTS alone would be smaller than the sum
             assert store.query(f"MATCH ()-[r:{kind}]->() RETURN count(r) AS n")[0]["n"] > 0, kind
         assert want["links"] > store.query("MATCH ()-[r:SUPPORTS]->() RETURN count(r) AS n")[0]["n"]
-        assert want["drafts"] == 1 and want["nodes"] > 0 and want["events"] > 0 and want["constraints"] > 0
+        assert want["nodes"] > 0 and want["events"] > 0 and want["constraints"] > 0
         assert want["schema_version"] == mod("model").SCHEMA_VERSION and want["seq"] == want["events"]
     finally:
         store.close()
@@ -219,7 +218,6 @@ def run_check(folder):
 
 def test_the_restore_check_prints_the_counts_of_a_store_folder_as_json_and_changes_nothing(tmp_path):
     store = demo_store(tmp_path)
-    store.query("CREATE (d:Draft {key: 'one-draft'}) RETURN d.key AS key")
     want = live_counts(store)
     store.flushed(lambda tx: None)  # noqa: ARG005
     store.close()
@@ -227,7 +225,7 @@ def test_the_restore_check_prints_the_counts_of_a_store_folder_as_json_and_chang
     done = run_check(tmp_path / "d")
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == want
-    assert want["drafts"] == 1 and want["links"] > 0
+    assert want["links"] > 0
     assert fingerprint(tmp_path / "d") == before  # a read-only open writes nothing
 
 

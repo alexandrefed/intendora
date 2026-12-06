@@ -1,0 +1,9 @@
+/* Research on a goal's details: one slab per reference, text selectable, colours and spacing from the tokens only. */
+.research { margin-bottom: var(--spacing-4); }
+.research h3 { margin: 0 0 var(--spacing-2); }
+.research-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.research-item { padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.04); overflow-wrap: anywhere; }
+.research-title { font-weight: 680; letter-spacing: -0.02em; line-height: 1.15; }
+.research-summary { margin: var(--spacing-2) 0; }
+.research-sources { margin: 0 0 var(--spacing-2); padding-left: 1.2em; }
+.research-line { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }

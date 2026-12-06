@@ -140,8 +140,7 @@ export function mount(app) {
         /* a browser that refuses is not a failure */
       }
     }
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const eventId = out.answer.undo && out.answer.undo.event_id;
+    const eventId = out.answer.undo?.event_id;
     if (eventId) notice.recorded(() => reverse(eventId));
   }
 

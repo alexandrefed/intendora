@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import pytest
 from support_connector_serve import connect, live_app
-from support_setup_drafts_and_tools import blank_store, loaded_store
+from support_store import blank_store, loaded_store
 
 
 @dataclass

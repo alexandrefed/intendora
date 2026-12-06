@@ -33,11 +33,9 @@ STATEMENTS = (
     "ACKNOWLEDGEMENT_OF",
     "ACK_OUTCOME",
     "AGENT_WORK_WAITING",
-    "ALL_DRAFTS",
     "ALL_NODES",
     "ALL_PROPOSALS",
     "CLEAR_POSITION",
-    "COUNT_DRAFTS",
     "COUNT_EVENTS",
     "COUNT_NODES",
     "CREATE_EVENT_ON_NODE",
@@ -57,11 +55,13 @@ STATEMENTS = (
     "GET_SEQ",
     "GET_SETTINGS",
     "GOALS_WITH_LIVE_OUTSIDE_THE_CENTRE",
+    "ID_TAKEN",
     "LEFT_GRID_LINKS_OF_STEP",
     "LEFT_GRID_UNDER",
     "LIVE_CHILDREN_AT_POSITION",
     "LIVE_EDGES",
     "LIVE_LINKS_BETWEEN",
+    "LIVE_PARENT_OF",
     "LIVE_POSITIONED_CHILDREN",
     "LOW_CAPACITY_DAYS",
     "LOW_CAPACITY_MARK_ON",
@@ -115,7 +115,7 @@ DICT_CONSTANTS = (
     "UPDATE_LINK",
 )
 # SHA-256 over "name=value" lines, sorted by name, joined by newlines; a dict value is json.dumps(sort_keys=True).
-TEXT_SHA256 = "dd14dd2ed38928adc83c299a4810c7609e7aa8501195a8eab3450b80139be714"
+TEXT_SHA256 = "770aa8fa7b462e4cdc0c4a3e7f466be50e0db1535f88fe7e2592c2a0010bed62"
 
 REAL = pathlib.Path(importlib.util.find_spec("intendora").submodule_search_locations[0]) / "queries"
 _ids = count()

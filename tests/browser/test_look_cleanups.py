@@ -202,11 +202,7 @@ def test_no_contrast_or_mixing_maths_is_left_in_the_page_code(path):
     assert not hits, f"{path.name} holds colour maths ({hits}); it belongs in js/colour.js"
 
 
-def test_colour_js_is_the_one_place_and_exports_contrast_and_mix():
-    text = (STATIC / "js" / "colour.js").read_text()
-    assert re.search(r"export\s+(function|const)\s+contrast\b", text), "colour.js must export contrast"
-    assert re.search(r"export\s+(function|const)\s+mix\b", text)
-    assert re.search(r"oklab", text, re.IGNORECASE), "must-allow: the model itself stays in colour.js"
+# (a source check that colour.js exports contrast and mix stood here; test_colour_js_contrast_and_mix_agree_with_the_python_oracle runs both)
 
 
 @BROWSER

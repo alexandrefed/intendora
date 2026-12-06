@@ -4,10 +4,11 @@ Relate connections are thread-affine (opened and used on one thread only), so th
 on one dedicated thread, the owner thread, and runs every call there. Any thread may call query(), transaction()
 and close(); there is one connection per store folder.
 
-transaction(work) is architecture AD-3: `work(tx)` runs on the owner thread with autocommit off; every
+transaction(work): `work(tx)` runs on the owner thread with autocommit off; every
 `tx.query(...)` it makes commits together when `work` returns, or rolls back together if anything raises.
 """
 
+import contextlib
 import queue
 import threading
 
@@ -16,6 +17,25 @@ import relate
 
 class StoreLocked(Exception):  # noqa: N818
     """Another process holds the store folder."""
+
+
+# A caller waits this long for the owner thread, and one statement runs this long, before either gives up with a clear error.
+# Without a bound one call that never returned held every caller for ever.
+CALL_WAIT = 120.0
+STATEMENT_TIMEOUT = 60.0
+LONG_WAIT = 900.0  # a flushed copy of the store folder (a backup) is allowed this long
+
+
+class StoreBusyError(Exception):
+    """The store did not answer in time. `kept` is False when the work never started and was dropped, so nothing was written."""
+
+    def __init__(self, kept):
+        self.kept = kept
+        super().__init__(
+            "The store is busy and did not answer in time; nothing was written. Try again in a moment."
+            if not kept
+            else "The store is busy and did not answer in time. The work had started; check before you repeat it."
+        )
 
 
 class Tx:
@@ -31,7 +51,12 @@ class Tx:
 class Store:
     def __init__(self, path, read_only=False):
         self.path = path
+        # Two results other modules keep beside the store, each replaced whole by one assignment from any thread (never changed in place),
+        # so a reader sees the old value or the new one and needs no lock. Dropped with the store, so never read after a reopen.
+        self._last_projection = None  # (key, main, around) the last write's projection; ops/run.py
+        self._last_audits = None  # {"seq", "audits", ...} the audits right after the latest agent write; ops/audits.py
         self._jobs = queue.Queue()
+        self.commits = 0
         self._db = None
         ready = queue.Queue()
         self._thread = threading.Thread(
@@ -50,21 +75,37 @@ class Store:
         except BaseException as e:  # reported to the opener
             ready.put(e)
             return
+        try:
+            self._db.statement_timeout = STATEMENT_TIMEOUT
+        except BaseException as e:
+            ready.put(e)
+            return
         ready.put(None)
         while True:
             job = self._jobs.get()
             if job is None:
                 break
-            fn, out = job
+            fn, out, gate = job
+            with gate["lock"]:
+                if gate["dropped"]:  # the caller gave up before this started: it must not run late
+                    continue
+                gate["started"] = True
             try:
                 out.put((True, fn()))
             except BaseException as e:
                 out.put((False, e))
 
-    def _call(self, fn):
+    def _call(self, fn, wait=None):
         out = queue.Queue()
-        self._jobs.put((fn, out))
-        ok, value = out.get()
+        gate = {"lock": threading.Lock(), "started": False, "dropped": False}
+        self._jobs.put((fn, out, gate))
+        try:
+            ok, value = out.get(timeout=CALL_WAIT if wait is None else wait)
+        except queue.Empty:
+            with gate["lock"]:
+                if not gate["started"]:
+                    gate["dropped"] = True
+            raise StoreBusyError(kept=gate["started"]) from None
         if ok:
             return value
         raise value
@@ -82,9 +123,12 @@ class Store:
             try:
                 result = work(Tx(db))
                 db.commit()
+                self.commits += 1  # a door compares this before and after a call to know whether something was kept
                 return result
-            except BaseException:
+            except BaseException as exc:
                 db.rollback()
+                with contextlib.suppress(AttributeError):  # an exception that takes no attribute is simply not marked
+                    exc.intendora_rolled_back = True  # error_body: this transaction kept nothing
                 raise
             finally:
                 db.autocommit = True
@@ -102,7 +146,11 @@ class Store:
             self._db.flush()
             return work(Tx(self._db))
 
-        return self._call(run)
+        return self._call(run, wait=LONG_WAIT)
+
+    def is_alive(self):
+        """True while the store's worker thread runs (the guide cache asks this before it trusts its copy)."""
+        return self._thread.is_alive()
 
     def close(self):
         if not self._thread.is_alive():

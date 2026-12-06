@@ -46,10 +46,7 @@ from support_readiness_and_acknowledge import (
 )
 from support_record_and_patch import CLOCK_MON, CLOCK_TUE, NOW_MON, ORIGIN, bad, counts, good, new_key
 
-from script_v2_walk import approved_v2, part
-
-CENTRE_LABEL = part(approved_v2(), "centre")["label"]
-START_LABEL = part(approved_v2(), "start")["label"]
+# the label the service gives has no position count (`First sitting: <title>`); the list's rows say the part's plain title
 
 
 @pytest.fixture
@@ -94,13 +91,10 @@ def test_the_empty_values_when_nothing_applies(tmp_path, client):
     assert h["marked_through_ai"] == [] and h["review_due_today"] == [] and h["obstacle_plans"] == []
     assert h["low_capacity"] == {"active": False, "list_empty": True, "worst_day_note": None}
     assert h["low_capacity_suggested"] is False
-    assert h["setup"] == {
-        "complete": False,
-        "next_session": "centre",
-        "label": CENTRE_LABEL,
-        "drafts_waiting": [],
-        "parts": [{"id": "centre", "label": CENTRE_LABEL, "offered": True, "kept": False, "optional": False}],
-    }  # slice 5c, ported to script 2.0; `parts` from slice 12b7
+    assert (
+        h["setup"]["finished"] is False and h["setup"]["next"] is None
+    )  # GR19: a grid loaded whole has no setup going on, so Home asks nothing
+    assert "keep" not in h["setup"], "the header still carries a Keep key"
     assert (h["proposals_waiting"], h["agent_work_waiting"]) == (0, 0)
     assert h["nothing_scheduled"] is False  # the twin of the empty values: Habits are due
     s.close()
@@ -128,8 +122,7 @@ def test_the_strip_lists_habits_that_had_a_target_yesterday_and_stayed_at_zero(m
         "morning_sentence",
         "grid_time_and_place",
         "first_today",
-        "setup_theme",
-    }  # 15a added the last
+    }
     assert sorted(ids_of(strip["yesterday_open"])) == ["h-o1", "h-o2", "h-w1", "h-w2"]  # Sunday's targets, none done
     assert {e["node_id"]: e["title"] for e in strip["yesterday_open"]} == {
         "h-w1": "Walk", "h-w2": "Stretch", "h-o1": "Read", "h-o2": "Write",
@@ -488,57 +481,6 @@ def test_proposals_waiting_counts_only_the_waiting_ones(store, mon):
     assert len(day_json(mon)["nodes"]) == len(nodes_by_id(day_json(mon)))  # a Proposal is in no square
 
 
-# ---------------------------------------------------------------- the setup line
-def test_the_setup_line_names_the_next_part_and_its_label_from_the_file(store, mon):
-    setup = header_of_door(mon)["setup"]
-    assert setup == {
-        "complete": False,
-        "next_session": "centre",
-        "label": CENTRE_LABEL,
-        "drafts_waiting": [],
-        "parts": [{"id": "centre", "label": CENTRE_LABEL, "offered": True, "kept": False, "optional": False}],
-    }  # slice 5c, ported to script 2.0; `parts` from slice 12b7
-    set_setting(store, "setup_kept", ["centre", "ring"])
-    after = header_of_door(mon)["setup"]
-    assert {k: v for k, v in after.items() if k != "parts"} == {
-        "complete": False,
-        "next_session": "start",
-        "label": START_LABEL,
-        "drafts_waiting": [],
-    }
-    shown = {
-        p["id"]: p for p in after["parts"]
-    }  # `centre` and `ring` kept, `start` (which needs the ring) offered; slice 12b7
-    assert (
-        shown["centre"]["kept"]
-        and shown["ring"]["kept"]
-        and shown["start"] == {"id": "start", "label": START_LABEL, "offered": True, "kept": False, "optional": False}
-    )
-    set_setting(store, "setup_kept", ["ring", "start"])
-    assert header_of_door(mon)["setup"]["next_session"] == "centre"  # the first one not kept, in the file's order
-
-
-def test_the_setup_line_follows_the_first_sittings_loop_through_another_goal(store, mon):
-    set_setting(store, "setup_kept", ["centre", "ring", "start", "block:g-a"])
-    assert header_of_door(mon)["setup"]["next_session"] == "routine"
-    set_setting(store, "setup_kept", ["centre", "ring", "start", "block:g-a", "routine:g-a"])
-    assert header_of_door(mon)["setup"]["next_session"] == "another-goal"  # offered after each kept routine
-    store.query(
-        "CREATE (d:Draft) SET d = $p RETURN d.key AS k",
-        {"p": {"key": "centre|4.11|1", "scope": "centre", "session": "another-goal", "question": "4.11", "item": "1", "status": "open", "rev": 1,
-               "value_json": '{"choice": "Go to my grid"}', "value_source": "person", "written_by": "person", "written_via": "web", "alts_json": "[]"}},
-    )  # fmt: skip
-    assert header_of_door(mon)["setup"]["next_session"] == "first-day"  # twin: the answer ends the loop
-
-
-def test_the_setup_is_complete_once_its_day_is_set(store, mon):
-    from datetime import date
-
-    assert header_of_door(mon)["setup"]["complete"] is False  # the twin
-    set_setting(store, "setup_complete_on", date(2026, 12, 1))
-    assert header_of_door(mon)["setup"]["complete"] is True
-
-
 # ---------------------------------------------------------------- the patch: the exact difference
 def test_set_low_capacity_patch_header_is_the_exact_difference_and_so_is_its_reversal(lowcap):
     s, c = lowcap
@@ -621,3 +563,29 @@ def test_marking_the_ai_list_seen_patches_only_that_list(store, mon):
     body = good(mark_seen(mon, e["seq"]))
     header_diff_ok(before, body, header_of_door(mon))
     assert body["patch"]["header"] == {"marked_through_ai": []}
+
+
+def test_a_store_whose_setup_finished_yesterday_has_no_quiet_days_yet(client, store):
+    store.query("MATCH (s:Settings {key:'settings'}) SET s.setup_complete_on = '2026-12-06' RETURN count(s) AS n")
+    assert header_of_door(on(client, store, CLOCK_MON))["low_capacity_suggested"] is False
+
+
+def test_a_setup_still_going_on_has_no_quiet_days(client, store):
+    store.query("CREATE (n:Goal {id: 'd', title: 'Draft', role: 'ring', said: 'Draft'}) RETURN n.id AS id")
+    assert header_of_door(on(client, store, CLOCK_MON))["low_capacity_suggested"] is False
+
+
+def test_a_setup_still_going_on_has_no_morning_card(client, store):
+    store.query("CREATE (n:Goal {id: 'd', title: 'Draft', role: 'ring', said: 'Draft'}) RETURN n.id AS id")
+    assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None
+
+
+def test_the_morning_card_waits_for_a_day_after_the_setup_finished(client, store):
+    store.query("MATCH (s:Settings {key:'settings'}) SET s.setup_complete_on = '2026-12-06' RETURN count(s) AS n")
+    assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None
+
+
+def test_a_setup_with_everything_kept_but_not_finished_has_no_quiet_days(client, store):
+    store.query("MERGE (s:Settings {key: 'settings'}) SET s.path = 'kept_as_it_is' RETURN s.key AS key")
+    assert header_of_door(on(client, store, CLOCK_MON))["low_capacity_suggested"] is False
+    assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None

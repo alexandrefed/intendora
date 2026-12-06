@@ -48,7 +48,7 @@ const dateWords = (value) => {
 const sourceNote = (source) => {
   const s = source || "person";
   if (s === "suggested:system") return "Suggested by Intendora";
-  if (s.startsWith("suggested:agent:")) return `Suggested by ${s.slice(16)}`;
+  if (s.startsWith("suggested:agent:")) return "Suggested by your AI";
   return "";
 };
 
@@ -98,8 +98,7 @@ export async function mount(app) {
     if (shown && shown.dataset.node === nodeId) ctx.views.openDetails(nodeId);
   };
   const recorded = (ctx, out, again) => {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const first = ((out.answer || {}).events || [])[0];
+    const first = (out.answer?.events || [])[0];
     if (!first) return;
     app.notice.recorded(async () => {
       const back = await app.write("reverse_event", { event_id: first.id }, ctx.centre);
@@ -168,8 +167,7 @@ export async function mount(app) {
       const data = got.answer;
       const chain = data.chain || [];
       if (chain.length) after.textContent = `After ${chain[chain.length - 1].title}`;
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      if (data.chain_parent && data.chain_parent.title) {
+      if (data.chain_parent?.title) {
         reasonRow.lab.textContent = `How does this help ${data.chain_parent.title}?`;
       }
       state.parent = data.chain_parent || null;
@@ -242,8 +240,7 @@ export async function mount(app) {
     b.addEventListener("click", () => lastCtx().views.openDetails(id));
     return b;
   };
-  // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-  const sectionOf = (body, heading) => [...body.querySelectorAll(":scope > section")].find((s) => (s.querySelector("h3") || {}).textContent === heading);
+  const sectionOf = (body, heading) => [...body.querySelectorAll(":scope > section")].find((s) => s.querySelector("h3")?.textContent === heading);
 
   app.decorate("details", (view, data) => {
     const n = data.node || {};
@@ -357,8 +354,7 @@ export async function mount(app) {
       add("title", WORDS.title, textInput(), n.title || "");
       add("test_of_done", WORDS.testOfDone, textarea(), n.test_of_done || "");
       if (n.type === "Milestone") add("target_date", WORDS.targetDate, dateInput(), n.target_date ? String(n.target_date).slice(0, 10) : "");
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      const parent = data.chain_parent && data.chain_parent.title;
+      const parent = data.chain_parent?.title;
       add("reason", parent ? `How does this help ${parent}?` : "Why does this come next?", textarea(), n.placement_reason || "");
       const say = alertLine();
       const row = el("div", "followups-keys");

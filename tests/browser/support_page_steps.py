@@ -106,7 +106,7 @@ class Page:
             viewport=viewport, has_touch=self.phone, is_mobile=self.phone, timezone_id="Europe/Lisbon"
         )
         self.page = self.context.new_page()
-        self.page.set_default_timeout(6000)
+        self.page.set_default_timeout(12000)
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.requests = []
@@ -117,7 +117,7 @@ class Page:
         self.page.goto(
             self.url + "/app", wait_until="load", timeout=15000
         )  # the first load only; every interaction after keeps the default
-        self.page.wait_for_selector('[role="gridcell"][data-node]', timeout=15000)
+        self.page.wait_for_selector('[role="gridcell"][data-node]', timeout=30000)
         self.page.evaluate(OBSERVE)
 
     def reload(self):

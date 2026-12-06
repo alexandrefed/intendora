@@ -48,7 +48,7 @@ def old_store(tmp_path):
     statements = [[s, None] for s in schema.DDL]
     statements += [
         [schema.META, {"version": model.SCHEMA_VERSION}],
-        ["CREATE (:Goal {id:'g1', title:'Sail the Wren'})", None],
+        ["CREATE (:Goal {id:'g1', title:'Sail the Wren', role:'ring'})", None],
     ]
     done = subprocess.run(
         [
@@ -91,7 +91,7 @@ def test_an_old_store_opens_writable_reads_and_takes_a_write(old_store):
     store = Store(old_store)
     try:
         assert store.query(GOALS) == [{"id": "g1", "title": "Sail the Wren"}]
-        store.transaction(lambda tx: tx.query("CREATE (:Goal {id:'g2', title:'Mend the sail'})"))
+        store.transaction(lambda tx: tx.query("CREATE (:Goal {id:'g2', title:'Mend the sail', role:'ring'})"))
     finally:
         store.close()
     again = Store(old_store, read_only=True)

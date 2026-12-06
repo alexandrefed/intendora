@@ -1,4 +1,4 @@
-"""Finishing the reviews due today: `finish_review` (architecture 8.2, Story 10.2).
+"""Finishing the reviews due today: `finish_review`.
 
 One tap writes one `done` on each review Habit due today (the monthly revision first, then the weekly review), in one transaction,
 at one moment, with consecutive sequence numbers. Only the person does it, in the app: an agent never answers the review. When no

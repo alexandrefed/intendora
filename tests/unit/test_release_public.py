@@ -444,7 +444,7 @@ def test_the_export_of_todays_main_holds_nothing_the_history_held(tmp_path):
     proc = subprocess.run([str(SCRIPT), RELEASE], cwd=str(copy), env=env, capture_output=True, text=True, timeout=300)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     names = git(remote, "ls-tree", "-r", "--name-only", "main").splitlines()
-    assert {"README.md", "install.sh", "install.ps1", "src/intendora/cli.py"} <= set(names)
+    assert {"README.md", "install.sh", "install.ps1", "src/intendora/cli/__init__.py"} <= set(names)
     assert not any(n.startswith((f"{PLAN_DIR}/", f"{REVIEWS_DIR}/", "trial-connector/", "evidence/")) for n in names), (
         names
     )

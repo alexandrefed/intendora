@@ -26,7 +26,7 @@ The grid is `ready_grid()`: `day_grid()` with its ring Goals g-c to g-g replaced
     ring m-ai      Milestone, position 5: s-ai (position 1)
     ring m-skip    Milestone, position 6: s-done (position 1) and s-skipped (position 2)
     ring g-hold    Goal, position 7, holding at its positions 1 to 8:
-        m-habits (h-only, a Habit)   m-empty (nothing)   m-skiponly (s-only-skipped)
+        m-habits (a Goal, GR24: a Habit hangs under a Goal; holds the Habit h-only)   m-empty (nothing)   m-skiponly (s-only-skipped)
         m-quest-open (Quest q-open, Steps qo-1 qo-2)   m-quest-all (Quest q-all, Steps qa-1 qa-2)
         m-p1 and m-p2 (both supported by the one Step s-shared)   g-ongoing (an ongoing Goal, with the Step s-og)
     g-a also holds g-plain at position 8 (a Goal with a test of done, supported by the Step s-gp)
@@ -71,7 +71,8 @@ def ready_grid():
     data["nodes"] += [
         ms("m-two"), ms("m-agent"), ms("m-ai"), ms("m-skip"),
         {"id": "g-hold", "type": "Goal", "title": "g-hold", "test_of_done": "Held things are done.", "live": True, **base},
-        ms("m-habits"), ms("m-empty"), ms("m-skiponly"), ms("m-quest-open"), ms("m-quest-all"), ms("m-p1"), ms("m-p2"),
+        {"id": "m-habits", "type": "Goal", "title": "m-habits", "test_of_done": "The habit is kept.", **base},  # GR24: a Habit hangs under a Goal, never a Milestone
+        ms("m-empty"), ms("m-skiponly"), ms("m-quest-open"), ms("m-quest-all"), ms("m-p1"), ms("m-p2"),
         {"id": "g-ongoing", "type": "Goal", "title": "g-ongoing", "ongoing": True, **base},
         {"id": "g-plain", "type": "Goal", "title": "g-plain", "test_of_done": "The plain thing is done.", **base},
         ms("m-pk"),

@@ -1,4 +1,4 @@
-"""Append one event to the log (AD-5). Always inside the caller's transaction; never edits, never deletes."""
+"""Append one event to the log. Always inside the caller's transaction; never edits, never deletes."""
 
 import json
 from datetime import date, datetime
@@ -8,8 +8,8 @@ from intendora import queries as q
 from intendora.ops import ids
 
 
-class NothingMatched(Exception):  # noqa: N818
-    """A statement that had to find a record found none (architecture AD-3 step 4)."""
+class NothingMatched(Exception):
+    """A statement that had to find a record found none."""
 
 
 def to_json(value):
@@ -45,6 +45,7 @@ def append_event(
     outcome=None,
     reverses=None,
     acknowledges=None,
+    why=None,
 ):
     """Write one event with the next `seq`, an idempotency key, the service clock and the person's day.
 
@@ -69,7 +70,7 @@ def append_event(
     }
     optional = {
         "node_id": node_id, "link_id": link_id, "time_slot": time_slot, "note": note, "evidence": evidence,
-        "recorded_late": recorded_late, "about_day": about_day, "outcome": outcome,
+        "recorded_late": recorded_late, "about_day": about_day, "outcome": outcome, "why": why,
     }  # fmt: skip
     props.update({k: v for k, v in optional.items() if v is not None})
     if before:

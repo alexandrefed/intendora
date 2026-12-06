@@ -1,5 +1,4 @@
-# ruff: noqa: F811  (the fixture `browser` comes from support_page_steps and is used by name)
-"""Walk-15 findings 1, 2 and 5 on the page: the monthly revision is offered only when due and says a refusal; its questions left are filled and `Answer` opens the question; a finished weekly review says so.
+"""Walk-15 findings 1, 2 and 5 on the page: the monthly revision is offered only when due and says a refusal; a finished weekly review says so.
 BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_review_offered_when_due_page.py
@@ -10,15 +9,14 @@ Pinned (every item derived from the lead's brief unless marked; the words in quo
   1. The menu row `[data-item="monthly-revision"]` is listed only when the day's header says a monthly review is due (the demo grid has no monthly review Habit, so on the first Monday it is not due; the twin turns
      the demo's review Habit into the monthly one). After its `Done` it is no longer listed. A refusal the server sends on `Done` (`No review is due today.`, when a second client finished it first) is shown on
      the screen in the server's words, in `#problem`, and the screen (`[data-view="monthly-revision"]`) stays open.
-  2. The questions left are shown filled (no `[placeholder]` on the screen) and `Answer` opens that question in its own part: exactly one visible `[data-question="2.7b"]`, the part's label `First weekly review · 1 of 6`
-     on the screen and not the setup list. The setup list's own menu row still opens the list (the twin).
+  2. The menu's own setup row opens the setup screen (`#setup`, one question, no list). (The "questions left" step of the revision is gone with the setup's parts.)
   3. After the weekly review is finished, choosing `Weekly review` again says plainly `this week's review is done` (the lead's words; case and the apostrophe's shape are free), in the same page and after a reload.
 """
 
 import re
 
 import pytest
-from support_page_steps import BROWSER, MONDAY, SUNDAY, VIEWPORTS, Page, browser, service  # noqa: F401
+from support_page_steps import BROWSER, MONDAY, SUNDAY, VIEWPORTS, Page, service
 
 from conftest import mod
 
@@ -29,11 +27,6 @@ REVISION = '[data-view="monthly-revision"]'
 WEEKLY = '[data-view="weekly-review"]'
 DONE = f'{REVISION} button[data-action="finish-review"]'
 REFUSED = "No review is due today."
-LEFT = ["2.7b", "3.6"]
-KEPT = ["centre", "morning-1", "morning-2", "morning-3"]  # the parts kept before the first weekly review's part opens
-PRICE = "Knowing that, do you still choose it?"
-PRICE_PART = "First weekly review · 1 of 6"
-LONG_DATE, ISO_DATE = "31 March 2027", "2027-03-31"
 DONE_WORDS = re.compile(r"this week.?s review is done", re.I)
 
 
@@ -42,14 +35,6 @@ def monthly_due(store):
     store.query(
         "MATCH (n:Habit {id:'h-review'}) SET n.role = 'monthly_revision', n.schedule_kind = 'monthly', n.schedule_nth = 1, "
         "n.schedule_weekday = 'monday', n.schedule_weekdays = [] RETURN n.id AS id"
-    )
-
-
-def with_questions_left(store):
-    monthly_due(store)
-    store.query(
-        "MATCH (s:Settings {key: 'settings'}) SET s.revisit_at_first_monthly = $l, s.setup_kept = $k RETURN s.key AS k",
-        {"l": LEFT, "k": KEPT},
     )
 
 
@@ -64,17 +49,6 @@ def roles(p):
 
 def problem_text(p):
     return " ".join(p.page.locator("#problem").inner_text().split())
-
-
-def to_the_left_step(p):
-    p.choose("monthly-revision")
-    p.need(f"{REVISION} [data-step]")
-    for _ in range(4):
-        if p.page.locator(f"{REVISION} [data-revisit]").count():
-            return
-        p.hit(p.page.locator(f'{REVISION} button[data-action="next"]'))
-        p.poll(lambda: p.page.locator(f"{REVISION} [data-step]").count() == 1)
-    raise AssertionError("the questions left never showed")
 
 
 # ---------------------------------------------------------------- 1: offered only when due, and a refusal is said
@@ -145,53 +119,15 @@ def test_a_refusal_on_done_is_shown_in_the_servers_words_and_the_screen_stays_op
 
 
 # ---------------------------------------------------------------- 2: the questions left, filled, and Answer
-@pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_questions_left_are_shown_filled_with_no_placeholder(browser, viewport):
-    with service(clock=MONDAY, seed=with_questions_left) as svc:
-        p = Page(browser, svc.url, viewport)
-        try:
-            to_the_left_step(p)
-            assert p.visible_text(f'{REVISION} [data-revisit="2.7b"]').startswith(
-                PRICE
-            )  # must-allow: no placeholder to fill
-            story = p.visible_text(f'{REVISION} [data-revisit="3.6"]')
-            assert not re.search(r"\[[a-z ]+\]", story), story
-            assert LONG_DATE in story or ISO_DATE in story, story
-        finally:
-            p.close()
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_answer_opens_that_question_in_its_part_and_not_the_setup_list(browser, viewport):
-    with service(clock=MONDAY, seed=with_questions_left) as svc:
-        p = Page(browser, svc.url, viewport)
-        try:
-            to_the_left_step(p)
-            p.hit(p.page.locator(f'{REVISION} [data-revisit="2.7b"] button[data-action="answer"]'))
-            shown = p.page.locator("[data-question]:visible")
-            assert p.poll(lambda: shown.count() >= 1, 5.0), f"no question opened: {p.text()[:200]!r}"
-            assert p.page.locator("#setup-list").count() == 0, "the setup list opened instead of the question"
-            assert shown.count() == 1 and shown.first.get_attribute("data-question") == "2.7b", [
-                shown.nth(i).get_attribute("data-question") for i in range(shown.count())
-            ]
-            assert PRICE in p.text() and PRICE_PART in p.text(), p.text()[:300]
-            assert (
-                p.page.locator("#problem").inner_text().strip() == ""
-            )  # the part was open to him: nothing was refused
-        finally:
-            p.close()
-
-
-@pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_menus_own_setup_row_still_opens_the_setup_list(browser, viewport):
-    with service(
-        clock=MONDAY, seed=with_questions_left
-    ) as svc:  # twin of the Answer test: the list is for the menu's row
+def test_the_menus_own_setup_row_opens_the_same_screen(browser, viewport):
+    with service(clock=MONDAY, seed=None) as svc:
         p = Page(browser, svc.url, viewport)
         try:
             p.choose("setup")
-            p.need("#setup-list")
-            assert "Setup questions" in p.visible_text("#setup-list")
+            p.need("#setup .stext")
         finally:
             p.close()
 

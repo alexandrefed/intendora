@@ -8,7 +8,7 @@ The service half is tests/service/test_rewards.py: a Done that matters answers w
   * any later Done that matters the same day, and every Done that does not matter: exactly `Recorded. Undo`;
   * the suggested-next square's panel says `Even just: [its minimum]`; another square's panel does not.
 Every word of the friendly line comes from a PLACEHOLDER pool the test writes (never the real pool): `rewards.POOL_FILE` is a temporary file, `rewards.pick` takes its first line and `rewards.draw` is fixed, as in the service tests. The service runs in this process, so the patches reach it.
-The grid is `mini_grid()` with the important Habit `h-a` (the suggested square, minimum `One minute.`), the not important Habit `h-b`, the Milestone `m-sail` ("The boat floats") under g-a and the important Habit `h-m` under g-a that also serves `m-sail` by a second link with no position (the way 5.x gives "a thing that serves the nearest Milestone").
+The grid is `mini_grid()` with the important Habit `h-a` (the suggested square, minimum `One minute.`), the not important Habit `h-b`, the Milestone `m-sail` ("The boat floats") under g-a and the important Steps `h-m` and `h-m2` (GR24: a Habit never hangs under a Milestone) under g-a that also serve `m-sail` by a second link with no position (the way 5.x gives "a thing that serves the nearest Milestone").
 """
 
 import copy
@@ -49,17 +49,10 @@ def grid():
             "target_date": "2027-03-01",
             **base,
         },
-        {
-            "id": "h-m",
-            "type": "Habit",
-            "title": "Sand the hull",
-            "minimum": "One stroke.",
-            "daily_target": 1,
-            "mode": "count",
-            "time_slots": [],
-            "schedule": {"kind": "daily"},
-            **{**base, "important": True},
-        },  # fmt: skip
+        *[
+            {"id": step, "type": "Step", "title": "Sand the hull", **{**base, "important": True}}
+            for step in ("h-m", "h-m2")
+        ],  # GR24: a Habit never hangs under a Milestone, so the things done that serve the Milestone are Steps (under the goal too, GR27)
     ]
     data["links"] += [
         {
@@ -70,15 +63,21 @@ def grid():
             "position": 4,
             "rank": 4,
         },
-        {
-            "type": "SUPPORTS",
-            "from": "h-m",
-            "to": "g-a",
-            "reason": "Sanding is the daily part.",
-            "position": 5,
-            "rank": 5,
-        },
-        {"type": "SUPPORTS", "from": "h-m", "to": "m-sail", "reason": "Sanding moves the boat on.", "rank": 1},
+        *[
+            link
+            for at_, step in enumerate(("h-m", "h-m2"), 5)
+            for link in (
+                {
+                    "type": "SUPPORTS",
+                    "from": step,
+                    "to": "g-a",
+                    "reason": "Sanding is the daily part.",
+                    "position": at_,
+                    "rank": at_,
+                },
+                {"type": "SUPPORTS", "from": step, "to": "m-sail", "reason": "Sanding moves the boat on.", "rank": 1},
+            )
+        ],
     ]
     return data
 
@@ -177,7 +176,7 @@ def test_a_later_done_that_matters_the_same_day_says_only_recorded_undo(
     context, page = open_page(browser, service, viewport)
     try:
         assert press_done(page, "h-m", phone) == FIRST
-        assert press_done(page, "h-m", phone) == "Recorded. Undo"
+        assert press_done(page, "h-m2", phone) == "Recorded. Undo"
         assert press_done(page, "h-a", phone) == "Recorded. Undo"
     finally:
         context.close()

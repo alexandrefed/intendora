@@ -3,7 +3,7 @@
 Each block below keeps the words of the file it came from; no statement changed.
 """
 
-# ---- `ai_suggested` on a node that came from an AI (decision 0016): set when a confirmed proposal or a kept part an AI saved makes it, read by the reward arc.
+# ---- `ai_suggested` on a node that came from an AI: set when a confirmed proposal or a kept part an AI saved makes it, read by the reward arc.
 SET_AI_SUGGESTED = "MATCH (n:Node {id: $id}) SET n.ai_suggested = true RETURN n.id AS id"
 AI_SUGGESTED_OF = "MATCH (n:Node {id: $id}) RETURN n.ai_suggested AS tagged"
 

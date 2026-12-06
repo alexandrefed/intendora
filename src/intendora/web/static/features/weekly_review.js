@@ -1,11 +1,10 @@
-// The weekly review on its screen (Story 10.2; experience/04-daily-use.md "The weekly review"): `Weekly review` in the menu opens a short
+// The weekly review on its screen: `Weekly review` in the menu opens a short
 // sequence above the board, one step at a time: the week's morning lines and the obstacle plans, then each live branch (what was done on
 // which date, the agents' work with its evidence, `Keep, change or park?`, `What is the next Step?`), then once what needs a look: dates
 // that have passed and agent work awaiting acknowledgement. `Done` on the last step records the review; closing earlier writes nothing.
 // What it reads: the node of each square (a walk down from the centre), the day for each of the last seven days, the morning lines
 // and the agent work. What it writes: `set_live` (Park), `note_shown(review_listing)` (once, when the end shows) and `finish_review`.
 import { read } from "/static/js/api.js";
-import { offerStep, waitingPart } from "/static/js/review_entry.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WORDS = {
@@ -31,7 +30,6 @@ const WORDS = {
   finished: "This week's review is done.",
 };
 
-const REVIEW_PART = /weekly review/i; // the labels of the setup's weekly-review parts ("First weekly review · 1 of 6"): the header's parts carry no moment
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -101,8 +99,7 @@ export async function mount(app) {
   }
 
   async function gather() {
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const centreId = ((app.day.cells || []).find((c) => c.cell === "5-5") || {}).node_id;
+    const centreId = (app.day.cells || []).find((c) => c.cell === "5-5")?.node_id;
     const today = app.day.day;
     const [y, m, d] = today.split("-").map(Number);
     const days = [];
@@ -130,8 +127,7 @@ export async function mount(app) {
       info,
       branches,
       lines: reflections.ok ? reflections.answer.reflections || [] : [],
-      // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-      plans: ((app.day.header || {}).obstacle_plans || []),
+      plans: (app.day.header?.obstacle_plans || []),
       work: work.ok ? work.answer.items || [] : [],
       events,
       passed,
@@ -201,9 +197,11 @@ export async function mount(app) {
     const park = key("park", WORDS.park);
     park.addEventListener("click", () => onPark(goalId));
     const unknown = key("not-yet-known", WORDS.notYetKnown);
-    unknown.addEventListener("click", () =>
-      document.dispatchEvent(new CustomEvent("intendora:open-part", { detail: { id: "next-step-unclear", scope: goalId } })),
-    );
+    unknown.addEventListener("click", async () => {
+      const out = await app.write("save", { id: goalId, fields: { next_step: "Not yet known" } });
+      if (!out.ok) return app.notice.problem(out.message);
+      onChange(); // the setup screen then asks that goal's next step
+    });
     const add = key("add", WORDS.add);
     let sending = false;
     add.addEventListener("click", async () => {
@@ -284,10 +282,6 @@ export async function mount(app) {
     const stillDue = (header.review_due_today || []).some((e) => e.role === "weekly_review");
     if (!stillDue && (header.reviews_done_today || []).includes("weekly_review")) return showDone();
     const data = await gather();
-    // biome-ignore lint/correctness/noUnusedVariables: existing finding, ratchet of 30 Nov
-    const setup = header.setup || {};
-    // The setup's part that waits for the review comes first (the server names it on the review's day); `Not now` goes on to the review's own steps.
-    let offer = waitingPart(header, stillDue, (p) => REVIEW_PART.test(p.label)); // only a part of the weekly review itself, not any part still waiting
     let at = 0;
     const region = el("section", "wr");
     region.dataset.view = "weekly-review";
@@ -325,16 +319,13 @@ export async function mount(app) {
       app.applyPatch(lastCtx(), out.answer.patch);
       go();
     };
-    // One create_node, as `Add here` sends it: the first free position of the goal's block (read from the links the review already holds).
+    // One create_node, as `Add here` sends it: no position, the server gives the lowest free one.
     const addStep = async (goalId, title, reason) => {
       const kids = data.info.get(goalId).children;
-      const used = new Set(kids.map((c) => c.position));
-      let position = null;
-      for (let p = 1; p <= 8 && position === null; p++) if (!used.has(p)) position = p;
-      const out = await app.write("create_node", { type: "Step", title, parent_id: goalId, reason, ...(position !== null ? { position } : {}) });
+      const out = await app.write("create_node", { type: "Step", title, parent_id: goalId, reason });
       if (!out.ok) return out.message;
       app.applyPatch(lastCtx(), out.answer.patch);
-      kids.push({ id: `new-${title}`, position });
+      kids.push({ id: `new-${title}`, position: null });
       go();
       return "";
     };
@@ -342,23 +333,7 @@ export async function mount(app) {
       region.hidden = true;
       document.dispatchEvent(new CustomEvent("intendora:menu", { detail: { item: "setup" } }));
     };
-    const offered = () =>
-      offerStep({
-        part: offer,
-        stepClass: "wr-step",
-        region,
-        onKept: () => {
-          offer = null;
-          paint();
-        },
-        onFail: paint,
-        onNotNow: () => {
-          offer = null;
-          paint();
-        },
-      });
     const build = (i) => {
-      if (offer) return offered();
       if (i === 0) return startStep(data);
       if (i <= live.length) return branchStep(data, live[i - 1], go, change, park, addStep);
       return endStep(data, finish);
@@ -366,7 +341,7 @@ export async function mount(app) {
     const last = live.length + 1;
     function paint() {
       body.replaceChildren(build(at));
-      next.hidden = !!offer || at >= last;
+      next.hidden = at >= last;
       if (at === last && !noted) {
         noted = true;
         if (data.passed.length) app.write("note_shown", { what: "review_listing", targets: data.passed.map((p) => p.id) });

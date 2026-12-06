@@ -1,19 +1,13 @@
-// The monthly revision on its screen (Story 10.3; A-5; AD-21): `Monthly revision` in the menu opens a short sequence above the board, one
+// The monthly revision on its screen: `Monthly revision` in the menu opens a short sequence above the board, one
 // step at a time. The first step shows the centre goal, its test of done, its floor and the stretch, and the four answers about why, in the
-// person's own words, to reread. When a question was left `Not yet known` at the first sitting (Settings `revisit_at_first_monthly`, served
-// as the day header's `revisit`), a second step offers each once; the page says so with `note_shown(revisit_question)`, which empties that list
-// for good, so a second opening offers nothing. `Not now` takes the question off the screen and writes nothing. Closing writes nothing else.
+// person's own words, to reread. Closing writes nothing.
 import { read } from "/static/js/api.js";
-import { offerStep, waitingPart } from "/static/js/review_entry.js";
 import { registerMenuRow } from "/static/js/menu.js";
 
 const WORDS = {
   title: "Monthly revision",
-  next: "Next",
   close: "Close",
   done: "Done",
-  answer: "Answer",
-  notNow: "Not now",
   floor: "Floor",
   stretch: "Stretch",
   testOfDone: "Test of done",
@@ -22,7 +16,6 @@ const WORDS = {
   forOthers: "For others",
   counted: "Counts",
   uncounted: "Does not count",
-  left: "Still open from the first sitting",
   unreadable: "The monthly revision could not be read. Try again.",
 };
 const PURPOSES = [
@@ -32,7 +25,6 @@ const PURPOSES = [
   ["purpose_for_others_uncounted", "forOthers", "uncounted"],
 ];
 
-const MONTH_PARTS = ["ring-check", "month-choice"];
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -52,8 +44,7 @@ export function mount(app) {
     label: WORDS.title,
     icon: "calendar-check",
     before: "glance",
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    when: (header) => ((header && header.review_due_today) || []).some((e) => e.role === "monthly_revision"), // only while a monthly review is due
+    when: (header) => ((header?.review_due_today) || []).some((e) => e.role === "monthly_revision"), // only while a monthly review is due
   });
   let view = null;
   const lastCtx = () => app.trail[app.trail.length - 1];
@@ -81,47 +72,16 @@ export function mount(app) {
     return step;
   };
 
-  const leftStep = (questions, onAnswer, onNotNow) => {
-    const step = el("div", "mr-step");
-    step.dataset.step = "left";
-    step.append(el("h3", "", WORDS.left));
-    for (const item of questions) {
-      const box = el("div", "mr-revisit");
-      box.dataset.revisit = item.question;
-      box.append(el("p", "", item.text || ""));
-      const keys = el("div", "mr-keys");
-      const answer = key("answer", WORDS.answer, "low go");
-      answer.addEventListener("click", () => onAnswer(item));
-      const notNow = key("not-now", WORDS.notNow);
-      notNow.addEventListener("click", () => {
-        box.remove();
-        onNotNow(item);
-      });
-      keys.append(answer, notNow);
-      box.append(keys);
-      step.append(box);
-    }
-    return step;
-  };
-
   async function open() {
     if (view) {
       view.hidden = false;
       return;
     }
-    // biome-ignore lint/complexity/useOptionalChain: existing finding, ratchet of 30 Nov
-    const centreNode = ((app.day || {}).nodes || []).find((n) => n.state === "centre");
-    const [chain, day] = await Promise.all([
-      centreNode ? read(`/api/chain?node=${encodeURIComponent(centreNode.node_id)}`) : Promise.resolve({ ok: false }),
-      read("/api/day"), // the list left is read fresh: a first opening empties it, so a second sees nothing
-    ]);
+    const centreNode = (app.day?.nodes || []).find((n) => n.state === "centre");
+    const chain = centreNode ? await read(`/api/chain?node=${encodeURIComponent(centreNode.node_id)}`) : { ok: false };
     if (view) return;
     if (!chain.ok || !chain.answer.centre) return app.notice.problem(WORDS.unreadable);
     const centre = chain.answer.centre;
-    const header = day.ok ? day.answer.header || {} : {};
-    let questions = header.revisit || [];
-    // The month's setup parts come before the revision's own steps (4.10 the ring check, then 4.9 the month choice).
-    let offer = waitingPart(header, (header.review_due_today || []).some((e) => e.role === "monthly_revision"), (p) => MONTH_PARTS.includes(p.id));
 
     const region = el("section", "mr");
     region.dataset.view = "monthly-revision";
@@ -131,7 +91,6 @@ export function mount(app) {
     title.id = "mr-title";
     const body = el("div", "mr-body");
     const nav = el("div", "mr-nav");
-    const next = key("next", WORDS.next, "low go");
     const finish = key("finish-review", WORDS.done, "low go");
     const close = key("close", WORDS.close);
     region.append(title, body, nav);
@@ -153,63 +112,15 @@ export function mount(app) {
       region.remove();
       view = null;
     };
-    let at = 0;
-    let noted = false;
-    const offered = () =>
-      offerStep({
-        part: offer,
-        stepClass: "mr-step",
-        region,
-        onKept: () => {
-          offer = null;
-          paint();
-        },
-        onFail: paint,
-        onNotNow: () => {
-          offer = null;
-          paint();
-        },
-      });
-    const steps = () => (questions.length ? ["why", "left"] : ["why"]);
     const paint = () => {
-      if (offer) {
-        body.replaceChildren(offered());
-        nav.replaceChildren(close);
-        return;
-      }
-      const list = steps();
-      at = Math.min(at, list.length - 1);
-      const which = list[at];
-      body.replaceChildren(
-        which === "why"
-          ? whyStep(centre)
-          : leftStep(
-              questions,
-              (item) => {
-                closeView();
-                document.dispatchEvent(new CustomEvent("intendora:open-part", { detail: { id: item.session, scope: item.scope, question: item.question } }));
-              },
-              (item) => {
-                questions = questions.filter((q) => q.question !== item.question);
-              },
-            ),
-      );
-      const last = at === list.length - 1;
-      nav.replaceChildren(last ? finish : next, close); // the key that moves on is not on the last step at all
-      if (which === "left" && !noted && questions.length) {
-        noted = true; // the offer is on the screen: say so once, and Settings forgets those questions
-        app.write("note_shown", { what: "revisit_question", targets: questions.map((q) => q.question) });
-      }
+      body.replaceChildren(whyStep(centre));
+      nav.replaceChildren(finish, close);
       const heading = body.querySelector("h3");
       if (heading) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
     };
-    next.addEventListener("click", () => {
-      at += 1;
-      paint();
-    });
     finish.addEventListener("click", async () => {
       const out = await app.write("finish_review", {});
       if (!out.ok) return refused(out.message);

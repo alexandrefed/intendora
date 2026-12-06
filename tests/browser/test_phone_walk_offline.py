@@ -13,7 +13,7 @@ can answer a path with something else. Waits are conditions. Phone 390 by 844.
 import os
 
 import pytest
-from test_offline_worker import BANNER, UNAVAILABLE, Phone, browser, service  # noqa: F401
+from test_offline_worker import BANNER, UNAVAILABLE, Phone, service
 
 pytestmark = [
     pytest.mark.browser,
@@ -56,7 +56,7 @@ def reload_to_offline_view(p):
 
 
 @pytest.mark.parametrize("status", [530, 502, 503, 504])
-def test_when_the_address_answers_the_providers_error_page_the_kept_view_shows(browser, status):  # noqa: F811
+def test_when_the_address_answers_the_providers_error_page_the_kept_view_shows(browser, status):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -75,7 +75,7 @@ def test_when_the_address_answers_the_providers_error_page_the_kept_view_shows(b
             p.close()
 
 
-def test_when_the_address_answers_something_that_is_not_the_app_the_kept_view_shows(browser):  # noqa: F811
+def test_when_the_address_answers_something_that_is_not_the_app_the_kept_view_shows(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -89,7 +89,7 @@ def test_when_the_address_answers_something_that_is_not_the_app_the_kept_view_sh
             p.close()
 
 
-def test_retry_brings_the_live_page_back_when_the_service_answers_again(browser):  # noqa: F811
+def test_retry_brings_the_live_page_back_when_the_service_answers_again(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -112,7 +112,7 @@ def test_retry_brings_the_live_page_back_when_the_service_answers_again(browser)
             p.close()
 
 
-def test_a_refusal_from_the_app_itself_is_not_offline(browser):  # noqa: F811
+def test_a_refusal_from_the_app_itself_is_not_offline(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -158,7 +158,7 @@ READ_DAY = """async () => {
 SYNC_ON_RETURN = """() => { document.dispatchEvent(new Event('visibilitychange')); }"""
 
 
-def test_a_json_5xx_from_the_app_on_the_day_read_is_passed_on_not_answered_from_the_kept_copy(browser):  # noqa: F811
+def test_a_json_5xx_from_the_app_on_the_day_read_is_passed_on_not_answered_from_the_kept_copy(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -180,7 +180,7 @@ def test_a_json_5xx_from_the_app_on_the_day_read_is_passed_on_not_answered_from_
             p.close()
 
 
-def test_a_json_5xx_from_the_app_on_the_day_read_does_not_bring_up_the_offline_view(browser):  # noqa: F811
+def test_a_json_5xx_from_the_app_on_the_day_read_does_not_bring_up_the_offline_view(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:
@@ -198,7 +198,7 @@ def test_a_json_5xx_from_the_app_on_the_day_read_does_not_bring_up_the_offline_v
             p.close()
 
 
-def test_an_html_502_from_the_tunnel_on_the_day_read_is_answered_from_the_kept_copy(browser):  # noqa: F811
+def test_an_html_502_from_the_tunnel_on_the_day_read_is_answered_from_the_kept_copy(browser):
     with service() as (url, front):
         p = Phone(browser, url, front)
         try:

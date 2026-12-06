@@ -77,7 +77,6 @@ PAGES = (
     "/api/connector",
     "/api/caller",
     "/api/grid",
-    "/page-modules.js",
     "/app-features.js",
     "/app-features.css",
 )
@@ -109,7 +108,7 @@ def hit(client, method, path, headers=None):
 
 
 def test_the_eight_connector_paths_are_the_ones_the_door_already_names():  # guard: passes today, keeps the list the tests use honest
-    assert frozenset(path for _m, path in EIGHT) == mod("web.app").CONNECTOR_PATHS
+    assert frozenset(path for _m, path in EIGHT) == mod("web.callers").CONNECTOR_PATHS
 
 
 def test_callers_takes_the_connector_devices_as_its_third_argument():
@@ -136,7 +135,7 @@ def test_a_connector_device_reaches_the_eight_paths_and_no_other(world, device):
         for path in (*PAGES, "/mcpx", "/mcp/", "/.well-known/oauth-protected-resource", "/static/page.js"):
             r = c.get(path, headers=via(device))
             assert (r.status_code, rule_of(r)) == (403, DEVICE_RULE), path
-        for operation in ("connect_ai", "approve_connection", "keep_session"):
+        for operation in ("connect_ai", "approve_connection", "save"):
             r = c.post(f"/api/ops/{operation}", json={"name": "Walker"}, headers=via(device, Origin=ORIGIN))
             assert (r.status_code, rule_of(r)) == (403, DEVICE_RULE), operation
         assert len(connections(store)) == before == 0, "a connector device wrote through an operation"

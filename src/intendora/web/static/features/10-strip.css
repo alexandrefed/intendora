@@ -60,7 +60,7 @@
 }
 /* The toggle and Skip stand in one row: the strip is a slab, not a column of three rows. */
 .strip { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.strip > .strip-first, .strip > .strip-theme, .strip > .strip-lines { flex: 1 1 100%; }
+.strip > .strip-first, .strip > .strip-lines { flex: 1 1 100%; }
 .strip > .strip-skip { margin-left: auto; }
 .strip-plain { color: var(--text-secondary); }
 

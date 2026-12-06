@@ -1,6 +1,6 @@
 """The first traceability lists: what is unreasoned, unknown, carried or suggested, and what was done with no goal to trace to (8.2 `read_traceability`).
 
-A read only; lists by name, nothing graded (A-10, A-23, AD-20). Every list is always present, empty when there is nothing to say.
+A read only; lists by name, nothing graded. Every list is always present, empty when there is nothing to say.
 """
 
 from intendora import queries as q
@@ -82,7 +82,7 @@ def _named(lists):
 def traceability_with_titles(store, day=None, *, actor="person", via="web", now=None):
     """`{lists, titles}`: `read_traceability`'s answer and the title of every node it names, for the page. The connector's own answer is unchanged.
 
-    Run for an agent or through an AI, the answer passes the same privacy filter as every connector read (AD-23).
+    Run for an agent or through an AI, the answer passes the same privacy filter as every connector read.
     """
     answer = read_traceability(store, day, actor=actor, via=via, now=now)
     ids = _named(answer["lists"])
