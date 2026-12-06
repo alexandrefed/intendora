@@ -149,8 +149,12 @@ def test_the_question_after_the_first_goal_tells_the_ai_to_ask_for_other_goals_a
     world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
     world.ai({"id": "finish-the-trail-des", "fields": {"told_as": "My own words"}})
     goal(world, "Endurance base")
+    others = world.needs("ai")["next"]  # w55: the other goals are their own question, then the start goal is asked
+    assert "When they name goals" in others["ai_note"] and "before any breakdown" in others["ai_note"]
+    none = next(a for a in others["alternatives"] if a["say"] == "No other goals")
+    assert world.ai(none["save"])["ok"] is True
     note = world.needs("ai")["next"]["ai_note"]
-    assert "other goals" in note and "even when there is only one" in note and "goal to start with" in note
+    assert "even when there is only one" in note and "goal to start with" in note
 
 
 def test_the_skill_saves_the_first_sentence_and_asks_for_other_goals():

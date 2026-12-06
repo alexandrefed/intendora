@@ -122,7 +122,7 @@ function nameOf(node) {
   if (node.state === "resting") facts.push("Resting");
   if (node.state === "parked") facts.push("Parked");
   if (node.not_broken_down) facts.push("Not broken down yet");
-  if (node.waiting_ack) facts.push("Awaiting your acknowledgement");
+  if (node.waiting_ack) facts.push("Waiting for your harvest");
   if (node.ready) facts.push("Ready to confirm");
   if (node.suggested_next) facts.push("Suggested next");
   // The owner is the last fact (type, title, state, count, priority, owner): the person reads "You", an agent its own name.

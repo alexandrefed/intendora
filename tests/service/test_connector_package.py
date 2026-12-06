@@ -70,7 +70,7 @@ from support_connector_serve import (
 from conftest import mod
 
 RO_RULE = "this_connection_is_read_only"
-READ_ONLY_TEXT = "This AI may read but not write. Change it in Intendora, under Connected AIs."
+READ_ONLY_TEXT = "This AI may read but not write, so nothing was saved. Open your Intendora app, Settings, Connected AIs, to let it write."
 PLANT = {
     "centre": {"purpose_for_me_counted": "MARKER-1", "title": "T"},
     "drafts": [{"question": "2.1", "value": "MARKER-2"}, {"question": "4.3", "value": "kept"}],
@@ -292,10 +292,10 @@ def test_the_tool_is_given_the_caller_the_token_names_and_never_the_token(world)
     }
 
 
-def test_a_writing_tool_is_hidden_from_a_read_only_connection_and_refused_if_called_anyway(world):
+def test_a_writing_tool_is_listed_to_a_read_only_connection_and_refused_if_called(world):  # GR31: it was hidden
     files = {"wr.py": tool_module(("wr", {"did": "it"}, True), ("rd", {"did": "read"}, False))}
     ro = world(files=files, read_only=True)
-    assert "wr" not in tool_names(ro.live, ro.token) and "rd" in tool_names(ro.live, ro.token)
+    assert "wr" in tool_names(ro.live, ro.token) and "rd" in tool_names(ro.live, ro.token)  # GR31: every tool, always
 
     async def go(client):
         try:

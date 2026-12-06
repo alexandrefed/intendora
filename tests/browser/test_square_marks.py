@@ -15,7 +15,7 @@ DOM contract the builder implements (derived):
       `hourglass-medium` icon), underline (the one suggested next square).
     A square that does not have the state has no mark of that name.
   * The accessible name is the square's `aria-label`; it starts with the node's title and, only when true, says:
-      `Important`, `Urgent`, `Resting`, `Parked`, `Awaiting your acknowledgement`, `Ready to confirm`, `Suggested next`.
+      `Important`, `Urgent`, `Resting`, `Parked`, `Waiting for your harvest`, `Ready to confirm`, `Suggested next`.
     A Goal's or Milestone's name has no "of 0 today" in it.
   * Milestone: its face is one neutral colour whatever its priority (never the palette face), it has an inset frame (a solid
     border or outline on the square, its pseudo-elements or a child), the `flag-pennant` icon, and `--h` of 1.5px.
@@ -60,7 +60,7 @@ NO_FLAGS = (
     "Urgent",
     "Resting",
     "Parked",
-    "Awaiting your acknowledgement",
+    "Waiting for your harvest",
     "Ready to confirm",
     "Suggested next",
 )
@@ -85,7 +85,7 @@ EXPECT = {
     "h-wait": (
         {"hourglass"},
         {"notch", "ticks", "check", "over", "diamond"},
-        ["Awaiting your acknowledgement"],
+        ["Waiting for your harvest"],
         ["Resting", "Ready to confirm"],
     ),
     "m-ready": (

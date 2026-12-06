@@ -4,6 +4,7 @@ Holds no assertion of its own. A kept setup is built through `save` (see `suppor
 import copy
 import sys
 from dataclasses import dataclass
+from unittest.mock import patch
 
 import pytest
 from support_record_and_patch import NOW_MON, open_loaded
@@ -70,14 +71,15 @@ def connect_who(store, name="ChatGPT", read_only=False):
 def oauth_who(store, approved, name="ChatGPT", subject="subject-5c"):
     """A signed-in AI: waiting for the person's approval, or approved as a writer."""
     ops = mod("ops.connections")
-    made = ops.ensure_oauth_connection(
-        store,
-        client_id="https://chatgpt.com/oauth/client.json",
-        subject=subject,
-        name=name,
-        provider="OpenAI",
-        now=NOW_MON,
-    )
+    with patch.object(mod("signin"), "PAIRING_APPROVES_WRITES", False):  # GR30: an old record, read-only and waiting
+        made = ops.ensure_oauth_connection(
+            store,
+            client_id="https://chatgpt.com/oauth/client.json",
+            subject=subject,
+            name=name,
+            provider="OpenAI",
+            now=NOW_MON,
+        )
     if approved:
         ops.approve_connection(
             store, {"connection_id": made["id"], "read_only": False}, actor="person", via="web", now=NOW_MON

@@ -1,7 +1,7 @@
 // The weekly review on its screen: `Weekly review` in the menu opens a short
 // sequence above the board, one step at a time: the week's morning lines and the obstacle plans, then each live branch (what was done on
 // which date, the agents' work with its evidence, `Keep, change or park?`, `What is the next Step?`), then once what needs a look: dates
-// that have passed and agent work awaiting acknowledgement. `Done` on the last step records the review; closing earlier writes nothing.
+// that have passed and agent work awaiting harvest. `Done` on the last step records the review; closing earlier writes nothing.
 // What it reads: the node of each square (a walk down from the centre), the day for each of the last seven days, the morning lines
 // and the agent work. What it writes: `set_live` (Park), `note_shown(review_listing)` (once, when the end shows) and `finish_review`.
 import { read } from "/static/js/api.js";
@@ -24,7 +24,7 @@ const WORDS = {
   lines: "Last week, in your words",
   nothing: "Nothing to show here.",
   passed: "The date has passed",
-  awaiting: "Awaiting your acknowledgement",
+  awaiting: "Waiting for your harvest",
   endTitle: "To look at once",
   quiet: "Nothing else needs a look.",
   finished: "This week's review is done.",

@@ -8,10 +8,20 @@ import { buildPanel, writeFor } from "./panel.js";
 import { milestoneWords, prefetchLinks } from "./milestone.js";
 import { write, read, offlineShell, OFFLINE } from "./api.js";
 import { createNotice } from "./notice.js";
+import { mountSigninCode } from "./signin_code.js";
 import { createViews } from "./views.js";
 import { mountAll } from "/app-features.js";
 import { createMenu } from "./menu.js";
 import { createFreshness } from "./freshness.js";
+
+// GR29: Android offers its install prompt once, early; keep it for the Install button the notices band may show.
+let installPrompt = null;
+let onInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  if (onInstallPrompt) onInstallPrompt();
+});
 
 const day = JSON.parse(document.getElementById("day").textContent);
 // The panel's and the keys' own colours derive from the board's tokens (colour.js) and are set on the page before anything draws, setup screens included.
@@ -115,6 +125,10 @@ if (offline) showBand(day.generated_at, true);
 addEventListener("offline", goOffline);
 // The notice is there before any message: a polite live region that a later "Recorded" is read out from.
 const notice = createNotice(shell);
+{
+  const band = shell.querySelector(".notices"); // GR30: the sign-in code, on this computer's own page only
+  if (band && !offlineShell()) mountSigninCode(band, { read });
+}
 const side = make("div", "side");
 side.dataset.region = "panel";
 shell.append(side);
@@ -367,6 +381,66 @@ if (!setupDue) {
         /* no storage: the line only stays until the page is left */
       }
     }, true);
+  }
+}
+// GR29: on a phone where the app is not installed, one line in the notices band says how to install it, until it is installed or closed
+// (the close is remembered per viewer; a store that fails shows the line again). Never inside the installed app, never on a desktop.
+{
+  const CLOSED_KEY = "intendora:install-closed";
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+  const agent = navigator.userAgent || "";
+  const iphone = /iPhone|iPod/.test(agent);
+  const android = /Android/.test(agent);
+  let closed = false;
+  try {
+    closed = !!localStorage.getItem(CLOSED_KEY);
+  } catch {
+    closed = false;
+  }
+  const band = document.querySelector(".notices");
+  if (band && !standalone && !closed && (iphone || android)) {
+    let line = null;
+    const remove = () => {
+      if (line) line.remove();
+      line = null;
+    };
+    const close = make("button", "install-close", "\u00d7");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", () => {
+      remove();
+      try {
+        localStorage.setItem(CLOSED_KEY, "1");
+      } catch {
+        /* no storage: the line only stays closed until the page is left */
+      }
+    });
+    const show = (...parts) => {
+      if (line) return;
+      line = make("p", "install-line");
+      line.dataset.installLine = "";
+      line.append(...parts, close);
+      band.append(line);
+    };
+    if (iphone) show(document.createTextNode("Add Intendora to your home screen: tap Share, then Add to Home Screen"));
+    else {
+      const offer = () => {
+        if (!installPrompt || line) return;
+        const install = make("button", "install-button", "Install");
+        install.type = "button";
+        install.dataset.installButton = "";
+        install.addEventListener("click", async () => {
+          const prompt = installPrompt;
+          installPrompt = null;
+          remove();
+          if (prompt && prompt.prompt) await prompt.prompt();
+        });
+        show(document.createTextNode("Add Intendora to your home screen "), install);
+      };
+      onInstallPrompt = offer;
+      offer();
+    }
+    window.addEventListener("appinstalled", remove);
   }
 }
 if (setupDue) import("./setup.js").then((m) => m.mountSetup({ host: slot }));

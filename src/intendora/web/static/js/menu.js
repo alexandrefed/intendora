@@ -40,7 +40,7 @@ export function registerMenuRow(row) {
 
 // The rows, in order. A row appears when its screen exists; `Setup questions` is derived from the setup state.
 const rows = (header, setupDue) => {
-  const out = [{ id: "awaiting", label: "Awaiting your acknowledgement", icon: "hourglass-medium", count: header.agent_work_waiting || 0 }];
+  const out = [{ id: "awaiting", label: "Waiting for your harvest", icon: "hourglass-medium", count: header.agent_work_waiting || 0 }];
   out.push({ id: "weekly-review", label: "Weekly review", icon: "calendar-check" });
   if (!setupDue) out.push({ id: "glance", label: "Glance view", icon: "sun-horizon" });
   out.push({ id: "setup", label: "Setup questions", icon: "list-checks" });

@@ -2,6 +2,26 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-06
+
+### Added
+- At the end of the setup, your AI gives you the app's address, to open on your phone and add to your home screen, and tells you that you can connect other agents so they know where you are with your goals. It gives the connector's address and your graph's folder when you ask.
+- On a phone where Intendora is not installed yet, one line shows how to add it to the home screen (Share, then Add to Home Screen on iPhone; an Install button on Android).
+- The setup asks whether you have other goals, right after your main goal, with "No other goals" as an answer.
+- When Intendora runs in the background with no terminal, the one-time sign-in code for an AI shows on your Intendora page on the same computer (never through the public address).
+- `INTENDORA_APP_URL` names the app's address when the page lives somewhere other than the public address.
+
+### Changed
+- An AI that cannot save yet is asked no setup question: it tells you why and what to do, so no answer is ever collected without being saved. Every AI always sees every tool, so approving it takes effect on its next save without reconnecting.
+- Signing an AI in with the owner's GitHub account allows it to save at once, as typing the one-time code does.
+- An agent's finished work waits for your "Harvest" (it said "Acknowledge").
+- "It's part of <old main goal>" keeps the goal's own earlier reason instead of a stock sentence.
+- The glossary and README name three addresses: the app, the connector and your graph.
+
+### Fixed
+- The AI was shown a question's internal number on questions that save a note.
+- A note that repeats a reason already kept on a link is no longer saved twice.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

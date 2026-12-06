@@ -65,7 +65,7 @@ def test_a_call_after_the_disconnect_with_no_new_sign_in_still_maps_to_the_disco
     assert count(store) == 1
 
 
-def test_a_sign_in_completed_after_the_disconnect_is_a_new_connection_waiting_for_approval_and_stays_one(store):
+def test_a_sign_in_completed_after_the_disconnect_is_a_new_approved_connection_and_stays_one(store):
     completed_sign_in(store, NOW_MON - timedelta(hours=2))
     first = sign_in(store, now=NOW_MON - timedelta(hours=2))
     disconnect(store, first["id"], now=NOW_MON)
@@ -74,7 +74,9 @@ def test_a_sign_in_completed_after_the_disconnect_is_a_new_connection_waiting_fo
     new = sign_in(store, now=later)
     assert new["id"] != first["id"], "the disconnected record was reused"  # must-allow: it can come back
     props = stored(store, new["id"])
-    assert not props.get("revoked_at") and not props.get("approved_at") and props.get("read_only") is True
+    assert (
+        not props.get("revoked_at") and props.get("approved_at") and props.get("read_only") is False
+    )  # GR30: the owner's sign-in approves
     assert stored(store, first["id"]).get("revoked_at"), "the old record stays disconnected, for History"
     again = sign_in(store, now=later + timedelta(minutes=1))
     assert again["id"] == new["id"] and count(store) == 2, "each later call made yet another connection"
@@ -99,7 +101,7 @@ def test_the_provider_records_a_sign_in_when_it_exchanges_a_code(store, monkeypa
     assert rows and rows[0]["at"], "the exchange did not record the sign-in"
 
 
-def test_the_tool_list_reads_the_new_connection_not_the_disconnected_one(store):
+def test_a_call_maps_to_the_new_connection_not_the_disconnected_one(store):  # GR31: it read the tool list
     """Part 2a, day 1: after the reconnect and Approve, ChatGPT was still offered only the read tools, because the tool list took the first
     stored row for the client, the disconnected one. It reads the same connection a call maps to."""
     completed_sign_in(store, NOW_MON - timedelta(hours=2))
@@ -109,11 +111,7 @@ def test_the_tool_list_reads_the_new_connection_not_the_disconnected_one(store):
     completed_sign_in(store, later)
     new = sign_in(store, now=later)
 
-    class Token:  # a signed-in token as the connector sees it: GitHub's account in `sub`, the registered client beside it
-        claims = {"sub": "owner-1", mod("mcp.auth").REGISTERED_CLIENT_CLAIM: CHATGPT}
-        original_client_id = None
-        client_id = "github"
-
-    seen = mod("mcp")._signed_in_connection(store, Token())
+    # GR31: the tool list no longer depends on the connection; what a call maps to is what the page and the writer check read
+    seen = mod("ops.connections").oauth_connection_of(store.query, CHATGPT, "owner-1")
     assert seen is not None and seen["id"] == new["id"], seen  # must-match: the live one
     assert not seen.get("revoked_at")

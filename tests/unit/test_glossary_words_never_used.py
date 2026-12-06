@@ -75,6 +75,7 @@ ALLOWED = {
     ("content/reward_lines.json", "drew a box"): _JOKE,
     ("content/reward_lines.json", "ticked a box"): _JOKE,
     ("content/reward_lines.json", "Q4 board deck"): _JOKE,
+    ("web/static/js/main.js", "tap Share"): "the name of the button on an iPhone's own screen that adds the app to the home screen, not the guide's share",
     ("web/static/js/views.js", "Zoom out"): _ZOOM,
     ("web/static/js/views.js", "Zoom in"): _ZOOM,
     (

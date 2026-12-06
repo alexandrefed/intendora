@@ -874,3 +874,13 @@ html.sheet-open { overflow: hidden; }
 .notices > .tap-hint { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 0 var(--board-pad); text-align: center; color: var(--text-secondary); font-size: var(--typography-small-font-size); pointer-events: none; }
 .notices:has(.notice:not(:empty)) > .tap-hint { visibility: hidden; }
 .tap-hint { color: var(--text-secondary); font-size: var(--typography-small-font-size); }
+
+/* GR29: the install line shares the band with the tap hint and takes its place while it shows. */
+.notices > .install-line { position: absolute; inset: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 0 calc(var(--board-pad) + 44px) 0 var(--board-pad); text-align: center; color: var(--text-secondary); font-size: var(--typography-small-font-size); }
+.notices:has(.install-line) > .tap-hint, .notices:has(.notice:not(:empty)) > .install-line { visibility: hidden; }
+.install-line button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.install-line button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.install-line > .install-close { position: absolute; right: 0; top: 50%; transform: translateY(-50%); text-decoration: none; font-size: 1.25rem; }
+/* GR30: the one-time sign-in code, a line that fills the notices band while an AI's sign-in waits: laid over the band's own height, so the grid never moves. */
+.notices > .notice.signin-code { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 2px 14px; border-radius: 14px; text-align: center; overflow: hidden; overflow-wrap: anywhere; font-size: var(--typography-small-font-size); line-height: 1.25; }
+.notices > .notice.signin-code:empty { display: none; }

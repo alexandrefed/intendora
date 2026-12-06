@@ -1,11 +1,11 @@
 // What his agent did, and what he does about it: in a square's panel while its agent work waits, and in the list the menu's
-// `Awaiting your acknowledgement` opens. Acknowledge or Reopen sends one `acknowledge` (the agent's done and the outcome); Review evidence only
+// `Waiting for your harvest` opens. Harvest or Reopen sends one `acknowledge` (the agent's done and the outcome); Review evidence only
 // shows the evidence the agent gave. The agent's name, its evidence and whether its AI was disconnected come from the service's own lists.
 import { read } from "/static/js/api.js";
 
 const WORDS = {
-  waiting: "Awaiting your acknowledgement",
-  acknowledge: "Acknowledge",
+  waiting: "Waiting for your harvest",
+  acknowledge: "Harvest",
   reopen: "Reopen",
   review: "Review evidence",
   noEvidence: "No evidence was given.",

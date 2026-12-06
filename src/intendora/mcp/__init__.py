@@ -22,7 +22,7 @@ import anyio.to_thread
 from fastmcp import FastMCP
 from fastmcp.exceptions import AuthorizationError, ToolError
 from fastmcp.server.dependencies import get_access_token
-from fastmcp.server.middleware import AuthMiddleware, Middleware
+from fastmcp.server.middleware import AuthMiddleware
 from fastmcp.server.middleware.rate_limiting import RateLimitingMiddleware
 from fastmcp.skills.provider import SkillsDirectoryProvider
 from fastmcp.tools import Tool as FastTool
@@ -99,11 +99,6 @@ def _client_of(token):
     return _claims(token).get(REGISTERED_CLIENT_CLAIM) or token.original_client_id or token.client_id
 
 
-def _signed_in_connection(store, token):
-    """The stored connection of a signed-in token, as it is now; None when this AI has not made a call yet."""
-    return connections.oauth_connection_of(store.query, _client_of(token), str(_claims(token).get("sub")))
-
-
 async def _registered_client(auth, token):
     """What the AI registered when it signed in (its name and redirect addresses); None when the sign-in keeps no such record."""
     get_client = getattr(getattr(auth, "server", None), "get_client", None)
@@ -162,12 +157,6 @@ def _caller_of(store, registered_name=None, registered_app=None):
             json.dumps(error_body(Refused("this_connection_is_unknown", "This AI is not known to Intendora.")))
         )
     return {"connection": found["id"], "actor": f"agent:{found['slug']}", "via": f"ai:{found['id']}"}
-
-
-def _may_write(found):
-    if found is None or found.get("revoked_at") or found.get("read_only"):
-        return False
-    return not (found.get("kind") == "oauth" and not found.get("approved_at"))
 
 
 class _Wrapped(FastTool):
@@ -237,27 +226,6 @@ def _connection_key(_context):
     return str(claims.get("intendora_connection") or token.client_id or "anonymous")
 
 
-class _HideWrites(Middleware):
-    """A connection that may not write does not see the tools that write (the operation refuses them too)."""
-
-    def __init__(self, store, writing_names, owner=None):
-        self.store, self.writing_names, self.owner = store, frozenset(writing_names), owner
-
-    async def on_list_tools(self, context, call_next):
-        tools = await call_next(context)
-        token = get_access_token()
-        connection_id = _claims(token).get("intendora_connection")
-        if connection_id:
-            found = await anyio.to_thread.run_sync(_connection, self.store, connection_id)
-        elif token is not None and _is_owner(token, self.owner):
-            found = await anyio.to_thread.run_sync(_signed_in_connection, self.store, token)
-        else:
-            found = None
-        if _may_write(found):
-            return tools
-        return [t for t in tools if t.name not in self.writing_names]
-
-
 def load_tools(tools_package):
     """Every `Tool` of the package's modules, in file-name order; a name declared twice refuses the build."""
     package = importlib.import_module(tools_package)
@@ -310,7 +278,6 @@ def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None, public_ba
         middleware=[
             AuthMiddleware(auth=owner_only),
             RateLimitingMiddleware(max_requests_per_second=5, burst_capacity=20, get_client_id=_connection_key),
-            _HideWrites(store, [t.name for t in tools if t.writes], owner),
         ],
     )
     server.add_provider(SkillsDirectoryProvider([SKILLS_DIR]))

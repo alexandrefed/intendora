@@ -26,8 +26,8 @@ DOM contract the builder implements (the overview, block and panel are slices 6a
     `[role=menu]` with `[role=menuitem]` rows; opening it by Enter, Space or ArrowDown puts the focus on its first row; ArrowDown and
     ArrowUp move between rows, Home and End go to the first and last, Esc closes it and returns the focus to the button.
   * The rows are, in this order and only those, the ones among `History`, `Deep dive`, `Traceability`, `Proposals`,
-    `Awaiting your acknowledgement`, `Weekly review`, `Monthly revision`, `Glance view`, `Low-capacity day`, `Settings` whose
-    screens exist so far (amended after the step 7 review: `Awaiting your acknowledgement` waits for 9a and `Settings` for 12a2; both show now that their screens exist).
+    `Waiting for your harvest`, `Weekly review`, `Monthly revision`, `Glance view`, `Low-capacity day`, `Settings` whose
+    screens exist so far (amended after the step 7 review: `Waiting for your harvest` waits for 9a and `Settings` for 12a2; both show now that their screens exist).
     One more row is allowed, anywhere: `Setup questions` (step 12's setup parts are reached from it; EXPERIENCE.md does not list it).
     `Settings`, when its screen exists, is a `[role=menuitem]` whose text is exactly `Settings`; the `Menu` button is found by its name.
   * Desktop (1280 px): the list is a narrow side list beside the grid, in space reserved before the menu opens: opening it moves no
@@ -60,7 +60,7 @@ from support_polling import let_the_page_idle
 pytestmark = browser_only
 
 FULL_ORDER = [
-    "History", "Deep dive", "Traceability", "Proposals", "Awaiting your acknowledgement", "Weekly review",
+    "History", "Deep dive", "Traceability", "Proposals", "Waiting for your harvest", "Weekly review",
     "Monthly revision", "Glance view", "Low-capacity day", "Settings",
 ]  # fmt: skip
 EXTRA_ROWS = [
@@ -334,12 +334,12 @@ def test_the_menu_lists_only_rows_whose_screens_exist_in_order_with_awaiting_and
         listed = [h for h in heads if h in FULL_ORDER]
         assert listed == [w for w in FULL_ORDER if w in listed], f"the rows are out of order: {heads}"
         assert len(set(heads)) == len(heads)
-        # Changed after step 9a: `Awaiting your acknowledgement` has its screen now (test_acknowledge_page reads its row), so its row is in the list, in its place;
+        # Changed after step 9a: `Waiting for your harvest` has its screen now (test_acknowledge_page reads its row), so its row is in the list, in its place;
         # `Settings` (12a2) has its screen now: exactly one row, last among the rows of the product's order; the row that works (`Setup questions`) stays.
-        awaiting = [t for t in names if t.startswith("Awaiting your acknowledgement")]
+        awaiting = [t for t in names if t.startswith("Waiting for your harvest")]
         assert len(awaiting) == 1, names
         assert names.count("Settings") == 1, names
-        assert heads.index("Settings") > heads.index("Awaiting your acknowledgement"), heads
+        assert heads.index("Settings") > heads.index("Waiting for your harvest"), heads
         assert [h for h in heads if h in FULL_ORDER][-1] == "Settings", heads
         assert any(t.startswith("Setup questions") for t in names), names  # must-allow: a row whose screen exists
         if "Proposals" in heads:  # its row shows how many are waiting

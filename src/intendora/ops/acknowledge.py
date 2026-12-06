@@ -20,7 +20,7 @@ def acknowledge(store, body, *, actor, via, now=None, connection=None, centre=No
     if via != "web" or actor != "person":
         raise Refused(
             "acknowledging_happens_in_the_app",
-            "Acknowledging an agent's work happens in the app, by the person.",
+            "Harvesting an agent's work happens in the app, by the person.",
             "event_id",
         )
     command = {"event_id": event_id, "outcome": outcome, "note": note}
@@ -31,11 +31,11 @@ def acknowledge(store, body, *, actor, via, now=None, connection=None, centre=No
             raise NotFound("no_such_event", f"There is no event '{event_id}'.", "event_id")
         found = rows[0]
         if found["kind"] != "done" or not found["actor"].startswith("agent:") or found["node_id"] is None:
-            raise Refused("only_an_agents_work_is_acknowledged", "Only an agent's Done is acknowledged.", "event_id")
+            raise Refused("only_an_agents_work_is_acknowledged", "Only an agent's Done is harvested.", "event_id")
         if found["reversed_by"] is not None:
             raise Refused("an_undone_done_is_not_acknowledged", "This Done was undone.", "event_id")
         if tx.query(q.ACKNOWLEDGEMENT_OF, {"id": event_id}):
-            raise Refused("this_is_already_acknowledged", "This was already acknowledged.", "event_id")
+            raise Refused("this_is_already_acknowledged", "This was already harvested.", "event_id")
         event = events.append_event(
             tx, ctx, "acknowledge", node_id=found["node_id"], kind="acknowledged", outcome=OUTCOMES[outcome],
             note=note, idempotency_key=key, acknowledges=event_id, after={"command": command},

@@ -94,7 +94,7 @@ def test_the_page_prints_one_code_and_names_the_ai_that_asks(world):
         assert len(codes_shown(world)) == 1 and len(world.lines) == before + 1
         assert "Sign in to Intendora" in page.html
         assert f"Walker AI (chatgpt.com) {ASKS}" in page.html
-        assert "Type the code shown in the terminal where Intendora runs." in page.html
+        assert "Type the code shown on your Intendora page or in the terminal where Intendora runs." in page.html
         assert code not in page.html and code.replace("-", "") not in page.html, "the page must not carry the code"
         assert page.csrf and page.txn
         for field in ("txn_id", "csrf_token", "code"):

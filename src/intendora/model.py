@@ -142,6 +142,7 @@ MAIN_GOAL_KEY = "Make this the main goal"  # the page's button and the refusals 
 MOVE_KEY = (
     "Move under another goal"  # the page's key on a Habit's card, the only thing the page moves; refusals name no other
 )
+REASON_IS_SAID = "A goal's card has no reason field: the person says a reason in the chat, and the AI saves it with `save` as the answer to the question about that goal."  # w55: what an AI tells the person about changing a kept reason
 
 
 @dataclasses.dataclass(frozen=True)

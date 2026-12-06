@@ -22,6 +22,7 @@ import socket
 import threading
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -68,9 +69,10 @@ SEVEN = tuple(sign_in_env(Path("/nonexistent")))
 
 def waiting(store, name="ChatGPT", subject="sub-1"):
     provider = mod("ops.connections").provider_for(CHATGPT_CLIENT, name)
-    return mod("ops.connections").ensure_oauth_connection(
-        store, client_id=CHATGPT_CLIENT, subject=subject, name=name, provider=provider, now=NOW
-    )
+    with patch.object(mod("signin"), "PAIRING_APPROVES_WRITES", False):  # GR30: an old record, read-only and waiting
+        return mod("ops.connections").ensure_oauth_connection(
+            store, client_id=CHATGPT_CLIENT, subject=subject, name=name, provider=provider, now=NOW
+        )
 
 
 def token_connection(store, name, read_only=False):

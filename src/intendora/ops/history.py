@@ -22,7 +22,7 @@ VERBS = {
     "undone": "undid an entry on",
     "planned_today": "planned for today",
     "extra": "did extra on",
-    "acknowledged": "acknowledged the work on",
+    "acknowledged": "harvested the work on",
     "achieved": "confirmed",
     "reopened": "reopened",
     "replaced": "placed a successor at",

@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "0.3.0"
+version = "0.3.1"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 readme = "README.md"
 license = "Apache-2.0"

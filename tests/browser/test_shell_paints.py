@@ -216,7 +216,9 @@ def test_no_second_request_and_none_off_origin(browser, base_url, viewport, sche
         assert paths[0] == "/app"
         # The page's own note that a feature painted what it shows (`POST /api/ops/note_shown`, AD-21: the morning strip, 15a) is part of load, by operation;
         # any other /api/ or /mcp request is still a data call.
-        noted = [p for p in paths if p == "/api/ops/note_shown"]
+        noted = [
+            p for p in paths if p in ("/api/ops/note_shown", "/api/signin-code")
+        ]  # GR30: the page's one read of the sign-in code
         assert not [p for p in paths if (p.startswith("/api/") or p.startswith("/mcp")) and p not in noted], (
             paths
         )  # must-refuse: no data call

@@ -1,6 +1,6 @@
-"""The sign-in page of own sign-in: `/consent`, where the person types the code Intendora showed on its terminal.
+"""The sign-in page of own sign-in: `/consent`, where the person types the code Intendora showed on its own page or in its terminal.
 
-GET shows the form (and has the terminal print the code when none is live); POST answers it. The rule: nothing on a POST is trusted unless
+GET shows the form (and has the code shown on the Intendora page and printed in the terminal when none is live); POST answers it. The rule: nothing on a POST is trusted unless
 the double-submit token matches the cookie and the sign-in's own record and the `Origin`, when sent, is this address (or `null` together with `Sec-Fetch-Site: same-origin`, as a top-level navigation from another site arrives) and any `Sec-Fetch-Site` sent is `same-origin`; a refused request
 changes nothing and spends no try. Every value shown is escaped, and the page never carries the code.
 """
@@ -18,7 +18,7 @@ PLAIN_COOKIE = "intendora-signin"  # on plain http (a test on loopback) a __Host
 COOKIE_SECONDS = 600
 CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
 EXPIRED = "This sign-in has expired. Start again from your AI app."
-SPENT = "That code no longer works. Open the sign-in again from your AI app; a new code will appear in the terminal."
+SPENT = "That code no longer works. Open the sign-in again from your AI app; a new code will appear on your Intendora page or in the terminal."
 FORGED = "This request did not come from the sign-in page. Open the sign-in again from your AI app."
 STYLE = (
     # Intendora's own look (Quiet relief, one material): a board in dusk light, a slab cut from it, a code field pressed into the
@@ -103,7 +103,7 @@ def _form(txn_id, token, asker, note=None):
         '<form method="post" action="/consent">'
         f'<input type="hidden" name="txn_id" value="{html.escape(txn_id, quote=True)}">'
         f'<input type="hidden" name="csrf_token" value="{html.escape(token, quote=True)}">'
-        '<label for="code">Type the code shown in the terminal where Intendora runs.</label>'
+        '<label for="code">Type the code shown on your Intendora page or in the terminal where Intendora runs.</label>'
         '<input id="code" name="code" class="pit" type="text" autocomplete="one-time-code" autocapitalize="characters"'
         ' spellcheck="false" enterkeyhint="go" maxlength="12" autofocus>'
         '<div class="keys"><button class="go" type="submit" name="action" value="connect">Connect</button>'

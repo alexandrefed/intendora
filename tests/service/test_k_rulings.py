@@ -27,7 +27,8 @@ def test_r13_a_note_does_not_hold_the_setup_back_and_is_not_a_node_of_the_read(w
     needs = world.needs("ai")
     assert needs["finished"] is True, "an unplaced Note holds the setup back"
     assert all(n["type"] != "Note" for n in needs["nodes"])
-    assert [n["words"] for n in needs["notes"]] == ["What I said and no goal asked"]
+    last = [n["words"] for n in needs["notes"]][-1]  # the walk's own answer to 4.o1 comes first
+    assert last == "What I said and no goal asked"
 
 
 def test_r14_nothing_repeated_yet_is_a_mark_not_a_habit_and_answers_the_part(world):

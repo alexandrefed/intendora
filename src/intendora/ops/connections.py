@@ -1,7 +1,6 @@
 """Connected AIs: one `:Connection` record each.
 
-A private token is made once, shown once and kept only as its SHA-256 hash. A signed-in (oauth) AI appears as waiting for
-approval and is read-only until the person approves it. A connection change writes no event: the record's own times are its
+A private token is made once, shown once and kept only as its SHA-256 hash. A signed-in (oauth) AI of the owner is approved at once (GR30); an old record that is read-only stays so until the person approves it. A connection change writes no event: the record's own times are its
 history. Nothing here prints, logs or puts a token in a refusal: a refusal never repeats what the caller typed.
 """
 
@@ -12,6 +11,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 from intendora import queries as q
+from intendora import signin
 from intendora.ops import NotFound, Refused, ids
 from intendora.ops.context import context_for
 
@@ -19,8 +19,8 @@ TOKEN_PREFIX = "itd_"
 NAME_MAX = 40
 UNKNOWN_TEXT = "This AI is not known to Intendora."
 DISCONNECTED_TEXT = "This AI was disconnected in Intendora."
-UNAPPROVED_TEXT = "This AI is not approved yet. Approve it in Intendora, under Connected AIs, then say go on."
-READ_ONLY_TEXT = "This AI may read but not write. Change it in Intendora, under Connected AIs."
+UNAPPROVED_TEXT = "This AI is not approved yet, so nothing was saved. Open your Intendora app, Settings, Connected AIs, approve it, then say go on."
+READ_ONLY_TEXT = "This AI may read but not write, so nothing was saved. Open your Intendora app, Settings, Connected AIs, to let it write."
 THE_PERSON = (("person", "web"), ("person", "cli"))
 
 
@@ -165,10 +165,11 @@ def record_sign_in(store, client_id, now=None):
 
 
 def ensure_oauth_connection(store, *, client_id, subject, name, provider, now=None, app=None):
-    """The `(client_id, subject)` connection, made read-only and unapproved the first time it is seen.
+    """The `(client_id, subject)` connection, made the first time it is seen, for the owner's own sign-in only (GR30).
 
-    A disconnected one is never brought back: when this client completed a sign-in (record_sign_in, at a code exchange) after the latest
-    Disconnect, a new connection is made, read-only and waiting for approval, as own sign-in does (pair_connection); otherwise (an old or a
+    A new record is approved at once and may write, by the same rule as pair_connection (`signin.PAIRING_APPROVES_WRITES`); an old
+    record that is read-only stays so. A disconnected one is never brought back: when this client completed a sign-in (record_sign_in,
+    at a code exchange) after the latest Disconnect, a new connection is made as for a first sign-in; otherwise (an old or a
     refreshed token) the call maps to the disconnected record, which the caller refuses."""
 
     def job(tx):
@@ -201,15 +202,22 @@ def ensure_oauth_connection(store, *, client_id, subject, name, provider, now=No
             "provider": provider,
             "oauth_client_id": client_id,
             "oauth_subject": subject,
-            "read_only": True,
+            "read_only": not signin.PAIRING_APPROVES_WRITES,
             "created_at": stamp,
         }
         if app:
             props["app"] = app
+        _approve_new(props, stamp)
         tx.query(q.CREATE_CONNECTION, {"props": props})
         return _public(props)
 
     return store.transaction(job)
+
+
+def _approve_new(props, stamp):
+    """A new connection that is not read-only is approved at once: the person's own sign-in is the approval (GR30, one place)."""
+    if not props["read_only"]:
+        props["approved_at"] = stamp
 
 
 def pair_connection(store, *, client_id, name, provider, read_only, now=None, app=None):
@@ -237,8 +245,7 @@ def pair_connection(store, *, client_id, name, provider, read_only, now=None, ap
         }
         if app:
             props["app"] = app
-        if not read_only:
-            props["approved_at"] = stamp
+        _approve_new(props, stamp)
         tx.query(q.CREATE_CONNECTION, {"props": props})
         return _public(props)
 

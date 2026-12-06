@@ -176,11 +176,11 @@ def test_the_writing_connection_sees_record_event_and_reverse_last_with_their_hi
         assert not set((tool.inputSchema or {}).get("properties", {})) & {"query", "cypher", "statement", "sql", "q"}
 
 
-def test_a_read_only_connection_sees_neither_write_tool_but_still_sees_the_reads(world):
+def test_a_read_only_connection_sees_both_write_tools_and_the_reads(world):  # GR31: the list never depends on approval
     w = world(read_only=True)
     names = sorted(tools_of(w))
-    assert "record_event" not in names and "reverse_last" not in names, names
-    assert "read_day" in names, names  # hiding the writes must not hide the reads
+    assert "record_event" in names and "reverse_last" in names, names
+    assert "read_day" in names, names
 
 
 # ---------------------------------------------------------------- refusals first, each beside its allowed twin

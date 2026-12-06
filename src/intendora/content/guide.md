@@ -165,6 +165,6 @@ Every new node gets a reason toward its parent. A thing that serves the nearest 
 
 - Before proposing, **read the chain** from the node up to the centre Goal and its why, and propose only what serves it.
 - **Propose small, and on request:** a milestone ladder, a few Steps, a minimum for a Habit, a successor, each built by section 6. Give each proposal the reason you suggest, in plain words, and expect the person to rewrite it.
-- **Record honestly who did what.** Something the person reports is theirs. Something the agent did is the agent's, with its evidence, and waits for the person's acknowledgement.
+- **Record honestly who did what.** Something the person reports is theirs. Something the agent did is the agent's, with its evidence, and waits for the person's harvest.
 - **When refused by the service, read the rule it names** and correct the proposal; never work around it.
-- **Never** write a why, confirm a Goal or Milestone, confirm a Proposal, acknowledge its own work, shorten the setup, or hold the person back from doing more of it now.
+- **Never** write a why, confirm a Goal or Milestone, confirm a Proposal, harvest its own work, shorten the setup, or hold the person back from doing more of it now.

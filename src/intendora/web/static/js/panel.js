@@ -58,7 +58,7 @@ export function statusOf(node) {
   } else if (node.state === "achieved") parts.push("Achieved.");
   else if (node.ready) parts.push("Ready to confirm.");
   else parts.push("In progress.");
-  if (node.waiting_ack) parts.push("Awaiting your acknowledgement.");
+  if (node.waiting_ack) parts.push("Waiting for your harvest.");
   if (node.through_ai) parts.push(`Marked through ${node.ai_name || "your AI"}.`);
   return parts.join(" ");
 }

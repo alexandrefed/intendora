@@ -1,27 +1,27 @@
-"""Step 9a: he acknowledges or reopens what his agent did, with its evidence, from the square or the list (Story 8.1; EXPERIENCE.md `Awaiting your acknowledgement`; the mock-up view
+"""Step 9a: he acknowledges or reopens what his agent did, with its evidence, from the square or the list (Story 8.1; EXPERIENCE.md `Waiting for your harvest`; the mock-up view
 "8. Marked through your AI, and work awaiting acknowledgement"). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_acknowledge_page.py
 
-Spec wording tested (Story 8.1): "a square with an agent's `done` waiting, when its panel opens, then it reads `Done by [agent]. Awaiting your acknowledgement.`, offers `Review evidence`,
-`Acknowledge` as the primary key and `Reopen`, and the evidence is one tap away"; "`Acknowledge` ... one `acknowledged` event with `outcome: accepted` is written with an ACKNOWLEDGES link, the square
+Spec wording tested (Story 8.1): "a square with an agent's `done` waiting, when its panel opens, then it reads `Done by [agent]. Waiting for your harvest.`, offers `Review evidence`,
+`Harvest` as the primary key and `Reopen`, and the evidence is one tap away"; "`Harvest` ... one `acknowledged` event with `outcome: accepted` is written with an ACKNOWLEDGES link, the square
 rises one level and exactly one event is credited"; "`Reopen` ... one `acknowledged` event with `outcome: reopened` is written, the agent's done never counts, and the square stays where it was"; "an AI
-disconnected while its work waits ... the work is marked `from [AI name], disconnected` and can still be acknowledged or reopened"; EXPERIENCE.md: the menu row `Awaiting your acknowledgement` "shows how many
-are waiting; it opens the list of agent work, each with its evidence, `Acknowledge` and `Reopen`"; the check of the node: "the menu count drops by one".
+disconnected while its work waits ... the work is marked `from [AI name], disconnected` and can still be acknowledged or reopened"; EXPERIENCE.md: the menu row `Waiting for your harvest` "shows how many
+are waiting; it opens the list of agent work, each with its evidence, `Harvest` and `Reopen`"; the check of the node: "the menu count drops by one".
 
 The service side is used as it is: POST /api/ops/acknowledge {event_id, outcome: "accept" | "reopen", idempotency_key}; the day's header `agent_work_waiting` and each square's `waiting_ack`.
 
 DOM contract the builder implements (derived: the spec names the words, not the hooks; the tests rely on exactly these):
-  * The panel of a square whose state has `waiting_ack` reads `Done by <agent name>. Awaiting your acknowledgement.` (the name is the part of the actor after `agent:` for the command line, the
-    connection's name for an AI) and holds `button[data-action="acknowledge"]` (`Acknowledge`, the first key and the primary one), `button[data-action="review_evidence"]` (`Review evidence`) and
+  * The panel of a square whose state has `waiting_ack` reads `Done by <agent name>. Waiting for your harvest.` (the name is the part of the actor after `agent:` for the command line, the
+    connection's name for an AI) and holds `button[data-action="acknowledge"]` (`Harvest`, the first key and the primary one), `button[data-action="review_evidence"]` (`Review evidence`) and
     `button[data-action="reopen"]` (`Reopen`), each at least 44 px high. It has no `Done` key. The evidence text is NOT visible until Review evidence is tapped; then it is, in the panel
     (`[data-evidence]`), and nothing is sent.
-  * A tap on Acknowledge or Reopen sends ONE `acknowledge` whose `event_id` is the agent's done and whose `outcome` is `accept` or `reopen`, a non-empty `idempotency_key`, and nothing else; the answer's
+  * A tap on Harvest or Reopen sends ONE `acknowledge` whose `event_id` is the agent's done and whose `outcome` is `accept` or `reopen`, a non-empty `idempotency_key`, and nothing else; the answer's
     patch repaints the square and the menu (`.board` is never replaced); the square rises one level on Acknowledge, stays where it was on Reopen, and in both the hourglass and `waiting_ack` are gone.
-  * Menu row `[data-item="awaiting"]` with its count `.count`; choosing it opens `[data-list="awaiting"]` (role region, named `Awaiting your acknowledgement`), one `[data-ack-event="<event id>"]` row per
+  * Menu row `[data-item="awaiting"]` with its count `.count`; choosing it opens `[data-list="awaiting"]` (role region, named `Waiting for your harvest`), one `[data-ack-event="<event id>"]` row per
     waiting piece of work holding the square's title, `Done by <agent>`, the evidence text (shown), and the same two keys `acknowledge` and `reopen`; acting on a row sends the same ONE write, the
     row leaves, the count drops; with none left the list reads `Nothing is waiting for you.` (derived wording).
-  * A refusal (`This was already acknowledged.`) shows its own words, the square is as it was, nothing is called saved.
+  * A refusal (`This was already harvested.`) shows its own words, the square is as it was, nothing is called saved.
   * Work whose AI was disconnected reads `from <AI name>, disconnected` in the panel and in the list, and can still be acknowledged.
 """
 
@@ -49,7 +49,7 @@ HABIT, HABIT_TITLE, HABIT_EVIDENCE = "h-cook-supper", "Cook supper", "Cooked the
 AGENT = "scribe"
 LIST = '[data-list="awaiting"]'
 ROW = f"{LIST} [data-ack-event]"
-WAITING_WORDS = f"Done by {AGENT}. Awaiting your acknowledgement."
+WAITING_WORDS = f"Done by {AGENT}. Waiting for your harvest."
 
 
 def seeded(store):
@@ -82,7 +82,7 @@ def test_the_panel_of_a_square_with_agent_work_waiting_says_who_and_offers_revie
                 a: dialog.locator(f'button[data-action="{a}"]') for a in ("acknowledge", "review_evidence", "reopen")
             }
             assert all(k.count() == 1 for k in keys.values()), {a: k.count() for a, k in keys.items()}
-            assert [keys[a].inner_text().strip() for a in keys] == ["Acknowledge", "Review evidence", "Reopen"]
+            assert [keys[a].inner_text().strip() for a in keys] == ["Harvest", "Review evidence", "Reopen"]
             assert all(tall_enough(k.bounding_box()) for k in keys.values())
             assert dialog.locator('button[data-action="done"]').count() == 0, (
                 "a Done is not offered while the work waits"
@@ -110,7 +110,7 @@ def test_a_square_with_nothing_waiting_offers_none_of_the_three_keys_and_the_men
             dialog = p.open_panel(STEP)
             for action in ("acknowledge", "review_evidence", "reopen"):
                 assert dialog.locator(f'button[data-action="{action}"]').count() == 0, action
-            assert "Awaiting your acknowledgement" not in " ".join(dialog.inner_text().split())
+            assert "Waiting for your harvest" not in " ".join(dialog.inner_text().split())
             p.page.keyboard.press("Escape")
             assert p.menu_count("awaiting") == 0
         finally:
@@ -141,9 +141,9 @@ def test_acknowledge_writes_one_accepted_event_the_square_rises_and_the_menu_cou
             assert (after["waiting_ack"], after["done_today"], after["level"]) == (False, 1, 1.0), after
             assert p.menu_count("awaiting") == 1
             assert p.board_same() and p.errors == []
-            assert "Awaiting your acknowledgement" not in p.page.locator(
-                f'.board [data-node="{STEP}"]'
-            ).first.get_attribute("aria-label")
+            assert "Waiting for your harvest" not in p.page.locator(f'.board [data-node="{STEP}"]').first.get_attribute(
+                "aria-label"
+            )
         finally:
             p.close()
 
@@ -181,7 +181,7 @@ def test_a_work_already_acknowledged_elsewhere_shows_the_refusal_and_calls_nothi
                 actor="person", via="web", now=MONDAY,
             )  # fmt: skip
             p.hit('[role="dialog"] button[data-action="acknowledge"]')
-            assert p.poll(lambda: "This was already acknowledged." in p.text(), 4.0), p.text()
+            assert p.poll(lambda: "This was already harvested." in p.text(), 4.0), p.text()
             assert len(p.posts("acknowledge")) == 1
             assert len(events_of(svc.store)) == 1, "a second acknowledgement was written"
         finally:
@@ -203,14 +203,14 @@ def test_the_menu_opens_the_list_of_waiting_work_with_its_evidence_and_the_two_k
                   const ids = (d.getAttribute('aria-labelledby') || '').split(' ').filter(Boolean);
                   return d.getAttribute('aria-label') || ids.map(i => (document.getElementById(i) || {}).textContent).join(' '); }"""
             )
-            assert "Awaiting your acknowledgement" in (name or ""), name
+            assert "Waiting for your harvest" in (name or ""), name
             rows = p.page.locator(ROW)
             assert rows.count() == 2
             for node_id, title, evidence in ((STEP, STEP_TITLE, STEP_EVIDENCE), (HABIT, HABIT_TITLE, HABIT_EVIDENCE)):
                 row = p.page.locator(f'{ROW}[data-ack-event="{seeded.ids[node_id]}"]')
                 text = " ".join(row.inner_text().split())
                 assert title in text and f"Done by {AGENT}" in text and evidence in text, text
-                for action, word in (("acknowledge", "Acknowledge"), ("reopen", "Reopen")):
+                for action, word in (("acknowledge", "Harvest"), ("reopen", "Reopen")):
                     key = row.locator(f'button[data-action="{action}"]')
                     assert key.count() == 1 and key.inner_text().strip() == word
                     assert tall_enough(key.bounding_box()), key.bounding_box()

@@ -307,7 +307,7 @@ PAGE_PEER = ("127.0.0.1", 50000)
 COOKIE_NAME = "__Host-intendora-signin"
 CSP = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
 EXPIRED = "This sign-in has expired. Start again from your AI app."
-SPENT = "That code no longer works. Open the sign-in again from your AI app; a new code will appear in the terminal."
+SPENT = "That code no longer works. Open the sign-in again from your AI app; a new code will appear on your Intendora page or in the terminal."
 ASKS = "asks to read and save your Intendora answers."
 
 

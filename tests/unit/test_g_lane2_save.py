@@ -358,7 +358,12 @@ def test_read_setup_opens_with_what_is_left_and_the_words_to_ask(store):
     from intendora.mcp import setup_tools
 
     a_centre(store)
-    out = setup_tools.read_setup(store, {"actor": "agent:chatgpt", "via": "ai:c1", "connection": "c1"})
+    from intendora.ops import connections
+
+    # GR31: a connection that is not on record cannot save, so the AI that reads is a real, approved one
+    made = connections.connect_ai(store, {"name": "ChatGPT", "read_only": False}, actor="person", via="web")["result"]
+    who = {"actor": "agent:chatgpt", "via": f"ai:{made['connection']['id']}", "connection": made["connection"]["id"]}
+    out = setup_tools.read_setup(store, who)
     assert next(iter(out)) == "start"
     assert out["start"].startswith(("Not finished yet. Still to do: ", "Ask this next, in these words: "))
     assert out["next"]["say"] in out["start"]

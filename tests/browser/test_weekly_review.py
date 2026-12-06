@@ -19,7 +19,7 @@ DOM contract the builder implements (derived; the spec names the words, not the 
   * A branch step holds the Goal's title, its events of the week by date as `<d> Dec` (for example `8 Dec`) with the square's title and NO count (no `3 times`, no `2 of 3`, no `x2`), the agent work waiting
     under that branch with its evidence and the agent's name, the words `Keep, change or park?`, `What is the next Step?`, and `button[data-action="keep"]`, `change` and `park` (`Keep`, `Change`, `Park`).
     Keep sends nothing and goes on. Change sends nothing (it opens that Goal's setup part and comes back). Park sends ONE write that makes the branch quiet (its `live` goes false) and goes on.
-  * The end step lists once: each passed date (Milestone or Goal) and each passed Step by title, and each agent work awaiting acknowledgement with `Awaiting your acknowledgement`, and
+  * The end step lists once: each passed date (Milestone or Goal) and each passed Step by title, and each agent work awaiting acknowledgement with `Waiting for your harvest`, and
     `button[data-action="finish-review"]` (`Done`). When it is painted the page sends ONE `note_shown` `{what: "review_listing", targets: [<ids of the passed Milestone, Goal and Step listed>], idempotency_key}`.
   * Done sends ONE `finish_review` with exactly `{idempotency_key}`; the view closes; the day's header no longer lists the review. Closing before the end writes nothing: no `finish_review`, no `note_shown`, no mark.
   * No sideways scroll at 390 px; nothing in the board is replaced by the view's opening.
@@ -239,7 +239,7 @@ def test_the_end_lists_passed_dates_the_passed_step_and_the_waiting_agent_work_o
             text = p.visible_text(f'{VIEW} [data-step="end"]')
             for title in (PASSED_MILESTONE_TITLE, PASSED_STEP_TITLE, AGENT_TITLE):
                 assert text.count(title) == 1, f"{title!r} is not listed once: {text}"
-            assert "Awaiting your acknowledgement" in text
+            assert "Waiting for your harvest" in text
             done = p.page.locator(f'{VIEW} button[data-action="finish-review"]')
             assert done.count() == 1 and done.inner_text().strip() == "Done" and tall_enough(done.bounding_box())
 

@@ -332,6 +332,12 @@ def check_17_the_answer_fits_what_next_asks(nxt, body, field):
             )
 
 
+def check_18_other_goals_asked(question_answered, snap, finished):
+    """w55 (GR22): when the read says `finished` and a goal sits around the centre, the guide's question "any other goals?" (4.o1) was answered, by goals said or by the choice that there are none."""
+    if finished and not question_answered and any(n["type"] == "Goal" and n.get("role") == "ring" for n in snap.nodes):
+        raise Violation(18, "the read says finished and the person was never asked whether there are other goals")
+
+
 ALL = {
     13: check_13_named_steps_saved,
     "1b": check_1b_named_habits_exist,
@@ -339,6 +345,7 @@ ALL = {
     5: check_5_saved_is_the_stored_node, 6: check_6_flags_on_the_centre, 7: check_7_agree, 8: check_8_no_code,
     9: check_9_habit_has_a_goal, 14: check_14_finished_means_complete, 15: check_15_part_never_moves_back,
     16: check_16_answered_not_asked_again, 17: check_17_the_answer_fits_what_next_asks,
+    18: check_18_other_goals_asked,
 }  # fmt: skip
 
 ID_LIKE = re.compile(r"^[a-z][a-z0-9-]{1,63}$")

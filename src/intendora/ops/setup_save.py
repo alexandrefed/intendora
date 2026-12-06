@@ -136,6 +136,29 @@ def _plain(words):
     return " ".join(re.sub(r"[^\w\s]", " ", str(words or "").lower()).split())
 
 
+def _same_words(said, kept):
+    """The words said are the words kept: the same once punctuation and case go, or one inside the other when both run to twenty letters."""
+    said, was = _plain(said), _plain(kept)
+    return bool(was) and (said == was or min(len(said), len(was)) >= 20 and (said in was or was in said))
+
+
+def _refuse_a_kept_reason_as_a_note(tx, typ, raw):
+    """w55: a Note whose words are a reason already kept on a link (live or ended) or in a goal's `reason_was` repeats what the graph holds: refused, nothing is lost by it."""
+    title = raw.get("title")
+    if typ != "Note" or not isinstance(title, str) or not _plain(title):
+        return
+    kept = tx.query(
+        "MATCH ()-[r:SUPPORTS]->() WHERE r.reason IS NOT NULL RETURN r.reason AS reason UNION MATCH (n:Goal) WHERE n.reason_was IS NOT NULL RETURN n.reason_was AS reason"
+    )
+    if any(_same_words(title, row["reason"]) for row in kept):
+        raise Refused(
+            "a_note_repeats_a_kept_reason",
+            "Those words are already kept as the reason of a goal, so they are not saved again as a note.",
+            "title",
+            "Go on with the next question.",
+        )
+
+
 def _refuse_an_old_reason(tx, applies, node, reason):
     """A new link's reason is the person's answer to that link's question, never an earlier reason moved onto it: an AI that saves the words an ended link of the goal (to or from it) or its `reason_was` already holds is refused."""
     if not applies or not isinstance(reason, str) or not _plain(reason):
@@ -145,11 +168,10 @@ def _refuse_an_old_reason(tx, applies, node, reason):
         {"id": node["id"]},
     )
     for old in (node.get("reason_was"), *(row["reason"] for row in ended)):
-        said, was = _plain(reason), _plain(old)
-        if was and (said == was or min(len(said), len(was)) >= 20 and (said in was or was in said)):
+        if _same_words(reason, old):
             raise Refused(
                 "an_old_reason_is_not_a_new_answer",
-                f"Those are the words they gave for another main goal. Ask them how {node['title']} helps the one it sits under now, and save what they answer.",
+                f"Those are the words they gave for another main goal. Ask them how {node['title']} helps the one it sits under now, and save what they answer. {m.REASON_IS_SAID}",
                 "reason",
             )
 
@@ -459,6 +481,7 @@ def _node_work(tx, ctx, body, ai, key):
             {"title": _all_words(raw)},
         )  # a goal set aside needs a real date or the goal it follows; without either, every word given is kept as a note
     _refuse_a_label(typ, raw, ai)
+    _refuse_a_kept_reason_as_a_note(tx, typ, raw)
     if typ == "Note" and body.get("under"):
         raise Refused("a_note_sits_under_nothing", "A note is kept as said and sits under nothing.", "under")
     fields, problems = schema.parse(typ, raw, tx.query(gq.GUIDE_PATHS))
@@ -522,10 +545,13 @@ def _node_work(tx, ctx, body, ai, key):
     _refuse_an_old_reason(tx, bool(ai and around and node and not old), node, link["reason"])
     plans = fields.pop("obstacles", None)  # the plans are nodes, written by `setup_effects`
     fields = _days_as_schedule(fields)
+    answered = body.get("answers") or (
+        typ == "Note" and not node and setup_needs.asked_question(tx.query, ctx)
+    )  # the AI is never handed a question's number: a new Note answers the Note question `next` posed
     make = _change if node else _create
     node_id, event = make(tx, ctx, typ, node, fields, unknown, parent, link, old[0]["id"] if old else None, key)
-    if typ == "Note" and body.get("answers"):  # the note says which guide question it answers, as a link
-        _answers(tx, node_id, body["answers"])
+    if typ == "Note" and answered:  # the note says which guide question it answers, as a link
+        _answers(tx, node_id, answered)
     if holder:
         _move_centre(tx, ctx, node_id, holder)
     stored = _find(tx, node_id)

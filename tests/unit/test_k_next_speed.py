@@ -75,6 +75,10 @@ def test_start_with_another_goal_is_saved_on_settings_and_next_asks_about_that_g
         second = world.ai(
             {"type": "Goal", "fields": {"title": "Learn Portuguese", "role": "ring"}, "reason": "For the trip"}
         )["result"]["node"]["id"]
+        # w55: the guide first asks whether there are other goals; "No other goals" ends it
+        others = world.needs("ai")["next"]
+        none = next(a for a in others["alternatives"] if a["say"] == "No other goals")
+        assert world.ai(none["save"])["ok"] is True
         asked = world.needs("ai")["next"]
         assert asked["save"]["id"] == first, asked
         other = next(a for a in asked["alternatives"] if a["save"]["fields"]["start_goal"] == second)

@@ -331,7 +331,12 @@ def test_change_sends_one_change_successor_with_only_what_changed_and_cancel_sen
         lambda: phone.sent.of("change_successor")[1:] == [{"node_id": SECOND, "reason": "Seven is the table I own."}],
         6.0,
     ), phone.sent.writes()
-    got = next(c for c in read_node(url, FIRST)["chain"] if c["id"] == SECOND)
+
+    def stored():  # the request is sent before the server has stored it: wait for the stored reason, as the steps above do
+        return next(c for c in read_node(url, FIRST)["chain"] if c["id"] == SECOND)
+
+    assert wait_until(lambda: stored()["placement_reason"] == "Seven is the table I own.", 6.0), stored()
+    got = stored()
     assert (got["placement_reason"], got["placement_reason_source"]) == ("Seven is the table I own.", "person"), got
 
 

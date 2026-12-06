@@ -66,10 +66,6 @@ TOOLS = [
                 "under": {"type": "string", "description": "The id of the thing it sits under."},
                 "reason": {"type": "string", "description": "The person's words on why it sits under that thing."},
                 "square": {"type": "string", "description": "The name of the square it takes around its parent."},
-                "answers": {
-                    "type": "string",
-                    "description": "For a note: the number of the question it answers, as `next` gave it.",
-                },
             },
             "required": [],
         },

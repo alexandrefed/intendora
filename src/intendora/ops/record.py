@@ -195,7 +195,7 @@ def _landing_node(tx, typ, kind, state, rules_id):
     if kind == "done" and typ in ("Step", "Quest") and tx.query(q.WAITING_AGENT_DONES_ON, {"id": on})[0]["n"] > 0:
         raise Refused(
             "this_step_already_has_work_waiting_for_acknowledgement",
-            "An agent's Done on this Step is waiting for your acknowledgement. Acknowledge or reopen it first.",
+            "An agent's Done on this Step is waiting for your harvest. Harvest or reopen it first.",
             "node_id",
         )
     return on

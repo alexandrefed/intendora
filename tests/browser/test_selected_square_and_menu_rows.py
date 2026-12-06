@@ -12,7 +12,7 @@ What the tests pin (step 7 review findings 5, 6, 10, 11; page-fix brief item 5; 
   * A press on a Goal on the overview travels to its block and opens no panel and writes nothing. The Goal's panel opens from a
     small key `[data-action="goal_panel"]` (44 px) beside the arrows inside its block. Pressing the block's own Goal goes back to the
     overview and opens nothing. A Milestone or a Step still opens its panel from the overview.
-  * `Why`, `History` and `Mark delivered` are not in any panel; the menu has its `Awaiting your acknowledgement` and its `Settings` row (9a and 12a2 have their screens)
+  * `Why`, `History` and `Mark delivered` are not in any panel; the menu has its `Waiting for your harvest` and its `Settings` row (9a and 12a2 have their screens)
     (but the menu still opens, with `Setup questions`).
   * A service that runs the demo says `Demo data` on the grid page; one that does not, does not.
 """
@@ -396,10 +396,10 @@ def test_the_menu_has_its_awaiting_row_and_its_settings_row_with_agent_work_wait
             )
             assert names, "the menu opened with no row at all"
             # 9a's and 12a2's screens exist (test_acknowledge_page reads the first row, test_connect_ai_app the second): each row is in the menu once, Settings after Awaiting
-            assert len([n for n in names if n.startswith("Awaiting your acknowledgement")]) == 1, names
+            assert len([n for n in names if n.startswith("Waiting for your harvest")]) == 1, names
             assert names.count("Settings") == 1, names
             assert names.index("Settings") > next(
-                i for i, n in enumerate(names) if n.startswith("Awaiting your acknowledgement")
+                i for i, n in enumerate(names) if n.startswith("Waiting for your harvest")
             ), names
             assert any(n.startswith("Setup questions") for n in names), names  # must-allow: a row whose screen exists
         finally:

@@ -450,15 +450,19 @@ def test_the_walker_can_see_a_code_it_is_given():
 
 
 def test_the_book_keeps_no_code_in_clear():
+    # GR30: a live code is held in memory once, as shown, so the owner's own page can read it (`live`); no other spelling is held,
+    # and once the code is used nothing holds it.
     rig = Rig()
     codes = [rig.issue_code(f"txn-{n}", f"client-{n}") for n in range(5)]
     strings = list(_walk(rig.book))
     assert strings, "the walker found nothing in the book at all: it is not looking at its state"
     for code in codes:
-        for form in _forms(code):
+        for form in _forms(code) - {code}:
             assert not any(form in s for s in strings), f"{form} is held in clear"
+        assert sum(code in s for s in strings) == 1, f"{code} is held once, as shown"
     # a record per live sign-in must exist (a book that forgot everything would pass the check above)
     assert rig.book.check("txn-0", codes[0])[0] == "ok"
+    assert not any(codes[0] in s for s in _walk(rig.book)), "a used code is held no more"
 
 
 def test_the_book_keeps_no_code_in_clear_after_a_wrong_try_and_after_the_use():

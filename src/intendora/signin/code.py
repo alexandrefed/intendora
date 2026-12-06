@@ -1,6 +1,6 @@
 """The one-time sign-in code: one per pending sign-in, shown only through `show`, kept only as a SHA-256 digest.
 
-The rule: the code is never logged, never written to a file and never returned; a typed text is normalised (upper case, no spaces or dashes), hashed and compared with `hmac.compare_digest`. A code lives ten minutes, works once, dies after five wrong tries, and new codes are rationed per client and overall.
+The rule: the code is never logged and never written to a file; it is returned only by `live`, for the owner's own page on the local port (GR30), from memory; a typed text is normalised (upper case, no spaces or dashes), hashed and compared with `hmac.compare_digest`. A code lives ten minutes, works once, dies after five wrong tries, and new codes are rationed per client and overall.
 """
 
 import hashlib
@@ -56,6 +56,7 @@ class CodeBook:
             "expires_at": now + CODE_SECONDS,
             "wrong": 0,
             "label": label,
+            "shown": shown,
         }
         mine.append(now)
         self._all.append(now)
@@ -76,6 +77,16 @@ class CodeBook:
             self._show(f"The sign-in code for {record['label']} was tried wrong {MAX_WRONG} times and no longer works.")
             return "spent", 0
         return "wrong", left
+
+    def live(self):
+        """The codes that still work, as `(label, code, seconds left)`: memory only, so a used, spent or expired code is gone."""
+        now = self._clock()
+        found = []
+        for txn_id in list(self._records):
+            record = self._live(txn_id, now)
+            if record is not None:
+                found.append((record["label"], record["shown"], max(0, int(record["expires_at"] - now))))
+        return found
 
     def forget(self, txn_id):
         self._records.pop(txn_id, None)

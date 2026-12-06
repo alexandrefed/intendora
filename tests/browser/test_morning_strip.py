@@ -312,9 +312,11 @@ def test_the_strip_opens_on_the_first_thing_with_done_and_folds_the_lines_about_
                 "title": "Cook supper",
                 "minimum": "Boil an egg and eat it at the table.",
             }
-            assert [r for r in c.requests if r.method == "GET" and "/api/" in r.url] == [], (
+            assert [
+                r for r in c.requests if r.method == "GET" and "/api/" in r.url and "/api/signin-code" not in r.url
+            ] == [], (
                 "the first line must come with the day, not from a second read"
-            )
+            )  # GR30: the page's one read of the sign-in code is not a read of the day
             first = c.page.locator("#strip-first")
             assert first.count() == 1 and first.is_visible()
             text = " ".join(first.inner_text().split())
@@ -739,6 +741,8 @@ def test_the_strip_adds_no_polling_and_one_note_shown_is_all_the_page_sends_by_i
             assert len(c.requests) == settled, [(r.method, r.url) for r in c.requests[settled:]]
             assert len(c.strip_notes()) == 1
             assert [r for r in c.requests if r.method == "POST" and "note_shown" not in r.url] == []
-            assert [r for r in c.requests if r.method == "GET" and "/api/" in r.url] == []
+            assert [
+                r for r in c.requests if r.method == "GET" and "/api/" in r.url and "/api/signin-code" not in r.url
+            ] == []  # GR30: the sign-in code is read once at load, which settle_load has already waited for
         finally:
             c.close()

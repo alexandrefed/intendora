@@ -18,7 +18,7 @@ from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
-from intendora import model, queries, schema
+from intendora import addresses, model, queries, schema
 from intendora.mcp import build_mcp
 from intendora.mcp.auth import build_auth, public_base_url
 from intendora.ops import Invalid, guide_graph
@@ -106,6 +106,9 @@ def create_app(
     # The connector at /mcp; its own host protection is off because ServedHosts answers only the hosts this app serves.
     auth = build_auth(store, public_auth=public_auth, owner_github_id=owner_github_id, own_signin=own_signin)
     public = _public_address(own_signin, auth)
+    store.addresses = addresses.build(  # read_setup and /api/setup/state give these three
+        store, phones_base=own_signin.base_url.rstrip("/") if phones else None, connector=public
+    )
     connector = build_mcp(
         store, auth=auth, now=handlers.now, public_base=public.removesuffix("/mcp") if public else None
     ).http_app(path="/mcp", host_origin_protection=False)
@@ -142,6 +145,9 @@ def create_app(
     app.state.demo_grid = demo if isinstance(demo, str) else None
     app.state.own_signin = own_signin is not None
     app.state.phones = sessions
+    app.state.signin_codes = (
+        getattr(getattr(auth, "server", None), "codes", None) if own_signin is not None else None
+    )  # GR30
     app.state.public_address = public
     app.state.start_checks = tuple(start_checks)
     return app

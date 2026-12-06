@@ -33,6 +33,7 @@ import hashlib
 import json
 import logging
 import re
+from unittest.mock import patch
 
 import pytest
 from support_cli import HELD, all_events, loaded_path, rows, run
@@ -45,8 +46,8 @@ TOKEN_FORM = re.compile(r"^itd_[A-Za-z0-9_-]{43}$")
 ID_FORM = re.compile(r"^c-[0-9abcdefghjkmnpqrstvwxyz]{8}$")
 CHATGPT = "https://chatgpt.com/oauth/client.json"
 UNKNOWN_ID = "c-zzzzzzzz"
-UNAPPROVED = "This AI is not approved yet. Approve it in Intendora, under Connected AIs, then say go on."
-READ_ONLY_TEXT = "This AI may read but not write. Change it in Intendora, under Connected AIs."
+UNAPPROVED = "This AI is not approved yet, so nothing was saved. Open your Intendora app, Settings, Connected AIs, approve it, then say go on."
+READ_ONLY_TEXT = "This AI may read but not write, so nothing was saved. Open your Intendora app, Settings, Connected AIs, to let it write."
 DISCONNECTED_TEXT = "This AI was disconnected in Intendora."
 RO, GONE, UNKNOWN = "this_connection_is_read_only", "this_connection_was_disconnected", "this_connection_is_unknown"
 WEB, CLI, AGENT = {"Origin": ORIGIN}, {"Intendora-Client": "cli"}, {"Intendora-Agent": "helper"}
@@ -78,6 +79,13 @@ def make_token(store, name="Claude Code", **more):
 
 
 def make_oauth(store, subject="subject-1", name="ChatGPT", client_id=CHATGPT, provider="OpenAI", now=NOW_MON):
+    """An old record, read-only and waiting for approval, as every sign-in made one before GR30 (the owner's sign-in now approves at once)."""
+    with patch.object(mod("signin"), "PAIRING_APPROVES_WRITES", False):
+        return make_owner_oauth(store, subject, name, client_id, provider, now)
+
+
+def make_owner_oauth(store, subject="subject-1", name="ChatGPT", client_id=CHATGPT, provider="OpenAI", now=NOW_MON):
+    """What the owner's own sign-in makes today (GR30): approved at once and not read-only."""
     return mod("ops.connections").ensure_oauth_connection(
         store, client_id=client_id, subject=subject, name=name, provider=provider, now=now
     )
@@ -313,7 +321,42 @@ def test_an_oauth_connection_has_no_token_and_nothing_finds_it(store):
 
 
 # ================================================================ oauth connections
-def test_the_first_sign_in_creates_a_read_only_unapproved_oauth_connection(store):
+def test_gr30_the_owners_first_sign_in_is_approved_at_once_and_can_save(store):
+    record = make_owner_oauth(store)
+    assert record["read_only"] is False and record["approved_at"] and record["waiting_for_approval"] is False
+    assert stored(store, record["id"])["approved_at"] == record["approved_at"]
+    out = mod("ops.run").service_write(
+        store,
+        actor="agent:chatgpt",
+        via=f"ai:{record['id']}",
+        connection=record["id"],
+        work=lambda tx, _ctx: tx.query("CREATE (:Probe {k: 'x'})") or "done",
+        now=NOW_MON,
+    )
+    assert out and store.query("MATCH (p:Probe) RETURN count(p) AS n")[0]["n"] == 1
+
+
+def test_gr30_the_owners_sign_in_and_the_code_pairing_decide_by_the_same_rule(store):
+    owner = make_owner_oauth(store)
+    paired = mod("ops.connections").pair_connection(
+        store,
+        client_id="https://claude.ai/x",
+        name="Claude",
+        provider="Anthropic",
+        read_only=not mod("signin").PAIRING_APPROVES_WRITES,
+    )
+    assert (owner["read_only"], bool(owner["approved_at"])) == (paired["read_only"], bool(paired["approved_at"]))
+
+
+def test_gr30_an_old_read_only_record_still_refuses_with_the_plain_sentence(store):
+    cid = make_oauth(store)["id"]
+    err = refuse(lambda: store.transaction(lambda tx: mod("ops.connections").writer_check(tx.query, cid)), RO)
+    assert err.message == UNAPPROVED
+
+
+def test_the_first_sign_in_creates_a_read_only_unapproved_oauth_connection(
+    store,
+):  # an old record: GR30 made new ones approved
     record = make_oauth(store)
     assert ID_FORM.match(record["id"])
     assert (record["name"], record["slug"], record["kind"]) == ("ChatGPT", "chatgpt", "oauth")

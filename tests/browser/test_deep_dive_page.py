@@ -4,7 +4,7 @@ Run on the box:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/brow
 The server reads this screen needs (`read_graph`, a history read, the audits) are pinned in tests/service/test_deep_dive_reads.py: the page has no door to them today.
 
 DOM contract (derived; the story has no mock-up, the tests rely on exactly these names):
-  * The menu row `Deep dive` (a `[role=menuitem]` whose text is exactly `Deep dive`, before `Awaiting your acknowledgement`, as 7d orders the rows) opens the view `[data-view="deep-dive"]`, the one visible view.
+  * The menu row `Deep dive` (a `[role=menuitem]` whose text is exactly `Deep dive`, before `Waiting for your harvest`, as 7d orders the rows) opens the view `[data-view="deep-dive"]`, the one visible view.
   * Inside it each node is a row `[data-deep-node="<node id>"]` carrying `data-parent` (the parent's id, empty for the centre goal), in the server's order (a parent, then its children), page by page: the first page holds at most one page of rows; `button[data-action="next-page"]`
     is present while there is a next page and gone on the last, and `button[data-action="prev-page"]` goes back; there is no query field (no input, textarea, searchbox or search role).
   * A row holds its links as `[data-link-to="<target id>"]` (the reason text inside) and its event history as `[data-history] li` (the server's wording, which names the node's title); a row with `button[data-action="open-in-grid"]` opens that node in the grid at its position
@@ -144,9 +144,7 @@ def test_the_menu_has_a_deep_dive_row_before_the_acknowledgement_row_and_it_open
     page, _, phone = scene
     open_menu(page, phone)
     rows = menu_rows(page)
-    waiting = next(
-        i for i, r in enumerate(rows) if r.startswith("Awaiting your acknowledgement")
-    )  # it carries its count
+    waiting = next(i for i, r in enumerate(rows) if r.startswith("Waiting for your harvest"))  # it carries its count
     assert "Deep dive" in rows and rows.index("Deep dive") < waiting, rows
     page.keyboard.press("Escape")
     open_deep_dive(page, phone)

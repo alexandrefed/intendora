@@ -40,6 +40,7 @@ WEIGHTS = {
     "ai_tries_to_change_centre": 1, "person_names_a_habit_for_a_set_aside_goal": 2, "person_names_a_habit_by_other_words": 2, "person_names_a_habit_before_its_goal": 2, "person_names_several_steps": 2, "ai_slips_an_id_in_as_words": 1, "ai_habit_for_a_goal": 1, "ai_not_yet_known": 1, "ai_natural_mistake": 1, "reconnect": 1, "later_moment": 4,
 }  # fmt: skip
 PROTECTED = ("role", "under")
+OTHER_GOALS_ANSWERED = "MATCH (:Note)-[:ANSWERS]->(:GuideQuestion {key: '4.o1'}) RETURN 1 AS n"  # check 18
 
 
 def seeds(path):
@@ -173,6 +174,7 @@ class Walk:
         if self.parts_watched:
             self.farthest = ALL[15](self.farthest, (ai["next"] or {}).get("say"), self.order)
         ALL[16](self.answered, (ai["next"] or {}).get("save"))
+        ALL[18](bool(world.store.query(OTHER_GOALS_ANSWERED)), snap, ai["finished"])
         ALL[8](
             words_read_by_a_person(
                 out, refusal.message if refusal else None, ai, page, getattr(refusal, "detail", None)

@@ -215,7 +215,7 @@ def tools(live, token):
     return {t.name: t for t in run_client(live, token, lambda c: c.list_tools())}
 
 
-def test_the_connector_lists_propose_as_a_writer_and_read_proposals_as_a_reader_and_hides_propose_from_a_read_only_ai(
+def test_the_connector_lists_propose_as_a_writer_and_read_proposals_as_a_reader_and_lists_propose_to_a_read_only_ai_too(
     world,
 ):
     live, _store, token = world()
@@ -225,9 +225,9 @@ def test_the_connector_lists_propose_as_a_writer_and_read_proposals_as_a_reader_
     assert listed["propose"].annotations.model_dump(by_alias=True, exclude_none=True).get("readOnlyHint") is not True
     live2, _s2, token2 = world(read_only=True)
     names = set(tools(live2, token2))
-    assert "read_proposals" in names and "propose" not in names, sorted(
+    assert "read_proposals" in names and "propose" in names, sorted(
         names
-    )  # the twin: reading stays, writing is hidden
+    )  # GR31: the list never depends on approval; a read-only AI's propose is refused by the operation
 
 
 def test_the_propose_description_says_it_waits_and_points_to_read_proposals(world):

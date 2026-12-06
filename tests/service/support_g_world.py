@@ -25,6 +25,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from conftest import mod
@@ -36,8 +37,26 @@ NOT_YET_KNOWN = "Not yet known"
 # The one place the wording of read_setup lives for the tests (test_g_tools and test_one_message_server both read it).
 READ_SETUP_DESCRIPTION = "Where the person's setup stands, and where it starts when they say Set up my Intendora: their goals, Milestones, steps and Habits so far, what each still needs, and the next question."
 
+
 # Anything a person or an AI reads must hold none of these (check 8): a question id, a handle, a placeholder, a rule name, a failed render.
-QUESTION_ID = re.compile(r"\b[1-8]\.[0-9][0-9a-z]*\b|\bL\.[0-9]\b")
+def _guide_question_ids():
+    """Every question id the guide itself holds (sessions.json), letters after the dot included ("4.o1", "1.d1", "5.r"): a renamed id cannot slip past the shape."""
+    found, todo = set(), [json.loads(SESSIONS.read_text())]
+    while todo:
+        item = todo.pop()
+        if isinstance(item, dict):
+            if isinstance(item.get("id"), str) and re.fullmatch(r"[1-8L]\.[0-9a-z]+", item["id"]):
+                found.add(item["id"])
+            todo.extend(item.values())
+        elif isinstance(item, list):
+            todo.extend(item)
+    return found
+
+
+SESSIONS = Path(__file__).resolve().parents[2] / "src" / "intendora" / "content" / "sessions.json"
+QUESTION_ID = re.compile(
+    r"\b[1-8]\.[0-9a-z]+\b|\bL\.[0-9]\b|\b(?:" + "|".join(sorted(map(re.escape, _guide_question_ids()))) + r")\b"
+)
 LEAKS = (
     ("a question id", QUESTION_ID),
     ("a handle", re.compile(r"\bnew:[0-9a-z.]+")),
@@ -72,6 +91,7 @@ DATA_KEYS = (
     "patch",  # the page's own diff, with its key names
     "undo",
     "events",
+    "addresses",  # GR29: the app, connector and graph addresses are given as they are, when the person asks
 )
 
 

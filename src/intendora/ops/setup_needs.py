@@ -9,11 +9,11 @@ needs are complete. Nothing is stored about where the person is. `read` is the o
 import datetime
 import re
 
+from intendora import addresses, schedule
 from intendora import model as m
 from intendora import queries as q
-from intendora import schedule
 from intendora.content import shapes
-from intendora.ops import guide_graph, run, setup_schema
+from intendora.ops import Refused, connections, guide_graph, run, setup_schema
 from intendora.ops.setup_dates import date_words
 from intendora.queries import guide as gq
 
@@ -53,6 +53,7 @@ class _Graph:
 
     def __init__(self, nodes, links, settings=None):
         self.settings = {**(settings or {}), "id": "settings", "type": "Settings"}
+        self.asked = None  # the id of the question the read poses next; never leaves the server
         self.link_of = {link["from_id"]: link for link in links}
         self.views = {}
         for n in nodes:
@@ -218,7 +219,9 @@ def _reason(row, g):
     if old:  # GR25: a goal that was around the old main goal may join the old main goal's own block
         part = f"It's part of {old['title']}"
         choices.append(part)
-        alternatives.append({"say": part, "save": {"id": goal["id"], "under": old["id"], "reason": f"{part}."}})
+        alternatives.append(
+            {"say": part, "save": {"id": goal["id"], "under": old["id"], "reason": goal["reason_was"]}}
+        )  # w55: the link keeps the person's own earlier reason (K1, GR25); `old` exists only for a goal that holds one
     return {
         "say": f"The main goal is now {g.centre['title']}. How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later"
         + (f", or it can be part of {old['title']}." if old else "."),
@@ -274,14 +277,11 @@ def _new_save(question, goal, g):
         **({"role": role} if role else {}),
         **({"predecessor_id": goal["id"]} if question["entity"] == "successor_goal" else {}),
     }
-    save = {
+    return {  # the exact body `save` takes; a Note that answers a question is linked to it by the server (`asked_question`), never by a number the AI is handed
         "type": node_type,
         **({"fields": fields} if fields else {}),
         **({"under": under} if under else {}),
-    }  # the exact body `save` takes
-    if node_type == "Note":  # the person's words answer this question, as a note
-        save["answers"] = question["id"]
-    return save
+    }
 
 
 def _next(found, g, paths):
@@ -349,6 +349,9 @@ def _next(found, g, paths):
                 "save": {"id": goal["id"], "fields": {"habits_asked_on": g.today}},
             }
         ]
+    # a choice the guide gives ends a Note question: the Note that answers it, in the choice's words
+    if question["fills_type"] == "Note" and question.get("choices"):
+        out["alternatives"] = [{"say": c, "save": {**save, "fields": {"title": c}}} for c in question["choices"]]
     if part["id"] == "start":  # the person may start with another goal: its id is kept on Settings
         out["alternatives"] = [
             {"say": f"Start with {x['title']} instead", "save": {"id": "settings", "fields": {"start_goal": x["id"]}}}
@@ -496,6 +499,7 @@ def _state(query, g, guide, settings, today, focus):
     )  # in the first sitting the centre's own words come first (GR7)
     priority = None if focus or not g.centre or told_as_first or not reasonless else _reason(reasonless[0], g)
     required = required or (settings.get("setup_complete_on") is None and lacking is not None)
+    g.asked = found[0]["id"] if found and not priority else None  # the question `next` poses, for the server only
     nxt = (
         _next(found, g, guide["paths"])
         if found
@@ -513,16 +517,55 @@ def _state(query, g, guide, settings, today, focus):
 
 
 # ---------------------------------------------------------------- read
+CANNOT_SAVE = (
+    "Intendora cannot save anything from this AI right now: {why} Ask the person no setup question and collect no answers, "
+    "because they would be lost. Say this in one sentence: nothing can be saved yet; open your Intendora app, Settings, "
+    "Connected AIs, and approve this AI with writing allowed, then say go on. Ask nothing more until a save works."
+)
+
+
+def _cannot_save(query, caller):
+    """The refusal a save by `caller` would meet (GR31), as its plain sentence; None when it can save (the person on the page always can)."""
+    connection = caller.get("connection")
+    if not connection:
+        return None
+    try:
+        connections.writer_check(query, connection)
+    except Refused as refusal:
+        return refusal.message
+    return None
+
+
 def read(store, caller, *, now=None, goal=None):
-    """NEEDS as `caller` (`{actor, via, connection}`) reads it; with `goal`, `next` is that goal's own breakdown."""
-    return run.read(
+    """NEEDS as `caller` (`{actor, via, connection}`) reads it; with `goal`, `next` is that goal's own breakdown.
+
+    GR31: a connection that cannot save is given no question, only the words to stop and say why (`can_save` is false).
+    GR29: `addresses` carries the app, the connector and your graph, read from the app."""
+
+    def work(query, ctx):
+        why = _cannot_save(query, caller)
+        if why is not None:
+            return {
+                "can_save": False,
+                "start": CANNOT_SAVE.format(why=why),
+                "next": None,
+                "left": [],
+                "finished": False,
+            }
+        return read_state(query, ctx, goal)
+
+    out = run.read(
         store,
         actor=caller["actor"],
         via=caller["via"],
         connection=caller.get("connection"),
-        work=lambda query, ctx: read_state(query, ctx, goal),
+        work=work,
         now=now,
     )
+    found = addresses.of(store)
+    if out.get("can_save") is False and found.get("app"):
+        out = {**out, "start": f"{out['start']} The app is at {found['app']}"}
+    return {**out, "addresses": found}
 
 
 QUIET_DAY_LOOK_BACK = 62  # days after the first sitting the trigger looks at, at most
@@ -568,12 +611,12 @@ def _main_goal_changed(nodes, links):
             f" the answer is theirs, never an earlier reason. If it does not help, they set it aside for later with the choice shown with the question."
         )
     if kept:
-        say += f" The earlier reasons of {', '.join(kept)} are kept as history, not lost; the links they were on have ended."
+        say += f" The earlier reasons of {', '.join(kept)} are kept as history, not lost; the links they were on have ended. {m.REASON_IS_SAID}"
     return {"say": say, "under": under, "waiting": waiting, "ended_reasons_kept_for": kept}
 
 
-def read_state(query, ctx, goal=None):
-    """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them."""
+def _compute(query, ctx, goal):
+    """The nodes, the links, the graph and the state as the guide reads them."""
     nodes = [{**r["props"], "type": next(t for t in m.NODE_TYPES if t in r["labels"])} for r in query(gq.SETUP_NODES)]
     links = [
         {**r["props"], "type": r["type"], "from_id": r["from_id"], "to_id": r["to_id"]} for r in query(gq.SETUP_LINKS)
@@ -587,6 +630,18 @@ def read_state(query, ctx, goal=None):
     out = _state(
         query, g, guide_graph.load_current(query) or {"sessions": [], "paths": []}, settings, today, goal
     )  # the guide is the store's graph, read once; a store with none has nothing to ask
+    return nodes, links, g, out
+
+
+def asked_question(query, ctx):
+    """The id of the guide question the setup poses next, or None. Only the server holds it: a Note saved with no `answers` is linked to this question when it asks for a Note."""
+    _nodes, _links, g, out = _compute(query, ctx, None)
+    return g.asked if (out["next"] or {}).get("save", {}).get("type") == "Note" else None
+
+
+def read_state(query, ctx, goal=None):
+    """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them."""
+    nodes, links, g, out = _compute(query, ctx, goal)
     asked = (out["next"] or {}).get("say")
     changed = _main_goal_changed(nodes, links)
     start = " ".join(  # the one document opens with what is left and the words to ask, for the page and the AI alike

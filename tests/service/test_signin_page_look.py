@@ -80,7 +80,7 @@ def test_the_code_field_is_tuned_for_a_one_time_code(world):
         assert re.search(r"\bautofocus\b", tag), tag
         limit = re.search(r"""\bmaxlength=["']?(\d+)""", tag)
         assert limit and 9 <= int(limit.group(1)) <= 16, tag
-        assert "Type the code shown in the terminal where Intendora runs." in page.html
+        assert "Type the code shown on your Intendora page or in the terminal where Intendora runs." in page.html
 
 
 # ---------------------------------------------------------------- 3. nothing from outside

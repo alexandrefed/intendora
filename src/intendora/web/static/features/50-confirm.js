@@ -60,9 +60,9 @@ function evidenceItem(e) {
   const safe = typeof e.evidence === "string" && /^https?:\/\//i.test(e.evidence.trim());
   if (e.kind === "agent_work" && safe) {
     li.append(make("a", { href: e.evidence.trim(), target: "_blank", rel: "noopener noreferrer", text: e.title }));
-    li.append(make("span", { class: "meta", text: "Agent work, acknowledged" }));
+    li.append(make("span", { class: "meta", text: "Agent work, harvested" }));
   } else if (e.kind === "agent_work") {
-    li.append(make("span", { text: e.title }), make("span", { class: "meta", text: "Agent work, acknowledged" }));
+    li.append(make("span", { text: e.title }), make("span", { class: "meta", text: "Agent work, harvested" }));
   } else if (e.kind === "habit_record") {
     li.append(make("span", { text: e.title }), make("span", { class: "meta", text: e.date ? `Habit record, ${dateWord(e.date)}` : "Habit record" }));
   } else {
@@ -177,7 +177,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
     const lists = [
       ["evidence", "Evidence", (answer.evidence || []).map(evidenceItem)],
       ["open-work", "Still open", (answer.open_work || []).map((w) => plainItem(w.title))],
-      ["agent-work", "Waiting for your acknowledgement", (answer.awaiting_acknowledgement || []).map((w) => plainItem(w.title))],
+      ["agent-work", "Waiting for your harvest", (answer.awaiting_acknowledgement || []).map((w) => plainItem(w.title))],
       ["what-stays", "What stays", (answer.what_stays || []).map((w) => plainItem(w.title))],
     ];
     for (const [name, label, items] of lists) {

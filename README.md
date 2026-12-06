@@ -101,7 +101,7 @@ Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every pro
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.0.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.1.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 
@@ -129,11 +129,15 @@ ChatGPT Free and Microsoft Copilot do not accept connectors today. Use one of th
 
 ## Where the data lives
 
-- **Your grid:** one folder, named by `INTENDORA_HOME` if you set it, otherwise `~/Library/Application Support/Intendora` on macOS, `%APPDATA%\Intendora` on Windows, and `~/.local/share/intendora` on Linux. The store is the `store` folder inside it; backups and exports go beside it. Nothing leaves your computer except what your own AI app is shown through its tools.
+- **Your graph:** one folder, named by `INTENDORA_HOME` if you set it, otherwise `~/Library/Application Support/Intendora` on macOS, `%APPDATA%\Intendora` on Windows, and `~/.local/share/intendora` on Linux. The store is the `store` folder inside it; backups and exports go beside it. Nothing leaves your computer except what your own AI app is shown through its tools. When the setup is finished your AI tells you the three names and where each one is: the app (the page you open on your phone and add to your home screen, at its app address), the connector (the address your AI apps use, ending in `/mcp`, the connector address) and your graph (this folder). The app address is the public address when phones sign in there; if your page lives elsewhere (a Tailscale address, for example) set `INTENDORA_APP_URL` to it, an `http` or `https` address with no trailing path needed. When no app address is known, the AI says so and never guesses one.
 - **The committed demo stores:** `demo/store-build` and `demo/store-ohtani` in this repository, a few hundred kilobytes in all. They are only ever copied, never opened for writing by the demo.
 - **`intendora demo`:** a fresh copy of the chart each time, in `var/demo-store` inside the repository when you run it from a copy of the source, or in a `demo` folder inside the data folder above when installed (`INTENDORA_DEMO_VAR` names another place). The copy is replaced on the next run.
 - **`intendora demo` and the date:** it dates the copy to the machine's day; `INTENDORA_TODAY=YYYY-MM-DD` names another day (a malformed value stops the command and names the setting).
 - **`intendora start --demo`:** a separate `demo-store` folder beside your own `store`, with its own phone sign-ins. Your grid is never opened.
+
+### Connect other agents
+
+One connector address serves several AI apps: run `intendora connect <app>` for each one, and each shows you its own line to paste. Each app you connect can know where you are with your goals; connect more at any time.
 
 ## Built with AI, and when
 

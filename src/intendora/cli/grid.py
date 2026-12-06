@@ -111,7 +111,7 @@ def done(args):
         return code
     event = out["events"][0]
     when = " for yesterday" if args.yesterday else ""
-    waits = " It waits for acknowledgement." if actor.startswith("agent:") else ""
+    waits = " It waits for your harvest." if actor.startswith("agent:") else ""
     return _show(args, out, f"Recorded done{when} on {args.node_id} (event {event['id']}).{waits}")
 
 

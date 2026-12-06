@@ -5,6 +5,8 @@ disconnect, an empty store). The checks that read the old page's module files (`
 the screen is now Settings of the shell, pinned by tests/browser/test_connect_ai_app.py.
 """
 
+from unittest.mock import patch
+
 import pytest
 from support_record_and_patch import CLOCK_MON, ORIGIN, open_loaded
 
@@ -43,14 +45,15 @@ def test_the_person_reads_the_list_and_the_addresses_and_an_agent_reads_neither(
 
 def test_an_agent_cannot_connect_approve_or_disconnect_and_the_person_can(client, store):
     c = client(store, clock=CLOCK_MON, allowed_origins=[ORIGIN])
-    mod("ops.connections").ensure_oauth_connection(
-        store,
-        client_id="https://chatgpt.com/oauth/client.json",
-        subject="s-1",
-        name="ChatGPT",
-        provider="OpenAI",
-        now=CLOCK_MON,
-    )
+    with patch.object(mod("signin"), "PAIRING_APPROVES_WRITES", False):  # GR30: an old record, waiting for approval
+        mod("ops.connections").ensure_oauth_connection(
+            store,
+            client_id="https://chatgpt.com/oauth/client.json",
+            subject="s-1",
+            name="ChatGPT",
+            provider="OpenAI",
+            now=CLOCK_MON,
+        )
     (waiting,) = c.get("/api/connections", headers=WEB).json()["connections"]
     refused = [
         c.post("/api/ops/connect_ai", json={"name": "Helper", "idempotency_key": "k-1"}, headers=AGENT),

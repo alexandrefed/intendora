@@ -138,7 +138,7 @@ def test_the_new_tools_are_listed_with_their_hints_for_a_writer_and_the_reads_fo
         assert hints.get("idempotentHint") is True and hints.get("readOnlyHint") is not True, (name, hints)
     reader = sorted(tools_of(world(read_only=True)))
     assert "read_daily_question" in reader and "read_audits" in reader, reader
-    assert "note_daily_question_asked" not in reader and "set_low_capacity" not in reader, reader
+    assert "note_daily_question_asked" in reader and "set_low_capacity" in reader, reader  # GR31: every tool, always
 
 
 # ---------------------------------------------------------------- the daily question: refusals first, each beside its twin

@@ -49,7 +49,9 @@ def test_with_sunrise_set_the_page_paints_sunrise_at_load_and_asks_for_nothing_b
             )
             assert p.poll(lambda: background(p) == rgb(TOKENS["sunrise-iu"])), (background(p), TOKENS["sunrise-iu"])
             p.settle()
-            beyond = [x for x in api_paths(p) if x not in ("/api/day", "/api/ops/note_shown")]
+            beyond = [
+                x for x in api_paths(p) if x not in ("/api/day", "/api/ops/note_shown", "/api/signin-code")
+            ]  # GR30: the one read of the sign-in code
             assert beyond == [], f"requests at load beyond the day read: {beyond}"
         finally:
             p.close()
@@ -66,7 +68,9 @@ def test_with_the_default_nothing_is_set_and_the_squares_keep_the_ember_stops_an
             assert p.poll(lambda: background(p) == rgb(TOKENS["ember-iu"])), background(p)
             assert p.page.evaluate("document.documentElement.dataset.palette || ''") in ("", "ember")
             p.settle()
-            beyond = [x for x in api_paths(p) if x not in ("/api/day", "/api/ops/note_shown")]
+            beyond = [
+                x for x in api_paths(p) if x not in ("/api/day", "/api/ops/note_shown", "/api/signin-code")
+            ]  # GR30: the one read of the sign-in code
             assert beyond == [], f"requests at load beyond the day read: {beyond}"
         finally:
             p.close()

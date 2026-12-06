@@ -13,6 +13,7 @@ after `Approve` is the screen's status line. The service and the helpers are tho
 
 import re
 from datetime import datetime
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -45,9 +46,10 @@ SENTENCE = "Done. In {}, refresh this connector's tools so it can save your answ
 def waiting_other(store, name, subject):
     """An AI of another client than ChatGPT, waiting for approval."""
     provider = mod("ops.connections").provider_for(OTHER_CLIENT, name)
-    return mod("ops.connections").ensure_oauth_connection(
-        store, client_id=OTHER_CLIENT, subject=subject, name=name, provider=provider, now=NOW
-    )
+    with patch.object(mod("signin"), "PAIRING_APPROVES_WRITES", False):  # GR30: an old record, read-only and waiting
+        return mod("ops.connections").ensure_oauth_connection(
+            store, client_id=OTHER_CLIENT, subject=subject, name=name, provider=provider, now=NOW
+        )
 
 
 def screen_text(p):

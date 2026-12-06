@@ -78,7 +78,7 @@ from support_public_sign_in import (
 from conftest import mod
 
 PLAIN_TOKEN = "static-plain-client-token-DO-NOT-LEAK-ddd444"
-UNAPPROVED_TEXT = "This AI is not approved yet. Approve it in Intendora, under Connected AIs, then say go on."
+UNAPPROVED_TEXT = "This AI is not approved yet, so nothing was saved. Open your Intendora app, Settings, Connected AIs, approve it, then say go on."
 
 
 # ---------------------------------------------------------------- build_auth
@@ -404,11 +404,12 @@ def approve(store, connection_id, read_only=False):
     )
 
 
-def test_the_owner_lists_the_read_tools_and_not_the_write_tool_before_he_approves_the_ai(stand):
+def test_gr31_the_owner_lists_every_tool_even_before_he_approves_the_ai(stand, monkeypatch):
+    monkeypatch.setattr(mod("signin"), "PAIRING_APPROVES_WRITES", False)  # an old record, waiting for approval
     _s, live = stand()
     (first,) = session(live, OWNER_TOKEN, "list")
     assert "read_method_guide" in first and "peek" in first
-    assert "note" not in first, "a connection that may not write must not be offered a writing tool"
+    assert "note" in first, "GR31: the list never depends on approval, so an approval needs no reconnect"
 
 
 def test_another_account_and_no_account_see_nothing_and_are_refused_every_call(stand):
@@ -434,7 +435,9 @@ def test_the_owner_is_whoever_the_owner_setting_names(stand):
     assert listing == [] and isinstance(exc, Exception) and OWNER_REFUSAL in str(exc)
 
 
-def test_the_first_public_call_makes_one_read_only_unapproved_connection_and_acts_as_it(stand):
+def test_the_first_public_call_makes_one_approved_connection_that_may_write_and_acts_as_it(
+    stand,
+):  # GR30: it was read-only and unapproved
     s, live = stand()
     assert oauth_connections(s) == []
     first, second = session(live, OWNER_TOKEN, "peek", "peek")
@@ -443,7 +446,7 @@ def test_the_first_public_call_makes_one_read_only_unapproved_connection_and_act
     assert made["id"].startswith("c-") and caller["connection"] == made["id"]
     assert caller["via"] == f"ai:{made['id']}"
     assert caller["actor"] == f"agent:{made['slug']}"
-    assert made["kind"] == "oauth" and made["read_only"] is True and not made.get("approved_at")
+    assert made["kind"] == "oauth" and made["read_only"] is False and made.get("approved_at")
     assert made["oauth_client_id"] == OWNER_CLIENT and made["oauth_subject"] == OWNER_ID
     assert (
         made["name"] == "chatgpt.com" and made["provider"] == "OpenAI"
@@ -456,7 +459,18 @@ def test_the_first_public_call_makes_one_read_only_unapproved_connection_and_act
     assert connections(s) == oauth_connections(s), "the sign-in made nothing but its own connection"
 
 
-def test_a_signed_in_ai_is_read_only_until_the_person_approves_it_then_may_write(stand):
+def test_gr30_the_owners_signed_in_ai_writes_at_once_with_no_approval(stand):
+    s, live = stand()
+    wrote, listing = session(live, OWNER_TOKEN, "note", "list")
+    (made,) = oauth_connections(s)
+    assert wrote["caller"]["connection"] == made["id"] and "note" in listing
+    assert made.get("approved_at") and made["read_only"] is False and made.get("last_write_at")
+
+
+def test_an_old_signed_in_ai_is_read_only_until_the_person_approves_it_then_may_write(
+    stand, monkeypatch
+):  # GR30: a record made before it
+    monkeypatch.setattr(mod("signin"), "PAIRING_APPROVES_WRITES", False)
     s, live = stand()
     guide, exc = session(live, OWNER_TOKEN, "read_method_guide", "note")
     assert guide["guide"], "reading works at once"
@@ -477,7 +491,7 @@ def test_a_signed_in_ai_is_read_only_until_the_person_approves_it_then_may_write
     approve(s, made["id"], read_only=True)
     exc, listing = session(live, OWNER_TOKEN, "note", "list")
     assert isinstance(exc, Exception) and refusal_in(exc)["rule"] == "this_connection_is_read_only"
-    assert "note" not in listing
+    assert "note" in listing, "GR31: the list does not change with approval"
 
 
 def test_a_disconnected_signed_in_ai_is_not_made_again_by_its_next_call(stand):
@@ -507,7 +521,7 @@ def test_two_clients_of_the_owner_are_two_connections_and_a_client_with_no_host_
     assert set(by_client) == {OWNER_CLIENT, PLAIN_CLIENT}
     assert (by_client[OWNER_CLIENT]["name"], by_client[OWNER_CLIENT]["provider"]) == ("chatgpt.com", "OpenAI")
     assert by_client[PLAIN_CLIENT]["name"] == "AI"
-    assert all(c["read_only"] is True and not c.get("approved_at") for c in by_client.values())
+    assert all(c["read_only"] is False and c.get("approved_at") for c in by_client.values())  # GR30
 
 
 def test_a_private_token_and_a_signed_in_token_are_two_doors_into_one_connector(stand):
