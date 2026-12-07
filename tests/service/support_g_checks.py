@@ -345,6 +345,16 @@ def check_18_other_goals_asked(question_answered, snap, finished):
         raise Violation(18, "the read says finished and the person was never asked whether there are other goals")
 
 
+def check_19_closing_words(start, finished, said_before):
+    """GR33: the read that first says `finished` carries the closing words for the AI to say: the app's address to open on the phone and add to the home screen (or plainly that it is not known), and that other agents can connect. `said_before` is whether an earlier read already said them."""
+    if not finished or said_before:
+        return
+    text = start or ""
+    where = "home screen" in text or "does not know its own address" in text
+    if not (where and "connect other agents" in text):
+        raise Violation(19, f"the read says finished and its words lack the closing: {text[-300:]!r}")
+
+
 ALL = {
     13: check_13_named_steps_saved,
     "1b": check_1b_named_habits_exist,
@@ -352,7 +362,7 @@ ALL = {
     5: check_5_saved_is_the_stored_node, 6: check_6_flags_on_the_centre, 7: check_7_agree, 8: check_8_no_code,
     9: check_9_habit_has_a_goal, 14: check_14_finished_means_complete, 15: check_15_part_never_moves_back,
     16: check_16_answered_not_asked_again, 17: check_17_the_answer_fits_what_next_asks,
-    18: check_18_other_goals_asked,
+    18: check_18_other_goals_asked, 19: check_19_closing_words,
 }  # fmt: skip
 
 ID_LIKE = re.compile(r"^[a-z][a-z0-9-]{1,63}$")

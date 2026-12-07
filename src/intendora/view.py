@@ -3,7 +3,9 @@
 The wording lives here and nowhere else, so it is unit-tested in one place.
 """
 
-COUNTED = frozenset({"habit", "step", "quest"})  # the types whose square shows a count (square.js has the same set)
+COUNTED = frozenset(
+    {"habit", "step", "quest", "milestone"}
+)  # the types whose square shows a count (square.js has the same set)
 
 
 def label(state):

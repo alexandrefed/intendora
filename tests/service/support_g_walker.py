@@ -74,6 +74,9 @@ class Walk:
         self.farthest = None  # the farthest first-sitting part asked since then (check 15)
         self.parts_watched = False  # the walker's own random actions open new nodes in earlier parts: only the end game, which answers `next` alone, is watched
         self.order = [p["title"] for p in mod("content").load_script()["sessions"] if p["moment"] == "first_sitting"]
+        self.repeats_nothing = (
+            random.Random(f"{path}-{seed}-repeats-nothing").random() < 0.4
+        )  # GR34: some people repeat nothing for the start pillar; its own draw, so no other walk's words move
         self.client = None
         if http:
             from starlette.testclient import TestClient
@@ -87,7 +90,11 @@ class Walk:
     @classmethod
     def around(cls, world, rng, person):
         """The AI of a test that has its own store: it answers `next` through `finish`, with no checks after the calls and no hand on the world's life."""
-        return cls(None, 0, person.path, world=world, rng=rng, person=person, checked=False)
+        walk = cls(None, 0, person.path, world=world, rng=rng, person=person, checked=False)
+        walk.repeats_nothing = (
+            False  # a finished store of a test has Habits; the random walks and the GR34 tests choose to repeat nothing
+        )
+        return walk
 
     def close(self):
         if self.client is not None:
@@ -161,7 +168,17 @@ class Walk:
             others = [n.get("title") for n in snap.nodes if n["id"] != node["id"] and n.get("title") not in parent]
             ALL[5](out["result"].get("saved"), stored, others)
         ALL[6](snap, self.flags)
+        closing_said = bool(world.state()["settings"].get("closing_said_on"))
+        if closing_said and not getattr(
+            self, "closing_checked", False
+        ):  # an AI save of this step recorded the words: its answer carries them
+            if door == "ai" and out is not None and name in ("save", "remove"):
+                ALL[19]((out.get("result") or {}).get("start"), True, False)
+            self.closing_checked = True
         ai, page = world.needs("ai"), world.needs("page")
+        if not closing_said:  # else the first finished read of the setup carries them
+            ALL[19](ai.get("start"), ai["finished"], False)
+            self.closing_checked = getattr(self, "closing_checked", False) or ai["finished"]
         self._ai_read = (len(world.calls), world.clock, ai)  # the next step reads this again while nothing has moved
         page_next, home_say = page["next"], NOT_READ
         if self.client is not None:
@@ -237,11 +254,19 @@ class Walk:
         if nxt is None:
             return False
         role = self.role_for_a_new_goal(nxt["save"])
-        body = body_for(self.world, self.person, nxt["save"], role=role)
+        body = self.nothing_repeats(nxt) or body_for(self.world, self.person, nxt["save"], role=role)
         if self.checked:
             self.answers(nxt, body)
         self.call("ai", "save", body)
         return True
+
+    def nothing_repeats(self, nxt):
+        """GR34: the person says nothing repeats for the goal (the Habits question offers that answer): the AI saves it as a Note in their words, which answers the question as not yet known."""
+        if not self.repeats_nothing or not any(
+            a["say"] == "Nothing repeated for this goal yet" for a in nxt.get("alternatives") or []
+        ):
+            return None
+        return {"type": "Note", "fields": {"title": self.person.unique("Nothing repeats for this one")}}
 
     def page_answers(self):
         nxt = self.world.needs("page")["next"]
@@ -268,7 +293,7 @@ class Walk:
         """[(node, field name)] for every field the setup read says a node still lacks: the read's own nodes and their `needs` (plain words), taken back to the field whose words they are."""
         found = []
         for n in self.world.needs("ai")["nodes"]:
-            fields = {f.name: f for f in mod("model").SCHEMA[n["type"]].fields}
+            fields = {f.name: f for f in mod("ops.setup_schema").fields_of(n["type"])}
             for words in n["needs"]:
                 name = next((k for k, f in fields.items() if f.words == words), None)
                 if name is not None:
@@ -497,7 +522,7 @@ class Walk:
     def ai_not_yet_known(self):
         options = []
         for n in self.nodes():
-            for f in mod("model").SCHEMA[n["type"]].fields:
+            for f in mod("ops.setup_schema").fields_of(n["type"]):
                 if (
                     f.not_yet_known
                     and f.kind != "choice"

@@ -205,6 +205,7 @@ def advice_shown(tmp_path, rings, chosen_on=None):
         for _ in range(rings - sum(1 for n in state if n["type"] == "Goal" and n.get("role") == "pillar")):
             body = body_for(world, world.person, {"type": "Goal", "role": "pillar"}, role="pillar")
             body["reason"] = world.person.unique("it helps")
+            body["fields"]["lasting"] = True
             world.ai(body)
         if chosen_on:
             world.page({"id": centre, "fields": {"goals_chosen_on": chosen_on}})

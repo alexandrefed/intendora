@@ -203,19 +203,29 @@ def _goal(c, n, path):
     centre = n.get("centre") is True
     c.boolean(n.get("centre"), f"{path}.centre")
     c.boolean(n.get("live"), f"{path}.live")
+    c.boolean(n.get("lasting"), f"{path}.lasting")
     if centre:
         _need_text(
             c, n, path, "test_of_done", "the_centre_needs_a_test_of_done", "The centre goal needs a test of done."
         )
+    elif n.get("lasting") is False and n.get("role") != "later":  # GR37: a finishing pillar has its finish line
+        _need_text(
+            c,
+            n,
+            path,
+            "test_of_done",
+            "a_finishing_pillar_needs_a_test_of_done",
+            "A finishing pillar needs a test of done.",
+        )
     elif n.get("role") != "later" and not n.get(
         "predecessor_id"
-    ):  # a pillar: the Milestones under it carry the finish lines; a goal that follows another is not one
+    ):  # a lasting pillar: the Milestones under it carry the finish lines; a goal that follows another is not one
         for key in ("test_of_done", "target_date"):
             if n.get(key) is not None:
                 c.add(
                     f"{path}.{key}",
                     "a_pillar_has_no_test_of_done",
-                    "A pillar has no test of done or date: the Milestones under it carry the finish lines.",
+                    "A lasting pillar has no test of done or date: the Milestones under it carry the finish lines.",
                 )
     else:
         c.text(n.get("test_of_done"), f"{path}.test_of_done")
@@ -328,6 +338,7 @@ def _milestone(c, n, path):
         c.add(f"{path}.target_date", "a_milestone_needs_a_date", "A milestone needs a target date.")
     c.day(n.get("target_date"), f"{path}.target_date")
     c.day(n.get("floor_date"), f"{path}.floor_date")
+    c.integer(n.get("daily_target"), f"{path}.daily_target", low=0)  # GR37: how many steps of it a day, 1 when absent
     for key in ("floor", "stretch"):
         c.text(n.get(key), f"{path}.{key}")
 

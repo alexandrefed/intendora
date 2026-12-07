@@ -31,7 +31,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const pendingSlot = (node) => (node.type === "habit" ? (node.time_slots || []).find((s) => s.status === "pending") || null : null);
 
 export function doneWord(node) {
-  if (node.type === "quest") return "Done next step";
+  if (node.type === "quest" || node.type === "milestone") return "Done next step";
   const slots = node.time_slots || [];
   if (node.type === "habit" && slots.length) {
     const slot = pendingSlot(node) || slots[0];

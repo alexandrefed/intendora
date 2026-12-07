@@ -22,3 +22,11 @@ GOALS_BROKEN_DOWN = (
     "WHERE r.ended_at IS NULL AND c.archived_at IS NULL AND (c:Milestone OR c:Step) "
     "RETURN DISTINCT g.id AS id"
 )
+
+# ---- Statements of the Milestone's square (GR37).
+MILESTONE_ITEMS = (
+    "MATCH (c:Node)-[r:SUPPORTS]->(p:Node:Milestone) "
+    "WHERE p.id IN $ids AND r.ended_at IS NULL AND r.position IS NOT NULL AND c.archived_at IS NULL "
+    "RETURN p.id AS milestone, c.id AS child, c.title AS title, labels(c) AS labels, r.position AS position "
+    "ORDER BY p.id, r.position, c.id"
+)  # GR37: what a Milestone's square works through, in planned order: its Steps and its Quests, by position (a Quest's Steps come from QUEST_STEPS)

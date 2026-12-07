@@ -683,7 +683,7 @@ def test_a_waiting_step_successor_with_no_link_takes_no_events(mon, store):
     good(record(mon, "done", "s-placed"))  # twin: its predecessor, which has a square, is accepted
 
 
-def test_a_milestone_successor_is_refused_for_its_type_before_its_waiting(client, tmp_path):
+def test_a_milestone_successor_is_refused_for_its_waiting_now_that_a_milestone_takes_a_done(client, tmp_path):
     import json
 
     from conftest import DEMO
@@ -693,7 +693,9 @@ def test_a_milestone_successor_is_refused_for_its_type_before_its_waiting(client
         mod("loader").load_grid(s, json.loads(DEMO.read_text()), now=LOADED_AT)
         c = client(s, label="t", allowed_origins=[ORIGIN], clock=CLOCK_MON)
         before = counts(s)
-        bad(record(c, "done", "m-dinner-party-2"), 422, "events_are_for_quests_steps_and_habits")
+        bad(
+            record(c, "done", "m-dinner-party-2"), 409, "a_node_waiting_for_its_turn_takes_no_events"
+        )  # GR37: a Milestone takes a Done, so its type is no longer what refuses
         assert counts(s) == before
     finally:
         s.close()

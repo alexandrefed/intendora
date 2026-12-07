@@ -94,11 +94,11 @@ function question(next, send, state, saveNode) {
   const card = el("div", null, { class: "sq-box" });
   const text = el("p", next.say, { class: "stext", "data-say": "" });
   const choosing = next.save.field === "goals_chosen_on"; // 4.5 and 4.9: each goal is ring or later, then the day is recorded on the centre
-  const pathLines = next.save.field === "path"; // GR32: the path is the setup's pick; the page shows each path's line and a key to take it, never an empty box
+  const pathLines = next.save.field === "path" || next.save.field === "path_kept_on"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
   const input = choosing ? goalRoles(state, saveNode) : pathLines ? { node: document.createDocumentFragment(), value: () => null } : inputFor(next);
   const message = el("p", null, { class: "sstatus", role: "status" });
   const keys = el("div", null, { class: "skeys" });
-  if (pathLines) for (const other of next.alternatives || []) input.node.append(el("p", other.line, { class: "sremind", "data-path-line": "" }), key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
+  if (pathLines) for (const other of next.alternatives || []) input.node.append(...(other.line ? [el("p", other.line, { class: "sremind", "data-path-line": "" })] : []), key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
   else keys.append(key(WORDS.next, () => {
     const value = input.value();
     if (value !== null) return send(value, message);

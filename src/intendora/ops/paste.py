@@ -66,7 +66,7 @@ def read_paste_prompt(store, body, *, actor, via, now=None, connection=None, cen
     """The prompt to copy into a chat assistant: where the setup stands, the next question and the shape of the answer to paste back."""
     del body, now, centre
     _the_person_in_the_app(actor, via, connection)
-    needs = setup_needs.read(store, {"actor": actor, "via": via, "connection": connection})
+    needs = setup_needs.read(store, {"actor": actor, "via": via, "connection": connection}, record=False)
     nxt = (needs["next"] or {}).get("say") or "Nothing is waiting: ask what the person wants to add."
     where = "\n".join(f"- {n['type']} {n['title']} ({n['id']})" for n in needs["nodes"]) or "- nothing yet"
     prompt = f"I am setting up Intendora, my goal grid. Please ask me the next question, one at a time, and write my answers as the saves of one block.\n\nWhat is stored:\n{where}\n\nThe next question: {nxt}\n\nAnswer with one JSON block of this shape, and nothing I have not said: {SHAPE}"
@@ -107,7 +107,9 @@ def paste_answer(store, body, *, actor, via, now=None, connection=None, centre=N
             "saved": said,
             "repairs": repairs,
             "refused": refused,
-            "next": setup_needs.read(store, {"actor": actor, "via": via, "connection": connection})["next"],
+            "next": setup_needs.read(store, {"actor": actor, "via": via, "connection": connection}, record=False)[
+                "next"
+            ],
         },
     }
 

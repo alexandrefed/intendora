@@ -6,6 +6,8 @@ Goal `test_of_done` is never NOT NULL: a pillar has none.
 """
 
 import json
+import re
+from datetime import date
 
 import intendora
 from intendora import content
@@ -133,6 +135,32 @@ def _proposals_to_pillars(tx, ctx):
             tx.query(q.UPDATE_PROPOSAL, {"id": row["id"], "props": {"payload_json": to_json(after)}})
 
 
+_DAY_WORDS = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def migrate_lasting(tx):
+    """GR37: each pillar takes `lasting`. A pillar whose finish line 0.3.2 moved into a Note (the Note's text starts with the pillar's title, then ` · `) gets
+    that line back as its test of done, and its date when the Note holds one, and is a finishing pillar (`lasting` false); the Note stays. Every other pillar is lasting."""
+    tx.query("MATCH (n:Goal {role: 'pillar'}) WHERE n.lasting IS NULL SET n.lasting = true RETURN count(n) AS n")
+    for row in tx.query(
+        "MATCH (n:Goal {role: 'pillar'}) WHERE n.test_of_done IS NULL AND n.target_date IS NULL RETURN n.id AS id, n.title AS title ORDER BY n.id"
+    ):
+        for note in tx.query(
+            "MATCH (x:Note) WHERE x.title STARTS WITH $prefix RETURN x.title AS title ORDER BY x.id",
+            {"prefix": f"{row['title']} \u00b7 "},
+        ):
+            words = note["title"][len(row["title"]) + 3 :].split(" \u00b7 ")
+            day = words.pop() if words and _DAY_WORDS.match(words[-1]) else None
+            line = " \u00b7 ".join(words).strip()
+            if not line:
+                continue  # a note that holds only a date gives no finish line: the pillar stays a lasting one
+            props = {"test_of_done": line, "lasting": False}
+            if day:
+                props["target_date"] = date.fromisoformat(day)
+            tx.query("MATCH (n:Goal {id: $id}) SET n += $props RETURN n.id AS id", {"id": row["id"], "props": props})
+            break
+
+
 def _carries(after_json, reason):
     try:
         return json.loads(after_json or "null").get("placement_reason") == reason
@@ -145,6 +173,7 @@ MIGRATIONS = {
     3: guide_graph.migrate_seed,
     4: obstacles.migrate_text_to_nodes,
     5: migrate_pillars,
+    6: migrate_lasting,
 }
 
 

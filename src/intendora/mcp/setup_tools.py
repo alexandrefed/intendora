@@ -6,7 +6,7 @@ What the AI saves is final at once; the main goal and where things sit change in
 
 from intendora import model as m
 from intendora.mcp import Tool
-from intendora.ops import setup_needs, setup_save
+from intendora.ops import setup_needs, setup_save, setup_schema
 
 _ANNOTATIONS = {"destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
 
@@ -34,7 +34,7 @@ def remove(store, caller, id=None):
 
 
 _FIELDS = "; ".join(
-    f"for a {name}: " + ", ".join(f"{f.name} ({f.words})" for f in row.fields) for name, row in m.SCHEMA.items()
+    f"for a {name}: " + ", ".join(f"{f.name} ({f.words})" for f in setup_schema.fields_of(name)) for name in m.SCHEMA
 )
 
 TOOLS = [

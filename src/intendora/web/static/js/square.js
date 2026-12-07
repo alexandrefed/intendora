@@ -13,7 +13,7 @@ const TYPE_ICON = {
   goal: "target",
 };
 const FLAT_STATES = new Set(["parked", "resting"]);
-const COUNTED = new Set(["habit", "step", "quest"]);
+const COUNTED = new Set(["habit", "step", "quest", "milestone"]);
 // A Milestone's own neutral face: the neutral start colour a little toward the panel surface (proposition C of the mock-ups).
 const MILESTONE_TOWARD_PANEL = 0.35;
 const GOAL_LIT = 0.09; // the top of a goal's face is its colour a little toward white

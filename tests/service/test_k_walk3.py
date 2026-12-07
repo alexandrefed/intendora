@@ -14,7 +14,10 @@ CENTRE = {
 
 
 def goal(world, title, role="pillar"):
-    out = world.ai({"type": "Goal", "fields": {"title": title, "role": role}, "reason": f"{title} helps the 50K"})
+    kind = {"lasting": True} if role == "pillar" else {}
+    out = world.ai(
+        {"type": "Goal", "fields": {"title": title, "role": role, **kind}, "reason": f"{title} helps the 50K"}
+    )
     return out["result"]["node"]["id"]
 
 
@@ -146,7 +149,7 @@ def test_the_page_may_keep_a_note_whatever_it_starts_with(world):
 
 def test_the_question_after_the_first_goal_tells_the_ai_to_ask_for_other_goals_and_the_start_goal(world):
     world.ai({"type": "Goal", "fields": CENTRE})
-    world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
+    world.ai({"id": "settings", "fields": {"path": "kept_as_it_is", "path_kept_on": "2026-12-07"}})
     world.ai({"id": "finish-the-trail-des", "fields": {"told_as": "My own words"}})
     goal(world, "Endurance base")
     others = world.needs("ai")["next"]  # w55: the other goals are their own question, then the start goal is asked

@@ -92,10 +92,10 @@ def confirm_achieved(store, body, *, actor, via, now=None, connection=None, cent
             raise Refused(
                 "only_a_goal_or_milestone_is_confirmed", "Only a Goal or a Milestone is confirmed.", "node_id"
             )
-        if typ == "Goal" and props.get("role") == "pillar":
+        if typ == "Goal" and m.lasting_pillar(props):  # GR37: only a finishing pillar is reached
             raise Refused(
                 "a_pillar_is_never_confirmed",
-                "A pillar is never reached: confirm one of its Milestones instead.",
+                "A lasting pillar is never reached: confirm one of its Milestones instead.",
                 "node_id",
             )
         if props.get("status") == "achieved" or props.get("achieved_at") is not None:

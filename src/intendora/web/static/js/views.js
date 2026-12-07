@@ -155,13 +155,22 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
       next.append(make("span", "label", "Next Step"), document.createTextNode(` ${node.next_step.title}`));
       el.append(next);
     }
-    if ((node.actions || []).includes("done") && node.type !== "goal" && node.type !== "milestone") {
+    if ((node.actions || []).includes("done") && node.type !== "goal") {
       const done = button("done", doneWord(node));
       done.addEventListener("click", (e) => {
         e.stopPropagation();
         perform("done", writeFor("done", node));
       });
       el.append(done);
+    }
+    if (node.type === "milestone" && node.ready && !node.next_step && (node.actions || []).includes("confirm_achieved")) {
+      // GR37: nothing is left to do on a Milestone's square, so it offers Confirm reached (the confirmation sheet is the page's own)
+      const reached = button("done", "Confirm reached");
+      reached.addEventListener("click", (e) => {
+        e.stopPropagation();
+        reached.dispatchEvent(new CustomEvent("confirm-achieved", { bubbles: true, detail: { node_id: node.node_id, direct: true } }));
+      });
+      el.append(reached);
     }
     if (goalBtn) el.append(goalBtn);
   }
@@ -496,7 +505,7 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
     fact("important", n.important ? "Important" : "Not important");
     fact("urgent", n.urgent ? "Urgent" : "Not urgent");
     const state = nodeOf(n.id);
-    if (state && ["step", "habit", "quest"].includes(state.type) && state.target > 0) fact("count", `${state.done_today} of ${state.target} today`);
+    if (state && ["step", "habit", "quest", "milestone"].includes(state.type) && state.target > 0) fact("count", `${state.done_today} of ${state.target} today`);
     if (n.type === "Quest") {
       if (n.daily_target) fact("pace", `Pace: ${n.daily_target} a day`);
       fact("delivered", n.delivered_at ? "Delivered" : "Not delivered yet");

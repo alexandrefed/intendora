@@ -8,6 +8,7 @@ needs are complete. Nothing is stored about where the person is. `read` is the o
 
 import datetime
 import re
+import urllib.parse
 
 from intendora import addresses, schedule
 from intendora import model as m
@@ -18,7 +19,12 @@ from intendora.ops.setup_dates import date_words
 from intendora.queries import guide as gq
 
 FIRST_SITTING = "first_sitting"
-BLOCK_NOTE = "Save every milestone, step or habit the person names as its own node under its goal, at once, including later ones whose date is not yet known."
+BLOCK_NOTE = (
+    "Save every Habit, Step, Quest or Milestone the person names as its own node under its goal, at once, as the kind it is, including later ones whose date is not yet known. "
+    "Say the kind in one line, and ask how each helps the goal: the person's words are its reason. A Habit repeats and stays under the pillar; a Step is one action the person does himself in a few minutes; "
+    "a Quest is a short series with a result; a Milestone is a finish line someone could check, with a date. If one action alone reaches a finish line, it is a Step. "
+    "Work that is a project, a backlog, an agent's job, longer than a few minutes or done by others is not a Step: say it belongs in the person's own to-do list, with a note of which Milestone it serves, and do not call any tool for it now."
+)
 START_NOTE = (
     "First ask whether there are other pillars around the main goal, and create each as said with its reason, one more round only if they have more. "
     "Then ask which pillar to start with, even when there is only one, and save it with one of the choices shown. "
@@ -27,7 +33,7 @@ START_NOTE = (
 SAY_NEXT = "Say this next, in these words:"
 CLARITY_LINE = (
     "This setup is for clarity: the main goal, its pillars and a few blocks properly built. Solving the work comes right after it; "
-    "during the setup, never start a task, write a prompt for another agent or plan the work. Asked for advice on the work, answer in three lines at most, "
+    "during the setup, never start a task or write a prompt for another agent. Proposing the order of the person's own few-minute Steps is planning and is allowed; doing the work waits. Asked for advice on the work, answer in three lines at most, "
     "then go on with the next setup question. A task the person raises is saved where it belongs, as a step in its block or as a note in their words. "
     "What the person agrees to is saved with save at once, never proposed."
 )
@@ -35,6 +41,16 @@ WAITING_PROPOSALS = (
     "{n} things were proposed earlier and wait in Proposals, where neither the setup nor the grid shows them. "
     "Read the waiting proposals, offer each back once in its words, and save with save what the person says yes to, with the reason they give. This is said once."
 )
+CLOSING_LINE = 'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} on your phone and add it to your home screen."'
+NO_ADDRESS_LINE = (
+    "The setup is finished. Say that your setup is saved, and plainly that Intendora does not know its own address yet, "
+    "so you cannot give a link to open on the phone; never make one up."
+)
+LOCAL_CLOSING_LINE = (
+    'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} in a browser on this computer; '
+    'that address opens only on this computer, not on a phone."'
+)
+AGENTS_LINE = ' Say once, in these words: "You can connect other agents to Intendora, so they know where you are with your goals, if you want to."'
 NOTES_LINE = "Words that answer no question are saved as a note, in the person's words, one thing said per note."
 ADVICE = "Few at a time works better; it is your choice."
 DATE_NOTE = "A date said as a week or a month is saved as that month (YYYY-MM), never as a day the person did not say."
@@ -64,6 +80,8 @@ class _Graph:
     def __init__(self, nodes, links, settings=None):
         self.settings = {**(settings or {}), "id": "settings", "type": "Settings"}
         self.asked = None  # the id of the question the read poses next; never leaves the server
+        self.asked_part = None  # the id of the part that question belongs to; never leaves the server
+        self.asked_unknown = None  # `{id, field, question}` when the question asked takes `not yet known` and a Note answers it so; never leaves the server
         self.link_of = {link["from_id"]: link for link in links}
         self.views = {}
         for n in nodes:
@@ -125,6 +143,8 @@ def _how_asked(row):
     choices = {"square": list(shapes.POSITION_NAMES), "weekdays": [*m.WEEKDAYS, "daily"]}.get(
         row.kind, list(row.choices)
     )
+    if row.kind == "bool":
+        choices = list(setup_schema.LASTING_WORDS)
     choices = [
         c.replace("_", " ") for c in choices
     ]  # plain words; the save takes them back (`setup_schema` reads a space as an underscore)
@@ -133,7 +153,7 @@ def _how_asked(row):
 
 
 def _row(node_type, field):
-    return {f.name: f for f in m.SCHEMA[node_type].fields}.get(field)
+    return {f.name: f for f in setup_schema.fields_of(node_type)}.get(field)
 
 
 # ---------------------------------------------------------------- moments
@@ -284,6 +304,33 @@ def _new_save(question, goal, g):
     }
 
 
+def _reviews_said(g):
+    """The review Habits were made when the day was saved: said once, in front of the question where the next part starts."""
+    weekly = next(iter(g.of("Habit", role="weekly_review")), None)
+    monthly = next(iter(g.of("Habit", role="monthly_revision")), None)
+    if not (weekly and monthly):
+        return ""
+    day = (weekly.get("schedule_weekdays") or [""])[0]
+    first = monthly.get("schedule_weekday") or day
+    return f"Your weekly review is on {day}, and a monthly revision on the first {first} of each month. "
+
+
+def _with_why(text, g, paths):
+    """GR37: `[why]` in the path question is the reason the setup took the path it did, in the path's own words."""
+    path = next((p for p in paths if p["key"] == g.settings.get("path")), None)
+    return text.replace("[why]", (path or {}).get("because") or "of what you have said")
+
+
+def _keep_or_change(paths, g):
+    """GR37: the path question is asked once: keep it (the day is recorded) or change it (the other paths, each with its line)."""
+    change = (
+        {"say": f"Change it: {p['name']}", "line": p["says"], "save": {"id": "settings", "fields": {"path": p["key"]}}}
+        for p in paths
+        if p["key"] != g.settings.get("path")
+    )
+    return [{"say": "Keep it", "save": {"id": "settings", "fields": {"path_kept_on": g.today}}}, *change]
+
+
 def _next(found, g, paths):
     question, target, field, _required, part, goal = found
     node_type = question["fills_type"]
@@ -293,7 +340,7 @@ def _next(found, g, paths):
         save = {"id": target["id"], "field": field}
         if question["entity"] == "habit":
             node_type = "Goal"  # a Habit's questions are drawn from the Goal's table: plain text, as the page has always had them
-    text = _words(question["text"], g, goal)
+    text = _words(_with_why(question["text"], g, paths), g, goal)
     who = (
         f"For {target['title']}: "
         if target and target.get("title") and target["id"] != (g.centre or {}).get("id")
@@ -315,18 +362,11 @@ def _next(found, g, paths):
         "save": save,
         **_how_asked(row),
     }
-    if (
-        field == "grid_time_and_place"
-    ):  # the review Habits were made when the day was saved: say so once, here, where the next part starts
-        weekly = next(iter(g.of("Habit", role="weekly_review")), None)
-        monthly = next(iter(g.of("Habit", role="monthly_revision")), None)
-        if weekly and monthly:
-            day = (weekly.get("schedule_weekdays") or [""])[0]
-            first = monthly.get("schedule_weekday") or day
-            out["say"] = (
-                f"Your weekly review is on {day}, and a monthly revision on the first {first} of each month. "
-                + out["say"]
-            )
+    if field == "grid_time_and_place":
+        out["say"] = _reviews_said(g) + out["say"]
+    if field == "path_kept_on":
+        out.pop("ai_note", None)  # the date note belongs to a date; this question's own note follows
+        out["alternatives"] = _keep_or_change(paths, g)
     if field == "path":  # the AI picks one of the guide's four paths and says its line; no list is shown
         names = " ".join(f'If {p["name"]}: say "{p["says"]}"' for p in paths)
         out["ai_note"] = f"{_words(question['ai_note'], g, goal)} {names}"
@@ -382,7 +422,7 @@ def _node_out(view, g, needs):
         "fields": {  # the node as Relate holds it: every field of its type that has a value, and the link's reason
             **{
                 f.name: _plain(view[f.name], month=f.name == "target_date" and view.get("date_precision") == "month")
-                for f in m.SCHEMA[view["type"]].fields
+                for f in setup_schema.fields_of(view["type"])
                 if f.name != "title" and view.get(f.name) not in (None, "", [])
             },
             **({"reason": view["reason"]} if view.get("reason") else {}),
@@ -401,7 +441,7 @@ def _empty(rows, nodes, g):
             empty.setdefault(r["target"], {})[field] = row.words if row else "why it helps the main goal"
     for v in nodes:
         empty.setdefault(v["id"], {}).update({n: _row(v["type"], n).words for n in _unasked(v)})
-        order = [f.name for f in m.SCHEMA[v["type"]].fields]
+        order = [f.name for f in setup_schema.fields_of(v["type"])]
         empty[v["id"]] = dict(
             sorted(empty[v["id"]].items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 99)
         )
@@ -503,6 +543,15 @@ def _state(query, g, guide, settings, today, focus):
     priority = None if focus or not g.centre or told_as_first or not reasonless else _reason(reasonless[0], g)
     required = required or (settings.get("setup_complete_on") is None and lacking is not None)
     g.asked = found[0]["id"] if found and not priority else None  # the question `next` poses, for the server only
+    g.asked_part = found[4]["id"] if found and not priority else None
+    g.asked_unknown = (  # GR34: a question that takes `not yet known` and is open until its goal says it was asked: a Note saved now answers it so
+        {"id": found[5]["id"], "field": found[0]["when_field"], "question": found[0]["id"]}
+        if found and not priority and found[5] and found[0].get("accepts_not_yet_known") and found[0].get("when_field")
+        and found[0].get("when_value") == ""
+        else {"id": found[1]["id"], "field": found[2], "question": found[0]["id"], "unknown": True}  # GR37: a later Step's date, not yet known
+        if found and not priority and found[1] and found[1].get("type") == "Step" and found[2] == "due_date" and found[0].get("accepts_not_yet_known")
+        else None
+    )  # fmt: skip
     nxt = (
         _next(found, g, guide["paths"])
         if found
@@ -539,10 +588,11 @@ def _cannot_save(query, caller):
     return None
 
 
-def read(store, caller, *, now=None, goal=None):
+def read(store, caller, *, now=None, goal=None, record=True):
     """NEEDS as `caller` (`{actor, via, connection}`) reads it; with `goal`, `next` is that goal's own breakdown.
 
     GR31: a connection that cannot save is given no question, only the words to stop and say why (`can_save` is false).
+    `record` False is a read that hands only `next` on (a save's answer): the words it holds are not said to anyone, so none is recorded as said.
     GR29: `addresses` carries the app, the connector and your graph, read from the app."""
 
     def work(query, ctx):
@@ -555,9 +605,9 @@ def read(store, caller, *, now=None, goal=None):
                 "left": [],
                 "finished": False,
             }
-        return read_state(query, ctx, goal, offered)
+        return read_state(query, ctx, goal, offered, found.get("app"))
 
-    offered = []
+    offered, found = {}, addresses.of(store)
     out = run.read(
         store,
         actor=caller["actor"],
@@ -566,19 +616,19 @@ def read(store, caller, *, now=None, goal=None):
         work=work,
         now=now,
     )
-    if offered and caller["via"].startswith("ai:"):  # said to an AI: record it in the graph, so no read says it again
+    if (
+        record and offered and caller["via"].startswith("ai:")
+    ):  # said to an AI: record it in the graph, so no read says it again
         run.service_write(
             store,
             actor=caller["actor"],
             via=caller["via"],
             connection=caller.get("connection"),
-            work=lambda tx, ctx: tx.query(
-                "MATCH (s:Settings {key: 'settings'}) SET s.proposals_offered_on = $day RETURN s.key AS key",
-                {"day": ctx.today().isoformat()},
+            work=lambda tx, _ctx: tx.query(
+                "MATCH (s:Settings {key: 'settings'}) SET s += $said RETURN s.key AS key", {"said": offered}
             ),
             now=now,
         )
-    found = addresses.of(store)
     if out.get("can_save") is False and found.get("app"):
         out = {**out, "start": f"{out['start']} The app is at {found['app']}"}
     return {**out, "addresses": found}
@@ -649,26 +699,125 @@ def _compute(query, ctx, goal):
     return nodes, links, g, out
 
 
+def asked_note_question(query, ctx):
+    """`(question id, part id, unknown)`: the id of the guide question the setup poses next when it asks for a Note (else None), the id of the part that question is in (None when no question is posed), and, when the question posed takes `not yet known`, `{id, field, question}`: the goal and the field a Note saved now sets (GR34). Only the server holds them."""
+    _nodes, _links, g, out = _compute(query, ctx, None)
+    note = (out["next"] or {}).get("save", {}).get("type") == "Note"
+    return (g.asked if note else None), g.asked_part, g.asked_unknown
+
+
 def asked_question(query, ctx):
     """The id of the guide question the setup poses next, or None. Only the server holds it: a Note saved with no `answers` is linked to this question when it asks for a Note."""
+    return asked_note_question(query, ctx)[0]
+
+
+def _waiting_proposals(query, ctx, out):
+    """GR32: what the person agreed to earlier and an AI proposed: offered back once, while the first sitting is open."""
+    if not out["left"] or ctx.settings.get("proposals_offered_on"):
+        return 0
+    return sum(1 for r in query(q.LIST_PROPOSALS) if r["props"].get("status") == "waiting")
+
+
+def _heard_first(query, ctx, out):
+    """GR34: the line the person must hear, put in front of the next question's own words: the proposals offered back (GR37: the path is a question of its own).
+    `(lines, said)`: `said` holds the Settings property that records it, written only when a save answers that question, never on a read."""
+    if out["next"] is None:
+        return [], {}
+    today, lines, said = ctx.today().isoformat(), [], {}
+    waiting = _waiting_proposals(query, ctx, out)
+    if waiting:
+        lines.append(WAITING_PROPOSALS.format(n=waiting))
+        said["proposals_offered_on"] = today
+    return lines, said
+
+
+def _answers_the_question(next_step, body, unknown):
+    """The save `body` is an answer to the question `next_step` poses: it names a node the question (or one of its keys) saves to, or is the kind of new node it asks for."""
+    for save in [next_step["save"], *(a["save"] for a in next_step.get("alternatives") or [])]:
+        if save.get("id") and body.get("id") == save["id"]:
+            return True
+        if not save.get("id") and not body.get("id") and body.get("type") == save.get("type"):
+            return True
+    return bool(unknown) and not body.get("id") and body.get("type") == "Note"
+
+
+def heard_by_answer(query, ctx, body):
+    """GR34: the Settings properties to record as said when the AI's save `body` answers the question that carried a line: `{}` when none did."""
+    if ctx.settings.get("proposals_offered_on") or not any(
+        r["props"].get("status") == "waiting" for r in query(q.LIST_PROPOSALS)
+    ):
+        return {}
     _nodes, _links, g, out = _compute(query, ctx, None)
-    return g.asked if (out["next"] or {}).get("save", {}).get("type") == "Note" else None
+    lines, said = _heard_first(query, ctx, out)
+    return said if lines and _answers_the_question(out["next"], body, g.asked_unknown) else {}
 
 
-def read_state(query, ctx, goal=None, offered=None):
+def _closing_lines(out, settings, today, address, said):
+    """GR33: when the setup is finished, the app's address and, once, that other agents can connect. `said` collects the Settings property to record."""
+    return _closing(settings, today, address, said) if out["finished"] else []
+
+
+def _closing(settings, today, address, said):
+    """The closing words as a list of one line: the app's address (or that it is not known) and the other-agents sentence. None once said on an earlier day."""
+    given = settings.get("closing_said_on")
+    if given is not None and str(given)[:10] != today:
+        return []
+    if given is None:
+        said["closing_said_on"] = today
+    local = urllib.parse.urlparse(address or "").hostname in (
+        "localhost",
+        "127.0.0.1",
+        "::1",
+    )  # a local address opens on this computer only
+    line = (LOCAL_CLOSING_LINE if local else CLOSING_LINE).format(address=address) if address else NO_ADDRESS_LINE
+    return [line + AGENTS_LINE]
+
+
+def closing_after_save(store, caller, *, now=None):
+    """GR33: the words a save that finishes the setup hands back (the same closing words `read` carries), or None when this save did not finish it.
+    Said to an AI, they are recorded as said, so a read on the same day still shows them and none on a later day does."""
+    found = addresses.of(store)
+    said = {}
+
+    def work(query, ctx):
+        _nodes, _links, _g, out = _compute(query, ctx, None)
+        if not out["finished"] or out["next"] is not None:
+            return None
+        return " ".join(_closing(ctx.settings, ctx.today().isoformat(), found.get("app"), said))
+
+    words = run.read(
+        store, actor=caller["actor"], via=caller["via"], connection=caller.get("connection"), work=work, now=now
+    )
+    if words and said and caller["via"].startswith("ai:"):
+        run.service_write(
+            store,
+            actor=caller["actor"],
+            via=caller["via"],
+            connection=caller.get("connection"),
+            work=lambda tx, _ctx: tx.query(
+                "MATCH (s:Settings {key: 'settings'}) SET s += $said RETURN s.key AS key", {"said": said}
+            ),
+            now=now,
+        )
+    return words or None
+
+
+def read_state(query, ctx, goal=None, offered=None, address=None):
     """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them.
 
-    `offered` is a list the read appends to when it hands out the line of the waiting proposals, so the caller can record that it was said."""
+    `offered` is a dict the read adds to with the Settings property that records the closing words it handed out, so the caller can record that they were said.
+    GR34: the proposals line goes in front of `next.say`; a save that answers that question records it, a read never does."""
     nodes, links, g, out = _compute(query, ctx, goal)
-    asked = (out["next"] or {}).get("say")
     changed = _main_goal_changed(nodes, links)
-    waiting = (  # GR32: what the person agreed to earlier and the AI proposed; offered back once, while the first sitting is open
-        sum(1 for r in query(q.LIST_PROPOSALS) if r["props"].get("status") == "waiting")
-        if out["left"] and not ctx.settings.get("proposals_offered_on")
-        else 0
-    )
-    if waiting and offered is not None:
-        offered.append(waiting)
+    lines, _said = _heard_first(query, ctx, out)
+    if (
+        lines
+    ):  # GR34: in front of the question's own words, for the page and the AI alike; nothing is recorded by a read
+        out = {**out, "next": {**out["next"], "say": " ".join([*lines, out["next"]["say"]])}}
+    asked = (out["next"] or {}).get("say")
+    spoken = _closing_lines(
+        out, ctx.settings, ctx.today().isoformat(), address, offered if offered is not None else {}
+    )  # the page shows the same words
     start = " ".join(  # the one document opens with what is left and the words to say, for the page and the AI alike
         [
             *(
@@ -679,8 +828,8 @@ def read_state(query, ctx, goal=None, offered=None):
                 if out["left"]
                 else []
             ),
-            *([WAITING_PROPOSALS.format(n=waiting)] if waiting else []),
             *([changed["say"]] if changed else []),
+            *spoken,
             *([f"{SAY_NEXT} {asked}"] if asked else []),
         ]
     )

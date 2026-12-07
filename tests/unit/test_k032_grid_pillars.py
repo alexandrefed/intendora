@@ -1,4 +1,4 @@
-"""GR32: a grid file has no `ongoing`; a pillar (a goal that is not the centre and not set aside for later) has no test of done or date; the centre still needs its test of done. The demo grids carry each pillar's old line as a Milestone under it."""
+"""GR32: a grid file has no `ongoing`; a lasting pillar (a goal that is not the centre, not set aside for later and not marked `lasting: false`, GR37) has no test of done or date; the centre still needs its test of done. The demo grids carry each pillar's old line as a Milestone under it."""
 
 import copy
 import json

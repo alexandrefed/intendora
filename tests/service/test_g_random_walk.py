@@ -54,6 +54,9 @@ from support_g_checks import (
 from support_g_checks import (
     check_17_the_answer_fits_what_next_asks as c17,
 )
+from support_g_checks import (
+    check_19_closing_words as c19,
+)
 from support_g_walker import MAX_TO_FINISH, SEEDS, Walk
 from support_g_world import PATHS, field_of
 
@@ -216,6 +219,18 @@ def test_check_14_finished_without_a_piece_of_the_setup_fails_and_the_whole_setu
     c14(
         after_a_change, {"path": "kept_as_it_is"}, True
     )  # GR8: the start goal went with the old main goal; the read falls back to the first ring goal
+
+
+def test_check_19_a_finished_read_without_the_closing_words_fails_and_the_closing_passes():
+    closing = 'Say this, in these words: "Open https://x.example on your phone and add it to your home screen." Say once, in these words: "You can connect other agents to Intendora."'
+    no_address = 'Intendora does not know its own address yet. Say once, in these words: "You can connect other agents to Intendora."'
+    c19(closing, True, False)
+    c19(no_address, True, False)
+    c19("Not finished.", False, False)  # nothing is claimed
+    c19("The setup is saved.", True, True)  # an earlier read already said them
+    breaks(19, c19, "The setup is saved.", True, False)
+    breaks(19, c19, "Open https://x.example and add it to your home screen.", True, False)  # no other agents sentence
+    breaks(19, c19, None, True, False)
 
 
 def test_check_15_a_part_asked_after_a_later_part_fails_and_a_re_ask_after_a_centre_change_passes():

@@ -89,14 +89,17 @@ EXPECT = {
         ["Resting", "Ready to confirm"],
     ),
     "m-ready": (
-        {"diamond"},
-        {"notch", "ticks", "check", "over", "count", "hourglass"},
+        {
+            "diamond",
+            "check",
+        },  # GR37: its Steps were done today, so its square shows done for today beside Ready to confirm
+        {"notch", "ticks", "over", "count", "hourglass"},
         ["Ready to confirm"],
         ["Important", "Urgent", "Resting"],
     ),
     "m-plain": (
-        {"notch", "ticks"},
-        {"check", "over", "count", "diamond", "hourglass"},
+        {"notch", "ticks", "count"},  # GR37: a Milestone with a Step to do counts it, 0/1, as a Quest does
+        {"check", "over", "diamond", "hourglass"},
         ["Important", "Urgent"],
         ["Ready to confirm"],
     ),

@@ -42,14 +42,20 @@ def world(tmp_path):
 
 
 def goal(world, title):
-    out = world.ai({"type": "Goal", "fields": {"title": title, "role": "pillar"}, "reason": f"{title} helps the 50K"})
+    out = world.ai(
+        {
+            "type": "Goal",
+            "fields": {"title": title, "role": "pillar", "lasting": True},
+            "reason": f"{title} helps the 50K",
+        }
+    )
     return out["result"]["node"]["id"]
 
 
 def at_the_start_question(world):
     """The centre, its path and words, two pillars with their reasons and the answer that there are no others: the next question is 4.7."""
     centre = world.ai({"type": "Goal", "fields": CENTRE})["result"]["node"]["id"]
-    world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
+    world.ai({"id": "settings", "fields": {"path": "kept_as_it_is", "path_kept_on": "2026-12-07"}})
     world.ai({"id": centre, "fields": {"told_as": "My own words"}})
     pillars = {goal(world, "Endurance base"): "Endurance base", goal(world, "Downhill skills"): "Downhill skills"}
     none = next(a for a in world.needs("ai")["next"]["alternatives"] if a["say"] == "No other goals")
@@ -70,7 +76,7 @@ def a_waiting_proposal(world, parent):
 
 # ---------------------------------------------------------------- the guide holds nothing a pillar cannot have
 @pytest.mark.parametrize("path", ["no_goal", "many_goals", "one_goal", "direction"])
-def test_no_question_of_any_walk_asks_a_pillar_for_a_test_of_done_or_a_date(tmp_path, path):
+def test_no_question_of_any_walk_asks_a_pillar_for_a_date_or_a_lasting_pillar_for_a_test_of_done(tmp_path, path):
     world = World.open(tmp_path / f"walk-{path}")
     rng, person = random.Random(f"k032-{path}"), Person(random.Random(f"k032-{path}"), path)
     asked = []
@@ -80,10 +86,17 @@ def test_no_question_of_any_walk_asks_a_pillar_for_a_test_of_done_or_a_date(tmp_
             break
         asked.append(needs["next"]["save"])
         answer_next(world, rng, person)
-    pillars = {n["id"] for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar"}
+    nodes = world.state()["nodes"]
+    pillars = {n["id"] for n in nodes if n["type"] == "Goal" and n.get("role") == "pillar"}
     world.close()
     assert pillars, "the walk made no pillar, so it shows nothing"
-    wrong = [s for s in asked if s.get("id") in pillars and s.get("field") in ("test_of_done", "target_date")]
+    finishing = {n["id"] for n in nodes if n.get("lasting") is False}
+    wrong = [
+        s
+        for s in asked
+        if s.get("id") in pillars
+        and (s.get("field") == "target_date" or s.get("field") == "test_of_done" and s["id"] not in finishing)
+    ]
     assert wrong == []
 
 
@@ -165,7 +178,7 @@ def test_the_block_part_no_longer_says_an_ai_helps_most_here():
 
 # ---------------------------------------------------------------- the three faults of the first chat
 def test_5_1_tells_the_ai_each_thing_is_saved_as_what_it_is_one_by_one_a_repeated_one_as_a_habit(world):
-    first = "Unlike the list of pillars, each thing named here is saved at once as what it is, in their words, one save each; never one note. Something the person repeats (every day, every week: a morning run) is saved straight away as a Habit under the pillar; everything else is saved as a Milestone."
+    first = "Unlike the list of pillars, each thing named here is saved at once as what it is, in their words, one save each; never one note. Each is saved as the kind it is, and you say the kind in one line: something the person repeats (every day, every week: a morning run) is a Habit under the pillar;"
     assert first in questions_of(script())["5.1"]["ai_note"]
     stored = world.store.query("MATCH (q:GuideQuestion {key: '5.1'}) RETURN q.ai_note AS note")
     assert not stored or first in stored[0]["note"]
@@ -215,16 +228,18 @@ def test_a_waiting_proposal_is_offered_back_while_the_first_sitting_is_open(worl
     )
 
 
-def test_the_waiting_line_is_said_to_the_ai_once_and_the_page_reading_does_not_use_it_up(world):
-    """GR32: the waiting proposals are offered back once: a read by the page leaves the line for the AI, the AI's own read records it, no read says it again."""
+def test_the_waiting_line_leads_the_next_question_and_counts_as_said_when_an_ai_save_answers_it(world):
+    """GR34: the waiting proposals are offered back once, inside the next question's words; no read records it, the AI save that answers that question does."""
     pillars = at_the_start_question(world)
     a_waiting_proposal(world, next(iter(pillars)))
-    assert WAITING in world.needs("page")["start"]
-    assert WAITING in world.needs("page")["start"]
-    assert WAITING in world.needs("ai")["start"]
+    for door in ("page", "page", "ai", "ai"):
+        assert world.needs(door)["next"]["say"].startswith("1 " + WAITING.split(",")[0]), world.needs(door)["next"][
+            "say"
+        ]
+    assert not world.state()["settings"].get("proposals_offered_on")
+    answer_next(world, random.Random(1), Person(random.Random(1), "one_goal"))
     assert world.state()["settings"].get("proposals_offered_on")
-    assert WAITING not in world.needs("ai").get("start", "")
-    assert WAITING not in world.needs("page").get("start", "")
+    assert WAITING not in world.needs("ai")["next"]["say"] and WAITING not in world.needs("page").get("start", "")
 
 
 def test_a_saved_node_with_the_title_and_parent_of_a_waiting_proposal_closes_it_as_confirmed(world):

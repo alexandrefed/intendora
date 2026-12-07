@@ -37,7 +37,8 @@ HANGING_ON_CENTRE = (
 )
 THE_RING = "MATCH (g:Goal {role: 'pillar'}) RETURN g.id AS id, g.title AS title ORDER BY g.created_at, g.id"
 AI_LABEL = re.compile(
-    r"^\s*(not now,? later|later|someday|parked|idea|note|dream|maybe)\s*[:\-\u2013\u2014]", re.IGNORECASE
+    r"^\s*(not now,? later|later|someday|parked|idea|note|dream|maybe|not yet known)\s*[:\-\u2013\u2014(]",
+    re.IGNORECASE,
 )
 BREAKDOWN_TYPES = ("Milestone", "Step", "Habit")  # what a breakdown makes, GR22
 
@@ -231,7 +232,7 @@ def _move_centre(tx, ctx, new_id, old_id):
         {"id": new_id},
     )
     tx.query(  # a goal that was never the main goal asks where the person is again; one that was already said it
-        "MATCH (s:Settings {key: 'settings'}), (g:Goal {id: $id}) WHERE g.was_centre IS NULL SET s.path = null RETURN count(s) AS n",
+        "MATCH (s:Settings {key: 'settings'}), (g:Goal {id: $id}) WHERE g.was_centre IS NULL SET s.path = null, s.path_kept_on = null RETURN count(s) AS n",
         {"id": new_id},
     )
     _leave(tx, ctx, _find(tx, new_id))
@@ -275,7 +276,7 @@ def _refuse(problems, candidates=None, rule="this_needs_more_before_it_is_saved"
 
 def _words(node, parent):
     """What the node holds now, in words, from the node as stored: only the fields its type has, with no code name."""
-    own = {f.name for f in m.SCHEMA[node["type"]].fields} - {"title"}
+    own = {f.name for f in schema.fields_of(node["type"])} - {"title"}
 
     def said(k, v):
         if k in m.DATE_KEYS:
@@ -288,7 +289,11 @@ def _words(node, parent):
             else v
         )
 
-    shown = [f"{k.replace('_', ' ')} {said(k, v)}" for k, v in node.items() if k in own and v not in (None, "", [])]
+    shown = [
+        schema.LASTING_WORDS[not v] if k == "lasting" else f"{k.replace('_', ' ')} {said(k, v)}"
+        for k, v in node.items()
+        if k in own and v not in (None, "", [])
+    ]
     where = f" under {parent['title']}" if parent else ""
     reason = (parent or {}).get("link", {}).get("reason")
     if reason:
@@ -358,7 +363,13 @@ def _work(tx, ctx, body, ai, key):
     if work is _node_work:
         _check_body(body)
     joined = _part_of_the_old_main_goal(tx, ctx, body) if work is _node_work else None
+    heard = (
+        setup_needs.heard_by_answer(tx.query, ctx, body) if ai else {}
+    )  # GR34: the lines in front of the question this save answers
     result, written = (joined, []) if joined else work(tx, ctx, body, ai, key)
+    if heard:
+        tx.query("MATCH (s:Settings {key: 'settings'}) SET s += $said RETURN s.key AS key", {"said": heard})
+        ctx = dataclasses.replace(ctx, settings={**ctx.settings, **heard})
     state = _finish(tx, ctx)
     if state is not None and work is _node_work:  # the read after this write is the one just made: it is not made twice
         result = {**result, "next": state["next"]}
@@ -405,15 +416,15 @@ def _said_already(tx, typ, title, parent, role=None):
 
 def _refuse_strays(typ, raw, ai):
     """A field the type does not have, sent by an AI, is refused by name; `save` keeps its words as a note first, so nothing the person said is lost. (The page sends no such field, and a refusal it shows names none.)"""
-    strays = {k: v for k, v in raw.items() if k not in {f.name for f in m.SCHEMA[typ].fields}}
+    strays = {k: v for k, v in raw.items() if k not in {f.name for f in schema.fields_of(typ)}}
     if not strays or not ai:
         return
     name = next(iter(strays))
     raise Refused(
         "an_unknown_field_is_refused",
-        f"A {typ} has no field '{name}'.",
+        f"A {typ} has nothing to keep '{name}' in.",
         name,
-        "Its words were saved as a note, so nothing is lost. Say the answer again as the field it belongs to.",
+        "Its words were saved as a note, so nothing is lost. Say the answer again as the answer to the question it belongs to.",
         detail={"keep": [v if isinstance(v, str) else json.dumps(v) for v in strays.values() if v not in (None, "")]},
     )
 
@@ -426,6 +437,24 @@ def _refuse_a_label(typ, raw, ai):
             "A Note holds the person's words exactly as said, with no label in front of them.",
             "fields.title",
             "Save the same words again without the label.",
+        )
+
+
+def _items_of(words):
+    """The lines of a text with something on them, each without its bullet or number."""
+    return [
+        re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", line).strip() for line in str(words or "").splitlines() if line.strip()
+    ]
+
+
+def _refuse_a_list_at_the_breakdown(typ, node, raw, ai, asked_part):
+    """GR33: at a breakdown question a Note never holds several items; each is saved on its own, so none is lost in one block of words."""
+    if typ == "Note" and not node and ai and asked_part == "block" and len(_items_of(raw.get("title"))) > 1:
+        raise Refused(
+            "a_list_at_the_breakdown_is_saved_item_by_item",
+            "These are several things in one Note. Save each on its own, with the reason the person gave: something they repeat as a Habit under its pillar, everything else as a Milestone.",
+            "fields.title",
+            "Save the first item now, then the next, one save each.",
         )
 
 
@@ -483,7 +512,11 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
             "Note",
             {"title": _all_words(raw)},
         )  # a goal set aside needs a real date or the goal it follows; without either, every word given is kept as a note
+    asked_note, asked_part, asked_unknown = (
+        setup_needs.asked_note_question(tx.query, ctx) if typ == "Note" and not node else (None, None, None)
+    )
     _refuse_a_label(typ, raw, ai)
+    _refuse_a_list_at_the_breakdown(typ, node, raw, ai, asked_part)
     _refuse_a_kept_reason_as_a_note(tx, typ, raw)
     if typ == "Note" and body.get("under"):
         raise Refused("a_note_sits_under_nothing", "A note is kept as said and sits under nothing.", "under")
@@ -548,13 +581,26 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
     _refuse_an_old_reason(tx, bool(ai and around and node and not old), node, link["reason"])
     plans = fields.pop("obstacles", None)  # the plans are nodes, written by `setup_effects`
     fields = _days_as_schedule(fields)
-    answered = body.get("answers") or (
-        typ == "Note" and not node and setup_needs.asked_question(tx.query, ctx)
-    )  # the AI is never handed a question's number: a new Note answers the Note question `next` posed
+    answered = (
+        body.get("answers") or asked_note or (asked_unknown or {}).get("question")
+    )  # the AI is never handed a question's number: a new Note answers the question `next` posed
     make = _change if node else _create
     node_id, event = make(tx, ctx, typ, node, fields, unknown, parent, link, old[0]["id"] if old else None, key)
     if typ == "Note" and answered:  # the note says which guide question it answers, as a link
         _answers(tx, node_id, answered)
+    if (
+        typ == "Note" and asked_unknown and not body.get("answers")
+    ):  # GR34: the question takes `not yet known`: the Note, kept in the person's words, answers it so
+        if asked_unknown.get("unknown"):  # GR37: a later Step's date: the node names the field as not yet known
+            tx.query(
+                "MATCH (n {id: $id}) SET n.not_yet_known = [x IN coalesce(n.not_yet_known, []) WHERE x <> $field] + [$field] RETURN n.id AS id",
+                {"id": asked_unknown["id"], "field": asked_unknown["field"]},
+            )
+        else:
+            tx.query(
+                f"MATCH (g:Goal {{id: $id}}) SET g.{asked_unknown['field']} = $day RETURN g.id AS id",
+                {"id": asked_unknown["id"], "day": ctx.today().isoformat()},
+            )
     if holder:
         _move_centre(tx, ctx, node_id, holder)
     stored = _find(tx, node_id)
@@ -598,8 +644,8 @@ def keep_words_as_note(tx, ctx, node):
 
 
 def pillar_words_to_note(tx, ctx, node):
-    """A pillar has no test of done or date: the words it had are kept in one note (title, line, date), then leave it."""
-    if not (node.get("test_of_done") or node.get("target_date")):
+    """A lasting pillar has no test of done or date: the words it had are kept in one note (title, line, date), then leave it. A finishing pillar keeps its own."""
+    if m.finishing_pillar(node) or not (node.get("test_of_done") or node.get("target_date")):
         return
     keep_words_as_note(tx, ctx, node)
     tx.query(
@@ -805,15 +851,17 @@ def save(store, body, *, actor, via, now=None, connection=None, centre=None):
                 centre=centre,
             )
         raise
-    return _with_next(store, out, actor, via, connection)
+    return _with_next(store, out, actor, via, connection, now)
 
 
-def _with_next(store, out, actor, via, connection):
+def _with_next(store, out, actor, via, connection, now=None):
     """What a door gets back: the result and the next step, not the grid patch (the grid reads what was saved at once)."""
     if "next" in out["result"]:
         return {"ok": True, "result": out["result"]}
-    needs = setup_needs.read(store, {"actor": actor, "via": via, "connection": connection})
-    return {"ok": True, "result": {**out["result"], "next": needs["next"]}}
+    caller = {"actor": actor, "via": via, "connection": connection}
+    needs = setup_needs.read(store, caller, record=False)
+    closing = setup_needs.closing_after_save(store, caller, now=now) if needs["next"] is None else None
+    return {"ok": True, "result": {**out["result"], "next": needs["next"], **({"start": closing} if closing else {})}}
 
 
 def _remove_work(tx, body, ai):
@@ -845,4 +893,4 @@ def remove(store, body, *, actor, via, now=None, connection=None, centre=None):
         store, actor=actor, via=via, op="remove", idempotency_key=key, command={"id": body.get("id")},
         work=lambda tx, _ctx, _before: _remove_work(tx, body, via.startswith("ai:")), now=now, connection=connection, centre=centre,
     )  # fmt: skip
-    return _with_next(store, out, actor, via, connection)
+    return _with_next(store, out, actor, via, connection, now)

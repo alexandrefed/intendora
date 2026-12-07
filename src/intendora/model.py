@@ -16,7 +16,7 @@ EVENT_KINDS = (
 )  # fmt: skip
 
 FORMAT = "intendora-grid/1"
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 RELATE_DB_VERSION = "1.5.0"  # the database library this program is built for
 DEFAULT_DAY_START = "04:00"
 
@@ -33,6 +33,19 @@ SPECIAL_ROLES = (
     "later",
 )  # a Goal's `role`: one field, so a goal is never live and set aside at once
 
+
+def lasting_pillar(props):
+    """GR37: a pillar kept up for good has no test of done, no successor, and is never ready or confirmed. A pillar with no `lasting` yet is one.
+
+    The one place every rule reads the kind from: `finishing_pillar` is its other half."""
+    return props.get("role") == "pillar" and props.get("lasting") is not False
+
+
+def finishing_pillar(props):
+    """GR37: a pillar with a finish line: it can be confirmed reached, and the next pillar named takes its square."""
+    return props.get("role") == "pillar" and props.get("lasting") is False
+
+
 # Position 1..8 -> reading index 0..8 of a 3x3 block, the centre at 4. Positions run clockwise from the top-left.
 READING_INDEX = {1: 0, 2: 1, 3: 2, 4: 5, 5: 8, 6: 7, 7: 6, 8: 3}
 CENTRE_CELL = 4
@@ -41,13 +54,13 @@ CENTRE_CELL = 4
 COMMON_KEYS = ("id", "type", "title", "important", "urgent", "owner", "description", "title_original", "image")
 TYPE_KEYS = {
     "Goal": (
-        "test_of_done", "told_as", "centre", "live", "target_date", "date_precision", "floor", "floor_date", "stretch", "colour", "icon",
+        "test_of_done", "told_as", "lasting", "centre", "live", "target_date", "date_precision", "floor", "floor_date", "stretch", "colour", "icon",
         "purposes", "look_back", "obstacles", "predecessor_id", "placement_reason",
         "placement_reason_source", "role", "whose_goal", "why_theirs", "flags",
         "habits_choice", "habits_asked_on", "goals_chosen_on", "ring_checked_on", "next_step", "review_weekday",
     ),
     "Milestone": ("test_of_done", "target_date", "date_precision", "floor", "floor_date", "stretch", "predecessor_id", "placement_reason",
-                  "placement_reason_source"),
+                  "placement_reason_source", "daily_target"),
     "Quest": ("result", "daily_target", "due_date"),
     "Step": ("due_date", "decision", "predecessor_id", "placement_reason", "placement_reason_source"),
     "Habit": (

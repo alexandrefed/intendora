@@ -235,7 +235,10 @@ def test_a_milestone_in_a_parked_branch_is_never_ready_and_the_same_one_unparked
 # ---------------------------------------------------------------- the patch
 def test_the_done_that_makes_a_parent_ready_carries_the_parent_with_ready_true(mon):
     first = good(person_done(mon, "s-a"))
-    assert "m-two" not in {n["node_id"] for n in first["patch"]["nodes"]}  # nothing changed on m-two yet
+    patched_first = {n["node_id"]: n for n in first["patch"]["nodes"]}
+    assert (
+        patched_first["m-two"]["ready"] is False
+    )  # GR37: its square counts its Steps, so it is in the patch, but not ready yet
     second = good(person_done(mon, "s-b"))
     patched = {n["node_id"]: n for n in second["patch"]["nodes"]}
     assert patched["m-two"]["ready"] is True
@@ -244,7 +247,10 @@ def test_the_done_that_makes_a_parent_ready_carries_the_parent_with_ready_true(m
 
 def test_a_done_that_does_not_complete_the_parent_does_not_put_it_in_the_patch(mon):
     body = good(person_done(mon, "s-skipped"))
-    assert "m-skip" not in {n["node_id"] for n in body["patch"]["nodes"]}
+    patched = {n["node_id"]: n for n in body["patch"]["nodes"]}
+    assert (
+        patched["m-skip"]["ready"] is False
+    )  # GR37: its square shows its next Step, so it is in the patch, but it did not become ready
     assert "s-skipped" in {n["node_id"] for n in body["patch"]["nodes"]}  # the square itself is
 
 

@@ -185,7 +185,7 @@ def retire_node(tx, ctx, node_id, existing, at):
 # ---------------------------------------------------------------- edit_node
 _NOT_EDITED = {"id", "type", "centre", "live", "role", "predecessor_id", "placement_reason", "placement_reason_source"}
 _SCHEDULE_FIELDS = ("schedule_kind", "schedule_weekdays", "schedule_nth", "schedule_weekday")
-_BOOLS = ("important", "urgent")
+_BOOLS = ("important", "urgent", "lasting")
 _TEXTS = (
     "title", "description", "title_original", "test_of_done", "told_as", "floor", "stretch", "colour", "icon", "result",
     "decision", "minimum", "when_where", "month_result",
@@ -262,17 +262,26 @@ def _edit_rules(typ, desired, fields, _node_id):
     where = "fields"
     touched = set(fields)
     role = desired.get("role", "pillar")  # a goal made without a role is a pillar
+    pillar = typ == "Goal" and role == "pillar" and not desired.get("predecessor_id")
+    desired = {**desired, "role": role}  # a goal made without a role is a pillar, lasting until it says otherwise
     if (
-        typ == "Goal"
-        and role == "pillar"
-        and not desired.get("predecessor_id")
-        and any(desired.get(k) not in (None, "") for k in touched & {"test_of_done", "target_date"})
-    ):
+        pillar
+        and m.lasting_pillar(desired)
+        and touched & {"test_of_done", "target_date", "lasting"}
+        and any(desired.get(k) not in (None, "") for k in ("test_of_done", "target_date"))
+    ):  # GR37
         raise Refused(
             "a_pillar_has_no_test_of_done",
-            "A pillar has no test of done or date: the Milestones under it carry the finish lines. Save that line as a Milestone under the pillar, with its date.",
+            "A lasting pillar has no test of done or date: the Milestones under it carry the finish lines. Save that line as a Milestone under the pillar, with its date, or make the pillar a finishing one.",
             where,
         )
+    if (
+        pillar
+        and m.finishing_pillar(desired)
+        and touched & {"test_of_done", "lasting"}
+        and not (desired.get("test_of_done") or "").strip()
+    ):
+        raise Refused("a_finishing_pillar_needs_a_test_of_done", "A finishing pillar needs a test of done.", where)
     if (
         typ == "Goal"
         and role == "centre"

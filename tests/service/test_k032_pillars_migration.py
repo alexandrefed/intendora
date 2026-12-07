@@ -118,7 +118,9 @@ def test_a_store_shaped_like_a_real_one_is_carried_over_with_nothing_lost(old):
     links = old.query(LINKS)
     settings = old.query("MATCH (s:Settings) RETURN properties(s) AS p")
     mod("schema").ensure(old)
-    assert old.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v")[0]["v"] == 5
+    assert (
+        old.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v")[0]["v"] == 6
+    )  # GR37: schema 6 follows schema 5
     roles = old.query("MATCH (g:Goal) RETURN g.id AS id, g.role AS role")
     assert {r["id"] for r in roles if r["role"] == "pillar"} == set(PILLARS)
     assert not old.query("MATCH (g:Goal) WHERE g.role IN ['ring', 'basic'] RETURN g.id")
@@ -129,11 +131,17 @@ def test_a_store_shaped_like_a_real_one_is_carried_over_with_nothing_lost(old):
         title = name.removeprefix("g-").title()
         assert any(title in t and line in t and date in t for t in notes), (name, notes)
         after = old.query("MATCH (g:Goal {id: $id}) RETURN properties(g) AS p", {"id": name})[0]["p"]
-        assert not {"test_of_done", "target_date", "date_precision"} & set(after)
+        assert (
+            after["test_of_done"] == line and str(after["target_date"]) == date and after["lasting"] is False
+        )  # GR37: schema 6 gives the line back
+        assert "date_precision" not in after
         assert not {"target_date"} & set(after.get("not_yet_known") or [])
     for node_id, props in {k: v for k, v in before.items() if k not in LINES and k != "g-body"}.items():
         now = old.query("MATCH (n:Node {id: $id}) RETURN properties(n) AS p", {"id": node_id})[0]["p"]
-        assert now == {**props, **({"role": "pillar"} if props.get("role") in ("ring", "basic") else {})}, node_id
+        pillar = props.get("role") in ("ring", "basic")
+        assert now == {**props, **({"role": "pillar", "lasting": True} if pillar else {})}, (
+            node_id
+        )  # GR37: a pillar with no kept line is lasting
     assert old.query(LINKS) == links
     assert old.query("MATCH (s:Settings) RETURN properties(s) AS p") == settings
     assert (
@@ -185,7 +193,9 @@ def test_a_version_4_store_gets_one_backup_and_the_copy_reads_version_4(spy, tmp
         s.close()
     code, text = serve(capsys, "--store", path)
     assert code == 0, text
-    copies = [n for n in (tmp_path / "backups").iterdir() if n.name.endswith("before-migration-4-to-5")]
+    copies = [
+        n for n in (tmp_path / "backups").iterdir() if n.name.endswith("before-migration-4-to-6")
+    ]  # GR37: one backup before both migrations
     assert len(copies) == 1 and len(list((tmp_path / "backups").iterdir())) == 1
     assert meta_version(copies[0] / "store", read_only=True) == 4
     copy = mod("store").open_store(str(copies[0] / "store"), read_only=True)
@@ -193,4 +203,4 @@ def test_a_version_4_store_gets_one_backup_and_the_copy_reads_version_4(spy, tmp
         assert copy.query("MATCH (g:Goal {role: 'ring'}) RETURN count(g) AS n")[0]["n"] > 0
     finally:
         copy.close()
-    assert meta_version(path) == 5
+    assert meta_version(path) == 6

@@ -4,6 +4,7 @@ Two small named queries, then the rules in Python: the nodes beneath (live links
 Step was resolved. Ready means at least one supporter counts and none is open.
 """
 
+from intendora import model as m
 from intendora import queries as q
 
 
@@ -44,7 +45,7 @@ def _supporter(row, events, seen):
             return None  # every Step was skipped: nothing left to gate
         return "done" if all(h == "done" for h in live) else "open"
     if (
-        props.get("role") == "pillar" or props.get("live") is False
+        m.lasting_pillar(props) or props.get("live") is False
     ):  # a Goal or Milestone: a pillar or a parked one never gates
         return None
     return "done" if props.get("status") == "achieved" else "open"
@@ -93,7 +94,7 @@ def readiness(query, _ctx, node_ids):
     for r in rows:
         verdicts.setdefault(r["parent"], []).append(_supporter(r, events, seen))
         props = r["parent_props"]
-        if props.get("role") == "pillar" or props.get("status") == "achieved" or props.get("archived_at") is not None:
+        if m.lasting_pillar(props) or props.get("status") == "achieved" or props.get("archived_at") is not None:
             verdicts[r["parent"]].append("open")
     for parent, seen_verdicts in verdicts.items():
         out[parent] = "done" in seen_verdicts and "open" not in seen_verdicts

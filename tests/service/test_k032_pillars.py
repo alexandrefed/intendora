@@ -1,4 +1,4 @@
-"""GR32: a pillar is a Goal whose role is `pillar`. It is never reached: no test of done, no date, no successor, never ready, never confirmed.
+"""GR32, corrected by GR37: a pillar is a Goal whose role is `pillar`. A lasting pillar (the kind of every pillar here, `lasting` absent) is never reached: no test of done, no date, no successor, never ready, never confirmed. The finishing kind is pinned in test_k033a_pillar_kinds_and_milestone_square.py.
 
 Each refusal sits beside the allowed twin that shows the refusal is not a blanket one.
 """
@@ -10,7 +10,7 @@ from support_record_and_patch import NOW_MON, day_body, new_key, nodes_of
 
 from conftest import mod
 
-PILLAR_LINE = "A pillar has no test of done or date"
+PILLAR_LINE = "A lasting pillar has no test of done or date"
 GRID = {
     "format": "intendora-grid/1",
     "settings": {

@@ -2,6 +2,22 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2026-12-07
+
+### Added
+- Two kinds of pillar. A lasting pillar is kept up for good: it has no test of done and no successor, and it is never ready or confirmed. A finishing pillar has a test of done, can be confirmed reached, and the next pillar named takes its square. A pillar with no kind yet is a lasting one. Your store is updated when Intendora starts, after a backup: a finish line that 0.3.2 moved into a note comes back as the pillar's test of done (and its date) and the pillar becomes a finishing one; the note stays. Your AI decides the kind from what you said, tells you in one line, and you can change it; a finishing pillar is asked how you will know it is done, and is refused without a test of done.
+- A milestone's square works as a quest's: it shows the next step among its own steps and its quests' steps, in planned order, with a count for today (its daily number, 1 when none). Done records that step, the square shows done for today once the number is reached, and when no step is left it offers Confirm reached. Its routine keeps its own square.
+
+### Changed
+- What your AI must tell you is handed to it by Intendora in the words to say, instead of being left to its instructions: which path the setup took (once, at the start of the next question's own words, and counted as said only when the AI saves your answer to that question) and, in the answer to the save that finishes the setup, the app's address to open on your phone and the sentence that you can connect other agents.
+- At a breakdown, a list saved as one note is refused with a plain sentence asking your AI to save each item on its own: something you repeat as a habit under its pillar, the rest as milestones. Before your pillars exist, a list of goals is still kept as one note.
+- When the setup asks which things you repeat and you say nothing repeats yet, your AI's note of those words answers the question, so the setup can finish.
+- At a breakdown, each thing you list is saved as what it is (a habit, a step, a quest or a milestone), your AI says which in one line, and asks how each helps. A long piece of work, a backlog or work for an agent is not a step: it stays in your own to-do list, with a note of the milestone it serves.
+- The setup proposes the milestones of the next few months, each with a date, and for the nearest one its few-minute steps in order for about two weeks, with how many a day. Nothing is saved until you say yes.
+- Which path the setup took is now a question asked once: it says why, and you keep it or change it. The proposals line still comes first in the next question.
+- A step whose date is not yet known is accepted, and your answer is kept in your words without a label in front of it. Refusals no longer talk about how Intendora works inside. When the app's address is local (localhost), the closing words say it opens only on this computer, not on a phone.
+- The guide moves to 2.1.2.
+
 ## [0.3.2] - 2026-12-07
 
 ### Changed

@@ -37,7 +37,7 @@ from support_backup_restore_export import dated, folder_counts, names, rows, sta
 
 from conftest import ROOT, mod
 
-LABEL = "before-migration-1-to-5"
+LABEL = "before-migration-1-to-6"
 NEWER = "This store was made by a newer Intendora. Update the app."
 NOT_INSTALLED = "relate_db_1_5_0_is_needed: relate-db 1.5.0 is needed and is not installed. Run uv sync."
 
@@ -161,7 +161,7 @@ def test_the_backup_holds_the_old_store_and_the_live_store_is_migrated_when_it_l
     check = json.loads((tmp_path / "backups" / name / "restore-check.json").read_text())
     assert check["ok"] is True and check["copy"]["schema_version"] == 1
     assert spy.run_calls == 1
-    assert meta_version(s) == mod("model").SCHEMA_VERSION == 5  # the live store was migrated
+    assert meta_version(s) == mod("model").SCHEMA_VERSION == 6  # the live store was migrated
     assert spy.events.index("ensure") < spy.events.index("run")  # and the migration was done before anything listened
 
 

@@ -49,7 +49,8 @@ def test_every_required_field_has_a_question_that_asks_it(tmp_path):
         }
         assert set(asked) >= REQUIRED, f"required and asked by no question: {sorted(REQUIRED - set(asked))}"
         fields = {
-            t: {f.name for f in row.fields} | {"reason", "schedule_kind"} for t, row in mod("model").SCHEMA.items()
+            t: {f.name for f in mod("ops.setup_schema").fields_of(t)} | {"reason", "schedule_kind"}
+            for t in mod("model").SCHEMA
         }
         assert all(f in fields[t] for t, f in asked), "a question fills a field the table does not hold"
     finally:
@@ -68,12 +69,20 @@ def test_start_with_another_goal_is_saved_on_settings_and_next_asks_about_that_g
                 "fields": {"told_as": "My own words", "target_date": "2027-06-01", "test_of_done": "Ten minutes"},
             }
         )
-        world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
+        world.ai({"id": "settings", "fields": {"path": "kept_as_it_is", "path_kept_on": "2026-12-07"}})
         first = world.ai(
-            {"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}, "reason": "It keeps me on the road"}
+            {
+                "type": "Goal",
+                "fields": {"title": "Fix the van", "role": "pillar", "lasting": True},
+                "reason": "It keeps me on the road",
+            }
         )["result"]["node"]["id"]
         second = world.ai(
-            {"type": "Goal", "fields": {"title": "Learn Portuguese", "role": "pillar"}, "reason": "For the trip"}
+            {
+                "type": "Goal",
+                "fields": {"title": "Learn Portuguese", "role": "pillar", "lasting": True},
+                "reason": "For the trip",
+            }
         )["result"]["node"]["id"]
         # w55: the guide first asks whether there are other goals; "No other goals" ends it
         others = world.needs("ai")["next"]

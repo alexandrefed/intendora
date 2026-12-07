@@ -50,16 +50,20 @@ def finished_world(tmp_path, seed=5, path="one_goal", name="later"):
     world = World.open(tmp_path / name / "store")
     world.clock = at(D0)
     rng = random.Random(f"later-{seed}")
-    run_to_finished(world, rng, Person(rng, path))
+    first = Person(rng, path)
+    first.kinds = False  # the draws of these tests are fixed by the seed: every pillar is lasting
+    run_to_finished(world, rng, first)
     done = world.state()["settings"].get("setup_complete_on")
     assert done is not None and str(done)[:10] == D0.isoformat(), (
         f"the save that finished the setup wrote setup_complete_on = {done!r}, not {D0}"
     )
     ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") == "pillar"]
     person = Person(rng, path)
+    person.kinds = False
     if len(ring) < 2:  # a second ring goal that does end, so 5.5 (asked only of a goal that does not) can be asked
         body = body_for(world, person, {"type": "Goal", "role": "pillar"}, role="pillar")
         body["reason"] = person.unique("it helps the main goal")  # the link to the centre carries the person's reason
+        body["fields"]["lasting"] = True  # a kept-up pillar: its kind is said with it
         world.ai(body)
         run_to_finished(world, rng, person)
         ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") == "pillar"]

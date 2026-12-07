@@ -83,7 +83,7 @@ def test_the_acknowledge_patch_carries_the_square_and_the_parent_that_became_rea
 def test_the_acknowledge_patch_has_no_parent_when_it_does_not_become_ready(mon):
     done_id = agent_work(mon, "s-skipped")  # m-skip still has s-done open
     body = good(acknowledge(mon, done_id, "accept"))
-    assert {n["node_id"] for n in body["patch"]["nodes"]} == {"s-skipped"}
+    assert {n["node_id"] for n in body["patch"]["nodes"]} == {"s-skipped", "m-skip"}  # GR37: m-skip's square shows its next Step, which moved on; it did not become ready
     assert ready(mon, "m-skip") is False
 
 

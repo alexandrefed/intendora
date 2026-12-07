@@ -373,7 +373,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
     heading.focus({ preventScroll: true });
   }
 
-  async function open(nodeId) {
+  async function open(nodeId, direct = false) {  // `direct`: asked from a square, with no panel open
     if (pause) {
       savePause(); // another sheet takes this one's place: what was typed is kept
       pause = null;
@@ -386,7 +386,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
     const opener =
       current && current.dataset.node === nodeId ? current : board.querySelector(`[role="gridcell"][data-node="${nodeId}"]`);
     const out = await read(`/api/node/${encodeURIComponent(nodeId)}`);
-    if (mine !== ticket || !sheet.isOpen) return; // the panel was put away, or another was chosen, while the read ran
+    if (mine !== ticket || (!direct && !sheet.isOpen)) return; // the panel was put away, or another was chosen, while the read ran
     if (!out.ok) return notice.problem(out.message);
     const node = { ...out.answer.node, node_id: nodeId };
     if (shown && !node.title) node.title = shown.title;
@@ -410,7 +410,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
     built.title.focus({ preventScroll: true });
   }
 
-  document.addEventListener("confirm-achieved", (e) => open(e.detail.node_id));
+  document.addEventListener("confirm-achieved", (e) => open(e.detail.node_id, e.detail.direct === true));
 }
 
 export function mount(app) {

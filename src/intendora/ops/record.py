@@ -120,10 +120,10 @@ def _yesterday_view(tx, ctx, kind):
 def _eventful_node(tx, node_id):
     """The type of a node that takes events (a Quest, a Step or a Habit); refuse any other, and one that is archived."""
     typ, props = _node(tx, node_id)
-    if typ not in ("Quest", "Step", "Habit"):
+    if typ not in ("Quest", "Step", "Habit", "Milestone"):
         raise Invalid(
             "events_are_for_quests_steps_and_habits",
-            "Only a Quest, a Step or a Habit takes Done, skip, plan for today or extra.",
+            "Only a Quest, a Step, a Habit or a Milestone takes Done, skip, plan for today or extra.",
             "node_id",
         )
     if props.get("archived_at") is not None:
@@ -148,6 +148,24 @@ def _check_step_in_order(kind, state, explicit_step):
         raise Refused(
             "a_quest_takes_its_steps_in_order",
             "Take this Quest's Steps in order: finish the first open Step first.",
+            "node_id",
+        )
+
+
+def _check_milestone(typ, kind, state):
+    """GR37: a Milestone's square takes a Done, which lands on its next Step; nothing else is written on it."""
+    if typ != "Milestone":
+        return
+    if kind != "done":
+        raise Refused(
+            "a_milestone_takes_a_done_through_its_next_step",
+            "A Milestone takes a Done, which counts its next Step.",
+            "kind",
+        )
+    if state["next_step"] is None:
+        raise Refused(
+            "a_milestone_has_no_step_left",
+            "Every Step of this Milestone is already resolved: confirm it reached.",
             "node_id",
         )
 
@@ -188,11 +206,15 @@ def _landing_node(tx, typ, kind, state, rules_id):
     on = rules_id
     if typ == "Step" and kind == "done" and state["done_today"] >= 1:
         raise Refused("a_step_is_done_once", "This Step is already done. Undo the last Done to change it.", "node_id")
-    if typ == "Quest" and kind in ("done", "skipped"):
+    if typ in ("Quest", "Milestone") and kind in ("done", "skipped"):
         if state["next_step"] is None:
             raise Refused("a_quest_has_no_step_left", "Every Step of this Quest is already resolved.", "node_id")
         on = state["next_step"]["node_id"]
-    if kind == "done" and typ in ("Step", "Quest") and tx.query(q.WAITING_AGENT_DONES_ON, {"id": on})[0]["n"] > 0:
+    if (
+        kind == "done"
+        and typ in ("Step", "Quest", "Milestone")
+        and tx.query(q.WAITING_AGENT_DONES_ON, {"id": on})[0]["n"] > 0
+    ):
         raise Refused(
             "this_step_already_has_work_waiting_for_acknowledgement",
             "An agent's Done on this Step is waiting for your harvest. Harvest or reopen it first.",
@@ -227,6 +249,7 @@ def record_event(store, body, *, actor, via, now=None, connection=None, centre=N
                 "This node is waiting for its turn, so it takes no events yet.",
                 "node_id",
             )
+        _check_milestone(typ, kind, state)
         _check_step_in_order(kind, state, explicit_step)
         if state["state"] == "parked":
             raise _parked()

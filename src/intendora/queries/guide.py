@@ -134,6 +134,7 @@ WHERE CASE WHEN cg IS NOT NULL THEN NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) }  /
     ELSE NOT EXISTS { MATCH (:Path {key: st.path})-[:LEAVES_OUT]->(q) }
       AND (NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) } OR EXISTS { MATCH (:Path {key: st.path})-[:ADDS]->(q) }) END
   AND (q.when_field IS NULL OR coalesce(toString(w), CASE q.when_value WHEN 'false' THEN 'false' ELSE '' END) = q.when_value)
+  AND (q.when_set IS NULL OR w IS NOT NULL)  // a question that waits for a value the node has been given (the pillar's kind)
   AND CASE WHEN q.when_exists IS NULL THEN true ELSE EXISTS { MATCH (h:Habit) WHERE h.role IS NULL AND (goal IS NULL OR (h)-[:SUPPORTS]->(:Goal {id: goal})) } END  // CASE, so the Habit scan runs only for the questions that ask for it
   AND CASE
     WHEN q.fills_field = 'title' THEN n IS NULL

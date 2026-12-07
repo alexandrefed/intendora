@@ -37,10 +37,10 @@ def why_not_add(typ, props):
             "This is reached already. Add the next thing in the place it left.",
             "node_id",
         )
-    if typ == "Goal" and props.get("role") == "pillar":
+    if typ == "Goal" and m.lasting_pillar(props):  # GR37: only a finishing pillar is followed
         return Refused(
             "a_pillar_is_never_replaced",
-            "A pillar is never replaced, so nothing comes after it.",
+            "A lasting pillar is never replaced, so nothing comes after it.",
             "node_id",
         )
     if typ == "Goal" and props.get("role") == "centre":

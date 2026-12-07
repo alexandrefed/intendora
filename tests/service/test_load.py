@@ -258,7 +258,7 @@ def test_day_start_defaults_to_0400_when_the_file_omits_it(store, demo):
 
 def test_meta_holds_the_current_schema_version(loaded):
     assert count(loaded, "(m:Meta {key:'schema'})") == 1
-    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 5
+    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 6
 
 
 def test_the_top_level_note_is_not_stored_anywhere(store, demo):
@@ -496,7 +496,7 @@ def test_load_writes_the_store_and_a_new_process_sees_it(cli, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     snap, metas, version = stored(tmp_path / "s")
     assert snap["nodes"] == 19 and snap["links"] == 19 and snap["events"] == 36
-    assert (metas, version) == (1, 5)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
+    assert (metas, version) == (1, 6)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
 
 
 def test_loading_the_same_file_twice_from_the_command_line_changes_nothing(cli, tmp_path):

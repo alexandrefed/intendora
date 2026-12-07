@@ -21,20 +21,24 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _to_the_path_question(world):
+def _to_the_path_question(world, kept=False):
     world.page({"type": "Goal", "fields": {"title": "Pass the bar exam", "role": "centre"}})
     world.page({"id": "pass-the-bar-exam", "fields": {"told_as": "Pass the bar exam in the spring"}})
     assert world.needs("page")["next"]["save"]["field"] == "path"
+    if kept:  # GR37: the path chosen, the question to keep or change it is next
+        world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
+        assert world.needs("page")["next"]["save"]["field"] == "path_kept_on"
 
 
+@pytest.mark.parametrize("kept", [False, True])
 @pytest.mark.parametrize("size", [(390, 844), (1280, 800)])
-def test_the_path_question_shows_each_path_line_and_a_key_to_take_it_and_no_empty_box(browser, size):
+def test_the_path_question_shows_each_path_line_and_a_key_to_take_it_and_no_empty_box(browser, size, kept):
     uvicorn = pytest.importorskip("uvicorn")
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     url = f"http://127.0.0.1:{sock.getsockname()[1]}"
     world = World.open(os.path.join(tempfile.mkdtemp(), "store"))
-    _to_the_path_question(world)
+    _to_the_path_question(world, kept)
     app = mod("web.app").create_app(world.store, allowed_origins=[url], clock=lambda: NOW)
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
     thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
@@ -54,11 +58,15 @@ def test_the_path_question_shows_each_path_line_and_a_key_to_take_it_and_no_empt
         page.wait_for_selector("#setup [data-path-line]", state="visible")
         assert "this path" in page.locator("#setup [data-say]").first.inner_text()
         assert page.locator("#setup textarea:not([data-paste-area])").count() == 0, "an empty box under the path line"
-        assert page.locator("#setup [data-path-line]").count() == 4
+        assert page.locator("#setup [data-path-line]").count() == (3 if kept else 4)
         assert page.locator("#setup [data-alternative]").count() == 4
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
-        page.locator("#setup [data-alternative]").nth(2).click()
-        assert poll_until(lambda: world.state()["settings"].get("path") == "kept_as_it_is", 8)
+        if kept:  # the first key keeps the path: the day is recorded and the question is not asked again
+            page.locator("#setup [data-alternative]").nth(0).click()
+            assert poll_until(lambda: world.state()["settings"].get("path_kept_on"), 8)
+        else:
+            page.locator("#setup [data-alternative]").nth(2).click()
+            assert poll_until(lambda: world.state()["settings"].get("path") == "kept_as_it_is", 8)
         assert errors == []
     finally:
         context.close()

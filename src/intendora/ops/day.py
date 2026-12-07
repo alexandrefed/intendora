@@ -104,6 +104,7 @@ def project(query, ctx, day, dones=None):
     steps_of = {}
     for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
         steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone"]))
     step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
     resolved_before = _resolved_before_day(query, step_ids, day)
     live = _live_nodes(query(q.LIVE_EDGES), centre["id"])
@@ -178,6 +179,9 @@ def node_state_of(query, ctx, day, node_id):
     if typ == "Quest":
         for r in query(q.QUEST_STEPS, {"ids": [node_id]}):
             steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+        ids += [s["node_id"] for s in steps_of.get(node_id, [])]
+    if typ == "Milestone":
+        steps_of.update(_milestone_items(query, [node_id]))
         ids += [s["node_id"] for s in steps_of.get(node_id, [])]
     today = {}
     for e in query(q.DAY_EVENTS_OF, {"ids": ids, "day": day}):
@@ -255,6 +259,7 @@ def project_around(query, ctx, day, centre_id, main):
     steps_of = {}
     for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
         steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone" and i not in on_main]))
     step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
     resolved_before = _resolved_before_day(query, step_ids, day)
     today = {}
@@ -297,6 +302,25 @@ def project_around(query, ctx, day, centre_id, main):
         "cells": [{"cell": c, "node_id": n} for c, n in cells.items()],
         "nodes": [states[i] for i in sorted(states)],
     }
+
+
+def _milestone_items(query, milestones):
+    """GR37: `{milestone id: [{"node_id", "title"}]}`: the Steps a Milestone's square works through, in planned order. Its own Steps and its
+    Quests count, by position; a Quest's Steps follow in the Quest's own order. A Habit is not among them: its routine keeps its own square."""
+    if not milestones:
+        return {}
+    rows = query(q.MILESTONE_ITEMS, {"ids": milestones})
+    quests = [r["child"] for r in rows if "Quest" in r["labels"]]
+    steps = {}
+    for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
+        steps.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
+    out = {}
+    for r in rows:
+        if "Step" in r["labels"]:
+            out.setdefault(r["milestone"], []).append({"node_id": r["child"], "title": r["title"]})
+        elif "Quest" in r["labels"]:
+            out.setdefault(r["milestone"], []).extend(steps.get(r["child"], []))
+    return out
 
 
 def _limit_break_down(query, states):
@@ -408,10 +432,13 @@ def _state(
     node = {**props, "type": typ}
     events = list(today.get(node_id, []))
     next_step = None
-    if typ == "Quest":
+    if typ in ("Quest", "Milestone"):
         steps = steps_of.get(node_id, [])
         for s in steps:
-            events += today.get(s["node_id"], [])
+            kept = today.get(s["node_id"], [])
+            events += (
+                [e for e in kept if _counts(e) or e["kind"] == "skipped"] if typ == "Milestone" else kept
+            )  # a Milestone's square moves only with what counts: work waiting on a Step leaves it as it was
         gone = {s["node_id"] for s in steps if s["node_id"] in resolved_before or _resolved_today(today, s["node_id"])}
         next_step = next((s for s in steps if s["node_id"] not in gone), None)
     done = sum(1 for e in events if _counts(e))
@@ -434,6 +461,7 @@ def _state(
     if typ in ("Goal", "Milestone"):
         target = 0
         state = _container_state(node_id, props, typ, centre_id, parked)
+        target = _milestone_target(typ, props, state, next_step, done)
     else:
         if parked:
             target = 0
@@ -468,11 +496,12 @@ def _state(
         undo=bool(mine),
         open_slot=open_slot,
     )
+    actions = _milestone_actions(typ, next_step, actions)
     if (
         typ == "Goal" and state == "goal" and "open_block" in actions
     ):  # a live related Goal: Session 5 runs on it, right after the keys that open it
         actions.insert(actions.index("open_block") + 1, "break_down")
-    if typ in ("Goal", "Milestone") and state not in ("achieved", "parked") and props.get("role") != "pillar":
+    if typ in ("Goal", "Milestone") and state not in ("achieved", "parked") and not m.lasting_pillar(props):
         actions.insert(actions.index("details") if "details" in actions else len(actions), "confirm_achieved")
     from intendora.ops import successors  # here, not at the top: successors reaches history, which reads this module
 
@@ -495,6 +524,18 @@ def _state(
         icon=props.get("icon") or _ICON[typ],
     )  # fmt: skip
     return out, state == "active" and target > done + skipped  # and whether it still has work left
+
+
+def _milestone_target(typ, props, state, next_step, done):
+    """GR37: a Milestone's square counts as a Quest's does: its daily number (1 when none) while it has a Step to do or one was done today."""
+    if typ == "Milestone" and state == "milestone" and (next_step is not None or done > 0):
+        return max(int(props.get("daily_target") or 1), 1)
+    return 0
+
+
+def _milestone_actions(typ, next_step, actions):
+    """With no Step left a Milestone's square has nothing to do: Confirm reached is offered in place of Done."""
+    return [a for a in actions if a != "done"] if typ == "Milestone" and next_step is None else actions
 
 
 def _slot_names(habit, day):
@@ -548,6 +589,8 @@ def _base_actions(typ, state, target, slot_mode, waiting, done, open_slot=True):
         return ["acknowledge", *rest]
     if typ == "Goal":
         return ["open_block", *tail]
+    if typ == "Milestone" and state == "milestone" and target > 0:
+        return ["done", *tail]  # GR37: the next step of the Milestone's own Steps and Quests
     if typ == "Milestone" or state == "parked":
         return tail
     if target == 0:

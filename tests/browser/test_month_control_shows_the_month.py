@@ -26,7 +26,7 @@ def with_a_main_goal(path):
     )
     assert out["ok"], out
     store.query(
-        "MERGE (s:Settings {key:'settings'}) SET s.path = 'direction_and_dated_line'"
+        "MERGE (s:Settings {key:'settings'}) SET s.path = 'direction_and_dated_line', s.path_kept_on = '2026-12-07'"
     )  # GR9: the centre's own words, then the path, come before its date
     return store
 

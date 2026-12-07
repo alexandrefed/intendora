@@ -395,7 +395,7 @@ def test_the_glossary_yields_its_forbidden_words_and_decision_0018s_extra_one():
     words = forbidden_words()
     assert words["routine"] == "Habit"
     assert words["daily action"] == "Habit"
-    assert words["sub-goal"] == "pillar"
+    assert words["sub-goal"] == "lasting pillar"  # GR37: the pillar row is two, the first holds the words
     assert words["tile"] == "square"
     assert "<block>-<position>" not in words and not any("(" in w for w in words)
     assert len(words) > 40
@@ -403,7 +403,7 @@ def test_the_glossary_yields_its_forbidden_words_and_decision_0018s_extra_one():
 
 def test_the_guard_bites_on_a_sub_goal_and_on_a_daily_action():
     found = violations("synthetic", "field", "Break the goal into sub-goals.")
-    assert [(w, t) for _, _, w, t, _ in found] == [("sub-goal", "pillar")]
+    assert [(w, t) for _, _, w, t, _ in found] == [("sub-goal", "lasting pillar")]
     found = violations("synthetic", "field", "Press Done on your Daily action today.")
     assert [(w, t) for _, _, w, t, _ in found] == [("daily action", "Habit")]
     both = violations("synthetic", "field", "A sub goal and a daily action, then a routine.")

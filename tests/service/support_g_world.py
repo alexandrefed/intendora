@@ -22,6 +22,7 @@ Self-contained on purpose: lane 4 deletes several old support files, and nothing
 """
 
 import json
+import random
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -281,6 +282,7 @@ class Person:
         rng.shuffle(pool)
         self.goals = pool
         self.named = 1 if path != "many_goals" else rng.randint(2, 5)
+        self.kinds = True  # GR37: some pillars are finishing; a test that fixes its draws by seed turns this off, and every pillar is lasting
 
     def unique(self, base):
         self._n += 1
@@ -317,6 +319,9 @@ class Person:
             return self.rng.choice(SQUARES) if not mistake else str(self.rng.randint(1, 8))
         if kind == "weekdays":
             return [d.lower() for d in self.rng.sample(WEEKDAY_NAMES, self.rng.randint(1, 3))]
+        if kind == "bool":  # GR37: a pillar is lasting or finishing; the person says one of the two plain names
+            # its own draw: no other answer of the walk moves
+            return random.Random(f"bool-{self._n}").choice((True, False)) if self.kinds else True
         if kind == "number":
             return str(self.rng.randint(1, 5))
         if kind == "plans":
@@ -332,7 +337,7 @@ class Person:
 
 def field_of(node_type, name):
     """The `Field` of `SCHEMA[node_type]` named `name`, or None."""
-    for f in mod("model").SCHEMA[node_type].fields:
+    for f in mod("ops.setup_schema").fields_of(node_type):
         if f.name == name:
             return f
     return None
@@ -343,11 +348,21 @@ def type_holding(world, node_id, name):
     found = [n for n in world.state()["nodes"] if n.get("id") == node_id]
     if found:
         return found[0]["type"]
-    row = next((t for t, r in mod("model").SCHEMA.items() if any(f.name == name for f in r.fields)), None)
+    row = next((t for t in mod("model").SCHEMA if field_of(t, name) is not None), None)
     assert row is not None, (
         f"next asks for {name!r} of {node_id!r}: no node holds that id and no row of the table has that field"
     )
     return row
+
+
+def _kind_said(person, node_type, fields):
+    """GR37: the AI says a new pillar's kind with the pillar in some walks; in the rest it is asked (4.k). Its own draw, so no other walk's words move."""
+    if node_type != "Goal" or fields.get("role") != "pillar":
+        return {}
+    if not person.kinds:
+        return {"lasting": True}
+    kind = random.Random(f"kind-{fields['title']}")
+    return {"lasting": kind.choice((True, False))} if kind.random() < 0.5 else {}
 
 
 def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=None):
@@ -357,6 +372,8 @@ def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=
     """
     if "field" in target:
         node_id, name = target["id"], target["field"]
+        if name == "path_kept_on":  # GR37: the person keeps the path the setup took; the day is recorded
+            return {"id": node_id, "fields": {name: world.clock.date().isoformat()}}
         if (
             name == "start_goal"
         ):  # GR32: 4.7 is answered with one of the pillars, by its id (the keys `Start with <pillar>` carry the same save)
@@ -371,6 +388,12 @@ def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=
             return {"id": node_id, "reason": value}
         elif f is None:
             raise AssertionError(f"next asks for {name!r} of a {node_type}, which the schema has no field for")
+        elif name == "test_of_done" and any(
+            n.get("id") == node_id and n.get("role") == "pillar" for n in world.state()["nodes"]
+        ):
+            value = person.unique(
+                "It is done when it is on paper"
+            )  # a finishing pillar's line: no draw, so no other answer of the walk moves
         else:
             value = person.value(f, mistake=mistake)
         if name == "square" or (f is not None and f.kind == "square"):
@@ -392,6 +415,7 @@ def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=
     fields.update(
         target.get("fields") or {}
     )  # the read's `next.save` is the body `save` takes: role and predecessor_id sit in `fields`
+    fields.update(_kind_said(person, node_type, fields))
     if node_type == "Goal" and fields.get("role") == "later" and not fields.get("predecessor_id"):
         fields["target_date"] = (
             "2028-01"  # a goal set aside is saved with its date; without one the words become a note
