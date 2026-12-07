@@ -10,7 +10,11 @@ def test_the_read_holds_each_nodes_stored_words_and_the_links_reason(world):
     ]
     world.ai({"id": centre, "fields": {"test_of_done": "The pass letter is on my desk"}})
     ring = world.ai(
-        {"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "ring"}, "reason": "It rests my mind"}
+        {
+            "type": "Goal",
+            "fields": {"title": "Learn to steam-bend wood", "role": "pillar"},
+            "reason": "It rests my mind",
+        }
     )["result"]["node"]["id"]
     nodes = {n["id"]: n for n in world.needs("page")["nodes"]}
     assert nodes[centre]["fields"]["test_of_done"] == "The pass letter is on my desk"
@@ -21,6 +25,10 @@ def test_the_read_holds_each_nodes_stored_words_and_the_links_reason(world):
 def test_the_say_back_of_a_save_carries_the_reason(world):
     world.ai({"type": "Goal", "fields": {"title": "Pass the bar exam", "role": "centre"}})
     saved = world.ai(
-        {"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "ring"}, "reason": "It rests my mind"}
+        {
+            "type": "Goal",
+            "fields": {"title": "Learn to steam-bend wood", "role": "pillar"},
+            "reason": "It rests my mind",
+        }
     )["result"]["saved"]
     assert "how it helps Pass the bar exam: It rests my mind" in saved

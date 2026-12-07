@@ -32,7 +32,7 @@ def seed(world):
     world.set_setting(
         "path", "direction_and_dated_line"
     )  # GR9: the centre's own words, then the path, are asked before a ring reason
-    world.ai({"type": "Goal", "fields": {"title": "Join a study group", "role": "ring"}})
+    world.ai({"type": "Goal", "fields": {"title": "Join a study group", "role": "pillar"}})
 
 
 def test_the_answer_to_how_does_it_help_is_the_links_reason_and_no_field_names_are_shown(browser):

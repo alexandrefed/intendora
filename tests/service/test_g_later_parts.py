@@ -58,7 +58,7 @@ def runs(tmp_path_factory):
 
 
 def test_the_table_of_moments_agrees_with_the_guide():
-    assert len(LATER) == 16, f"the guide has {len(LATER)} later parts, not 16"
+    assert len(LATER) == 15, f"the guide has {len(LATER)} later parts, not 15"
     assert set(MOMENT_OF) == set(LATER)
     assert the_guide_agrees_with_the_table_above() == []
 
@@ -110,20 +110,10 @@ def test_no_answer_of_a_later_part_is_refused_and_no_code_is_in_what_next_says(r
 
 
 # ---------------------------------------------------------------- the three effects
-def test_effect_1_a_successor_goal_is_made_with_its_predecessor_and_a_reason(runs):
-    world, done, _, day = runs(MOMENT_OF["after-this-goal"])
-    goals = [n for n in Snap.of(world.store).nodes if n["type"] == "Goal"]
-    successors = [g for g in goals if g.get("predecessor_id")]
-    assert successors, f"on {day} 'after this goal' made no Goal with a `predecessor_id`"
-    ids = {g["id"] for g in goals}
-    assert all(g["predecessor_id"] in ids and g["predecessor_id"] != g["id"] for g in successors)
-    assert all(g.get("role") != "centre" for g in successors), "a successor is never the centre"
-
-
-def test_effect_1_beside_it_no_successor_exists_before_the_part(runs):
-    world, done, _, day = runs(MOMENT_OF["morning-1"])
+def test_effect_1_no_goal_ever_has_a_successor_since_a_pillar_is_never_replaced(runs):
+    world, done, _, day = runs(MOMENT_OF["two-weeks-in"])
     assert not [n for n in Snap.of(world.store).nodes if n.get("predecessor_id")], (
-        "a store at the first morning already holds a successor"
+        f"on {day} a Goal holds a successor, and no part of the guide makes one"
     )
 
 
@@ -212,8 +202,8 @@ def advice_shown(tmp_path, rings, chosen_on=None):
     try:
         state = world.state()["nodes"]
         centre = next(n["id"] for n in state if n["type"] == "Goal" and n.get("role") == "centre")
-        for _ in range(rings - sum(1 for n in state if n["type"] == "Goal" and n.get("role") in ("ring", "basic"))):
-            body = body_for(world, world.person, {"type": "Goal", "role": "ring"}, role="ring")
+        for _ in range(rings - sum(1 for n in state if n["type"] == "Goal" and n.get("role") == "pillar")):
+            body = body_for(world, world.person, {"type": "Goal", "role": "pillar"}, role="pillar")
             body["reason"] = world.person.unique("it helps")
             world.ai(body)
         if chosen_on:

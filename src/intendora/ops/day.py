@@ -472,7 +472,7 @@ def _state(
         typ == "Goal" and state == "goal" and "open_block" in actions
     ):  # a live related Goal: Session 5 runs on it, right after the keys that open it
         actions.insert(actions.index("open_block") + 1, "break_down")
-    if typ in ("Goal", "Milestone") and state not in ("achieved", "parked") and not props.get("ongoing"):
+    if typ in ("Goal", "Milestone") and state not in ("achieved", "parked") and props.get("role") != "pillar":
         actions.insert(actions.index("details") if "details" in actions else len(actions), "confirm_achieved")
     from intendora.ops import successors  # here, not at the top: successors reaches history, which reads this module
 

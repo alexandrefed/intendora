@@ -119,6 +119,7 @@ def grid_9d():
             "test_of_done": "I can make the five mother sauces without a recipe.",
             "floor": "Two sauces.",
             "stretch": "All five, for guests.",
+            "role": "later",
             **base,
         },
         {

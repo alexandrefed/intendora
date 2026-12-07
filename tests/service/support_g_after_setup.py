@@ -1,8 +1,8 @@
-"""Graph setup, lanes 3 and 5: a store whose setup finished on a fixed date, and the moments of the 16 later parts. Written by the tester (g-tester); no builder edits it. Not a test file.
+"""Graph setup, lanes 3 and 5: a store whose setup finished on a fixed date, and the moments of the 15 later parts. Written by the tester (g-tester); no builder edits it. Not a test file.
 
     D0                                the day the setup finished (Saturday 28 November 2026), at 10:00 Europe/Paris
     finished_world(tmp_path, ...)     a `World` whose first sitting was run to `finished` through `save` on D0; `setup_complete_on` is D0
-    LATER                             the 16 later parts of the served guide, read from `content/sessions.json`: `{id: part}` (never typed here)
+    LATER                             the 15 later parts of the served guide, read from `content/sessions.json`: `{id: part}` (never typed here)
     moment_dates(world)               `{moment name: date}`, derived from each part's `suggested_from` and the guide's `moments` text:
                                         morning_of_day n -> D0 + n;  weekly_review 1 -> the first date at least 5 days after D0 on the weekly review Habit's weekday;
                                         weekly_review 2 -> that date + 7;  monthly_revision 1 -> the first Monday of a month at least 14 days after D0;
@@ -55,16 +55,14 @@ def finished_world(tmp_path, seed=5, path="one_goal", name="later"):
     assert done is not None and str(done)[:10] == D0.isoformat(), (
         f"the save that finished the setup wrote setup_complete_on = {done!r}, not {D0}"
     )
-    ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") in ("ring", "basic")]
+    ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") == "pillar"]
     person = Person(rng, path)
     if len(ring) < 2:  # a second ring goal that does end, so 5.5 (asked only of a goal that does not) can be asked
-        body = body_for(world, person, {"type": "Goal", "role": "ring"}, role="ring")
+        body = body_for(world, person, {"type": "Goal", "role": "pillar"}, role="pillar")
         body["reason"] = person.unique("it helps the main goal")  # the link to the centre carries the person's reason
         world.ai(body)
         run_to_finished(world, rng, person)
-        ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") in ("ring", "basic")]
-    for n, goal in enumerate(ring):  # the first never ends, the others do
-        world.page({"id": goal["id"], "fields": {"ongoing": "yes" if n == 0 else "no"}})
+        ring = [g for g in world.state()["nodes"] if g["type"] == "Goal" and g.get("role") == "pillar"]
     trigger_state(world, "first_quiet_day")  # the worst-day list is empty again, so quiet-day can re-offer it
     world.rng, world.person = rng, Person(rng, path)
     return world
@@ -172,13 +170,13 @@ MOMENT_OF = {  # which of the dates above each later part waits for (read from `
     "morning-1": "morning_1", "morning-2": "morning_2", "morning-3": "morning_3",
     "cost-and-obstacles": "weekly_review_1", "how-possible": "weekly_review_1", "routine-after-a-week": "weekly_review_1",
     "ring-check": "weekly_review_1", "next-goals": "weekly_review_1", "what-waits": "weekly_review_1", "quiet-day": "first_quiet_day",
-    "two-weeks-in": "weekly_review_2", "help": "weekly_review_2", "after-this-goal": "weekly_review_2",
+    "two-weeks-in": "weekly_review_2", "help": "weekly_review_2",
     "month-choice": "monthly_revision_1", "ongoing-target": "monthly_revision_1", "next-step-unclear": "weekly_review_1",
 }  # fmt: skip
 
 
 def the_guide_agrees_with_the_table_above():
-    """A check of this file against the guide: the 16 parts, each with its moment name from `suggested_from`."""
+    """A check of this file against the guide: the 15 parts, each with its moment name from `suggested_from`."""
     problems = []
     for pid, part in LATER.items():
         given = part.get("suggested_from") or {}

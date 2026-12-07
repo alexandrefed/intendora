@@ -15,12 +15,12 @@ def notes(world):
 def ring_of_eight(world):
     world.ai(CENTRE)
     for n in range(1, 9):
-        world.ai({"type": "Goal", "fields": {"title": f"Ring goal {n}", "role": "ring"}, "reason": f"It helps {n}"})
+        world.ai({"type": "Goal", "fields": {"title": f"Ring goal {n}", "role": "pillar"}, "reason": f"It helps {n}"})
 
 
 def test_a_ninth_ring_goal_is_refused_in_plain_words_and_saves_for_later(world):
     ring_of_eight(world)
-    ninth = {"type": "Goal", "fields": {"title": "The ninth goal", "role": "ring"}, "reason": "Because"}
+    ninth = {"type": "Goal", "fields": {"title": "The ninth goal", "role": "pillar"}, "reason": "Because"}
     refusal = refusal_of(world.ai, ninth)
     assert refusal.rule == "the_ring_has_eight_squares"
     words = f"{refusal.message} {refusal.fix}"
@@ -32,13 +32,13 @@ def test_a_ninth_ring_goal_is_refused_in_plain_words_and_saves_for_later(world):
 
 def test_the_eighth_ring_goal_is_saved(world):
     ring_of_eight(world)
-    count = world.store.query("MATCH (g:Goal {role: 'ring'}) RETURN count(g) AS n")[0]["n"]
+    count = world.store.query("MATCH (g:Goal {role: 'pillar'}) RETURN count(g) AS n")[0]["n"]
     assert count == 8
 
 
 def test_an_unknown_field_is_refused_by_name_and_its_words_are_kept_as_a_note(world):
     world.ai(CENTRE)
-    ring = world.ai({"type": "Goal", "fields": {"title": "Fix the van", "role": "ring"}, "reason": "It carries me"})
+    ring = world.ai({"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}, "reason": "It carries me"})
     ring_id = ring["result"]["node"]["id"]
     refusal = refusal_of(world.ai, {"id": ring_id, "fields": {"favourite_colour": "Blue, like the sea"}})
     assert refusal.rule == "an_unknown_field_is_refused"

@@ -28,7 +28,9 @@ LIVE_CHILDREN_AT_POSITION = (
 
 # ---- nodes
 CREATE_NODE = {t: f"CREATE (n:Node:{m.LABELS[t]}) SET n = $props RETURN n.id AS id" for t in m.NODE_TYPES}
-CREATE_NODE["Goal"] = "CREATE (n:Node:Goal) SET n = $props, n.role = coalesce($props.role, 'ring') RETURN n.id AS id"  # a goal made after the setup takes a role
+CREATE_NODE["Goal"] = (
+    "CREATE (n:Node:Goal) SET n = $props, n.role = coalesce($props.role, 'pillar') RETURN n.id AS id"  # a goal made after the setup takes a role
+)
 UPDATE_NODE = "MATCH (n:Node {id: $id}) SET n = $props RETURN n.id AS id"
 
 # ---- links

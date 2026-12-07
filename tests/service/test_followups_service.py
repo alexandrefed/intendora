@@ -56,7 +56,7 @@ ACHIEVED = (
     "an_achieved_node_takes_nothing_new_after_it",
     "This is reached already. Add the next thing in the place it left.",
 )
-ONGOING = ("an_ongoing_goal_is_never_replaced", "An ongoing goal is never replaced, so nothing comes after it.")
+ONGOING = ("a_pillar_is_never_replaced", "A pillar is never replaced, so nothing comes after it.")
 CENTRE = (
     "the_centre_goal_is_followed_when_it_is_reached",
     "What comes after your main goal is chosen when it is reached.",

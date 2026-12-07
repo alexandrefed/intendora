@@ -357,6 +357,11 @@ def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=
     """
     if "field" in target:
         node_id, name = target["id"], target["field"]
+        if (
+            name == "start_goal"
+        ):  # GR32: 4.7 is answered with one of the pillars, by its id (the keys `Start with <pillar>` carry the same save)
+            pillars = [n for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar"]
+            return {"id": node_id, "fields": {name: person.rng.choice(pillars)["id"]}}
         node_type = type_holding(world, node_id, name)
         f = field_of(node_type, name)
         if not_yet_known and f is not None and f.not_yet_known:
@@ -402,7 +407,7 @@ def starts_with_the_asked_goal(world, body):
     """GR22: a correct AI asks "The one to start with" before it breaks a goal down; the invented person starts with the goal the question is about."""
     if body.get("type") not in ("Milestone", "Step", "Habit") or not body.get("under"):
         return
-    goal = world.store.query("MATCH (g:Goal {id: $id, role: 'ring'}) RETURN g.id AS id", {"id": body["under"]})
+    goal = world.store.query("MATCH (g:Goal {id: $id, role: 'pillar'}) RETURN g.id AS id", {"id": body["under"]})
     chosen = world.store.query("MATCH (s:Settings) RETURN s.start_goal AS g")
     if goal and not (chosen and chosen[0]["g"]):
         world.ai({"id": "settings", "fields": {"start_goal": body["under"]}})

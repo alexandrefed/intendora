@@ -202,19 +202,23 @@ def _need_text(c, n, path, key, rule, message):
 def _goal(c, n, path):
     centre = n.get("centre") is True
     c.boolean(n.get("centre"), f"{path}.centre")
-    c.boolean(n.get("ongoing"), f"{path}.ongoing")
     c.boolean(n.get("live"), f"{path}.live")
     if centre:
         _need_text(
             c, n, path, "test_of_done", "the_centre_needs_a_test_of_done", "The centre goal needs a test of done."
         )
-        if n.get("ongoing") is True:
-            c.add(f"{path}.ongoing", "the_centre_is_never_ongoing", "The centre goal ends: it cannot be ongoing.")
-    elif n.get("ongoing") is True:
-        c.text(n.get("test_of_done"), f"{path}.test_of_done")
+    elif n.get("role") != "later" and not n.get(
+        "predecessor_id"
+    ):  # a pillar: the Milestones under it carry the finish lines; a goal that follows another is not one
+        for key in ("test_of_done", "target_date"):
+            if n.get(key) is not None:
+                c.add(
+                    f"{path}.{key}",
+                    "a_pillar_has_no_test_of_done",
+                    "A pillar has no test of done or date: the Milestones under it carry the finish lines.",
+                )
     else:
-        _need_text(c, n, path, "test_of_done", "a_goal_needs_a_test_of_done_or_ongoing",
-                   "A goal needs a test of done, or must be marked ongoing.")  # fmt: skip
+        c.text(n.get("test_of_done"), f"{path}.test_of_done")
     for key in ("floor", "stretch", "colour", "icon"):
         c.text(n.get(key), f"{path}.{key}")
     if n.get("colour") is not None and isinstance(n["colour"], str) and not m.COLOUR_FORM.match(n["colour"]):

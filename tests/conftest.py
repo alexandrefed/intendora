@@ -61,8 +61,10 @@ def ohtani():
 
 def _goal(node_id, **kw):
     n = {"id": node_id, "type": "Goal", "title": node_id, "important": False, "urgent": False, "owner": "person",
-         "live": True, "test_of_done": "Done when it is done."}  # fmt: skip
+         "live": True, "test_of_done": "Done when it is done.", "role": "later"}  # fmt: skip
     n.update(kw)
+    if n.get("centre"):  # a goal with a test of done that is not the centre is one set aside: a pillar has none (GR32)
+        n.pop("role")
     return n
 
 
@@ -150,7 +152,10 @@ def day_grid():
                     time_slots=list(slots), schedule=schedule or {"kind": "daily"}, **kw)  # fmt: skip
 
     def goal(node_id, **kw):
-        return {**node(node_id, "Goal", test_of_done="Done when it is done.", live=True), **kw}
+        return {
+            **node(node_id, "Goal", test_of_done="Done when it is done.", live=True, role="later"),
+            **kw,
+        }  # a goal with a test of done is not a pillar (GR32)
 
     def sup(frm, to, position, rank=1):
         return {"type": "SUPPORTS", "from": frm, "to": to, "reason": f"{frm} helps {to}", "position": position,
@@ -159,7 +164,7 @@ def day_grid():
     b_goal = goal("g-b")
     del b_goal["live"]  # no `live` field: a related Goal that counts as live (slice 2c, choice 5)
     nodes = [
-        {**goal("g-centre"), "centre": True, "test_of_done": "Everything above is true."},
+        {**goal("g-centre"), "centre": True, "role": "centre", "test_of_done": "Everything above is true."},
         goal("g-a"), b_goal, goal("g-c"), goal("g-d"), goal("g-e"), goal("g-f"), goal("g-g"),
         {**goal("g-park"), "live": False},
         habit("h-daily", important=True),

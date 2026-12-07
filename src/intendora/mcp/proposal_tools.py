@@ -9,7 +9,7 @@ from intendora.ops import proposals
 
 
 def propose(store, caller, **arguments):
-    """One node for one empty square, as a proposal. It waits, and appears in no square and no count until the person confirms it in Intendora. `read_proposals` shows what became of it."""
+    """One node for one empty square, as a proposal. It waits, and appears in no square and no count until the person confirms it in Intendora. `read_proposals` shows what became of it. During the setup, what the person has said yes to is saved with save at once, never proposed; a later milestone is saved after the one before it."""
     given = {k: v for k, v in arguments.items() if v is not None}
     return proposals.propose(store, given, actor=caller["actor"], via=caller["via"], connection=caller["connection"])
 

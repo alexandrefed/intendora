@@ -1,5 +1,5 @@
 # ruff: noqa: F811  (a pytest fixture is used by naming it as a test argument)
-"""4.5 and 4.9 on the setup screen: the question comes as a date on the centre (`goals_chosen_on`) and lists each goal with its state; the screen lets the person set each goal to `Ring` or `Later`
+"""4.5 and 4.9 on the setup screen: the question comes as a date on the centre (`goals_chosen_on`) and lists each goal with its state; the screen lets the person set each goal to `Pillar` or `Later`
 (one `save` of its role, by id) and `Next` saves today's day on the centre. Never a bare date input. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
 
 Run: INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_setup_goals_choice.py
@@ -60,7 +60,7 @@ def served(tmp_path):
         world.close()
 
 
-def test_each_goal_is_set_to_ring_or_later_by_its_own_save_and_next_records_the_day(browser, tmp_path):
+def test_each_goal_is_set_to_pillar_or_later_by_its_own_save_and_next_records_the_day(browser, tmp_path):
     with served(tmp_path) as (url, world, needs):
         page = Page(browser, url)
         try:

@@ -274,7 +274,7 @@ def test_an_ongoing_goal_a_habit_a_step_and_a_quest_never_offer_confirm_achieved
     assert "Confirm achieved" not in both.page.locator('[role="dialog"]').inner_text()
 
 
-@pytest.mark.parametrize("node_id", ["m-cook-three", "m-ready", "g-sauce", "g-meals", "g-kitchen"])
+@pytest.mark.parametrize("node_id", ["m-cook-three", "m-ready", "g-sauce", "g-pantry", "g-kitchen"])
 def test_a_goal_or_a_milestone_offers_confirm_achieved_ready_or_not(both, node_id):
     """must-allow beside the refusals: m-cook-three has open work (not ready), m-ready is ready, the others are Goals."""
     both.open_panel(node_id)

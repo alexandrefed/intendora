@@ -67,6 +67,7 @@ def _related_grid():
             continue
         grid["nodes"].append(
             {
+                "role": "later",
                 "id": gid,
                 "type": "Goal",
                 "title": TITLES[handle],
@@ -92,7 +93,7 @@ def _related_grid():
 
 def unfinish(store, goal):
     store.query(
-        "MATCH (n:Node {id: $id}) REMOVE n.test_of_done REMOVE n.ongoing SET n.unfinished = true, n.live = false RETURN n.id AS id",
+        "MATCH (n:Node {id: $id}) REMOVE n.test_of_done SET n.unfinished = true, n.live = false RETURN n.id AS id",
         {"id": goal},
     )
 
@@ -212,7 +213,7 @@ class Sitting:
                     "reason": REASON[handle],
                     "fields": {
                         "title": TITLES[handle],
-                        "role": "ring",
+                        "role": "pillar",
                         "test_of_done": "placeholder",
                         "target_date": "Not yet known",
                     },

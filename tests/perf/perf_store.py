@@ -99,7 +99,7 @@ def build_grid(rnd):
                   "obstacles": [{"when": "I am tired in the evening", "i_will": "do the minimum"},
                                 {"when": "I travel", "i_will": "take the short version"}], **flags()})  # fmt: skip
     for g in range(1, 9):
-        nodes.append({"id": f"g-{g:02d}", "type": "Goal", "title": f"Goal {g}", "test_of_done": "It is done.",
+        nodes.append({"role": "later", "id": f"g-{g:02d}", "type": "Goal", "title": f"Goal {g}", "test_of_done": "It is done.",
                       "live": True, **flags()})  # fmt: skip
         sup(f"g-{g:02d}", "g-centre", g, g)
     counts = {"quest": 0, "milestone": 0, "step": 0, "slot": 0, "count": 0}

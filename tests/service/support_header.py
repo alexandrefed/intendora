@@ -79,14 +79,14 @@ def header_grid(daily=True, worst=("h-w1", "h-w2", "h-w3", "h-wpark"), step=Fals
                 "mode": "count", "time_slots": [], "schedule": sch, **base, **kw}  # fmt: skip
 
     def goal(node_id, **kw):
-        return {"id": node_id, "type": "Goal", "title": node_id, "test_of_done": "Done when it is done.", "live": True,
+        return {"role": "later", "id": node_id, "type": "Goal", "title": node_id, "test_of_done": "Done when it is done.", "live": True,
                 **base, **kw}  # fmt: skip
 
     def sup(frm, to, position, rank=1):
         return {"type": "SUPPORTS", "from": frm, "to": to, "reason": f"{frm} helps {to}", "position": position,
                 "rank": rank}  # fmt: skip
 
-    centre = {**goal("g-centre"), "centre": True, "test_of_done": "Everything above is true."}
+    centre = {**goal("g-centre"), "centre": True, "role": "centre", "test_of_done": "Everything above is true."}
     del centre["live"]
     if not bare:
         centre["obstacles"] = [{"when": WHEN, "i_will": I_WILL}]

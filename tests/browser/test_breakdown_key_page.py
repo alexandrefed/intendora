@@ -23,7 +23,7 @@ pytestmark = browser_only
 def inside_grid():
     grid = copy.deepcopy(edit_grid(demo_grid()))
     grid["nodes"].append(
-        {
+        {"role": "later", 
             "id": "g-inside", "type": "Goal", "title": "Knife skills", "test_of_done": "I dice an onion without looking up.",
             "important": False, "urgent": False, "owner": "person",
         }

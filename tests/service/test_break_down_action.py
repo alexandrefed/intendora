@@ -33,10 +33,11 @@ def states(store):
 
 def test_a_live_goal_lists_break_down_right_after_the_keys_that_open_it(store):
     nodes = states(store)
+    # GR32: g-meals and g-pantry are pillars, which are never reached: they offer no Confirm achieved and no What comes next
     assert nodes["g-meals"]["actions"] == [
-        "open_block", "open_goal_grid", "break_down", "confirm_achieved", "add_successor", "details", "why", "history",
+        "open_block", "open_goal_grid", "break_down", "details", "why", "history",
     ]  # fmt: skip
-    assert nodes["g-pantry"]["actions"] == [
+    assert nodes["g-pantry"]["actions"] == [  # a goal set aside for later is still reached, so it keeps both
         "open_block",
         "break_down",
         "confirm_achieved",

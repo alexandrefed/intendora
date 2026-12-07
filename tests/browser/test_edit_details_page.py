@@ -110,9 +110,12 @@ def test_a_goal_has_a_test_of_done_and_a_step_has_neither_it_nor_a_colour(
     phone = viewport == "phone"
     context, page = open_page(browser, url, viewport)
     try:
-        goal = edit_form(page, "g-pantry", phone)
-        assert field(goal, "test_of_done").input_value() == "Every shelf has a label and nothing is past its date."
+        goal = edit_form(page, "g-kitchen", phone)  # the centre: a pillar edits its title only
+        assert field(goal, "test_of_done").input_value().startswith("I cooked supper at home on five evenings")
         assert field(goal, "minimum").count() == 0
+        page.locator('button[data-action="back"], button:has-text("Back")').first.click()
+        pillar = edit_form(page, "g-meals", phone)
+        assert field(pillar, "title").count() == 1 and field(pillar, "test_of_done").count() == 0
         page.locator('button[data-action="back"], button:has-text("Back")').first.click()
         step = edit_form(page, "s-clean-out", phone)
         assert field(step, "test_of_done").count() == 0 and field(step, "colour").count() == 0
@@ -253,7 +256,7 @@ def test_a_goal_whose_test_of_done_is_cleared_is_refused_in_plain_words_and_the_
     phone = viewport == "phone"
     context, page = open_page(browser, url, viewport)
     try:
-        view = edit_form(page, "g-pantry", phone)
+        view = edit_form(page, "g-kitchen", phone)
         field(view, "title").fill("A pantry I can find things in")
         field(view, "test_of_done").fill("")
         answer = save(page, view, phone)
@@ -268,7 +271,10 @@ def test_a_goal_whose_test_of_done_is_cleared_is_refused_in_plain_words_and_the_
         ), "the server's own words are not shown"
         assert field(view, "title").input_value() == "A pantry I can find things in", "the typed title was lost"
         assert field(view, "test_of_done").input_value() == "", "the cleared field was refilled"
-        assert node_props(store, "g-pantry")["title"] == "Pantry in order" and events(store, "edit_node") == []
+        assert (
+            node_props(store, "g-kitchen")["title"] != "A pantry I can find things in"
+            and events(store, "edit_node") == []
+        )
     finally:
         context.close()
 

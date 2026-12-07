@@ -16,13 +16,13 @@ def sam(tmp_path):
     w.ids = {}
     for name, role in (
         ("centre", "centre"),
-        ("endurance", "ring"),
-        ("downhill", "ring"),
-        ("gear", "ring"),
-        ("logistics", "ring"),
+        ("endurance", "pillar"),
+        ("downhill", "pillar"),
+        ("gear", "pillar"),
+        ("logistics", "pillar"),
     ):
         body = {"type": "Goal", "fields": {"title": f"{name} goal", "role": role}}
-        if role == "ring":
+        if role == "pillar":
             body["reason"] = f"{name} helps the centre"
         out = w.ai(body)
         assert out["ok"] is True, out
@@ -48,7 +48,7 @@ def test_the_refusal_names_the_path_that_ends_at_the_key_and_the_path_works_on_b
     assert sam.node(new)["type"] == "Goal"
     # the person taps it
     sam.page({"id": new, "fields": {"role": "centre"}})
-    assert sam.node(new)["role"] == "centre" and sam.node(ids["centre"])["role"] == "ring"
+    assert sam.node(new)["role"] == "centre" and sam.node(ids["centre"])["role"] == "pillar"
     assert sam.node(new)["told_as"] == NEW, "the first words are kept, not asked again"
     nxt = sam.needs("ai")["next"]
     assert nxt and "own words" not in nxt["say"], nxt
@@ -56,7 +56,7 @@ def test_the_refusal_names_the_path_that_ends_at_the_key_and_the_path_works_on_b
     sam.ai({"id": ids["endurance"], "reason": "The aerobic base is the same."})
     for name in ("downhill", "gear", "logistics"):
         sam.page({"id": ids[name], "fields": {"role": "later"}})
-    assert sam.node(ids["endurance"])["role"] == "ring"
+    assert sam.node(ids["endurance"])["role"] == "pillar"
     assert sam.node(new)["told_as"] == NEW
 
 

@@ -142,7 +142,7 @@ def test_read_setup_returns_needs_and_save_returns_what_was_stored_in_words(worl
 
 
 def test_remove_removes_a_draft_and_an_unknown_id_is_refused_with_candidates(world):
-    out = call(world, "save", type="Goal", fields={"title": "Pass the bar exam", "role": "ring"})
+    out = call(world, "save", type="Goal", fields={"title": "Pass the bar exam", "role": "pillar"})
     goal = (out.get("result", out))["node"]["id"]
     op_error = mod("ops").OpError
     with pytest.raises(op_error) as refusal:

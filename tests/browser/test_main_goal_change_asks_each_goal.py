@@ -23,7 +23,7 @@ NEW = "Run a half marathon"
 
 
 def served():
-    return served_with({"title": NEW, "role": "ring"}, "A race gives the training a date.")
+    return served_with({"title": NEW, "role": "pillar"}, "A race gives the training a date.")
 
 
 @contextlib.contextmanager

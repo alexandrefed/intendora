@@ -173,7 +173,7 @@ def test_a_new_successor_at_the_end_of_the_chain_is_allowed(loaded):
 # ---------------------------------------------------------------- the seam with the loader
 def poisoned(mini, store):
     """A file that is valid on its own but asks for (g-centre, 7), which a hand-made link already holds."""
-    mini["nodes"].append({"id": "g-late", "type": "Goal", "title": "late", "important": False, "urgent": False,
+    mini["nodes"].append({"role": "later", "id": "g-late", "type": "Goal", "title": "late", "important": False, "urgent": False,
                           "owner": "person", "live": True, "test_of_done": "x"})  # fmt: skip
     mini["links"].append(
         {"type": "SUPPORTS", "from": "g-late", "to": "g-centre", "reason": "r", "position": 7, "rank": 9}

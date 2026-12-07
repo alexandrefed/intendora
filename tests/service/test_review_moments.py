@@ -3,7 +3,7 @@ and nothing between the first weekly review and the second. Ported from the draf
 
 Covered by the tester's test_g_later_parts.py, so not repeated here: the first weekly review is offered at its moment and not the day before
 (`test_a_later_part_is_next_at_its_moment_and_not_the_day_before`, every part), the second weekly review offers `after-this-goal`
-(the same test, part `after-this-goal`), and a successor is made with its predecessor and a reason (`test_effect_1_a_successor_goal_is_made_with_its_predecessor_and_a_reason`).
+(removed in GR32: the part after-this-goal is gone).
 """
 
 from datetime import timedelta

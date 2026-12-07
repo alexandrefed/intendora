@@ -18,7 +18,7 @@ NOT_ADDED = "What comes next is added in the app, by the person."
 NOT_CHANGED = "What comes next is changed in the app, by the person."
 ONLY_GOAL = "Only a Goal or a Milestone comes after a Goal or a Milestone."
 FOLLOW_TYPES = ("Goal", "Milestone")
-CHANGE_FIELDS = {"Goal": ("title", "test_of_done", "ongoing"), "Milestone": ("title", "test_of_done", "target_date")}
+CHANGE_FIELDS = {"Goal": ("title", "test_of_done"), "Milestone": ("title", "test_of_done", "target_date")}
 
 
 def _is_node(labels):
@@ -37,10 +37,10 @@ def why_not_add(typ, props):
             "This is reached already. Add the next thing in the place it left.",
             "node_id",
         )
-    if typ == "Goal" and props.get("ongoing"):
+    if typ == "Goal" and props.get("role") == "pillar":
         return Refused(
-            "an_ongoing_goal_is_never_replaced",
-            "An ongoing goal is never replaced, so nothing comes after it.",
+            "a_pillar_is_never_replaced",
+            "A pillar is never replaced, so nothing comes after it.",
             "node_id",
         )
     if typ == "Goal" and props.get("role") == "centre":

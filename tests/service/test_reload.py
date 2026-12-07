@@ -272,7 +272,7 @@ def poisoned(demo, store):
     for node_id in TITLES:
         node(demo, node_id)["title"] = "Renamed " + node_id
     demo["nodes"].append(
-        {"id": "g-late", "type": "Goal", "title": "A late goal", "important": False, "urgent": False, "owner": "person",
+        {"role": "later", "id": "g-late", "type": "Goal", "title": "A late goal", "important": False, "urgent": False, "owner": "person",
          "live": True, "test_of_done": "x"}
     )  # fmt: skip
     demo["links"].append(

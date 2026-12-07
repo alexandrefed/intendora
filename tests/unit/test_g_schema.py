@@ -125,6 +125,8 @@ def a_create_body(world, node_type, omit=None):
     row = schema()[node_type]
     person = Person(random.Random(7), "one_goal")
     fields = {n: person.value(field_of(node_type, n)) for n in row.to_create if n not in ("under", omit)}
+    if node_type == "Goal" and omit != "role":
+        fields["role"] = "pillar"  # a random choice could land on `centre`, which only the person's tap makes
     body = {"type": node_type, "fields": fields}
     if row.under:
         body["under"] = world.parent_id
@@ -138,7 +140,7 @@ def world(tmp_path):
     w = World.open(tmp_path / "store")
     w.ai({"type": "Goal", "fields": {"title": "Centre goal", "role": "centre"}})
     w.parent_id = w.ai(
-        {"type": "Goal", "fields": {"title": "Ring goal", "role": "ring"}, "reason": "It helps me a lot"}
+        {"type": "Goal", "fields": {"title": "Ring goal", "role": "pillar"}, "reason": "It helps me a lot"}
     )["result"]["node"]["id"]
     w.ai(
         {"id": "settings", "fields": {"start_goal": w.parent_id}}
@@ -291,7 +293,7 @@ def test_new_id_is_the_slug_of_the_first_title_and_takes_a_number_when_taken(tmp
 # ---------------------------------------------------------------- the constraints (1.3), seen by what the store does
 def make(store, label, node_id, **props):
     """A node with its type label only, never `Node`, so the per-type id constraint is what answers."""
-    props = {"id": node_id, "title": "x", **({"role": "ring"} if label == "Goal" else {}), **props}
+    props = {"id": node_id, "title": "x", **({"role": "pillar"} if label == "Goal" else {}), **props}
     keys = ", ".join(f"{k}: ${k}" for k in props)
     store.query(f"CREATE (:{label} {{{keys}}})", props)
 

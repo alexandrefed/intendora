@@ -20,10 +20,10 @@ Rules these tests fix (derived, because the brief does not spell them out; the b
       The morning themes and the trigger parts may carry it; if they do, it is held to the same rules.
 
 The default map the builder may start from (DERIVED, not pinned; the tests check the rules above, not this map):
-    centre -> setting-a-goal                    ring -> the-goals-around-the-centre        start -> the-goals-around-the-centre
+    centre -> setting-a-goal                    ring -> the-pillars-around-the-centre        start -> the-pillars-around-the-centre
     block -> breaking-a-goal-down               routine -> the-habits               another-goal -> breaking-a-goal-down
     first-day -> the-habits              help -> who-decides-what
-    weekly review parts (cost-and-obstacles, how-possible, routine-after-a-week, ring-check, next-goals, what-waits, two-weeks-in, after-this-goal)
+    weekly review parts (cost-and-obstacles, how-possible, routine-after-a-week, ring-check, next-goals, what-waits, two-weeks-in)
         -> looking-back-and-ahead, ranking-and-what-comes-next
     monthly revision parts (month-choice, ongoing-target) -> looking-back-and-ahead, re-arranging-as-things-move
     The one part that needs two or more sections to show the order is checked in `test_at_least_one_part_names_two_sections_so_order_is_tested`.
@@ -52,9 +52,9 @@ SLUG = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 # openable with a bare call once the first sitting is kept, as `read` of the other service tests shows (goal parts take the goal)
 OPENABLE = (
     "centre", "ring", "start", "block", "routine", "another-goal", "first-day", "cost-and-obstacles",
-    "routine-after-a-week", "ring-check", "next-goals", "what-waits", "two-weeks-in", "help", "after-this-goal", "month-choice",
+    "routine-after-a-week", "ring-check", "next-goals", "what-waits", "two-weeks-in", "help", "month-choice",
 )  # fmt: skip
-GOAL_PARTS = ("block", "routine", "after-this-goal")
+GOAL_PARTS = ("block", "routine")
 
 
 # ---------------------------------------------------------------- reading the files, as the rules above say
@@ -105,7 +105,7 @@ SECTIONS = guide_sections((CONTENT / "guide.md").read_text(encoding="utf-8"))
 # ---------------------------------------------------------------- the checkers themselves (so a check that refuses everything, or nothing, cannot pass)
 def test_the_slug_rule_gives_the_names_the_brief_uses():
     assert list(SECTIONS) == [
-        "who-decides-what", "the-setup", "setting-a-goal", "looking-back-and-ahead", "the-goals-around-the-centre",
+        "who-decides-what", "the-setup", "setting-a-goal", "looking-back-and-ahead", "the-pillars-around-the-centre",
         "breaking-a-goal-down", "splitting-a-live-goal", "the-habits", "ranking-and-what-comes-next",
         "re-arranging-as-things-move", "what-an-agent-does-with-this-guide",
     ]  # fmt: skip

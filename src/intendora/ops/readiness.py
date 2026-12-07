@@ -26,7 +26,7 @@ def _how_resolved(events, seen):
 
 
 def _supporter(row, events, seen):
-    """`done`, `open`, or None when it neither gates nor counts (skipped, ongoing, parked)."""
+    """`done`, `open`, or None when it neither gates nor counts (skipped, a pillar, parked)."""
     labels, props = row["labels"], row["props"]
     if "Habit" in labels:
         return None
@@ -43,7 +43,9 @@ def _supporter(row, events, seen):
         if not live:
             return None  # every Step was skipped: nothing left to gate
         return "done" if all(h == "done" for h in live) else "open"
-    if props.get("ongoing") or props.get("live") is False:  # a Goal or Milestone: ongoing or parked never gates
+    if (
+        props.get("role") == "pillar" or props.get("live") is False
+    ):  # a Goal or Milestone: a pillar or a parked one never gates
         return None
     return "done" if props.get("status") == "achieved" else "open"
 
@@ -70,7 +72,7 @@ def _load(query, ids, *, habits=False):
 
 def supporters(query, _ctx, node_id):
     """`[(row, verdict, counting_events)]` for what supports one node: `done`, `open`, or None when the supporter neither gates
-    nor counts (a Habit, a skipped Step, an ongoing or parked Goal). `counting_events` are the done events that count for it
+    nor counts (a Habit, a skipped Step, a pillar or a parked Goal). `counting_events` are the done events that count for it
     (a Quest's are those of its Steps), so the confirmation sheet shows exactly what readiness weighs."""
     rows, events, seen = _load(query, [node_id], habits=True)
     out = []
@@ -91,7 +93,7 @@ def readiness(query, _ctx, node_ids):
     for r in rows:
         verdicts.setdefault(r["parent"], []).append(_supporter(r, events, seen))
         props = r["parent_props"]
-        if props.get("ongoing") or props.get("status") == "achieved" or props.get("archived_at") is not None:
+        if props.get("role") == "pillar" or props.get("status") == "achieved" or props.get("archived_at") is not None:
             verdicts[r["parent"]].append("open")
     for parent, seen_verdicts in verdicts.items():
         out[parent] = "done" in seen_verdicts and "open" not in seen_verdicts

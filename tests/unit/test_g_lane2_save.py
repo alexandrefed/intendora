@@ -88,7 +88,7 @@ def test_an_ai_cannot_take_the_centre_from_the_goal_that_holds_it(store):
 
 def test_a_goal_around_the_centre_supports_it_with_its_reason(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "ring"}, "reason": "A skill I want."})
+    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "pillar"}, "reason": "A skill I want."})
     link = store.query("MATCH (:Goal {id: 'learn-spanish'})-[r:SUPPORTS]->(g:Goal) RETURN g.id AS to, r.reason AS why")
     assert link == [{"to": "pass-the-bar-exam", "why": "A skill I want."}]
 
@@ -167,7 +167,7 @@ def test_a_square_in_the_body_goes_to_the_link_of_a_goal(store):
         store,
         {
             "type": "Goal",
-            "fields": {"title": "Learn Spanish", "role": "ring"},
+            "fields": {"title": "Learn Spanish", "role": "pillar"},
             "reason": "A skill",
             "square": "top right",
         },
@@ -177,7 +177,7 @@ def test_a_square_in_the_body_goes_to_the_link_of_a_goal(store):
 
 def test_an_id_is_never_stored_as_the_title(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "ring"}})
+    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "pillar"}})
     with pytest.raises(mod("ops").Refused):
         save(store, {"id": "learn-spanish", "fields": {"title": "pass-the-bar-exam"}}, AI)
 
@@ -266,7 +266,7 @@ def test_the_first_words_of_a_goal_are_never_replaced(store):
         store,
         {
             "type": "Goal",
-            "fields": {"title": "Run", "role": "ring", "told_as": "Run a half marathon"},
+            "fields": {"title": "Run", "role": "pillar", "told_as": "Run a half marathon"},
             "reason": "Health",
         },
     )
@@ -277,7 +277,7 @@ def test_the_first_words_of_a_goal_are_never_replaced(store):
 
 def test_a_square_saved_on_an_existing_step_sets_its_link_and_a_taken_square_is_refused(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "ring"}, "reason": "A skill"})
+    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "pillar"}, "reason": "A skill"})
     for name in ("Read daily", "Talk weekly"):
         save(store, {"type": "Step", "fields": {"title": name}, "under": "learn-spanish", "reason": "Practice"})
     save(store, {"id": "read-daily", "square": "top right"})
@@ -322,7 +322,7 @@ def test_a_refusal_the_page_shows_is_one_plain_sentence_with_no_field_name(store
     with pytest.raises(Exception) as err:
         save(
             store,
-            {"type": "Goal", "fields": {"title": "Run", "role": "ring", "habits_choice": "x", "nonsense_field": "y"}},
+            {"type": "Goal", "fields": {"title": "Run", "role": "pillar", "habits_choice": "x", "nonsense_field": "y"}},
         )
     assert not re.search(r"[a-z]+_[a-z_]+", err.value.message), err.value.message
     assert err.value.message.count("Say it again") == 1
@@ -330,7 +330,7 @@ def test_a_refusal_the_page_shows_is_one_plain_sentence_with_no_field_name(store
 
 def test_the_refusal_names_the_button_the_page_shows(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Run", "role": "ring"}, "reason": "Health"})
+    save(store, {"type": "Goal", "fields": {"title": "Run", "role": "pillar"}, "reason": "Health"})
     with pytest.raises(Exception) as err:
         save(store, {"id": "run", "fields": {"role": "centre"}}, AI)
     button = re.search(
@@ -371,8 +371,8 @@ def test_read_setup_opens_with_what_is_left_and_the_words_to_ask(store):
 
 def test_two_centre_moves_in_a_row_keep_every_earlier_reason(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "ring"}, "reason": "A skill I want."})
-    save(store, {"type": "Goal", "fields": {"title": "Run a half marathon", "role": "ring"}, "reason": "My health."})
+    save(store, {"type": "Goal", "fields": {"title": "Learn Spanish", "role": "pillar"}, "reason": "A skill I want."})
+    save(store, {"type": "Goal", "fields": {"title": "Run a half marathon", "role": "pillar"}, "reason": "My health."})
     save(store, {"id": "run-a-half-marathon", "fields": {"role": "centre"}})
     save(store, {"id": "learn-spanish", "fields": {"role": "centre"}})
     was = store.query("MATCH (n:Goal {id: 'learn-spanish'}) RETURN n.reason_was AS w")[0]["w"]
@@ -382,7 +382,7 @@ def test_two_centre_moves_in_a_row_keep_every_earlier_reason(store):
 
 def test_a_skipped_schedule_and_target_stay_unknown_and_a_given_one_is_the_one_the_grid_reads(store):
     a_centre(store)
-    save(store, {"type": "Goal", "fields": {"title": "Run", "role": "ring"}, "reason": "Health"})
+    save(store, {"type": "Goal", "fields": {"title": "Run", "role": "pillar"}, "reason": "Health"})
     save(
         store,
         {
@@ -413,13 +413,13 @@ def test_the_person_can_move_a_kept_centre_and_an_ai_is_told_to_ask_them(store):
             },
         },
     )
-    save(store, {"type": "Goal", "fields": {"title": "Fix the van", "role": "ring"}, "reason": "It carries me"})
+    save(store, {"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}, "reason": "It carries me"})
     with pytest.raises(Exception) as err:
         save(store, {"id": "fix-the-van", "fields": {"role": "centre"}}, AI)
     assert err.value.message == "Ask them to tap Make this the main goal on Fix the van in Intendora."
     save(store, {"id": "fix-the-van", "fields": {"role": "centre"}})
     assert store.query("MATCH (g:Goal) WHERE g.role = 'centre' RETURN g.id AS id") == [{"id": "fix-the-van"}]
-    assert store.query("MATCH (g:Goal {id: 'pass-the-bar-exam'}) RETURN g.role AS r") == [{"r": "ring"}]
+    assert store.query("MATCH (g:Goal {id: 'pass-the-bar-exam'}) RETURN g.role AS r") == [{"r": "pillar"}]
 
 
 def test_a_ring_goal_may_be_saved_under_a_draft_centre_and_the_refusal_never_says_none(store):
@@ -428,7 +428,7 @@ def test_a_ring_goal_may_be_saved_under_a_draft_centre_and_the_refusal_never_say
         store,
         {
             "type": "Goal",
-            "fields": {"title": "Fix the van", "role": "ring"},
+            "fields": {"title": "Fix the van", "role": "pillar"},
             "under": "pass-the-bar-exam",
             "reason": "It carries me",
         },
@@ -448,7 +448,7 @@ def test_appended_words_are_set_apart_and_words_that_hold_the_old_ones_do_not_re
         store,
         {
             "type": "Goal",
-            "fields": {"title": "Run", "role": "ring", "told_as": "The engineer I was."},
+            "fields": {"title": "Run", "role": "pillar", "told_as": "The engineer I was."},
             "reason": "Health",
         },
     )
@@ -468,7 +468,7 @@ def test_an_id_is_four_words_of_the_title_at_most(store):
         store,
         {
             "type": "Goal",
-            "fields": {"title": "Tell Joan yes I will join the committee in April", "role": "ring"},
+            "fields": {"title": "Tell Joan yes I will join the committee in April", "role": "pillar"},
             "reason": "x",
         },
     )

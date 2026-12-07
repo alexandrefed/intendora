@@ -23,7 +23,7 @@ LOADED_AT = datetime(2026, 11, 30, 9, 0, tzinfo=TZ)
 def inside_grid():
     grid = copy.deepcopy(json.loads(DEMO.read_text()))
     grid["nodes"].append(
-        {
+        {"role": "later", 
             "id": "g-inside", "type": "Goal", "title": "Knife skills", "test_of_done": "I dice an onion without looking up.",
             "important": False, "urgent": False, "owner": "person",
         }

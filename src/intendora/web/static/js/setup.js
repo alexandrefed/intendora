@@ -72,13 +72,13 @@ function inputFor(next) {
   return { node: wrap, value: () => (given() === "" ? null : next.kind === "number" ? Number(given()) : given()) };
 }
 
-// 4.5 and 4.9: each goal around the centre is set to ring or later (one save of its role, by id); `Next` then records today on the centre.
+// 4.5 and 4.9: each goal around the centre is set to pillar or later (one save of its role, by id); `Next` then records today on the centre.
 function goalRoles(state, saveNode) {
   const list = el("div", null, { class: "slist",  "data-goals": "" });
   for (const goal of state.nodes.filter((n) => n.type === "Goal" && n.role !== "centre")) {
     const row = el("div", null, { class: "sq-box",  "data-goal": goal.id });
     const tiles = el("div", null, { class: "stiles",  role: "group", "aria-label": goal.title });
-    for (const role of ["ring", "later"]) {
+    for (const role of ["pillar", "later"]) {
       tiles.append(key(role[0].toUpperCase() + role.slice(1), () => saveNode({ id: goal.id, fields: { role } }), "stile", { "aria-pressed": String(goal.role === role), "data-role": role }));
     }
     row.append(el("span", goal.title, { class: "swords" }), tiles);
@@ -94,10 +94,12 @@ function question(next, send, state, saveNode) {
   const card = el("div", null, { class: "sq-box" });
   const text = el("p", next.say, { class: "stext", "data-say": "" });
   const choosing = next.save.field === "goals_chosen_on"; // 4.5 and 4.9: each goal is ring or later, then the day is recorded on the centre
-  const input = choosing ? goalRoles(state, saveNode) : inputFor(next);
+  const pathLines = next.save.field === "path"; // GR32: the path is the setup's pick; the page shows each path's line and a key to take it, never an empty box
+  const input = choosing ? goalRoles(state, saveNode) : pathLines ? { node: document.createDocumentFragment(), value: () => null } : inputFor(next);
   const message = el("p", null, { class: "sstatus", role: "status" });
   const keys = el("div", null, { class: "skeys" });
-  keys.append(key(WORDS.next, () => {
+  if (pathLines) for (const other of next.alternatives || []) input.node.append(el("p", other.line, { class: "sremind", "data-path-line": "" }), key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
+  else keys.append(key(WORDS.next, () => {
     const value = input.value();
     if (value !== null) return send(value, message);
     // GR28: Next with nothing chosen says what to do, in plain words
@@ -105,7 +107,7 @@ function question(next, send, state, saveNode) {
     message.textContent = next.not_yet_known && !choosing ? `${noAnswer}, or answer "${WORDS.notYet}".` : `${noAnswer} first.`;
   }, "primary"));
   // a question may carry other answers, each with its own save (set a goal aside, start with another goal): one key each, its save sent as it is
-  for (const other of next.alternatives || []) keys.append(key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
+  for (const other of pathLines ? [] : next.alternatives || []) keys.append(key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
   if (next.not_yet_known && !choosing) keys.append(key(WORDS.notYet, () => send(WORDS.notYet, message)));
   card.append(text);
   card.append(input.node, message, keys);

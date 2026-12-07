@@ -136,6 +136,7 @@ def test_all_eight_positions_map_to_their_reading_squares(tmp_path, demo):
     for i, pos in enumerate((7, 8)):
         demo["nodes"].append(
             {
+                "role": "later",
                 "id": f"g-extra-{i}",
                 "type": "Goal",
                 "title": ("Seventh", "Eighth")[i],

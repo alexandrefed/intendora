@@ -48,7 +48,15 @@ def placing_grid():
     base = {"important": False, "urgent": False, "owner": "person"}
 
     def goal(node_id, live):
-        return {"id": node_id, "type": "Goal", "title": node_id, "test_of_done": "x", "live": live, **base}
+        return {
+            "role": "later",
+            "id": node_id,
+            "type": "Goal",
+            "title": node_id,
+            "test_of_done": "x",
+            "live": live,
+            **base,
+        }
 
     def sup(frm, to, pos):
         return {"type": "SUPPORTS", "from": frm, "to": to, "reason": f"{frm} helps {to}", "position": pos, "rank": pos}

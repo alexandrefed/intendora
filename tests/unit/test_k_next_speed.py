@@ -70,20 +70,23 @@ def test_start_with_another_goal_is_saved_on_settings_and_next_asks_about_that_g
         )
         world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
         first = world.ai(
-            {"type": "Goal", "fields": {"title": "Fix the van", "role": "ring"}, "reason": "It keeps me on the road"}
+            {"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}, "reason": "It keeps me on the road"}
         )["result"]["node"]["id"]
         second = world.ai(
-            {"type": "Goal", "fields": {"title": "Learn Portuguese", "role": "ring"}, "reason": "For the trip"}
+            {"type": "Goal", "fields": {"title": "Learn Portuguese", "role": "pillar"}, "reason": "For the trip"}
         )["result"]["node"]["id"]
         # w55: the guide first asks whether there are other goals; "No other goals" ends it
         others = world.needs("ai")["next"]
         none = next(a for a in others["alternatives"] if a["say"] == "No other goals")
         assert world.ai(none["save"])["ok"] is True
         asked = world.needs("ai")["next"]
-        assert asked["save"]["id"] == first, asked
+        assert asked["save"] == {"id": "settings", "field": "start_goal"}, (
+            asked
+        )  # GR32: 4.7 fills the goal to start with
+        assert first in {a["save"]["fields"]["start_goal"] for a in asked["alternatives"]}
         other = next(a for a in asked["alternatives"] if a["save"]["fields"]["start_goal"] == second)
         assert world.ai(other["save"])["ok"] is True
-        assert world.needs("ai")["next"]["save"]["id"] == second
+        assert "Learn Portuguese" in world.needs("ai")["next"]["say"]  # the breakdown is now about that goal
         assert world.state()["settings"]["start_goal"] == second
     finally:
         world.close()

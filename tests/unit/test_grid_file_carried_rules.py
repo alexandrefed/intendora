@@ -53,7 +53,7 @@ def node(d, node_id):
 
 def goal(node_id, **kw):
     n = {"id": node_id, "type": "Goal", "title": node_id, "important": False, "urgent": False, "owner": "person",
-         "test_of_done": "Done when it is done."}  # fmt: skip
+         "role": "later", "test_of_done": "Done when it is done."}  # fmt: skip
     n.update(kw)
     return n
 

@@ -186,7 +186,7 @@ def test_placement_reason_on_a_waiting_milestone_is_allowed(demo):
 
 def test_placement_reason_on_a_waiting_goal_and_a_waiting_step_is_allowed(demo):
     demo["nodes"].append({"id": "g-next", "type": "Goal", "title": "Next pantry goal", "important": False,
-                          "urgent": False, "owner": "person", "test_of_done": "x",
+                          "urgent": False, "owner": "person", "role": "later", "test_of_done": "x",
                           "predecessor_id": "g-pantry", "placement_reason": "It follows the pantry."})  # fmt: skip
     demo["nodes"].append({"id": "s-next", "type": "Step", "title": "Next step", "important": False, "urgent": False,
                           "owner": "person", "predecessor_id": "s-clean-out", "placement_reason": "It follows."})  # fmt: skip

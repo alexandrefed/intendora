@@ -132,14 +132,14 @@ def test_an_id_is_stable_across_a_retitle_and_the_next_node_of_that_title_takes_
     result(world.ai({"id": goal, "fields": {"title": "Pass the bar exam in the spring"}}))
     assert world.node(goal)["title"] == "Pass the bar exam in the spring"
     assert [n["id"] for n in world.state()["nodes"]] == ["pass-the-bar-exam"], "the id never changes with the title"
-    again = result(world.ai({"type": "Goal", "fields": {"title": "Pass the bar exam", "role": "ring"}}))["node"]["id"]
+    again = result(world.ai({"type": "Goal", "fields": {"title": "Pass the bar exam", "role": "pillar"}}))["node"]["id"]
     assert again == "pass-the-bar-exam-2"
 
 
 # ---------------------------------------------------------------- the person decides, structurally (H1 finding 1)
 def two_goals(world):
     first = make_centre(world)
-    second = result(world.ai({"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "ring"}}))[
+    second = result(world.ai({"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "pillar"}}))[
         "node"
     ]["id"]
     return first, second
@@ -165,19 +165,19 @@ def test_an_ai_cannot_create_a_second_centre_and_can_create_a_ring_goal(world):
     refusal = refusal_of(world.ai, {"type": "Goal", "fields": {"title": "Run a half marathon", "role": "centre"}})
     assert refusal.rule == "the_main_goal_changes_in_the_app"
     assert world.count_nodes() == 1 and centres(world) == [first]
-    result(world.ai({"type": "Goal", "fields": {"title": "Run a half marathon", "role": "ring"}}))
+    result(world.ai({"type": "Goal", "fields": {"title": "Run a half marathon", "role": "pillar"}}))
     assert centres(world) == [first]
 
 
 def test_an_ai_cannot_change_the_centres_role_and_the_page_can(world):
     first, second = two_goals(world)
-    assert refusal_of(world.ai, {"id": first, "fields": {"role": "ring"}}).rule == "the_main_goal_changes_in_the_app"
+    assert refusal_of(world.ai, {"id": first, "fields": {"role": "pillar"}}).rule == "the_main_goal_changes_in_the_app"
     assert centres(world) == [first]
     result(
         world.ai({"id": first, "fields": {"title": "Pass the bar exam, first time"}})
     )  # the same node, another field: allowed
-    result(world.page({"id": first, "fields": {"role": "ring"}}))
-    assert world.node(first)["role"] == "ring"
+    result(world.page({"id": first, "fields": {"role": "pillar"}}))
+    assert world.node(first)["role"] == "pillar"
 
 
 def test_an_ai_cannot_remove_the_centre_and_can_remove_a_goal_beside_it(world):

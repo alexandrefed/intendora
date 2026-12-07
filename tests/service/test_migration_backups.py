@@ -15,7 +15,7 @@ from test_startup_backup import make_store, serve
 
 from conftest import mod
 
-LABEL = "before-migration-1-to-4"
+LABEL = "before-migration-1-to-5"
 
 
 @pytest.fixture

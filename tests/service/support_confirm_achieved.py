@@ -13,7 +13,7 @@ operation and its inputs in words, not in field names):
         a Step child is "open" until it has a done; the tests use Milestone children and Steps with no done, so both readings agree
     Rules (refusal rule ids are the tester's reading of "names the rule": the id of the rule check_rules already raises is reused,
     the new ones are in this list):
-        an_ongoing_goal_is_never_confirmed         a Goal marked ongoing
+        a_pillar_is_never_confirmed               a Goal whose role is pillar
         a_node_is_confirmed_once                   a node already `achieved`
         an_outcome_is_yes_not_yet_or_another_way   any other outcome (HTTP 422, invalid)
         only_a_goal_or_milestone_is_confirmed      any other type
@@ -44,7 +44,7 @@ def confirm_grid():
                    support g-a at 4 with raw Cypher (`add_shared_link`): the file does not allow a placement reason on a node that supports something
         m-d        Milestone, g-b position 8, no successor, no children
         m-e, m-f   Milestones, g-a positions 5 and 6; m-e has the open children m-e1, m-e2 (Steps, positions 1 and 2), m-f has m-f1 (position 1)
-        g-ongoing  Goal marked `ongoing` (no test of done), g-centre position 5
+        g-ongoing  a pillar (no test of done), g-centre position 5
         g-next     Goal, the centre's successor (predecessor g-centre); h-week and h-month, the two review Habits (`role` weekly_review and
                    monthly_revision) at g-centre positions 6 and 7
         g-heir     is NOT in the file: the tests add it with raw Cypher (a Goal cannot support a Milestone), see `add_goal_heir`
@@ -90,7 +90,7 @@ def confirm_grid():
         step("m-e1"),
         step("m-e2"),
         step("m-f1"),
-        {"id": "g-ongoing", "type": "Goal", "title": "g-ongoing", "ongoing": True, "live": True, **base},
+        {"id": "g-ongoing", "type": "Goal", "title": "g-ongoing", "role": "pillar", "live": True, **base},
         {
             "id": "g-next",
             "type": "Goal",
@@ -212,7 +212,7 @@ def link_of(store, child, parent, kind):
 def add_goal_heir(store):
     """A Goal named as the successor of the Milestone m-spare: a Goal can never support a Milestone, so it cannot take its place."""
     store.query(
-        "CREATE (n:Node:Goal {id:'g-heir', title:'g-heir', important:false, urgent:false, owner:'person', role:'ring', test_of_done:'x', "
+        "CREATE (n:Node:Goal {id:'g-heir', title:'g-heir', important:false, urgent:false, owner:'person', role:'pillar', test_of_done:'x', "
         "predecessor_id:'m-spare', placement_reason:'It follows.', placement_reason_source:'person'}) RETURN n.id AS id"
     )
 

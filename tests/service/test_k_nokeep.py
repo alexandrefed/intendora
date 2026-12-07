@@ -22,7 +22,7 @@ from support_g_world import NOW, Person, refusal_of, run_to_finished
 from conftest import mod
 
 CENTRE = {"type": "Goal", "fields": {"title": "Run a half marathon", "role": "centre"}}
-RING = {"type": "Goal", "fields": {"title": "Fix the van", "role": "ring"}}
+RING = {"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}}
 CHOICE = "It doesn't: set it aside for later"
 
 
@@ -87,7 +87,7 @@ def test_2_a_ring_goal_saved_without_a_reason_has_no_link_and_next_asks_how_it_h
     world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
     ring = made(world.ai(RING))
     assert live_links_to(world, centre) == [], "a ring goal with no reason is linked to the centre"
-    assert world.node(ring)["role"] == "ring"
+    assert world.node(ring)["role"] == "pillar"
     asked = world.needs("ai")["next"]
     assert asked["save"] == {"id": ring, "field": "reason"}, asked["save"]
     assert "How does Fix the van help Run a half marathon?" in asked["say"], asked["say"]
@@ -154,11 +154,12 @@ def test_5_a_node_linked_without_a_square_takes_the_lowest_free_square_and_a_tak
 
     first = made(world.ai({**RING, "reason": "one", "square": "top right"}))
     refused = refusal_of(
-        world.ai, {**RING, "fields": {"title": "Sell the van", "role": "ring"}, "reason": "two", "square": "top right"}
+        world.ai,
+        {**RING, "fields": {"title": "Sell the van", "role": "pillar"}, "reason": "two", "square": "top right"},
     )
     assert refused.rule == "one_node_per_position_under_a_parent"
-    second = made(world.ai({"type": "Goal", "fields": {"title": "Learn Spanish", "role": "ring"}, "reason": "three"}))
-    third = made(world.ai({"type": "Goal", "fields": {"title": "Read more", "role": "ring"}, "reason": "four"}))
+    second = made(world.ai({"type": "Goal", "fields": {"title": "Learn Spanish", "role": "pillar"}, "reason": "three"}))
+    third = made(world.ai({"type": "Goal", "fields": {"title": "Read more", "role": "pillar"}, "reason": "four"}))
     habit = made(world.ai({"type": "Habit", "under": centre, "fields": {"title": "Stretch for five minutes"}}))
     assert squares() == {first: 3, second: 1, third: 2, habit: 4}, squares()
 
@@ -178,7 +179,7 @@ def test_6_the_setup_finishes_by_the_save_that_completes_the_last_field_and_no_k
 def test_6_beside_it_a_goal_that_waits_for_its_reason_is_not_finished(world):
     rng = random.Random(2)
     run_to_finished(world, rng, Person(rng, "many_goals"))
-    ring = next(n["id"] for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "ring")
+    ring = next(n["id"] for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar")
     world.page({"id": ring, "fields": {"role": "centre"}})
     needs = world.needs("page")
     assert needs["finished"] is False and needs["next"]["save"].get("field") == "reason"

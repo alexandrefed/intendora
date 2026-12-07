@@ -56,7 +56,7 @@ def test_a_goal_without_a_grandchild_the_centre_goal_and_a_milestone_do_not_offe
 def test_the_other_actions_of_a_goal_are_unchanged(store):
     nodes, _ = states(store)
     assert [a for a in nodes["g-meals"]["actions"] if a != "open_goal_grid"] == [
-        "open_block", "break_down", "confirm_achieved", "add_successor", "details", "why", "history",
+        "open_block", "break_down", "details", "why", "history",
     ]  # fmt: skip
     assert nodes["g-pantry"]["actions"] == [
         "open_block",

@@ -2,17 +2,18 @@
 
 Every statement is `IF NOT EXISTS`, so running them again is quiet. The constraint name is the instruction a
 person reads when the database refuses a write, so each is a plain-English sentence.
-Goal `test_of_done` is never NOT NULL: an ongoing related Goal has none.
+Goal `test_of_done` is never NOT NULL: a pillar has none.
 """
 
 import json
 
 import intendora
+from intendora import content
 from intendora import model as m
 from intendora import queries as q
 from intendora.ops import guide_graph, obstacles
 from intendora.ops.context import context_for
-from intendora.ops.events import append_event
+from intendora.ops.events import append_event, to_json
 from intendora.queries import guide as guide_queries
 from intendora.queries import research as research_queries
 
@@ -33,7 +34,7 @@ DDL = [
     ),
     "CREATE CONSTRAINT a_note_needs_its_words IF NOT EXISTS FOR (n:Note) REQUIRE n.title IS NOT NULL",
     "CREATE CONSTRAINT a_square_is_a_number IF NOT EXISTS FOR ()-[r:SUPPORTS]-() REQUIRE r.position IS :: INTEGER",
-    "MATCH (n:Goal) WHERE n.role IS NULL SET n.role = CASE WHEN n.centre = true THEN 'centre' ELSE 'ring' END RETURN count(n) AS n",  # goals of an older store take the role they had
+    "MATCH (n:Goal) WHERE n.role IS NULL SET n.role = CASE WHEN n.centre = true THEN 'centre' ELSE 'pillar' END RETURN count(n) AS n",  # goals of an older store take the role they had
     "MATCH (n:Goal) WHERE n.centre IS NOT NULL SET n.centre = null RETURN count(n) AS n",  # the role is the one fact of the main goal
     "CREATE CONSTRAINT a_goal_needs_a_role IF NOT EXISTS FOR (n:Goal) REQUIRE n.role IS NOT NULL",
     "CREATE CONSTRAINT a_quest_needs_a_result IF NOT EXISTS FOR (n:Quest) REQUIRE n.result IS NOT NULL",
@@ -95,6 +96,43 @@ def migrate_placement_reason_source(tx):
         )
 
 
+def migrate_pillars(tx):
+    """GR32: the roles `ring` and `basic` become `pillar`; a pillar's test of done and date go to a note in the same words; `ongoing` goes; the guide is replaced, each note keeping its question."""
+    from intendora.ops import setup_save
+
+    ctx = context_for(tx.query, "system", "migration")
+    tx.query("MATCH (n:Goal) WHERE n.role IN ['ring', 'basic'] SET n.role = 'pillar' RETURN count(n) AS n")
+    for row in tx.query(
+        "MATCH (n:Goal {role: 'pillar'}) WHERE n.test_of_done IS NOT NULL OR n.target_date IS NOT NULL RETURN properties(n) AS props ORDER BY n.id"
+    ):
+        setup_save.pillar_words_to_note(tx, ctx, row["props"])
+    tx.query("MATCH (n:Goal) WHERE n.ongoing IS NOT NULL REMOVE n.ongoing RETURN count(n) AS n")
+    _proposals_to_pillars(tx, ctx)
+    guide_graph.replace(tx, content.packaged_script(), ctx, "Guide replaced by the pillars update (schema 5)")
+
+
+def _proposals_to_pillars(tx, ctx):
+    """A proposal for a goal holds the role the store held: `ring` and `basic` become `pillar`, `ongoing` goes, and a pillar's line and date become a note in the same words."""
+    from intendora.ops import setup_save
+
+    for row in tx.query("MATCH (p:Proposal) RETURN p.id AS id, p.payload_json AS payload ORDER BY p.id"):
+        try:
+            payload = json.loads(row["payload"] or "{}")
+        except ValueError:
+            continue
+        if payload.get("type") != "Goal":
+            continue
+        after = {k: v for k, v in payload.items() if k != "ongoing"}
+        if after.get("role") in ("ring", "basic"):
+            after["role"] = "pillar"
+        if after.get("role") == "pillar" and (after.get("test_of_done") or after.get("target_date")):
+            setup_save.keep_words_as_note(tx, ctx, after)
+            for name in ("test_of_done", "target_date", "date_precision"):
+                after.pop(name, None)
+        if after != payload:
+            tx.query(q.UPDATE_PROPOSAL, {"id": row["id"], "props": {"payload_json": to_json(after)}})
+
+
 def _carries(after_json, reason):
     try:
         return json.loads(after_json or "null").get("placement_reason") == reason
@@ -106,6 +144,7 @@ MIGRATIONS = {
     2: migrate_placement_reason_source,
     3: guide_graph.migrate_seed,
     4: obstacles.migrate_text_to_nodes,
+    5: migrate_pillars,
 }
 
 

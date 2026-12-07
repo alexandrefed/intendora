@@ -60,7 +60,12 @@ _JOKE = "an everyday sense in a reward line's joke or quotation, not the product
 _CANCEL = "closes an edit form, it does not reverse a recorded event (the glossary's Undo)"
 _ZOOM = "magnifies the page's picture, it is not a name for a goal's 3x3 (the glossary's trail)"
 _REJECT = "refuses a proposal, it does not reopen a reached Goal (the glossary's Reopen)"
+_CLARITY = "the person's own word for the work an AI must not start during the setup (GR32, W27: the words Alexandre checked), not a node type"
 ALLOWED = {
+    (
+        "skills/set-up-my-intendora/SKILL.md",
+        "for clarity, not for solving tasks. Start no task during it: a task the person raises",
+    ): _CLARITY,
     ("content/reward_lines.json", "one of their tasks was literally"): _JOKE,
     ("content/reward_lines.json", "That task just proved him"): _JOKE,
     ("content/reward_lines.json", "ordinary finished tasks"): _JOKE,
@@ -75,7 +80,10 @@ ALLOWED = {
     ("content/reward_lines.json", "drew a box"): _JOKE,
     ("content/reward_lines.json", "ticked a box"): _JOKE,
     ("content/reward_lines.json", "Q4 board deck"): _JOKE,
-    ("web/static/js/main.js", "tap Share"): "the name of the button on an iPhone's own screen that adds the app to the home screen, not the guide's share",
+    (
+        "web/static/js/main.js",
+        "tap Share",
+    ): "the name of the button on an iPhone's own screen that adds the app to the home screen, not the guide's share",
     ("web/static/js/views.js", "Zoom out"): _ZOOM,
     ("web/static/js/views.js", "Zoom in"): _ZOOM,
     (
@@ -387,7 +395,7 @@ def test_the_glossary_yields_its_forbidden_words_and_decision_0018s_extra_one():
     words = forbidden_words()
     assert words["routine"] == "Habit"
     assert words["daily action"] == "Habit"
-    assert words["sub-goal"] == "related goal"
+    assert words["sub-goal"] == "pillar"
     assert words["tile"] == "square"
     assert "<block>-<position>" not in words and not any("(" in w for w in words)
     assert len(words) > 40
@@ -395,7 +403,7 @@ def test_the_glossary_yields_its_forbidden_words_and_decision_0018s_extra_one():
 
 def test_the_guard_bites_on_a_sub_goal_and_on_a_daily_action():
     found = violations("synthetic", "field", "Break the goal into sub-goals.")
-    assert [(w, t) for _, _, w, t, _ in found] == [("sub-goal", "related goal")]
+    assert [(w, t) for _, _, w, t, _ in found] == [("sub-goal", "pillar")]
     found = violations("synthetic", "field", "Press Done on your Daily action today.")
     assert [(w, t) for _, _, w, t, _ in found] == [("daily action", "Habit")]
     both = violations("synthetic", "field", "A sub goal and a daily action, then a routine.")

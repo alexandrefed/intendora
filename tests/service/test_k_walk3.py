@@ -13,7 +13,7 @@ CENTRE = {
 }
 
 
-def goal(world, title, role="ring"):
+def goal(world, title, role="pillar"):
     out = world.ai({"type": "Goal", "fields": {"title": title, "role": role}, "reason": f"{title} helps the 50K"})
     return out["result"]["node"]["id"]
 
@@ -58,7 +58,7 @@ def test_a_centre_with_no_ring_goal_yet_is_still_worded_by_the_ai(world):
 def test_the_page_makes_a_goal_the_main_goal_as_before(world):
     centre, ring, _ = with_ring(world)
     assert world.page({"id": ring, "fields": {"role": "centre"}})["ok"]
-    assert world.store.query("MATCH (g:Goal {id: $id}) RETURN g.role AS r", {"id": centre})[0]["r"] == "ring"
+    assert world.store.query("MATCH (g:Goal {id: $id}) RETURN g.role AS r", {"id": centre})[0]["r"] == "pillar"
 
 
 # ---------------------------------------------------------------- 2: the start goal comes before the breakdown
@@ -118,7 +118,7 @@ def test_the_skill_stays_short_and_tells_the_three_rules():
     for words in (
         "saved at once as one Note",
         "no field to hold it",
-        "which goal to start with",
+        "which pillar to start with",
         "Say back only what was saved",
     ):
         assert words in text, words
@@ -154,13 +154,13 @@ def test_the_question_after_the_first_goal_tells_the_ai_to_ask_for_other_goals_a
     none = next(a for a in others["alternatives"] if a["say"] == "No other goals")
     assert world.ai(none["save"])["ok"] is True
     note = world.needs("ai")["next"]["ai_note"]
-    assert "even when there is only one" in note and "goal to start with" in note
+    assert "even when there is only one" in note and "pillar to start with" in note
 
 
 def test_the_skill_saves_the_first_sentence_and_asks_for_other_goals():
     from pathlib import Path
 
     text = (Path(mod("content").__file__).parents[1] / "skills" / "set-up-my-intendora" / "SKILL.md").read_text()
-    for words in ("first sentence at once", "never with a label", "whether they have other goals"):
+    for words in ("first sentence at once", "never with a label", "whether they have other pillars"):
         assert words in text, words
     assert len(text.splitlines()) < 20

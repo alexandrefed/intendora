@@ -30,10 +30,10 @@ def at_the_start_question():
     added = False
     for _ in range(300):
         needs = world.needs("page")
-        rings = [n for n in needs["nodes"] if n["type"] == "Goal" and n.get("role") == "ring"]
+        rings = [n for n in needs["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar"]
         if rings and not added:
             added = True
-            body = body_for(world, person, {"type": "Goal", "role": "ring"}, role="ring")
+            body = body_for(world, person, {"type": "Goal", "role": "pillar"}, role="pillar")
             body["reason"] = person.unique("it helps the main goal")
             world.ai(body)
             continue
@@ -81,10 +81,12 @@ def test_start_with_another_goal_makes_the_next_question_about_that_goal(browser
             assert sent["id"] == "settings" and sent["fields"] == {
                 "start_goal": other["save"]["fields"]["start_goal"]
             }, sent  # GR10: the start goal is Settings.start_goal, no rank
-            goal = other["save"]["fields"]["start_goal"]
-            assert page.poll(lambda: world.needs("page")["next"]["save"].get("id") == goal), world.needs("page")["next"]
+            title = other["say"].removeprefix(
+                "Start with "
+            )  # GR32: 4.7 is answered, so the breakdown names that pillar
+            assert page.poll(lambda: title in world.needs("page")["next"]["say"]), world.needs("page")["next"]
             nxt = world.needs("page")["next"]
-            assert nxt["save"].get("id") == goal, nxt
+            assert title in nxt["say"], nxt
             assert page.errors == []
         finally:
             page.close()

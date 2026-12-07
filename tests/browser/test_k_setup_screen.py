@@ -24,10 +24,10 @@ SEEDED = {
 
 def seed(world):
     centre = world.ai({"type": "Goal", "fields": {"title": SEEDED["centre"], "role": "centre"}})["result"]["node"]["id"]
-    steam = world.ai({"type": "Goal", "fields": {"title": STEAM, "role": "ring"}, "reason": "It rests my mind"})[
+    steam = world.ai({"type": "Goal", "fields": {"title": STEAM, "role": "pillar"}, "reason": "It rests my mind"})[
         "result"
     ]["node"]["id"]
-    coast = world.ai({"type": "Goal", "fields": {"title": COAST, "role": "ring"}, "reason": "It clears my head"})[
+    coast = world.ai({"type": "Goal", "fields": {"title": COAST, "role": "pillar"}, "reason": "It clears my head"})[
         "result"
     ]["node"]["id"]
     world.ai(

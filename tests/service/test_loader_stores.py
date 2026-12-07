@@ -372,7 +372,7 @@ def test_a_file_that_lacks_nothing_or_only_adds_is_not_refused_without_the_flag(
     assert load(store, mini_grid(), retire_missing=False).changed is False
     d = mini_grid()
     d["nodes"].append({"id": "g-new", "type": "Goal", "title": "g-new", "important": False, "urgent": False,
-                       "owner": "person", "live": True, "test_of_done": "x"})  # fmt: skip
+                       "owner": "person", "live": True, "role": "later", "test_of_done": "x"})  # fmt: skip
     d["links"].append({"type": "SUPPORTS", "from": "g-new", "to": "g-centre", "reason": "r", "position": 5, "rank": 1})
     assert load(store, d).changed is True
 
@@ -467,7 +467,7 @@ def test_nothing_is_retired_when_a_later_statement_of_the_load_is_refused(store)
     d = mini_grid()
     without(d, "g-lone")
     d["nodes"].append({"id": "g-late", "type": "Goal", "title": "late", "important": False, "urgent": False,
-                       "owner": "person", "live": True, "test_of_done": "x"})  # fmt: skip
+                       "owner": "person", "live": True, "role": "later", "test_of_done": "x"})  # fmt: skip
     d["links"].append({"type": "SUPPORTS", "from": "g-late", "to": "g-centre", "reason": "r", "position": 7, "rank": 9})
     assert mod("gridfile").validate(d) == []
     q(store, "MATCH (a:Node {id:'m-spare'}), (b:Node {id:'g-centre'}) CREATE (a)-[:SUPPORTS "
@@ -545,6 +545,7 @@ def test_a_changed_node_type_is_refused_with_exit_2_and_no_traceback(cli, tmp_pa
     node(mini, "g-lone").update(type="Habit", minimum="m", daily_target=1, mode="count", time_slots=[],
                                 schedule={"kind": "daily"})  # fmt: skip
     del node(mini, "g-lone")["test_of_done"]  # g-lone is not related to the centre, so it carries no `live`
+    del node(mini, "g-lone")["role"]
     r = run_load(cli, tmp_path, mini)
     clean(r, 2)
     assert "a_node_type_never_changes" in r.stdout + r.stderr
@@ -567,7 +568,7 @@ def test_a_refusal_in_the_middle_of_a_load_exits_2_with_no_traceback_and_writes_
         s.close()
     node(mini, "g-b")["title"] = "Renamed"
     mini["nodes"].append({"id": "g-late", "type": "Goal", "title": "late", "important": False, "urgent": False,
-                          "owner": "person", "live": True, "test_of_done": "x"})  # fmt: skip
+                          "owner": "person", "live": True, "role": "later", "test_of_done": "x"})  # fmt: skip
     mini["links"].append(
         {"type": "SUPPORTS", "from": "g-late", "to": "g-centre", "reason": "r", "position": 7, "rank": 9}
     )

@@ -83,7 +83,7 @@ export async function mount(app) {
 
     const inputs = {};
     const initial = {};
-    for (const name of TEXT_FIELDS[node.type] || ["title"]) {
+    for (const name of (TEXT_FIELDS[node.type] || ["title"]).filter((n) => n !== "test_of_done" || node.type !== "Goal" || node.role === "centre")) {
       const id = `edit-${nodeId}-${name}`;
       const wrap = el("div", "edit-row");
       const label = el("label", "", WORDS[name]);

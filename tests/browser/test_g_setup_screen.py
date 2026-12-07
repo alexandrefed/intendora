@@ -144,12 +144,12 @@ def seed_two_goals(world):
     centre = world.ai({"type": "Goal", "fields": {"title": "Pass the bar exam", "role": "centre"}})["result"]["node"][
         "id"
     ]
-    ring = world.ai({"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "ring"}})["result"][
+    ring = world.ai({"type": "Goal", "fields": {"title": "Learn to steam-bend wood", "role": "pillar"}})["result"][
         "node"
     ]["id"]
     world.ai({"id": ring, "square": "top right", "reason": "It rests my mind"})
     world.ai(
-        {"type": "Goal", "fields": {"title": "Walk the coast path", "role": "ring"}}
+        {"type": "Goal", "fields": {"title": "Walk the coast path", "role": "pillar"}}
     )  # no square: listed, never drawn
     return centre, ring
 

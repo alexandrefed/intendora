@@ -248,10 +248,6 @@ def _confirm_into_the_grid(tx, ctx, found, text, source, fields):
     for name, words in REQUIRED_TO_MAKE.get(typ, ()):
         if name not in clean:
             raise Refused("this_stays_a_draft_until_it_is_whole", f"This stays a draft until it has {words}.", "fields")
-    if typ == "Goal" and not (clean.get("test_of_done") or clean.get("ongoing")):
-        raise Refused(
-            "this_stays_a_draft_until_it_is_whole", "This stays a draft until it has a test of done.", "fields"
-        )
     if typ == "Habit" and "minimum" not in clean:  # the store holds no Habit without one: it says so
         clean["minimum"] = m.NOT_YET_KNOWN
         clean["not_yet_known"] = ["minimum"]

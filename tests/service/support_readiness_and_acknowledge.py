@@ -28,7 +28,7 @@ The grid is `ready_grid()`: `day_grid()` with its ring Goals g-c to g-g replaced
     ring g-hold    Goal, position 7, holding at its positions 1 to 8:
         m-habits (a Goal, GR24: a Habit hangs under a Goal; holds the Habit h-only)   m-empty (nothing)   m-skiponly (s-only-skipped)
         m-quest-open (Quest q-open, Steps qo-1 qo-2)   m-quest-all (Quest q-all, Steps qa-1 qa-2)
-        m-p1 and m-p2 (both supported by the one Step s-shared)   g-ongoing (an ongoing Goal, with the Step s-og)
+        m-p1 and m-p2 (both supported by the one Step s-shared)   g-ongoing (a pillar, with the Step s-og)
     g-a also holds g-plain at position 8 (a Goal with a test of done, supported by the Step s-gp)
     g-park (parked) also holds m-pk at position 3 (supported by the Step s-pk)
 A node's children are grandchildren of the centre when they sit under a child of a ring Goal: they have no square, but they
@@ -70,11 +70,11 @@ def ready_grid():
              "s-shared", "s-og", "s-gp", "s-pk")  # fmt: skip
     data["nodes"] += [
         ms("m-two"), ms("m-agent"), ms("m-ai"), ms("m-skip"),
-        {"id": "g-hold", "type": "Goal", "title": "g-hold", "test_of_done": "Held things are done.", "live": True, **base},
-        {"id": "m-habits", "type": "Goal", "title": "m-habits", "test_of_done": "The habit is kept.", **base},  # GR24: a Habit hangs under a Goal, never a Milestone
+        {"id": "g-hold", "type": "Goal", "title": "g-hold", "role": "later", "test_of_done": "Held things are done.", "live": True, **base},
+        {"id": "m-habits", "type": "Goal", "title": "m-habits", "role": "later", "test_of_done": "The habit is kept.", **base},  # GR24: a Habit hangs under a Goal, never a Milestone
         ms("m-empty"), ms("m-skiponly"), ms("m-quest-open"), ms("m-quest-all"), ms("m-p1"), ms("m-p2"),
-        {"id": "g-ongoing", "type": "Goal", "title": "g-ongoing", "ongoing": True, **base},
-        {"id": "g-plain", "type": "Goal", "title": "g-plain", "test_of_done": "The plain thing is done.", **base},
+        {"id": "g-ongoing", "type": "Goal", "title": "g-ongoing", "role": "pillar", **base},
+        {"id": "g-plain", "type": "Goal", "title": "g-plain", "role": "later", "test_of_done": "The plain thing is done.", **base},
         ms("m-pk"),
         {"id": "h-only", "type": "Habit", "title": "h-only", "minimum": "One minute.", "daily_target": 1,
          "mode": "count", "time_slots": [], "schedule": {"kind": "daily"}, **base},

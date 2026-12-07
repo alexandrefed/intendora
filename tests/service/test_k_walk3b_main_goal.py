@@ -31,11 +31,16 @@ def walk(tmp_path):
 
     made("bar", {"type": "Goal", "fields": {"title": "I want to pass the bar exam in July 2027", "role": "centre"}})
     made(
-        "climate", {"type": "Goal", "fields": {"title": "Working in climate law", "role": "ring"}, "reason": BAR_REASON}
+        "climate",
+        {"type": "Goal", "fields": {"title": "Working in climate law", "role": "pillar"}, "reason": BAR_REASON},
     )
     made(
         "revising",
-        {"type": "Goal", "fields": {"title": "Revising the core subjects", "role": "ring"}, "reason": REVISING_REASON},
+        {
+            "type": "Goal",
+            "fields": {"title": "Revising the core subjects", "role": "pillar"},
+            "reason": REVISING_REASON,
+        },
     )
     w.set_setting("start_goal", ids["revising"])  # the start goal is chosen before anything is broken down
     made(
@@ -82,7 +87,7 @@ def test_1_the_tap_ends_the_link_to_the_old_centre_and_leaves_no_loop_whatever_t
         == "the_main_goal_changes_in_the_app"
     )
     walk.page({"id": ids["climate"], "fields": {"role": "centre"}})
-    assert walk.node(ids["climate"])["role"] == "centre" and walk.node(ids["bar"])["role"] == "ring"
+    assert walk.node(ids["climate"])["role"] == "centre" and walk.node(ids["bar"])["role"] == "pillar"
     assert [(k["from"], k["to"]) for k in live(walk) if k["to"] in (ids["climate"], ids["bar"])] == [], (
         "a goal is attached before the person answered"
     )

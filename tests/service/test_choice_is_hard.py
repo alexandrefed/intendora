@@ -34,5 +34,5 @@ def test_the_two_choice_questions_point_at_it_and_serve_it():
     for qid in ("4.7", "4.5"):
         q = question(qid)
         assert "When the choice is hard" in q["ai_note"], qid
-        assert "the-goals-around-the-centre#8" in q["how"], qid
-        assert "When the choice is hard" in content.how_for({"how": ["the-goals-around-the-centre#8"]})[0]["text"]
+        assert "the-pillars-around-the-centre#8" in q["how"], qid
+        assert "When the choice is hard" in content.how_for({"how": ["the-pillars-around-the-centre#8"]})[0]["text"]

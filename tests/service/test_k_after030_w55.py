@@ -38,7 +38,7 @@ def test_other_goals_are_asked_after_the_parts_and_before_the_breakdown(world):
         "the AI is never handed the question's number"
     )
     state = world.state()
-    assert any(n["type"] == "Goal" and n.get("role") in ("ring", "basic") for n in state["nodes"]), "asked too early"
+    assert any(n["type"] == "Goal" and n.get("role") == "pillar" for n in state["nodes"]), "asked too early"
     assert not any(n["type"] in ("Milestone", "Step", "Habit") for n in state["nodes"]), "asked after a breakdown began"
     assert "other goals" in nxt["say"]
 
@@ -93,7 +93,7 @@ def chloe(tmp_path):
     w = World.open(tmp_path / "chloe")
     ids = {}
 
-    def made(name, title, reason=None, role="ring"):
+    def made(name, title, reason=None, role="pillar"):
         body = {"type": "Goal", "fields": {"title": title, "role": role}, **({"reason": reason} if reason else {})}
         out = w.ai(body)
         assert out["ok"] is True, out
@@ -165,7 +165,7 @@ def test_a_note_of_other_words_is_saved(chloe):
 def test_check_18_a_finished_setup_with_a_ring_goal_and_no_other_goals_asked_fails():
     from support_g_checks import ALL, Snap, Violation
 
-    ring = {"type": "Goal", "role": "ring", "id": "r"}
+    ring = {"type": "Goal", "role": "pillar", "id": "r"}
     snap = Snap(nodes=[ring], links=[])
     ALL[18](True, snap, True)
     ALL[18](False, snap, False)  # not finished: nothing is claimed

@@ -255,19 +255,9 @@ def test_a_node_needs_its_reason_and_without_it_neither_the_node_nor_the_link_is
     assert totals(store) == before
 
 
-def test_a_goal_without_a_test_of_done_is_not_created_but_with_one_it_is(mon, store):
+def test_a_goal_is_created_a_pillar_and_with_a_test_of_done_it_is_refused(mon, store):
     before = totals(store)
     bad(
-        do(
-            mon,
-            "create_node",
-            {"type": "Goal", "title": "Vague", "parent_id": "g-a", "position": 4, "reason": "It helps.", "fields": {}},
-        ),
-        409,
-        "a_goal_needs_a_test_of_done_or_ongoing",
-    )
-    assert totals(store) == before
-    good(
         do(
             mon,
             "create_node",
@@ -279,6 +269,16 @@ def test_a_goal_without_a_test_of_done_is_not_created_but_with_one_it_is(mon, st
                 "reason": "It helps.",
                 "fields": {"test_of_done": "I can say when."},
             },
+        ),
+        409,
+        "a_pillar_has_no_test_of_done",
+    )
+    assert totals(store) == before
+    good(
+        do(
+            mon,
+            "create_node",
+            {"type": "Goal", "title": "Vague", "parent_id": "g-a", "position": 4, "reason": "It helps.", "fields": {}},
         )
     )
     assert node_count(store) == before[1] + 1

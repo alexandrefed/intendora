@@ -264,12 +264,20 @@ def _on_main(text):
 
 
 def test_a_goals_panel_offers_confirm_achieved_when_that_feature_is_on_main(browser):
+    """GR32: g-meals is a pillar, which is never reached and offers no Confirm achieved; the feature is pinned on g-pantry (a goal set aside for later, which is still reached), and the pillar is pinned to offer none."""
     if not _on_main("Confirm achieved"):
         pytest.skip("Confirm achieved is not on main yet")
     with service(seed=False) as url:
         p = Page(browser, url)
         try:
             p.tap_square("g-meals")
+            names = p.page.eval_on_selector_all('[role="dialog"] button', "els => els.map(e => e.textContent.trim())")
+            assert not any("Confirm achieved" in n for n in names), names
+        finally:
+            p.close()
+        p = Page(browser, url)
+        try:
+            p.tap_square("g-pantry")
             names = p.page.eval_on_selector_all('[role="dialog"] button', "els => els.map(e => e.textContent.trim())")
             assert any("Confirm achieved" in n for n in names), names
         finally:

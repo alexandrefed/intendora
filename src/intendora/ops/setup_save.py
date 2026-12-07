@@ -31,9 +31,11 @@ CHILDREN_OF = "MATCH (c)-[r:SUPPORTS]->(n {id: $id}) WHERE r.ended_at IS NULL RE
 CENTRE_HOLDER = "MATCH (g:Goal {role: 'centre'}) WHERE g.id <> $id RETURN g.id AS id"
 
 
-RING_GOALS = "MATCH (g:Goal) WHERE g.role IN ['ring', 'basic'] AND g.id <> $id RETURN count(g) AS n"
-HANGING_ON_CENTRE = "MATCH (g:Goal)-[r:SUPPORTS]->(:Goal {id: $id}) WHERE r.ended_at IS NULL AND g.role IN ['ring', 'basic'] RETURN count(g) AS n"
-THE_RING = "MATCH (g:Goal {role: 'ring'}) RETURN g.id AS id, g.title AS title ORDER BY g.created_at, g.id"
+RING_GOALS = "MATCH (g:Goal) WHERE g.role = 'pillar' AND g.id <> $id RETURN count(g) AS n"
+HANGING_ON_CENTRE = (
+    "MATCH (g:Goal)-[r:SUPPORTS]->(:Goal {id: $id}) WHERE r.ended_at IS NULL AND g.role = 'pillar' RETURN count(g) AS n"
+)
+THE_RING = "MATCH (g:Goal {role: 'pillar'}) RETURN g.id AS id, g.title AS title ORDER BY g.created_at, g.id"
 AI_LABEL = re.compile(
     r"^\s*(not now,? later|later|someday|parked|idea|note|dream|maybe)\s*[:\-\u2013\u2014]", re.IGNORECASE
 )
@@ -128,7 +130,7 @@ def _where_it_sits_words(node):
     if (node or {}).get("type") == "Habit":
         return f"What a Habit sits under changes in Intendora, by the person: they tap {m.MOVE_KEY} on its card."
     if (node or {}).get("type") == "Goal":
-        return "A goal around the main goal sits under it, with the person's reason: save its reason and leave `under` out."
+        return "A pillar sits under the main goal, with the person's reason: save its reason and leave `under` out."
     return "Intendora has no key that changes what a Milestone or Step sits under: it stays where it is."
 
 
@@ -178,7 +180,7 @@ def _refuse_an_old_reason(tx, applies, node, reason):
 
 def _start_goal_first(tx, ai, typ, node, parent):
     """GR22: an AI makes no Milestone, Step or Habit under a goal around the centre until the person has chosen which goal to start with."""
-    if not ai or node or typ not in BREAKDOWN_TYPES or not parent or parent.get("role") != "ring" or _is_done(tx):
+    if not ai or node or typ not in BREAKDOWN_TYPES or not parent or parent.get("role") != "pillar" or _is_done(tx):
         return
     if (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"].get("start_goal"):
         return
@@ -189,7 +191,7 @@ def _start_goal_first(tx, ai, typ, node, parent):
         "under",
         'When they say which, save it on the settings: {"id": "settings", "fields": {"start_goal": <the id of that goal>}}.',
         detail={
-            "candidates": [{"id": r["id"], "title": r["title"], "where": "a goal around the main goal"} for r in ring]
+            "candidates": [{"id": r["id"], "title": r["title"], "where": "a pillar around the main goal"} for r in ring]
         },
     )
 
@@ -219,9 +221,10 @@ def _centre_to_move(tx, node, fields):
 def _move_centre(tx, ctx, new_id, old_id):
     """The old centre becomes a goal around the new one, and the new one stands alone in the centre. The links of the goals around the old centre end, each reason going to its goal's `reason_was`; the person says how each helps the new centre, and the link is made then."""
     tx.query(
-        "MATCH (n:Goal {id: $id}) SET n.role = 'ring', n.was_centre = true, n.was_centre_at = $at RETURN n.id AS id",
+        "MATCH (n:Goal {id: $id}) SET n.role = 'pillar', n.was_centre = true, n.was_centre_at = $at RETURN n.id AS id",
         {"id": old_id, "at": ctx.clock()},
     )
+    pillar_words_to_note(tx, ctx, _find(tx, old_id))
     _reason_was(tx, new_id)
     tx.query(  # the words the goal was saved with are its first words: the question for them is not asked again
         "MATCH (g:Goal {id: $id}) WHERE g.told_as IS NULL OR g.told_as = '' SET g.told_as = g.title RETURN count(g) AS n",
@@ -233,7 +236,7 @@ def _move_centre(tx, ctx, new_id, old_id):
     )
     _leave(tx, ctx, _find(tx, new_id))
     tx.query(
-        "MATCH (g:Goal)-[r:SUPPORTS]->(o:Goal {id: $old}) WHERE r.ended_at IS NULL AND g.id <> $new AND g.role IN ['ring', 'basic'] "
+        "MATCH (g:Goal)-[r:SUPPORTS]->(o:Goal {id: $old}) WHERE r.ended_at IS NULL AND g.id <> $new AND g.role = 'pillar' "
         "SET g.reason_was = CASE WHEN g.reason_was IS NULL OR g.reason_was CONTAINS r.reason THEN coalesce(g.reason_was, r.reason) ELSE g.reason_was + ' ' + r.reason END, r.ended_at = $at REMOVE r.position RETURN count(r) AS n",
         {"old": old_id, "new": new_id, "at": ctx.clock()},
     )
@@ -323,12 +326,12 @@ def _settings_work(tx, ctx, body, _ai, _key):
         )
     problems += _ids_as_words(tx, "Settings", fields)
     start = fields.get("start_goal")
-    if isinstance(start, str) and not problems and (_find(tx, start) or {}).get("role") != "ring":
+    if isinstance(start, str) and not problems and (_find(tx, start) or {}).get("role") != "pillar":
         problems.append(  # GR22: the goal to start with is a goal around the main goal, never one set aside for later
             {
                 "field": "start_goal",
-                "reason": "The goal to start with is one of the goals around the main goal, not one set aside for later.",
-                "question": "A goal set aside for later, or the main goal itself, is not one to start with. Which of the goals around the main goal does the person start with?",
+                "reason": "The goal to start with is one of the pillars, not one set aside for later.",
+                "question": "A goal set aside for later, or the main goal itself, is not one to start with. Which of the pillars does the person start with?",
             }
         )
     if problems:
@@ -428,12 +431,12 @@ def _refuse_a_label(typ, raw, ai):
 
 def _refuse_a_ninth(tx, around, role, node):
     """The ring has eight squares: a ninth goal around the centre is refused, and the AI may save it for later or swap it with one on the ring."""
-    if not (around and role in ("ring", "basic")) or (node or {}).get("role") in ("ring", "basic"):
+    if not (around and role == "pillar") or (node or {}).get("role") == "pillar":
         return
     if tx.query(RING_GOALS, {"id": (node or {}).get("id", "")})[0]["n"] >= 8:
         raise Refused(
-            "the_ring_has_eight_squares", "The ring has eight squares and all eight hold a goal.", "role",
-            "Save this goal for later (role later, with its date), or swap it with one on the ring.",
+            "the_ring_has_eight_squares", "The ring has eight squares and all eight hold a pillar.", "role",
+            "Save it for later (with its date), or swap it with one of the pillars.",
         )  # fmt: skip
 
 
@@ -444,7 +447,7 @@ def _part_of_the_old_main_goal(tx, ctx, body):
     target = _find(tx, body.get("under") or "") if body.get("under") else None
     if not (node and target and node["type"] == "Goal" and target["type"] == "Goal" and target.get("was_centre")):
         return None
-    if node.get("role") not in ("ring", "basic") or target.get("role") != "ring" or target["id"] == node["id"]:
+    if node.get("role") != "pillar" or target.get("role") != "pillar" or target["id"] == node["id"]:
         return None
     reason = body.get("reason")
     if not isinstance(reason, str) or not reason.strip():
@@ -456,7 +459,7 @@ def _part_of_the_old_main_goal(tx, ctx, body):
     }
 
 
-def _node_work(tx, ctx, body, ai, key):
+def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     _check_body(body)
     node = _find(tx, body["id"]) if body.get("id") else None
     if body.get("id") and node is None:
@@ -512,7 +515,7 @@ def _node_work(tx, ctx, body, ai, key):
     node = node or _said_already(tx, typ, fields.get("title"), parent, fields.get("role"))
     role = fields.get("role") or (node or {}).get("role")
     around = (
-        typ == "Goal" and role in ("ring", "basic") and (parent is None or parent["type"] == "Goal")
+        typ == "Goal" and role == "pillar" and (parent is None or parent["type"] == "Goal")
     )  # a goal around the centre supports it, once it has its reason
     centre = tx.query(CENTRE_HOLDER, {"id": ""}) if around else []
     old = tx.query(PARENT_OF, {"id": node["id"]}) if node else []
@@ -539,7 +542,7 @@ def _node_work(tx, ctx, body, ai, key):
     link = {"reason": body.get("reason"), "position": fields.pop("position", None)}
     if around and link["reason"] == NOT_YET_KNOWN:
         raise Refused(
-            "a_goal_around_the_main_goal_needs_its_reason", "Not yet known is not a reason for a goal around the main goal.", "reason",
+            "a_goal_around_the_main_goal_needs_its_reason", "Not yet known is not a reason for a pillar.", "reason",
             "Ask how it helps the main goal; if it does not, set it aside for later.",
         )  # fmt: skip
     _refuse_an_old_reason(tx, bool(ai and around and node and not old), node, link["reason"])
@@ -555,8 +558,13 @@ def _node_work(tx, ctx, body, ai, key):
     if holder:
         _move_centre(tx, ctx, node_id, holder)
     stored = _find(tx, node_id)
+    if typ == "Goal" and stored.get("role") == "pillar" and (node or {}).get("role") != "pillar":
+        pillar_words_to_note(tx, ctx, stored)
+        stored = _find(tx, node_id)
     setup_effects.after_save(tx, ctx, {**stored, "obstacles": plans}, node)
     shown_parent = tx.query(PARENT_OF, {"id": node_id})
+    if make is _create and typ != "Note":
+        _accept_waiting_proposal(tx, ctx, stored, shown_parent[0]["id"] if shown_parent else None)
     result = {
         "saved": _words(stored, shown_parent[0] if shown_parent else None),
         "node": {k: stored.get(k) for k in ("id", "type", "title")},
@@ -571,6 +579,34 @@ def _all_words(raw):
         *(", ".join(map(str, v)) if isinstance(v, list) else v for k, v in raw.items() if k not in ("title", "role")),
     ]
     return " · ".join(str(w) for w in said if w not in (None, ""))
+
+
+def keep_words_as_note(tx, ctx, node):
+    """One note holding a pillar's title, its line and its date, in the person's words."""
+    _create(
+        tx,
+        ctx,
+        "Note",
+        None,
+        {"title": _all_words({k: node.get(k) for k in ("title", "test_of_done", "target_date")})},
+        [],
+        None,
+        {},
+        None,
+        None,
+    )
+
+
+def pillar_words_to_note(tx, ctx, node):
+    """A pillar has no test of done or date: the words it had are kept in one note (title, line, date), then leave it."""
+    if not (node.get("test_of_done") or node.get("target_date")):
+        return
+    keep_words_as_note(tx, ctx, node)
+    tx.query(
+        "MATCH (n:Goal {id: $id}) REMOVE n.test_of_done, n.target_date, n.date_precision "
+        "SET n.not_yet_known = [x IN coalesce(n.not_yet_known, []) WHERE NOT x IN ['test_of_done', 'target_date']] RETURN n.id AS id",
+        {"id": node["id"]},
+    )
 
 
 def _answers(tx, note_id, question):
@@ -615,6 +651,21 @@ def _required(tx, typ, fields):
         for name in missing
     ]
     return problems, named
+
+
+def _accept_waiting_proposal(tx, ctx, stored, parent_id):
+    """GR32: a node saved with the title and the parent of a waiting proposal is that proposal said yes to: it closes as confirmed, so the setup does not offer it back again."""
+    for row in tx.query(q.LIST_PROPOSALS):
+        found = row["props"]
+        payload = json.loads(found.get("payload_json") or "{}")
+        if (
+            found.get("status") == "waiting"
+            and payload.get("title") == stored.get("title")
+            and payload.get("parent_id") == parent_id
+        ):
+            patch = {"status": "confirmed", "decided_at": ctx.clock().isoformat(), "result_id": stored["id"]}
+            tx.query(q.UPDATE_PROPOSAL, {"id": found["id"], "props": patch})
+            return
 
 
 def _create(tx, ctx, typ, _node, fields, unknown, parent, link, _old, key):

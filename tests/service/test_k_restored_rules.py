@@ -17,8 +17,8 @@ from conftest import mod
 
 CASES = [(path, seed) for path in PATHS for seed in (1, 2)]
 REVIEW_DAYS = "Your weekly review is on"
-PATH_SAY = "Which of these sounds most like where you are?"
-PATH_NOTE = "Name the one you hear"
+PATH_SAY = "From what you have said so far, the setup takes this path:"
+PATH_NOTE = "Do not ask them to choose."
 
 
 def walk_the_setup(tmp_path, path, seed):

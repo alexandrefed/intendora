@@ -75,9 +75,8 @@ EXPECTED = {
     ],  # a Habit is skipped one time slot at a time: no plain Skip on one without slots
     "h-prep": ["Done, *", "Skip time slot", "Details", "Why", "History"],
     "q-knife": ["Done next step", "Details", "Why", "History"],
-    "g-meals": [
+    "g-meals": [  # GR32: a pillar is never reached, so its panel offers no What comes next (and no Confirm achieved)
         "Break this goal down",
-        "What comes next",
         "Details",
         "Colour and icon",
         "Why",
@@ -94,7 +93,7 @@ TYPE_WORD = {
     "m-cook-three": "milestone",
 }
 NOT_OFFERED = {  # must-refuse: an action that does not apply is not shown at all
-    "g-meals": ["Done", "Skip", "Mark delivered"],
+    "g-meals": ["Done", "Skip", "Mark delivered", "What comes next", "Confirm achieved"],  # GR32: a pillar
     "m-cook-three": ["Done", "Skip", "Open block", "Mark delivered"],
     "s-clean-out": ["Open block", "Mark delivered", "Skip time slot", "Done yesterday"],
     "h-cook-supper": ["Skip", "Skip time slot"],  # no time slot today: neither skip is offered

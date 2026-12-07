@@ -43,10 +43,16 @@ def run_check(path):
     )
 
 
+FINISH_LINE = "The finish line this pillar was given."
+
+
 def wrong_sources(data, wanted):
     """(index, type, source) of every reasoned link whose reason_source is not `wanted`."""
-    return [(i, link["type"], link.get("reason_source")) for i, link in enumerate(data["links"])
-            if link["type"] in REASONED and link.get("reason_source") != wanted]  # fmt: skip
+    return [
+        (i, link["type"], link.get("reason_source"))
+        for i, link in enumerate(data["links"])
+        if link["type"] in REASONED and link.get("reason_source") != wanted and link.get("reason") != FINISH_LINE
+    ]  # fmt: skip  (GR32: a pillar's old line, kept as a Milestone by the update)
 
 
 def hits(text):

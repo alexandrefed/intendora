@@ -280,7 +280,7 @@ def check_14_finished_means_complete(snap, settings, finished):
     main_goal_changed = any(
         g.get("was_centre") for g in goals
     )  # GR8: the goal to start with may have become the main goal or been removed; the read then falls back to the first ring goal and does not ask again
-    if any(g.get("role") == "ring" for g in goals) and not settings.get("start_goal") and not main_goal_changed:
+    if any(g.get("role") == "pillar" for g in goals) and not settings.get("start_goal") and not main_goal_changed:
         missing.append("the goal to start with (Settings.start_goal)")
     if not any(h.get("role") != "weekly_review" for h in habits):
         missing.append("a Habit of the person's own")
@@ -321,6 +321,9 @@ def check_17_the_answer_fits_what_next_asks(nxt, body, field):
     if "field" not in save:
         return
     kind = field.kind if field is not None else "text"
+    kind = (
+        "text" if kind == "ref" else kind
+    )  # GR32: the one to start with is a text field whose keys carry the pillars' ids
     if nxt.get("kind") != kind:
         raise Violation(17, f"next asks a {nxt.get('kind')!r} and the field {save['field']!r} is a {kind!r}")
     if kind == "choice" and field.choices:
@@ -334,7 +337,11 @@ def check_17_the_answer_fits_what_next_asks(nxt, body, field):
 
 def check_18_other_goals_asked(question_answered, snap, finished):
     """w55 (GR22): when the read says `finished` and a goal sits around the centre, the guide's question "any other goals?" (4.o1) was answered, by goals said or by the choice that there are none."""
-    if finished and not question_answered and any(n["type"] == "Goal" and n.get("role") == "ring" for n in snap.nodes):
+    if (
+        finished
+        and not question_answered
+        and any(n["type"] == "Goal" and n.get("role") == "pillar" for n in snap.nodes)
+    ):
         raise Violation(18, "the read says finished and the person was never asked whether there are other goals")
 
 

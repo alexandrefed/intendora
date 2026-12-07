@@ -1,7 +1,7 @@
 {
   "format": "intendora-setup-sessions/2",
-  "version": "2.0.20",
-  "status": "Final. Accepted by the owner on 25 Nov 2026 with four changes (decision 0012, last section): the AI knows how to break a goal down and proposes on request; nothing is locked to a day; any number of goals can be broken down in the first sitting; the cue names a physical thing. Served once packaged as src/intendora/content/sessions.json; until then 1.5 stays served. Question ids keep their 1.5 numbers; parts (sessions) have names, in this order. 2.0.2 (26 Nov 2026): question 1.1b, an optional short name for the centre goal, added after the rehearsal in ChatGPT showed 1.1's whole sentence in the middle of the grid and in every question that names the centre goal (decision 0012, section \"Added after the rehearsal\"). 2.0.3 (26 Nov 2026): 6.1 names a repeated item by its number or exact title, not by a draft key, after ChatGPT's safety layer flagged the draft keys as an opaque payload in the rehearsal. 2.0.4 (30 Nov 2026): 6.7c asks after a week which hours the person feels sharpest, kept as the setting sharpest_hours, and the AI offers once to move the first-ranked Habit there (excellence brief 5, decision 0015). 2.0.5 (1 Dec 2026): 6.4 asks once, where the cue falls at a phone or feed moment, what the person will put out of reach, kept in the same answer (excellence brief 2, decision 0015); 6.7c's offer is in its ai_note. 2.0.6 (1 Dec 2026): 4.8b asks of each waiting foundation or ongoing goal the least the person will still keep up, kept as parked_floor; the ring marks 4.2 title picks foundation: true; 6.5b asks once for a planned rest day (excellence brief 3, decision 0015). 2.0.7 (1 Dec 2026): the worst-day list (6.8) is asked in the first sitting, in routine after 6.5b, each goal adding its Habits; quiet-day re-offers it only when the list is empty or it was left Not yet known (excellence brief 1, decision 0015). 2.0.8 (1 Dec 2026): the guide's section 5 ends on the optional offer `When the choice is hard` (write down what pulls at your time, mark the few that matter most now, the others wait on purpose); 4.7 and 4.5 point at it. 2.0.9 (1 Dec 2026): goal-finding sharpened (a test as a first, checkable goal; a direction kept as said with one dated line as the goal; up to three lines of different kinds when asked), in the words of the review page Alexandre said yes to. 2.0.10 (1 Dec 2026): one word list (decision 0018): Habit everywhere a person or the AI reads, never daily action; routine out of every text read as prose (the part id stays); the guide's section 8 is The Habits. 2.0.11 (1 Dec 2026): the no-goal path walked through the AI route: the alternative answer saved exactly, help with ideas asked first and kept in the chat, a date or sentence already given read back, 1.d4's why points at the first question. 2.0.12 (2 Dec 2026): the starting points, the four paths and the method texts as data (decisions 18 and 34 of the setup SPEC; decision 0019 points 10, 11, 12 and 16); the person's own sentence kept in `said` at 6.5a and 6.5b; 5.0 asks what has been stopping the goal; 5.3 and 5.6 are asked of an ongoing goal too; the notes that cut filler, the 1.4b check that never holds back the Keep, and `Not now, later` accepted at any moment. 2.0.13 (3 Dec 2026): from the real ChatGPT walks: a direction is followed by `What would you rather that energy went to?` and the centre's short name is the goal, never the evidence line; each goal agreed as later is its own `Not now, later` item.",
+  "version": "2.1.1",
+  "status": "Final. Accepted by the owner on 25 Nov 2026 with four changes (decision 0012, last section): the AI knows how to break a goal down and proposes on request; nothing is locked to a day; any number of goals can be broken down in the first sitting; the cue names a physical thing. Served once packaged as src/intendora/content/sessions.json; until then 1.5 stays served. Question ids keep their 1.5 numbers; parts (sessions) have names, in this order. 2.0.2 (26 Nov 2026): question 1.1b, an optional short name for the centre goal, added after the rehearsal in ChatGPT showed 1.1's whole sentence in the middle of the grid and in every question that names the centre goal (decision 0012, section \"Added after the rehearsal\"). 2.0.3 (26 Nov 2026): 6.1 names a repeated item by its number or exact title, not by a draft key, after ChatGPT's safety layer flagged the draft keys as an opaque payload in the rehearsal. 2.0.4 (30 Nov 2026): 6.7c asks after a week which hours the person feels sharpest, kept as the setting sharpest_hours, and the AI offers once to move the first-ranked Habit there (excellence brief 5, decision 0015). 2.0.5 (1 Dec 2026): 6.4 asks once, where the cue falls at a phone or feed moment, what the person will put out of reach, kept in the same answer (excellence brief 2, decision 0015); 6.7c's offer is in its ai_note. 2.0.6 (1 Dec 2026): 4.8b asks of each waiting foundation or ongoing goal the least the person will still keep up, kept as parked_floor; the ring marks 4.2 title picks foundation: true; 6.5b asks once for a planned rest day (excellence brief 3, decision 0015). 2.0.7 (1 Dec 2026): the worst-day list (6.8) is asked in the first sitting, in routine after 6.5b, each goal adding its Habits; quiet-day re-offers it only when the list is empty or it was left Not yet known (excellence brief 1, decision 0015). 2.0.8 (1 Dec 2026): the guide's section 5 ends on the optional offer `When the choice is hard` (write down what pulls at your time, mark the few that matter most now, the others wait on purpose); 4.7 and 4.5 point at it. 2.0.9 (1 Dec 2026): goal-finding sharpened (a test as a first, checkable goal; a direction kept as said with one dated line as the goal; up to three lines of different kinds when asked), in the words of the review page Alexandre said yes to. 2.0.10 (1 Dec 2026): one word list (decision 0018): Habit everywhere a person or the AI reads, never daily action; routine out of every text read as prose (the part id stays); the guide's section 8 is The Habits. 2.0.11 (1 Dec 2026): the no-goal path walked through the AI route: the alternative answer saved exactly, help with ideas asked first and kept in the chat, a date or sentence already given read back, 1.d4's why points at the first question. 2.0.12 (2 Dec 2026): the starting points, the four paths and the method texts as data (decisions 18 and 34 of the setup SPEC; decision 0019 points 10, 11, 12 and 16); the person's own sentence kept in `said` at 6.5a and 6.5b; 5.0 asks what has been stopping the goal; 5.3 and 5.6 are asked of an ongoing goal too; the notes that cut filler, the 1.4b check that never holds back the Keep, and `Not now, later` accepted at any moment. 2.0.13 (3 Dec 2026): from the real ChatGPT walks: a direction is followed by `What would you rather that energy went to?` and the centre's short name is the goal, never the evidence line; each goal agreed as later is its own `Not now, later` item. 2.1.0 (7 Dec 2026, GR32, release 0.3.2): the goals around the centre are pillars, kept up and never reached (the Milestones under a pillar carry its finish lines); question 4.4 and the part after-this-goal (5.5) are gone; 4.7 fills the goal to start with on the settings and is required; the path in 1.p is picked and said, never offered as a choice; the setup is for clarity, not for solving tasks; a list at the breakdown is saved as one Milestone per item; what the person agrees to is saved, never proposed. 2.1.1 (7 Dec 2026, GR32): at the breakdown an item the person repeats is saved at once as a Habit under its pillar and the rest as Milestones; the overview's step reads `the pillars around it`.",
   "source_version": "built from setup-sessions-v2-draft.json (2.0-draft, accepted on 25 Nov 2026) by applying the owner's four changes; every question text is the draft's except 6.4. The draft was built from setup-sessions-v1.json 1.5.",
   "decision_page": "the owner's decision page of 26 Nov 2026",
   "build_impact": "kept with the build plan",
@@ -10,7 +10,7 @@
     "Session 2": "centre, morning-3, cost-and-obstacles",
     "Session 3": "morning-1, morning-2, cost-and-obstacles, two-weeks-in",
     "Session 4": "ring and start",
-    "Session 5": "block (and after-this-goal, next-step-unclear, ongoing-target)",
+    "Session 5": "block (and next-step-unclear, ongoing-target)",
     "Session 6": "routine (and routine-after-a-week, quiet-day, two-weeks-in)",
     "Session 7": "help",
     "Session 8": "first-day",
@@ -28,7 +28,7 @@
     },
     {
       "id": 3,
-      "text": "\"Not yet known\" is always an answer. Any question can be answered `Not yet known`. It records an honest marker for later, never an invented answer (FR-32). The few things that cannot be left unknown are named in each session under \"Good enough to move on\". A reason answered `Not yet known` counts for completing the setup and is listed by Traceability until the person writes it. A field the store cannot accept as `Not yet known` (a Goal's test of done or its ongoing mark; a Milestone's test of done or its date) does not stop the save: the node is saved as it is, and the setup asks for the missing field next. One exception, for a related Goal named in the first draft of the ring: it is kept without a test of done as an unfinished goal, shown in its square in a look of its own, never live and never broken down, until its turn comes (when it is made live, 4.4 is asked).",
+      "text": "\"Not yet known\" is always an answer. Any question can be answered `Not yet known`. It records an honest marker for later, never an invented answer (FR-32). The few things that cannot be left unknown are named in each session under \"Good enough to move on\". A reason answered `Not yet known` counts for completing the setup and is listed by Traceability until the person writes it. A field the store cannot accept as `Not yet known` (the centre Goal's test of done; a Milestone's test of done or its date) does not stop the save: the node is saved as it is, and the setup asks for the missing field next. One exception, for a pillar named in the first draft of the ring: it never has a test of done, because a pillar is never reached; the Milestones under it carry its finish lines.",
       "changed_in_2": "Unfinished related goals hold their squares (decision 0012, point 2)."
     },
     {
@@ -75,7 +75,7 @@
     {
       "id": 12,
       "new_in_2": true,
-      "text": "Nothing is asked twice once answered or passed, whatever moment holds it, except where a rule above offers it once more, and except 4.10 (`Do the goals around [centre goal] still look right?`), asked on purpose at the first weekly review and at the first monthly revision."
+      "text": "Nothing is asked twice once answered or passed, whatever moment holds it, except where a rule above offers it once more, and except 4.10 (`Do the pillars around [centre goal] still look right?`), asked on purpose at the first weekly review and at the first monthly revision."
     },
     {
       "id": 13,
@@ -202,7 +202,7 @@
       "name": "No goal yet: a small test becomes the goal",
       "how_to_tell": "They say they have no goal, in any words, or name nothing with energy behind it.",
       "says": "It sounds like you don't have a goal yet, which is a fine place to start: four short questions can find something worth testing, and that test can become your first goal. Tell me if I've got that wrong.",
-      "note": "No goal yet is the path, not the answer: leave 1.1 free and never write the goal for them. Ask the four questions of the detour (1.d1 to 1.d4). Only if they ask for help after their own lists, offer up to three lines that differ in kind, each with its small test. The test they pick becomes a first goal they can check, `By [date], I will have tried ___ and written down whether I want more of it.`, and the setup goes on to a grid. The start is the centre itself, so 4.7 is not asked. If they still have no goal after the test, say the pause line once and keep everything saved; say it only when no goal was written.",
+      "note": "No goal yet is the path, not the answer: leave 1.1 free and never write the goal for them. Ask the four questions of the detour (1.d1 to 1.d4). Only if they ask for help after their own lists, offer up to three lines that differ in kind, each with its small test. The test they pick becomes a first goal they can check, `By [date], I will have tried ___ and written down whether I want more of it.`, and the setup goes on to a grid. If they still have no goal after the test, say the pause line once and keep everything saved; say it only when no goal was written.",
       "questions": [
         "1.d1",
         "1.d2",
@@ -221,8 +221,8 @@
       "starting_point": "too_many",
       "name": "Too many goals: one in the centre, the others kept",
       "how_to_tell": "Three or more separate goals come with nothing marked as first, or two or more come with words like `I can't choose` or `all of them matter`.",
-      "says": "It sounds like several things are pulling at you at once. We'll put one in the middle, then find together where each of the others belongs: around it, under it as a basic, or for later. Tell me if that's not how you see it.",
-      "note": "Ask once: `If only one of these moved this year, which would make the others easier or unnecessary?` A quick, sure pick makes it one goal, so go on as for one goal on that goal; no pick keeps this path. Offer `When the choice is hard` once, only if they want it. Save at 1.1 only the goal chosen for the centre, in the words they used for it. Every other goal lands at once where you both agree: around the centre with their reason, as a basic, or later as `Not now, later`, offered back at 4.1. Say where you would put it and why in one line, then ask; never decide it is unrelated for them. Each goal that waits is its own `Not now, later` item, never several in one. You may recommend related goals or milestones; they are kept only on a yes. The person steers the order; you keep the list of what is missing and say what is left before the last two questions.",
+      "says": "It sounds like several things are pulling at you at once. We'll put one in the middle, then find together where each of the others belongs: as a pillar around it, inside one of the pillars, or for later. Tell me if that's not how you see it.",
+      "note": "Ask once: `If only one of these moved this year, which would make the others easier or unnecessary?` A quick, sure pick makes it one goal, so go on as for one goal on that goal; no pick keeps this path. Offer `When the choice is hard` once, only if they want it. Save at 1.1 only the goal chosen for the centre, in the words they used for it. Every other goal lands at once where you both agree: as a pillar around the centre with their reason, inside one of the pillars, or later as `Not now, later`, offered back at 4.1. Say where you would put it and why in one line, then ask; never decide it is unrelated for them. Each goal that waits is its own `Not now, later` item, never several in one. You may recommend related goals or milestones; they are kept only on a yes. The person steers the order; you keep the list of what is missing and say what is left before the last two questions.",
       "questions": [
         "1.1",
         "4.1",
@@ -254,7 +254,7 @@
       "name": "One goal that is a direction: kept as said, one dated line becomes the goal",
       "how_to_tell": "What they name is a way they want to live, with no finish: a comparative or an adjective (`healthier`, `less stressed`) or growth with no line.",
       "says": "That sounds like a way you want to live more than something you finish. I'll keep it as you said it, and we'll find one thing, true by a date, that shows you're going that way. Tell me if not.",
-      "note": "Say once that it sounds like something they will keep up and that it is kept as said (it is saved as `told_as`). Then ask once `What would you rather that energy went to?` (`time` if that is what they spoke of): if they name something, that is the candidate centre and the dated line is built from it; if they name nothing, go on. Ask 1.2 `By when?` before the short name, so the dated thing comes out before a name is saved. Then ask `What one thing, true by a date, would show you are going that way?`: that becomes the goal, with a date or a month. The short name is the goal in a few words, never that line: the line is the test of done (1.4a). Never supply the thing for them. If they would rather keep the direction, it can sit around the centre as an ongoing goal.",
+      "note": "Say once that it sounds like something they will keep up and that it is kept as said (it is saved as `told_as`). Then ask once `What would you rather that energy went to?` (`time` if that is what they spoke of): if they name something, that is the candidate centre and the dated line is built from it; if they name nothing, go on. Ask 1.2 `By when?` before the short name, so the dated thing comes out before a name is saved. Then ask `What one thing, true by a date, would show you are going that way?`: that becomes the goal, with a date or a month. The short name is the goal in a few words, never that line: the line is the test of done (1.4a). Never supply the thing for them. If they would rather keep the direction, it can sit around the centre as a pillar.",
       "questions": [
         "1.2",
         "1.1b",
@@ -298,7 +298,7 @@
       "key": "a-fear-or-an-aside-is-kept",
       "name": "A fear or an aside is kept, not argued with",
       "text": "When they name a fear, an aside or something they want to stop, do not argue and do not lose it. Save it now as a note, in their own words, and say once: That is noted here, and it stays with you. Then go back to the question. If they want to stop something, ask what they would rather that time went to.",
-      "guide_heading": "the-goals-around-the-centre",
+      "guide_heading": "the-pillars-around-the-centre",
       "source": "src/intendora/content/guide.md",
       "uses": {
         "starting_points": [
@@ -319,7 +319,7 @@
       "key": "when-the-choice-is-hard",
       "name": "When the choice is hard",
       "text": "When several goals pull at once, ask once: If only one of these moved this year, which would make the others easier or unnecessary? A quick, sure answer is the centre. If it is hard, offer once, only if they want it, to write down everything that pulls at their time and mark the few that matter most now. The others wait on purpose. Never say drop, and never ask for a number.",
-      "guide_heading": "the-goals-around-the-centre",
+      "guide_heading": "the-pillars-around-the-centre",
       "source": "src/intendora/content/guide.md",
       "uses": {
         "starting_points": [
@@ -343,8 +343,8 @@
     {
       "key": "placement-by-agreement",
       "name": "Each goal lands where you both agree",
-      "text": "Each other goal lands at once where you both agree it belongs: around the centre with their reason, as a basic the centre depends on, or later, saved as a note. Say where you would put it and why in one line, then ask. If they disagree, save their choice and their reason. You may suggest related goals, kept only on a yes. They steer the order; you keep the missing list.",
-      "guide_heading": "the-goals-around-the-centre",
+      "text": "Each other goal lands at once where you both agree it belongs: as a pillar around the centre with their reason, inside one of the pillars, or later, saved as a note. Say where you would put it and why in one line, then ask. If they disagree, save their choice and their reason. You may suggest related goals, kept only on a yes. They steer the order; you keep the missing list.",
+      "guide_heading": "the-pillars-around-the-centre",
       "source": "src/intendora/content/guide.md",
       "uses": {
         "starting_points": [
@@ -369,7 +369,7 @@
       "key": "a-goal-they-defend",
       "name": "A goal they defend",
       "text": "If they defend a goal you did not question, ask one neutral question first: What does it do for the centre goal, in your words? Save the answer as their reason, or as their reason for setting it aside. Never give a verdict on whether it belongs; the person decides every link.",
-      "guide_heading": "the-goals-around-the-centre",
+      "guide_heading": "the-pillars-around-the-centre",
       "source": "src/intendora/content/guide.md",
       "uses": {
         "starting_points": [
@@ -582,19 +582,19 @@
     },
     {
       "key": "a-first-stage-of-keeping-it-up",
-      "name": "A first stage of keeping it up",
-      "text": "For a goal they keep up rather than finish, ask once for one stage they will check: What is the first stage of keeping this up that you will check, and by which month? It needs a test of done and a month or a date. Then ask for the first thing they could do in under ten minutes for the goal itself.",
+      "name": "A first finish line for a pillar",
+      "text": "A pillar is kept up, never reached. Ask once for the first finish line under it that someone else could check, and by when: a Milestone with a test of done and a month or a date. Then ask for the first thing they could do in under ten minutes for the pillar itself.",
       "guide_heading": "breaking-a-goal-down",
       "source": "src/intendora/content/guide.md",
       "uses": {
         "questions": [
           {
             "question": "5.3",
-            "case": "ongoing goal"
+            "case": "pillar"
           },
           {
             "question": "5.6",
-            "case": "ongoing goal"
+            "case": "pillar"
           }
         ]
       }
@@ -713,9 +713,9 @@
         },
         {
           "id": "1.p",
-          "ai_note": "Name the one you hear, in its words, and let them correct you.",
-          "text": "Which of these sounds most like where you are?",
-          "kind": "choice",
+          "ai_note": "Do not ask them to choose. Pick the path that fits what they have already said, save it at once, then say its line below in one message: it says which path and why, and offers to change it. If they say another fits better, save that one.",
+          "text": "From what you have said so far, the setup takes this path:",
+          "kind": "text",
           "choices": null,
           "repeat": null,
           "accepts_not_yet_known": true,
@@ -800,7 +800,6 @@
           "fills_field": "test_of_done",
           "required": true,
           "real": "direction_and_dated_line",
-          "required_unless": "ongoing",
           "for_each": null,
           "repeat_min": null,
           "repeat_max": null,
@@ -1115,11 +1114,11 @@
           }
         }
       ],
-      "good_enough": "The goal in the person's own words, a date or Not yet known for the date, and a line someone else could check to see it is done, or the word ongoing. The line cannot be left as Not yet known. The reasons can be Not yet known.",
+      "good_enough": "The goal in the person's own words, a date or Not yet known for the date, and a line someone else could check to see it is done. The line cannot be left as Not yet known. The reasons can be Not yet known.",
       "person_decides": "The person decides the goal, the test of done, the date, whose goal it is and why.",
       "ai_may": "An AI may propose two or three rewordings of the test of done that make it checkable, and may point out when the goal depends mostly on other people, so that each breakdown includes a Milestone the person controls. For the why it may ask `What else?` and reflect back what it heard; it never writes a purpose and never proposes one.",
       "writes": "The centre Goal: its title (1.1, which the person can shorten), its test of done and target date, the `By [date], I will ___` sentence with the purposes, whose goal it is and the part that is theirs (1.8a, 1.8b), the four reasons ticked (1.9, as `purpose_reasons`), and the purposes 2.1, 2.2 and 2.6. The other purposes (2.3 to 2.5, 1.3b) come on the third morning; the price (2.7a, 2.7b) at the first weekly review.",
-      "screen_notes": "After 1.4a the test of done is shown back word for word with one check: `If this line is true on [date], is it done?` with `Yes` and `Not quite, let me rewrite it`. After 1.8a, if the person answers that the goal is someone else's, the app does not object; it asks once `What part of it is yours?`. 1.9 is four ticks; nothing is added up or commented on. The why answers are shown afterwards as a plain list, which the person can reread and edit. After `Keep` the app shows the goal, its test of done, its date and the why on one screen, each line editable, and one line: `Next: a first draft of the goals around this one.`",
+      "screen_notes": "After 1.4a the test of done is shown back word for word with one check: `If this line is true on [date], is it done?` with `Yes` and `Not quite, let me rewrite it`. After 1.8a, if the person answers that the goal is someone else's, the app does not object; it asks once `What part of it is yours?`. 1.9 is four ticks; nothing is added up or commented on. The why answers are shown afterwards as a plain list, which the person can reread and edit. After `Keep` the app shows the goal, its test of done, its date and the why on one screen, each line editable, and one line: `Next: a first draft of the pillars around this one.`",
       "suggested_from": {
         "always": true
       },
@@ -1128,9 +1127,9 @@
     {
       "id": "ring",
       "label": "First sitting · 2 of 6",
-      "title": "A first draft of the goals around it",
+      "title": "A first draft of the pillars around it",
       "moment": "first_sitting",
-      "method": ["the-goals-around-the-centre"],
+      "method": ["the-pillars-around-the-centre"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -1138,13 +1137,13 @@
       ],
       "minutes": "15 to 20 minutes",
       "optional": false,
-      "purpose": "A first draft, not a decision: what the centre goal depends on, the person's own list first, then up to eight kept in a few words each, mixing the parts of the goal itself with the foundations it depends on, so the whole grid is on one screen. Fewer than eight is fine; a name can change; only the goal the person starts with gets a test of done today (decision 0012, point 2).",
+      "purpose": "A first draft, not a decision: what the centre goal depends on, the person's own list first, then up to eight pillars kept in a few words each, mixing the parts of the goal itself with the foundations it depends on. A pillar is never reached: the Milestones under it carry the finish lines.",
       "questions": [
         {
           "id": "4.1",
           "why": "A big goal is made of a few large pieces. Naming them shows you the whole of it, and your own list comes first because you know this goal better than anyone.",
-          "how": ["the-goals-around-the-centre#1", "who-decides-what#2"],
-          "ai_note": "Ask this one question alone, in the script's words. When they say several goals at once, save the whole list at once as one Note in their words, then create each goal when its reason comes, saved exactly as typed. Anything they say that no field holds (a time, a pace, a place) goes in a Note. Say back only what was saved, never a number or a plan they did not say. A Note is their words exactly, never with a label of yours in front. Ask whether there are other goals before any breakdown starts. Their own list comes first: if they ask for ideas before writing anything, ask once for even one of their own, saying why in one line; only then offer candidates, labelled as suggestions. Save a candidate only after an explicit yes to those exact words. Goals they already named and that were set aside as `Not now, later` are offered back here as choices: each is placed around the centre with their reason, as a basic, or left for later, by agreement, and never lost. Each goal agreed as later is its own item, in the person's words, never several goals in one item.",
+          "how": ["the-pillars-around-the-centre#1", "who-decides-what#2"],
+          "ai_note": "Ask this one question alone, in the script's words. When they say several goals at once, save the whole list at once as one Note in their words, then create each goal when its reason comes, saved exactly as typed. Anything they say that no field holds (a time, a pace, a place) goes in a Note. Say back only what was saved, never a number or a plan they did not say. A Note is their words exactly, never with a label of yours in front. Ask whether there are other goals before any breakdown starts. Their own list comes first: if they ask for ideas before writing anything, ask once for even one of their own, saying why in one line; only then offer candidates, labelled as suggestions. Save a candidate only after an explicit yes to those exact words. Goals they already named and that were set aside as `Not now, later` are offered back here as choices: each is placed around the centre as a pillar with their reason, or left for later, by agreement, and never lost. Each goal agreed as later is its own item, in the person's words, never several goals in one item.",
           "text": "What are the main parts of the goal itself that you will have to build, learn or get done?",
           "kind": "text",
           "choices": null,
@@ -1168,9 +1167,9 @@
         {
           "id": "4.o1",
           "why": "Goals you have named elsewhere in your life may belong around this one too. Saying them now means none is left behind as a loose note.",
-          "how": ["the-goals-around-the-centre#1"],
+          "how": ["the-pillars-around-the-centre#1"],
           "ai_note": "Ask this one question alone, in the script's words, once their own list of parts is saved and before any breakdown starts. When they name goals, save their words exactly as typed as one Note that answers this question; each goal is created when its reason comes. When they say there are none, the choice shown with the question saves that answer and ends the question: do not ask it again. A Note is their words exactly, never with a label of yours in front.",
-          "text": "Are there other goals of yours that belong around [centre goal]? Name them, or say there are none.",
+          "text": "Are there other goals or areas of yours that belong around [centre goal] as pillars? Name them, or say there are none.",
           "kind": "text",
           "choices": ["No other goals"],
           "repeat": null,
@@ -1193,7 +1192,7 @@
         {
           "id": "4.2",
           "why": "Most goals rest on a few basics, such as your body, your rest or your money. Naming the ones that could stop you lets you look after them before they do.",
-          "how": ["the-goals-around-the-centre#1"],
+          "how": ["the-pillars-around-the-centre#1"],
           "ai_note": "Ask this one question alone, in the script's words. Read out the list as written, three at a time and not all ten at once, and save their choices in the order they give. None is imposed and none is an ordinary answer; do not argue for one they left out.",
           "text": "Here are foundations most goals depend on. Which of them, if it went badly, would stop you? Put them in order.",
           "kind": "rank_list",
@@ -1232,7 +1231,7 @@
         {
           "id": "4.3",
           "why": "A goal keeps its place around the centre because of what it does for your main goal. Writing that link in your own words is what will make sense of it months from now.",
-          "how": ["the-goals-around-the-centre#3"],
+          "how": ["the-pillars-around-the-centre#3"],
           "ai_note": "Ask it once for each goal, naming the goal in their words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. Never write or propose the reason. They may give several goals in one message, each with its reason: save each one. When they say a link is obvious, save their word as the reason and do not ask again for the same kind of item.",
           "text": "How does this help [centre goal]?",
           "kind": "text",
@@ -1258,7 +1257,7 @@
         {
           "id": "4.6",
           "why": "This is your grid, so you decide where each goal sits. Put them where they make sense to your eye; an empty square is fine.",
-          "how": ["the-goals-around-the-centre#2"],
+          "how": ["the-pillars-around-the-centre#2"],
           "ai_note": "Ask this one question alone, in the script's words. List the squares in plain words (top left, top middle, and so on), not as a drawing. Save the place they name for each goal; never place one yourself, and say nothing about empty squares.",
           "text": "Where should each one sit around the centre?",
           "kind": "place_on_block",
@@ -1287,7 +1286,7 @@
             {
               "id": "4.b1",
               "why": "Eight goals fit around the centre. When there are more, some usually belong inside another, and seeing that makes the whole thing simpler.",
-              "how": ["the-goals-around-the-centre#7"],
+              "how": ["the-pillars-around-the-centre#7"],
               "ai_note": "Ask this one question alone, in the script's words. Show their own names as they wrote them and save what they choose. Do not decide which goal goes inside which.",
               "text": "Eight fit around the centre. Which of these belong inside another one?",
               "kind": "pick_from_list",
@@ -1316,10 +1315,10 @@
           }
         }
       ],
-      "good_enough": "At least one goal around the centre, each with the reason it helps the main goal. Fewer than eight is fine; empty squares stay empty.",
+      "good_enough": "At least one pillar around the centre, each with the reason it helps the main goal. Fewer than eight is fine; empty squares stay empty.",
       "person_decides": "The person decides which Goals, their names, their reasons and their positions.",
       "ai_may": "An AI may propose candidate parts of the goal's domain and the foundations that commonly matter for it, as a list to pick from, after the person's own answer to 4.1.",
-      "writes": "Up to eight related Goals, each with its title, a SUPPORTS link to the centre Goal with its reason, rank and position. None has a test of done yet: each is kept as an unfinished goal, parked, shown in its square in a look of its own (rule 3), until its turn comes. The test of done (4.4) is asked of the goal the person starts with in the next part, and of each other goal when it is made live.",
+      "writes": "Up to eight pillars, each with its title and a SUPPORTS link to the centre Goal with its reason, rank and position. A pillar has no test of done and no date: the Milestones under it carry the finish lines.",
       "screen_notes": "From 4.3 on, the centre block is on screen and fills as the person answers. 4.6 is done by choosing a position for each Goal on that block, with a list alternative for keyboard and screen reader use. If the person names more than eight, the app says `Eight fit around the centre. Which of these belong inside another one?`, and `Not now, later` is beside each name. Before Keep: `This is a first draft. It will change, and you will look at it again at your first weekly review.` From this Keep on, the grid is the landing screen and `Continue your setup` is one quiet line above it.",
       "suggested_from": {
         "after": "centre"
@@ -1328,7 +1327,7 @@
         "kept": [
           "centre"
         ],
-        "why": "the goals around it need the centre goal"
+        "why": "the pillars around it need the centre goal"
       }
     },
     {
@@ -1336,7 +1335,7 @@
       "label": "First sitting · 3 of 6",
       "title": "The one to start with",
       "moment": "first_sitting",
-      "method": ["the-goals-around-the-centre"],
+      "method": ["the-pillars-around-the-centre"],
       "repeat": null,
       "scope": "centre",
       "from_1_5": [
@@ -1344,13 +1343,13 @@
       ],
       "minutes": "about 5 minutes",
       "optional": false,
-      "purpose": "Choose the one goal that would make the others easier, and give that one a real test of done. It is the first goal broken down; any other can follow in the same sitting (4.11) or later.",
+      "purpose": "Choose the one pillar that would make the others easier. It is the first one broken down; any other can follow in the same sitting or later.",
       "questions": [
         {
           "id": "4.7",
-          "why": "You cannot start everything at once, and you do not need to. One of these goals will make the others easier, and that is the one worth starting with.",
-          "how": ["the-goals-around-the-centre#4", "the-goals-around-the-centre#8"],
-          "ai_note": "Ask this one question alone, in the script's words. Show their goals by the names they gave. You may ask what each would change for the others. Never pick and never recommend one; if they add a line of why, save it exactly as typed. If they hesitate over which goal comes first, you may make the guide's offer `When the choice is hard` once, and only if they want it.",
+          "why": "You cannot start everything at once, and you do not need to. One of these pillars will make the others easier, and that is the one worth starting with.",
+          "how": ["the-pillars-around-the-centre#4", "the-pillars-around-the-centre#8"],
+          "ai_note": "Ask this one question alone, in the script's words. Show their pillars by the names they gave. You may ask what each would change for the others. Never pick and never recommend one; if they add a line of why, save it exactly as typed. If they hesitate over which goal comes first, you may make the guide's offer `When the choice is hard` once, and only if they want it.",
           "text": "If only one of these went well this year, which would make the others easier or unnecessary?",
           "kind": "pick_from_list",
           "choices": null,
@@ -1358,8 +1357,11 @@
           "accepts_not_yet_known": true,
           "required_for_good_enough": false,
           "stores": "links[].leverage",
-          "note": "Addition 1 of the research (section 5). The person picks one goal and may say why in one line. It also does what 1.5's `Which live goal do you want to start with?` (B.1, cut) did: the block opens on this goal. Keep makes this goal live; the others stay parked until the first weekly review (4.5).",
-          "entity": "related_goal",
+          "note": "Addition 1 of the research (section 5). The person picks one pillar and may say why in one line. It also does what 1.5's `Which live goal do you want to start with?` (B.1, cut) did: the block opens on this pillar. GR32: the pick is kept as `start_goal` on the settings, and the question is required. The other pillars wait until the first weekly review (4.5).",
+          "entity": "settings",
+          "fills_type": "Settings",
+          "fills_field": "start_goal",
+          "required": true,
           "for_each": null,
           "repeat_min": null,
           "repeat_max": null,
@@ -1372,46 +1374,14 @@
           ],
           "new_in_2": true,
           "used_later": "Shown beside that goal at every weekly review's `Keep, change or park?`, and beside the live goals at the first monthly revision's re-choice (4.9). Its goal is the one live goal of the first day and the scope of the first breakdown (the block part)."
-        },
-        {
-          "id": "4.4",
-          "why": "Some goals have a finish line and some are things you keep up, like health or rest. Knowing which this is decides how you will work on it.",
-          "how": ["the-goals-around-the-centre#5", "setting-a-goal#3"],
-          "ai_note": "Ask this one question alone, in the script's words. Save either their one line that someone else could check, exactly as typed, or `ongoing`. Offer checkable wordings only after their own line or if they ask, and save one only after an explicit yes to those exact words.",
-          "text": "Does this have an end you could check, or is it something you keep up?",
-          "kind": "text",
-          "choices": null,
-          "repeat": null,
-          "accepts_not_yet_known": true,
-          "required_for_good_enough": true,
-          "stores": "test_of_done",
-          "note": "A test of done, or `ongoing`. Asked only of a goal being made live: here, 4.7's goal; at the first weekly review, each goal 4.5 makes live; at the monthly revision, a goal 4.9 makes live. A goal not live keeps no test of done and needs none (decision 0012, point 2).",
-          "stores_also": [
-            "ongoing"
-          ],
-          "entity": "related_goal",
-          "fills_type": "Goal",
-          "fills_field": "test_of_done",
-          "required": false,
-          "for_each": "related_goal_made_live",
-          "repeat_min": null,
-          "repeat_max": null,
-          "when": null,
-          "brainstorm_first": false,
-          "ai": "save",
-          "check_of": null,
-          "alternative_answers": [
-            "ongoing"
-          ],
-          "used_later": "It makes the goal finished: from Keep on it can be broken down, and its test of done is what the person confirms when it is reached."
         }
       ],
       "branches": [],
-      "good_enough": "One goal to start with, with a line that tells when it is done, or the word ongoing. That line cannot be left as Not yet known. The person may pick another goal instead.",
-      "person_decides": "The person decides which goal comes first and its test of done.",
-      "ai_may": "An AI may ask what each goal would change for the others, and propose two or three checkable wordings of the test of done after the person's own. It never picks.",
-      "writes": "The leverage line on the chosen goal's link (`leverage`), that goal's test of done or ongoing mark, and its `live: true` (FR-42). The other goals stay unfinished and parked. Each other goal gets its test of done when it is broken down or chosen at 4.5 or 4.9.",
-      "screen_notes": "Under 4.4: `Only this one needs a test of done today. The others get theirs when their turn comes.` The goals not chosen stay on the grid, quiet, in their unfinished look.",
+      "good_enough": "One pillar to start with. The person may pick another one instead.",
+      "person_decides": "The person decides which pillar comes first.",
+      "ai_may": "An AI may ask what each pillar would change for the others. It never picks.",
+      "writes": "The goal to start with on the settings (`start_goal`), the leverage line on the chosen pillar's link (`leverage`), and its `live: true` (FR-42). The other pillars wait, visible and quiet.",
+      "screen_notes": "The pillars not chosen stay on the grid, quiet.",
       "suggested_from": {
         "after": "ring"
       },
@@ -1419,7 +1389,7 @@
         "exists": [
           "ring_goal"
         ],
-        "why": "it picks one of the ring's goals"
+        "why": "it picks one of the pillars"
       }
     },
     {
@@ -1436,7 +1406,7 @@
       ],
       "minutes": "15 to 25 minutes, repeated later for each live goal",
       "optional": false,
-      "purpose": "From one related Goal to Milestones, and from the nearest Milestone to things the person can do this week, by working backwards from the test of done. Only the nearest Milestone is broken down to minutes; the rest stays coarse (FR-42).",
+      "purpose": "From one pillar to the Milestones that carry its finish lines, and from the nearest Milestone to things you can do this week. Only the nearest Milestone is broken down to minutes; the rest stays coarse (FR-42).",
       "questions": [
         {
           "id": "5.0",
@@ -1465,8 +1435,8 @@
           "id": "5.1",
           "why": "Before choosing what to do, it helps to see everything you could do. Three minutes of writing without sorting gives you the material to choose from.",
           "how": ["splitting-a-live-goal#2", "breaking-a-goal-down#26", "breaking-a-goal-down#27", "breaking-a-goal-down#30"],
-          "ai_note": "Ask this one question alone. Take one item per message and save each exactly as typed, with its lead-in and its capitals. Do not split, sort or comment while they are listing. Offer candidates only once their list is in or if they ask outright; a candidate is saved only after an explicit yes to those exact words, and a yes to a narrowing question never changes a line they already gave.",
-          "text": "In three minutes, write everything you could do for [related goal].",
+          "ai_note": "Ask this one question alone. Take one item per message and save each exactly as typed, with its lead-in and its capitals. Do not split, sort or comment while they are listing. Unlike the list of pillars, each thing named here is saved at once as what it is, in their words, one save each; never one note. Something the person repeats (every day, every week: a morning run) is saved straight away as a Habit under the pillar; everything else is saved as a Milestone. Then ask, for any item you were unsure of, whether it happens once or repeats, and how each helps. Offer candidates only once their list is in or if they ask outright; a candidate is saved only after an explicit yes to those exact words, and a yes to a narrowing question never changes a line they already gave.",
+          "text": "In three minutes, write everything you could do for [pillar].",
           "kind": "text",
           "choices": null,
           "repeat": null,
@@ -1545,17 +1515,8 @@
           "id": "5.3",
           "why": "Working backwards from the finish shows you the stages on the way. Each one is something you can check, so you always know where you stand.",
           "how": ["splitting-a-live-goal#4", "breaking-a-goal-down#3", "breaking-a-goal-down#6", "breaking-a-goal-down#27"],
-          "ai_note": "Ask this one question alone, in the script's words. Take one milestone per message and save each exactly as typed: do not cut the lead-in, change the capitals or add a year or a date they did not say. If one is an activity or holds two states, offer one split, as a question. Propose a ladder only if they ask, and save a proposed line only after an explicit yes to those exact words. For a goal they keep up rather than finish, ask instead: `What is the first stage of keeping this up that you will check, and by which month?` It needs a test of done and a month or a date. At this question you may offer two moves, only when they help: the test chain, and, when a first step is a decision (choose, compare, decide), the research step with a time limit and the yes-or-no question its answer decides.",
-          "text_variants": [
-            {
-              "condition": "For an ongoing goal",
-              "text": "What is the first stage of keeping this up that you will check, and by which month?",
-              "when": {
-                "scope.ongoing": true
-              }
-            }
-          ],
-          "text": "What has to be true just before [test of done] is true? And just before that?",
+          "ai_note": "Ask this one question alone, in the script's words. Take one milestone per message and save each exactly as typed: do not cut the lead-in, change the capitals or add a year or a date they did not say. If one is an activity or holds two states, offer one split, as a question. Propose a ladder only if they ask, and save a proposed line only after an explicit yes to those exact words. At this question you may offer two moves, only when they help: the test chain, and, when a first step is a decision (choose, compare, decide), the research step with a time limit and the yes-or-no question its answer decides.",
+          "text": "What is the first finish line under [pillar] that someone else could check, and by when? And what has to be true just before it?",
           "kind": "text",
           "choices": null,
           "repeat": "One Milestone per screen, each with a test of done and a date; three or more where the person can see them.",
@@ -1598,9 +1559,7 @@
           "for_each": null,
           "repeat_min": null,
           "repeat_max": null,
-          "when": {
-            "scope.ongoing": false
-          },
+          "when": null,
           "brainstorm_first": false,
           "ai": "save_and_propose",
           "check_of": null,
@@ -1610,16 +1569,7 @@
           "id": "5.6",
           "why": "The hardest thing about any goal is starting. A first step of under ten minutes is small enough to do today.",
           "how": ["splitting-a-live-goal#7", "breaking-a-goal-down#9", "breaking-a-goal-down#10", "breaking-a-goal-down#11", "breaking-a-goal-down#12", "breaking-a-goal-down#20"],
-          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If the step fails one of the tests, offer once to peel off its first action, as a question; if they say keep it as it is, keep it as it is. Ask where it sits in plain words (top left, top middle, and so on), not with a drawing. Do not say which candidate you would start with. For a goal they keep up rather than finish, ask `For [goal]: what is the first thing you could do in under ten minutes?`",
-          "text_variants": [
-            {
-              "condition": "For an ongoing goal",
-              "text": "For [goal]: what is the first thing you could do in under ten minutes?",
-              "when": {
-                "scope.ongoing": true
-              }
-            }
-          ],
+          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. If the step fails one of the tests, offer once to peel off its first action, as a question; if they say keep it as it is, keep it as it is. Ask where it sits in plain words (top left, top middle, and so on), not with a drawing. Do not say which candidate you would start with.",
           "text": "For the nearest milestone: what is the first thing you could do in under ten minutes?",
           "kind": "text",
           "choices": null,
@@ -1694,17 +1644,7 @@
           "when": null,
           "brainstorm_first": false,
           "ai": "save_and_propose",
-          "check_of": null,
-          "text_variants": [
-            {
-              "text": "How does this help [centre goal]?",
-              "when": {
-                "entity": "successor_goal"
-              },
-              "text_file": "02-sitting-b-look-back-and-related-goals.md",
-              "from_question": "4.3"
-            }
-          ]
+          "check_of": null
         }
       ],
       "branches": [],
@@ -1714,10 +1654,10 @@
           "text": "What sits in the related Goal's block. The block has eight positions around the related Goal, and they hold its direct children:\n- One position for the Milestones. The Milestones form a chain: the nearest one sits in the block and each later one is its successor, taking the same position when the one before is confirmed (FR-9). The later Milestones are visible in the nearest one's details, not as extra squares.\n- The things to do this week, from question 9: Steps, a Quest, Habits. Each is a direct child of the related Goal, with its position and its reason, so it shows as a square with a target today.\n- A thing that serves the nearest Milestone also carries a link to that Milestone, with no position. The app proposes this second reason from the first (`It moves [Milestone] forward: ...`) and the person keeps or rewrites it. It is one node with one state, shown wherever it is linked.\n- When the eight positions are full, the app says so and offers three choices: group some under a new middle Goal (FR-7), keep the new one off the grid until a position frees, or swap it with one already placed. A node kept off the grid, or swapped out, waits for a position as set out in EXPERIENCE.md, The 81 positions, and keeps its link and reason."
         }
       ],
-      "good_enough": "The nearest milestone has a line that tells when it is reached and a date; neither can be left as Not yet known. At least one step of a few minutes, so a real Done is possible the same day. For an ongoing goal, one first stage to check, with a month or a date.",
+      "good_enough": "The nearest milestone has a line that tells when it is reached and a date; neither can be left as Not yet known. At least one step of a few minutes, so a real Done is possible the same day.",
       "person_decides": "The person decides which Milestones, their tests and dates, which Steps and Habits are kept, every reason, and what starts this week.",
-      "ai_may": "An AI may propose a ladder of Milestones, candidate Steps, the order of a Quest's Steps, splitting a Step that is too big, and a successor for each Milestone. This is where an AI helps most; each proposal is confirmed one at a time. Every split and every candidate follows the method guide's section `Breaking a goal down: milestones and first steps`: on request, three to five candidates at most, each with one line of why, never a whole plan; each question of this part carries `ai_guidance`.",
-      "writes": "As 1.5's Session 5, without the related Goal's successor (5.5, at the second weekly review), the Quest (5.7) and the research Step (5.8a to 5.8c), which come when the next step is not clear. Items crossed out at 5.1b are parked like the leftovers. The answer to 5.6 becomes a Step with a target today. On a goal that was unfinished, its 4.4 (asked first) and `live: true` at Keep.",
+      "ai_may": "An AI may propose a ladder of Milestones, candidate Steps, the order of a Quest's Steps, splitting a Step that is too big, and a successor for each Milestone. Every split and every candidate follows the method guide's section `Breaking a goal down: milestones and first steps`: on request, three to five candidates at most, each with one line of why, never a whole plan; each question of this part carries `ai_guidance`.",
+      "writes": "As 1.5's Session 5, without the Quest (5.7) and the research Step (5.8a to 5.8c), which come when the next step is not clear. Items crossed out at 5.1b are parked like the leftovers. The answer to 5.6 becomes a Step with a target today. `live: true` at Keep.",
       "screen_notes": "The related Goal's own block is on screen and fills as the person answers; each new node is placed in a position the person chooses. Each node asks for its reason in one line: `How does this help [related goal]?` Marking a node important or urgent is two separate yes or no choices.",
       "suggested_from": {
         "runs": [
@@ -1762,13 +1702,7 @@
           "ring"
         ],
         "scope_is": "any_related_goal",
-        "why": "a goal of the ring to break down; an unfinished one is asked its test of done (4.4) first"
-      },
-      "asks_also": {
-        "questions": [
-          "4.4"
-        ],
-        "for": "the goal of this run when it has no test of done or ongoing mark yet (an unfinished goal picked at 4.11 or from its panel); asked first"
+        "why": "a pillar of the ring to break down"
       },
       "label_later_runs_note": "Runs after the first, in the first sitting (from 4.11) or later, are labelled `Breaking down [related goal]`."
     },
@@ -2073,7 +2007,7 @@
             {
               "id": "6.n3",
               "why": "This action belongs to a goal you are not working on yet. You choose whether to start that goal now, move the action under a goal you are working on, or keep it quietly where it is.",
-              "how": ["the-goals-around-the-centre#6"],
+              "how": ["the-pillars-around-the-centre#6"],
               "ai_note": "Ask this one question alone, in the script's words. Give the three choices as written, with the goal's name in their words, and save the one they pick. Do not recommend one.",
               "text": "Make [Goal] live, place this under a live Goal, or keep it under [Goal], quiet?",
               "kind": "choice",
@@ -2187,7 +2121,7 @@
       "good_enough": "Any answer. If the person leaves here, this is where they return.",
       "person_decides": "Whether to break down another goal now, and which.",
       "ai_may": "An AI carries the offer and records the choice; it suggests nothing here.",
-      "writes": "Nothing on the graph. A goal picked opens its `block` run (its 4.4 first if it is unfinished; Keep then makes it live), then its `routine` run, then this offer again. `Go to my grid` opens the first day.",
+      "writes": "Nothing on the graph. A goal picked opens its `block` run (Keep then makes it live), then its `routine` run, then this offer again. `Go to my grid` opens the first day.",
       "screen_notes": "One screen. Nothing about how many goals are left or broken down.",
       "questions": [
         {
@@ -2204,7 +2138,7 @@
           "accepts_not_yet_known": false,
           "required_for_good_enough": false,
           "stores": null,
-          "note": "Owner's change 3 (decision 0012). Offered once after the first goal's Habits, and again after each goal broken down from it, until the person chooses `Go to my grid`. The list shows the goals around the centre not broken down yet, in their own words, with `Go to my grid` below it. The first time a pick would make more than three goals live, the advice line of rule 10 shows once under the list.",
+          "note": "Owner's change 3 (decision 0012). Offered once after the first goal's Habits, and again after each goal broken down from it, until the person chooses `Go to my grid`. The list shows the pillars around the centre not broken down yet, in their own words, with `Go to my grid` below it. The first time a pick would make more than three goals live, the advice line of rule 10 shows once under the list.",
           "entity": "related_goal",
           "for_each": null,
           "repeat_min": null,
@@ -2214,7 +2148,7 @@
           "ai": "save",
           "check_of": null,
           "new_in_2": true,
-          "used_later": "A goal picked opens its breakdown (`block`, which asks its 4.4 first if it has no test of done yet, then `routine`) at once, and this offer comes again after it; `Go to my grid` opens the first day."
+          "used_later": "A goal picked opens its breakdown (`block`, then `routine`) at once, and this offer comes again after it; `Go to my grid` opens the first day."
         }
       ],
       "needs": {
@@ -2269,7 +2203,7 @@
       ],
       "branches": [],
       "flow_steps": [
-        "The overview opens: the centre Goal, the related Goals around it, the live squares coloured, the parked ones quiet.",
+        "The overview opens: the centre Goal, the pillars around it, the live squares coloured, the parked ones quiet.",
         "One square carries `Suggested next`. One sentence explains the two taps: `Tap a square to open it, then tap what you want to do.`",
         "The person marks one thing `Done`. The square changes and the Undo notice shows. If nothing has a target today, the screen says `Nothing scheduled today` and offers `Plan for today` on a square the person chooses; declining is fine, and the setup is complete all the same ([00-setup-overview.md](00-setup-overview.md), When setup is complete).",
         "The app shows the chain once for that square: from the thing just done, through its Milestone and related Goal, to the centre Goal and its why.",
@@ -3190,7 +3124,7 @@
         "1": "First weekly review · 4 of 6",
         "2": "First monthly revision · 1 of 3"
       },
-      "title": "Do the goals around it still look right?",
+      "title": "Do the pillars around it still look right?",
       "moment": "first_weekly_review",
       "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
       "repeat": "per_moment",
@@ -3203,10 +3137,10 @@
       "questions": [
         {
           "id": "4.10",
-          "why": "The goals around your main goal were a first try, expected to change. Now that you have lived with them, you can change one, add one or leave them as they are.",
-          "how": ["the-goals-around-the-centre#2"],
-          "ai_note": "Ask this one question alone, in the script's words. Read back their goals by the names they gave. Give the three choices as written and save the one they pick; for a change or an addition, save the name in their words. Propose a goal only after their own answer, labelled as a suggestion.",
-          "text": "Do the goals around [centre goal] still look right?",
+          "why": "The pillars around your main goal were a first try, expected to change. Now that you have lived with them, you can change one, add one or leave them as they are.",
+          "how": ["the-pillars-around-the-centre#2"],
+          "ai_note": "Ask this one question alone, in the script's words. Read back their pillars by the names they gave. Give the three choices as written and save the one they pick; for a change or an addition, save the name in their words. Propose a pillar only after their own answer, labelled as a suggestion.",
+          "text": "Do the pillars around [centre goal] still look right?",
           "kind": "choice",
           "choices": [
             "Change one",
@@ -3285,12 +3219,12 @@
       ],
       "minutes": "about 5 minutes",
       "optional": false,
-      "purpose": "After a week with a first goal running, say which goals you mean to work on first; each one chosen now that has no test of done gets it, because its turn has come. Goals already broken down are live already.",
+      "purpose": "After a week with a first pillar running, say which pillars you mean to work on first. Pillars already broken down are live already.",
       "questions": [
         {
           "id": "4.5",
           "why": "Working on a few goals at a time goes better than working on all of them. Choosing which come first lets the others wait without weighing on you.",
-          "how": ["the-goals-around-the-centre#6", "the-goals-around-the-centre#8"],
+          "how": ["the-pillars-around-the-centre#6", "the-pillars-around-the-centre#8"],
           "ai_note": "Ask this one question alone, in the script's words. Show every goal by its name, the ones already being worked on marked as such. Save what they tick; `three` is the question's word, not a limit, so never refuse a fourth and never count for them. If they hesitate over which goal comes first, you may make the guide's offer `When the choice is hard` once, and only if they want it.",
           "text": "Which three will you work on first? The others wait, visible but quiet.",
           "kind": "pick_from_list",
@@ -3313,17 +3247,11 @@
           "check_of": null
         }
       ],
-      "asks_also": {
-        "questions": [
-          "4.4"
-        ],
-        "for": "each goal 4.5 makes live that has no test of done or ongoing mark yet"
-      },
       "branches": [],
-      "good_enough": "At least one goal made live, each with a line that tells when it is done, or the ongoing mark. A goal without that line stays unfinished and is not made live. Any number may be chosen.",
-      "person_decides": "The person decides which goals are live and their tests of done.",
-      "ai_may": "An AI may propose checkable wordings of a test of done after the person's own.",
-      "writes": "Live or parked marks (FR-42); the test of done or ongoing mark of each goal made live, which makes it finished.",
+      "good_enough": "At least one pillar made live. Any number may be chosen.",
+      "person_decides": "The person decides which pillars are live.",
+      "ai_may": "An AI may ask what each pillar would change for the others.",
+      "writes": "Live or parked marks (FR-42).",
       "screen_notes": "Under the list: `Each one not broken down yet can be broken down now or later.`",
       "suggested_from": {
         "after": "ring-check"
@@ -3352,7 +3280,7 @@
         {
           "id": "4.8",
           "why": "Saying no to a goal for now is easier when you know what that no makes room for. The goal stays in its square and waits for its turn.",
-          "how": ["the-goals-around-the-centre#6"],
+          "how": ["the-pillars-around-the-centre#6"],
           "ai_note": "Ask it once for each goal that waits, with the goal's name in their words in the sentence. Save the person's words exactly as typed: no tidying, no shortening, nothing added. You may ask `What else?` The wording is `for now`: never say avoid, drop or give up.",
           "text": "For now I will say no to [goal], so that ___.",
           "kind": "sentence_with_blanks",
@@ -3380,7 +3308,7 @@
           "id": "4.8b",
           "why": "A goal that waits can still keep a small hold on your life. Naming the least you will keep up for it stops it going stale while the others take your time.",
           "how": [
-            "the-goals-around-the-centre#6"
+            "the-pillars-around-the-centre#6"
           ],
           "ai_note": "Ask it once for each waiting goal that is a foundation or kept up, with the goal's name in their words. Save the person's words exactly as typed. `Nothing` is an answer: save it as said. Never suggest an answer, and never turn it into a Habit or a square.",
           "text": "What is the least you will still keep up for [goal] while it waits? Nothing is a fine answer.",
@@ -3390,7 +3318,7 @@
           "accepts_not_yet_known": true,
           "required_for_good_enough": false,
           "stores": "parked_floor",
-          "note": "Excellence brief 3, Part A (decision 0015, 29 Nov 2026): the smallest keep-up of a waiting foundation or ongoing goal.",
+          "note": "Excellence brief 3, Part A (decision 0015, 29 Nov 2026): the smallest keep-up of a waiting foundation or pillar.",
           "entity": "related_goal",
           "fills_type": "Goal",
           "fills_field": "parked_floor",
@@ -3653,81 +3581,6 @@
       }
     },
     {
-      "id": "after-this-goal",
-      "label": "After [related goal]",
-      "title": "What comes after this goal",
-      "moment": "second_weekly_review",
-      "method": ["looking-back-and-ahead", "ranking-and-what-comes-next"],
-      "repeat": "per_live_goal",
-      "scope": "live_goal",
-      "offered_at": "the first weekly review at least seven days after this goal's block was kept (for the first goal, the second weekly review)",
-      "from_1_5": [
-        5
-      ],
-      "minutes": "about 2 minutes",
-      "optional": false,
-      "purpose": "Once the goal is running, name what takes its place when it is reached.",
-      "questions": [
-        {
-          "id": "5.5",
-          "why": "When this goal is reached, its square will be free. Deciding now what takes its place means that reaching it leads on to something.",
-          "how": ["re-arranging-as-things-move#2"],
-          "ai_note": "Ask this one question alone, in the script's words. Save the person's words exactly as typed: no tidying, no shortening, nothing added. `Not yet known` is an ordinary answer. Propose a successor only if they ask, labelled as a suggestion, and save it only after an explicit yes to those exact words.",
-          "text": "When [related goal] is reached, what should take its place around [centre goal]?",
-          "kind": "text",
-          "choices": null,
-          "repeat": null,
-          "accepts_not_yet_known": true,
-          "required_for_good_enough": false,
-          "stores": "title",
-          "note": "The related Goal's successor (FR-9); `Not yet known` is accepted. Each Milestone's successor is the next one in the chain of question 3.",
-          "sets": {
-            "predecessor_id": "<the related goal>"
-          },
-          "entity": "successor_goal",
-          "fills_type": "Goal",
-          "fills_field": "title",
-          "required": true,
-          "when_field": "ongoing",
-          "when_value": "false",
-          "for_each": null,
-          "repeat_min": null,
-          "repeat_max": null,
-          "when": {
-            "scope.ongoing": false
-          },
-          "brainstorm_first": false,
-          "ai": "save_and_propose",
-          "check_of": null
-        }
-      ],
-      "asks_also": {
-        "questions": [
-          "5.r"
-        ],
-        "for": "the successor named in 5.5 (its text variant `How does this help [centre goal]?`)"
-      },
-      "branches": [],
-      "good_enough": "Not yet known is accepted; nothing is then stored.",
-      "person_decides": "The person decides the successor and its reason.",
-      "ai_may": "An AI may propose a successor, which the person confirms.",
-      "writes": "The related Goal's successor as a draft Goal with `predecessor_id`, held until it has its own test of done or the ongoing mark, with its reason as `placement_reason`.",
-      "screen_notes": "When a goal is reached with no successor named, daily use already offers `Place something here` and the next monthly revision asks what comes next.",
-      "suggested_from": {
-        "weekly_review_after_same_scope": {
-          "session": "block",
-          "days": 7
-        },
-        "when": {
-          "scope.ongoing": false
-        }
-      },
-      "needs": {
-        "scope_is": "live_goal_not_ongoing",
-        "why": "a successor is named for a goal being worked on that has an end"
-      }
-    },
-    {
       "id": "month-choice",
       "label": "First monthly revision · 2 of 3",
       "title": "This month's choice",
@@ -3803,14 +3656,8 @@
           "used_later": "Acts at Keep: `Place it now` opens the usual way of adding a node for that idea, with its own reason; `Let it go` removes it. Nothing is counted."
         }
       ],
-      "asks_also": {
-        "questions": [
-          "4.4"
-        ],
-        "for": "the goal 4.9 makes live, when it has no test of done or ongoing mark yet"
-      },
       "branches": [],
-      "good_enough": "Each can be Not yet known; a goal made live has its line that tells when it is done, or the ongoing mark.",
+      "good_enough": "Each can be Not yet known.",
       "person_decides": "The person decides everything.",
       "ai_may": "An AI may gather the month's dated events for each live goal. It never answers.",
       "writes": "The live marks of a swap, with the reason as the parked goal's `parked_reason`; the later list's drafts kept, removed or turned into nodes.",
@@ -3829,22 +3676,22 @@
     {
       "id": "ongoing-target",
       "label": "First monthly revision · 3 of 3",
-      "title": "Something checkable for an ongoing goal",
+      "title": "Something checkable for a pillar",
       "moment": "first_monthly_revision",
       "method": ["looking-back-and-ahead", "re-arranging-as-things-move"],
-      "repeat": "per_live_ongoing_goal",
+      "repeat": "per_live_pillar",
       "scope": "live_goal",
       "offered_at": "the first monthly revision, before its step 5 (`Which goal becomes live next?`)",
       "from_1_5": [
         5
       ],
-      "minutes": "about 2 minutes per ongoing goal",
+      "minutes": "about 2 minutes per pillar",
       "optional": false,
-      "purpose": "After a month of an ongoing goal, offer once a checkable target for the next one to three months.",
+      "purpose": "After a month on a pillar, offer once a checkable target for the next one to three months.",
       "questions": [
         {
           "id": "5.o1",
-          "why": "A goal you keep up has no finish line, but after a month it can help to have something to aim at. This is an offer; no is a fine answer.",
+          "why": "A pillar has no finish line, but after a month it can help to have something to aim at. This is an offer; no is a fine answer.",
           "how": ["splitting-a-live-goal#9"],
           "ai_note": "Ask this one question alone, in the script's words. It is offered once and a no is saved as it is. On a yes, ask for their own line that someone else could check, and its date; propose one only if they ask, and save it only after an explicit yes to those exact words.",
           "text": "Is there something checkable you want to reach here in the next one to three months?",
@@ -3861,14 +3708,10 @@
           "fills_type": "Milestone",
           "fills_field": "title",
           "required": true,
-          "when_field": "ongoing",
-          "when_value": "true",
           "for_each": null,
           "repeat_min": null,
           "repeat_max": null,
-          "when": {
-            "scope.ongoing": true
-          },
+          "when": null,
           "brainstorm_first": false,
           "ai": "save_and_propose",
           "check_of": null
@@ -3878,17 +3721,14 @@
       "good_enough": "A no is an ordinary answer and records nothing.",
       "person_decides": "The person decides whether, and what.",
       "ai_may": "An AI may propose a Milestone, which the person confirms.",
-      "writes": "One Milestone under the ongoing goal, positioned as the nearest.",
+      "writes": "One Milestone under the pillar, positioned as the nearest.",
       "screen_notes": null,
       "suggested_from": {
-        "monthly_revision": 1,
-        "when": {
-          "scope.ongoing": true
-        }
+        "monthly_revision": 1
       },
       "needs": {
-        "scope_is": "live_ongoing_goal",
-        "why": "a checkable target for an ongoing goal being worked on"
+        "scope_is": "live_pillar",
+        "why": "a checkable target for a pillar being worked on"
       }
     },
     {
@@ -4115,8 +3955,8 @@
     },
     {
       "name": "unfinished",
-      "stored_as": "`unfinished: true` on a related Goal named in the ring (or added later) without a test of done or the ongoing mark: it holds its square on the grid in a look of its own, is never live and takes no children; its 4.4 answer clears it. The one change in version 2 that is more than data (build note, N17)",
-      "by": "4.1, 4.2, 4.10, the `+` of an empty square; cleared by 4.4"
+      "stored_as": "`unfinished: true` on a goal named in the ring (or added later) that is not yet a pillar: it holds its square on the grid in a look of its own, is never live and takes no children. The one change in version 2 that is more than data (build note, N17)",
+      "by": "4.1, 4.2, 4.10, the `+` of an empty square"
     },
     {
       "name": "look_back.successes[].area (values)",
@@ -4148,14 +3988,14 @@
     "weekly_review_after_same_scope": "The first weekly review at least `days` days after the named part was kept for the same goal.",
     "monthly_revision": "The n-th monthly revision at least 14 days after the first sitting.",
     "trigger": "When the named trigger happens (see `triggers`); `or` names a moment that serves it if the trigger has not happened by then.",
-    "when": "A condition on the scope, in the forms of 1.5 (`scope.ongoing`).",
+    "when": "A condition on the scope, in the forms of 1.5.",
     "note": "When a part is offered by itself, never a gate: the person can open it earlier once its `needs` hold. Renamed from 1.5-draft's `available_from` (owner's change 2)."
   },
   "needs_forms": {
     "{}": "Nothing: the part can be opened at any time.",
     "kept": "Each named part has been kept (for a part repeated per goal, at least one run; for `ring-check`, its earlier run).",
     "kept_same_scope": "The named part has been kept for the same goal.",
-    "scope_is": "What the part's goal must be: `any_related_goal` (a goal of the ring, finished or not: an unfinished one is asked its 4.4 first), `live_related_goal`, `live_goal_not_ongoing`, `live_ongoing_goal`.",
+    "scope_is": "What the part's goal must be: `any_related_goal` (a pillar of the ring), `live_related_goal`, `live_pillar`.",
     "exists": "At least one of the named things exists: `habit`, `parked_related_goal`.",
     "note": "A real prerequisite only: what the part's questions cannot be answered without. `open_session` on a part whose `needs` do not hold is refused, naming the missing part."
   },

@@ -83,7 +83,6 @@ _CONDITION_FORMS = (
     {"question", "answered"},
     {"question", "picked.live"},
     {"entity_count", "greater_than"},
-    {"scope.ongoing"},
     {"entity"},
     {"entity", "origin_not"},
     {"first_run"},

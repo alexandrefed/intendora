@@ -82,9 +82,7 @@
    "important": true,
    "urgent": true,
    "owner": "person",
-   "live": true,
-   "test_of_done": "Five suppers cooked at home in one week.",
-   "target_date": "2027-02-28"
+   "live": true
   },
   {
    "id": "g-pantry",
@@ -94,8 +92,9 @@
    "urgent": false,
    "owner": "person",
    "live": true,
-   "test_of_done": "Every shelf has a label and nothing is past its date.",
-   "title_original": "Un garde-manger en ordre"
+   "title_original": "Un garde-manger en ordre",
+   "role": "later",
+   "test_of_done": "Every shelf has a label and nothing is past its date."
   },
   {
    "id": "g-health",
@@ -104,7 +103,6 @@
    "important": true,
    "urgent": false,
    "owner": "agent:helper",
-   "ongoing": true,
    "live": true
   },
   {
@@ -115,7 +113,6 @@
    "urgent": false,
    "owner": "person",
    "live": false,
-   "test_of_done": "Six friends have eaten at my table.",
    "floor": null,
    "stretch": null,
    "target_date": null

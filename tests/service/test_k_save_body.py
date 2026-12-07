@@ -54,15 +54,17 @@ def test_two_later_goals_after_the_same_goal_are_both_kept(world):
 
 def test_a_blank_reason_is_refused(world):
     centre(world)
-    refusal_of(world.ai, {"type": "Goal", "fields": {"title": "Ring goal", "role": "ring"}, "reason": "   "})
+    refusal_of(world.ai, {"type": "Goal", "fields": {"title": "Ring goal", "role": "pillar"}, "reason": "   "})
 
 
 def test_a_taken_square_names_the_free_ones(world):
     centre(world)
-    world.ai({"type": "Goal", "fields": {"title": "First ring", "role": "ring"}, "reason": "why", "square": "top left"})
+    world.ai(
+        {"type": "Goal", "fields": {"title": "First ring", "role": "pillar"}, "reason": "why", "square": "top left"}
+    )
     err = refusal_of(
         world.ai,
-        {"type": "Goal", "fields": {"title": "Second ring", "role": "ring"}, "reason": "why", "square": "top left"},
+        {"type": "Goal", "fields": {"title": "Second ring", "role": "pillar"}, "reason": "why", "square": "top left"},
     )
     assert "free squares" in err.message and "top left" not in err.message.split("free squares")[1]
 
@@ -70,7 +72,7 @@ def test_a_taken_square_names_the_free_ones(world):
 def test_a_bogus_start_goal_is_refused_and_removing_the_goal_clears_it(world):
     centre(world)
     refusal_of(world.ai, {"id": "settings", "fields": {"start_goal": "no-such-goal"}})
-    made = world.ai({"type": "Goal", "fields": {"title": "Ring goal", "role": "ring"}, "reason": "why"})["result"][
+    made = world.ai({"type": "Goal", "fields": {"title": "Ring goal", "role": "pillar"}, "reason": "why"})["result"][
         "node"
     ]["id"]
     world.ai({"id": "settings", "fields": {"start_goal": made}})
@@ -105,7 +107,7 @@ def test_a_retried_create_is_not_saved_twice(world):
     node = centre(world)
     body = {
         "type": "Goal",
-        "fields": {"title": "Learn Spanish", "role": "ring"},
+        "fields": {"title": "Learn Spanish", "role": "pillar"},
         "reason": "I want to talk to her family",
     }
     world.ai(body)

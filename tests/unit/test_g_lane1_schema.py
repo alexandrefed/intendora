@@ -31,7 +31,7 @@ def test_new_id_is_the_slug_of_the_first_title_and_never_collides():
 
 
 def test_a_successor_needs_no_parent_and_a_list_may_be_free():
-    assert s.problems("Goal", {"title": "Next", "role": "ring", "predecessor_id": "old"}, None, None) == []
+    assert s.problems("Goal", {"title": "Next", "role": "pillar", "predecessor_id": "old"}, None, None) == []
 
 
 def test_a_month_stays_a_month():

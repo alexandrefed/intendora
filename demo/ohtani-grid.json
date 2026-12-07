@@ -39,8 +39,7 @@
       "owner": "person",
       "live": true,
       "colour": "#9B4A2C",
-      "icon": "heartbeat",
-      "test_of_done": "Front squat 90 kg and rear squat 130 kg are both reached."
+      "icon": "heartbeat"
     },
     {
       "id": "h-body-care",
@@ -119,8 +118,7 @@
       "title_original": "可動域",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-stamina",
@@ -129,8 +127,7 @@
       "title_original": "スタミナ",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-flexibility",
@@ -158,8 +155,7 @@
       "owner": "person",
       "live": false,
       "colour": "#1F6F78",
-      "icon": "crosshair",
-      "ongoing": true
+      "icon": "crosshair"
     },
     {
       "id": "s-fix-the-instep",
@@ -209,8 +205,7 @@
       "title_original": "不安をなくす",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-control-the-mind",
@@ -267,8 +262,7 @@
       "title_original": "リリースポイントの安定",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-sharpness",
@@ -280,8 +274,7 @@
       "owner": "person",
       "live": false,
       "colour": "#9A6B14",
-      "icon": "lightning",
-      "ongoing": true
+      "icon": "lightning"
     },
     {
       "id": "h-create-an-angle",
@@ -354,8 +347,7 @@
       "title_original": "可動域",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-increase-spin-rate",
@@ -364,8 +356,7 @@
       "title_original": "回転数アップ",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-release-the-ball-out-front",
@@ -409,8 +400,7 @@
       "owner": "person",
       "live": true,
       "colour": "#046fc7",
-      "icon": "gauge",
-      "test_of_done": "A pitch is measured at 160 km/h."
+      "icon": "gauge"
     },
     {
       "id": "h-rotate-around-the-axis",
@@ -510,8 +500,7 @@
       "title_original": "可動域",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-core-strengthening-speed",
@@ -539,8 +528,7 @@
       "owner": "person",
       "live": false,
       "colour": "#2F6B3A",
-      "icon": "baseball",
-      "ongoing": true
+      "icon": "baseball"
     },
     {
       "id": "h-throw-more-count-getting-balls",
@@ -576,8 +564,7 @@
       "title_original": "スライダーのキレ",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "m-put-away-pitch-for-left-handed-batters",
@@ -613,8 +600,7 @@
       "title_original": "ストライクからボールに投げるコントロール",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-throw-with-the-same-form-as-the-fastball",
@@ -653,8 +639,7 @@
       "owner": "person",
       "live": true,
       "colour": "#6f650d",
-      "icon": "clover",
-      "ongoing": true
+      "icon": "clover"
     },
     {
       "id": "h-greet-people",
@@ -743,8 +728,7 @@
       "title_original": "応援される人間になる",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-positive-thinking",
@@ -788,8 +772,7 @@
       "owner": "person",
       "live": false,
       "colour": "#c74a49",
-      "icon": "gift",
-      "ongoing": true
+      "icon": "gift"
     },
     {
       "id": "g-sensitivity",
@@ -798,8 +781,7 @@
       "title_original": "感性",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-be-a-loved-person",
@@ -808,8 +790,7 @@
       "title_original": "愛される人間",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "h-planning",
@@ -850,8 +831,7 @@
       "title_original": "継続力",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-be-a-trusted-person",
@@ -860,8 +840,7 @@
       "title_original": "信頼される人間",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-politeness",
@@ -870,8 +849,7 @@
       "title_original": "礼儀",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-consideration-for-others",
@@ -880,8 +858,7 @@
       "title_original": "思いやり",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-mental",
@@ -893,8 +870,7 @@
       "owner": "person",
       "live": false,
       "colour": "#7A1E64",
-      "icon": "brain",
-      "ongoing": true
+      "icon": "brain"
     },
     {
       "id": "s-have-a-clear-goal-and-purpose",
@@ -912,8 +888,7 @@
       "title_original": "一喜一憂しない",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-cool-head-warm-heart",
@@ -922,8 +897,7 @@
       "title_original": "頭は冷静に心は熱く",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-do-not-get-swept-up-by-the-atmosphere",
@@ -932,8 +906,7 @@
       "title_original": "雰囲気に流されない",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-heart-that-cares-for-teammates",
@@ -942,8 +915,7 @@
       "title_original": "仲間を思いやる心",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-fighting-spirit-to-win",
@@ -952,8 +924,7 @@
       "title_original": "勝利への執念",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-do-not-create-waves",
@@ -962,8 +933,7 @@
       "title_original": "波を作らない",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "g-strong-under-pressure",
@@ -972,8 +942,7 @@
       "title_original": "ピンチに強い",
       "important": false,
       "urgent": false,
-      "owner": "person",
-      "ongoing": true
+      "owner": "person"
     },
     {
       "id": "m-front-squat-heavier",

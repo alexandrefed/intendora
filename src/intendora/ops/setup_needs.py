@@ -18,11 +18,22 @@ from intendora.ops.setup_dates import date_words
 from intendora.queries import guide as gq
 
 FIRST_SITTING = "first_sitting"
-BLOCK_NOTE = "Save every milestone or step the person names as its own node under its goal, at once, including later ones whose date is not yet known."
+BLOCK_NOTE = "Save every milestone, step or habit the person names as its own node under its goal, at once, including later ones whose date is not yet known."
 START_NOTE = (
-    "First ask whether there are other goals around the main goal, and create each as said with its reason, one more round only if they have more. "
-    "Then ask which goal to start with, even when there is only one, and save it at once as the goal to start with on the settings (the matching alternative; for the goal this question is about, the skill names the field), so the page follows what was said. "
+    "First ask whether there are other pillars around the main goal, and create each as said with its reason, one more round only if they have more. "
+    "Then ask which pillar to start with, even when there is only one, and save it with one of the choices shown. "
     "No Milestone, Step or Habit is saved before that."
+)
+SAY_NEXT = "Say this next, in these words:"
+CLARITY_LINE = (
+    "This setup is for clarity: the main goal, its pillars and a few blocks properly built. Solving the work comes right after it; "
+    "during the setup, never start a task, write a prompt for another agent or plan the work. Asked for advice on the work, answer in three lines at most, "
+    "then go on with the next setup question. A task the person raises is saved where it belongs, as a step in its block or as a note in their words. "
+    "What the person agrees to is saved with save at once, never proposed."
+)
+WAITING_PROPOSALS = (
+    "{n} things were proposed earlier and wait in Proposals, where neither the setup nor the grid shows them. "
+    "Read the waiting proposals, offer each back once in its words, and save with save what the person says yes to, with the reason they give. This is said once."
 )
 NOTES_LINE = "Words that answer no question are saved as a note, in the person's words, one thing said per note."
 ADVICE = "Few at a time works better; it is your choice."
@@ -39,8 +50,7 @@ DAYS_ON = {
 }  # days after the first sitting, at least
 ROLE_OF = {
     "centre": "centre",
-    "related_goal": "ring",
-    "successor_goal": "later",
+    "related_goal": "pillar",
 }  # the role a goal a question makes takes
 STORED_AS = {"schedule_kind": "schedule"}  # a field the guide names as stored, to the name the save takes
 UNASKED = {"Milestone": ("target_date",), "Step": ("square",)}  # required, and asked by no question
@@ -81,13 +91,13 @@ class _Graph:
 
     @property
     def ring(self):
-        return [g for g in self.of("Goal") if g.get("role") in ("ring", "basic")]
+        return [g for g in self.of("Goal") if g.get("role") == "pillar"]
 
     def first_goal(self):
         """The goal the first block and routine are for: the one the person chose to start with (`Settings.start_goal`), else the lowest-ranked
-        ring goal, else a basic."""
+        pillar."""
         chosen = next((g for g in self.ring if g["id"] == self.settings.get("start_goal")), None)
-        return chosen or next((g for g in self.ring if g.get("role") == "ring"), next(iter(self.ring), None))
+        return chosen or next(iter(self.ring), None)
 
 
 # ---------------------------------------------------------------- what a question asks
@@ -97,7 +107,7 @@ def _words(text, g, goal):
     date = centre.get("target_date")
     said["date"] = said["target date"] = date_words(str(date), centre.get("date_precision")) if date else None
     said["centre goal"] = centre.get("title")
-    said["related goal"] = said["goal"] = (goal or centre).get("title")
+    said["related goal"] = said["goal"] = said["pillar"] = (goal or centre).get("title")
     said["test of done"] = (goal or centre).get("test_of_done") or centre.get("test_of_done")
     for name in (
         "date",
@@ -192,14 +202,7 @@ def _scopes(part, facts, g, settings):
     if part["moment"] == FIRST_SITTING:
         return [g.first_goal()] if g.first_goal() else []
     named = (settings.get("triggers") or {}).get(facts["trigger"]) or [r["id"] for r in g.ring]
-    ongoing = {"live_ongoing_goal": True, "live_goal_not_ongoing": False}.get(facts["scope_is"])
-    return [
-        g.views[i]
-        for i in named
-        if i in g.views
-        and g.views[i].get("role") in ("ring", "basic")
-        and ongoing in (None, bool(g.views[i].get("ongoing")))
-    ]
+    return [g.views[i] for i in named if i in g.views and g.views[i].get("role") == "pillar"]
 
 
 # ---------------------------------------------------------------- the questions the guide does not hold
@@ -238,7 +241,7 @@ def _old_main_goal(g, goal):
     """The goal that was the main goal before the last change, when `goal` was around it (its link ended: it holds `reason_was`) and is not the old main goal itself."""
     if not goal.get("reason_was"):
         return None
-    was = [v for v in g.ring if v.get("was_centre") and v["id"] != goal["id"] and v.get("role") == "ring"]
+    was = [v for v in g.ring if v.get("was_centre") and v["id"] != goal["id"]]
     return max(was, key=lambda v: (str(v.get("was_centre_at") or ""), v["id"]), default=None)
 
 
@@ -273,10 +276,7 @@ def _new_save(question, goal, g):
     role, parent = ROLE_OF.get(question["entity"]), (m.SCHEMA[node_type].under or (None,))[0]
     milestone = next(iter(g.of("Milestone", base["id"])), None) if base else None
     under = {"Goal": base and base["id"], "Milestone": (milestone or base or {}).get("id")}.get(parent)
-    fields = {
-        **({"role": role} if role else {}),
-        **({"predecessor_id": goal["id"]} if question["entity"] == "successor_goal" else {}),
-    }
+    fields = {**({"role": role} if role else {})}
     return {  # the exact body `save` takes; a Note that answers a question is linked to it by the server (`asked_question`), never by a number the AI is handed
         "type": node_type,
         **({"fields": fields} if fields else {}),
@@ -293,9 +293,7 @@ def _next(found, g, paths):
         save = {"id": target["id"], "field": field}
         if question["entity"] == "habit":
             node_type = "Goal"  # a Habit's questions are drawn from the Goal's table: plain text, as the page has always had them
-    ongoing = {"scope.ongoing": bool((goal or {}).get("ongoing"))}
-    variant = next((v for v in question.get("text_variants") or [] if v.get("when") == ongoing), None)
-    text = _words((variant or question)["text"], g, goal)
+    text = _words(question["text"], g, goal)
     who = (
         f"For {target['title']}: "
         if target and target.get("title") and target["id"] != (g.centre or {}).get("id")
@@ -304,12 +302,12 @@ def _next(found, g, paths):
     row = None if target is None else _row(node_type, field)
     if (
         field == "goals_chosen_on"
-    ):  # a choice among goals: the answer is each goal's role (live is `ring`, waiting is `later`), then the day is recorded
+    ):  # a choice among goals: the answer is each goal's role (live is `pillar`, waiting is `later`), then the day is recorded
         text += " " + "; ".join(
             f"{x['title']}: {'waiting' if x['role'] == 'later' else 'live'}"
             for x in [*g.ring, *g.of("Goal", role="later")]
         )
-        if not target.get("goals_chosen_on") and sum(x.get("role") == "ring" for x in g.ring) > 3:
+        if not target.get("goals_chosen_on") and len(g.ring) > 3:
             text += f" {ADVICE}"  # rule 10: said once, the first time more than three goals would be live
     out = {
         "say": f"{part['title']}. {question.get('why', '')} {who}{text}".replace(".  ", ". "),
@@ -329,16 +327,21 @@ def _next(found, g, paths):
                 f"Your weekly review is on {day}, and a monthly revision on the first {first} of each month. "
                 + out["say"]
             )
-    if field == "path":  # which way the setup goes: the guide's four paths, by their plain names
+    if field == "path":  # the AI picks one of the guide's four paths and says its line; no list is shown
         names = " ".join(f'If {p["name"]}: say "{p["says"]}"' for p in paths)
-        out["choices"] = [p["name"] for p in paths]
         out["ai_note"] = f"{_words(question['ai_note'], g, goal)} {names}"
+        out[
+            "alternatives"
+        ] = [  # GR32: the page shows the line of each path and a key to switch to it (never an empty box)
+            {"say": p["name"], "line": p["says"], "save": {"id": "settings", "fields": {"path": p["key"]}}}
+            for p in paths
+        ]
     elif question["ai_note"] and not out.get("ai_note"):
         out["ai_note"] = _words(question["ai_note"], g, goal)
     notes = [out.get("ai_note")] if out.get("ai_note") else []
     if part["id"] == "block" and question.get("entity") in ("candidate", "milestone", "step"):
         notes.append(BLOCK_NOTE)
-    if part["id"] == "start":
+    if field == "start_goal":
         notes.append(START_NOTE)
     if notes:
         out["ai_note"] = " ".join(notes)
@@ -352,11 +355,11 @@ def _next(found, g, paths):
     # a choice the guide gives ends a Note question: the Note that answers it, in the choice's words
     if question["fills_type"] == "Note" and question.get("choices"):
         out["alternatives"] = [{"say": c, "save": {**save, "fields": {"title": c}}} for c in question["choices"]]
-    if part["id"] == "start":  # the person may start with another goal: its id is kept on Settings
+    if field == "start_goal":  # a title typed is no id, so each pillar has a key whose save holds its id
+        out["kind"], out["choices"] = "text", [x["title"] for x in g.ring]
         out["alternatives"] = [
-            {"say": f"Start with {x['title']} instead", "save": {"id": "settings", "fields": {"start_goal": x["id"]}}}
+            {"say": f"Start with {x['title']}", "save": {"id": "settings", "fields": {"start_goal": x["id"]}}}
             for x in g.ring
-            if x["id"] != (target or goal or {}).get("id")
         ]
     return out
 
@@ -552,8 +555,9 @@ def read(store, caller, *, now=None, goal=None):
                 "left": [],
                 "finished": False,
             }
-        return read_state(query, ctx, goal)
+        return read_state(query, ctx, goal, offered)
 
+    offered = []
     out = run.read(
         store,
         actor=caller["actor"],
@@ -562,6 +566,18 @@ def read(store, caller, *, now=None, goal=None):
         work=work,
         now=now,
     )
+    if offered and caller["via"].startswith("ai:"):  # said to an AI: record it in the graph, so no read says it again
+        run.service_write(
+            store,
+            actor=caller["actor"],
+            via=caller["via"],
+            connection=caller.get("connection"),
+            work=lambda tx, ctx: tx.query(
+                "MATCH (s:Settings {key: 'settings'}) SET s.proposals_offered_on = $day RETURN s.key AS key",
+                {"day": ctx.today().isoformat()},
+            ),
+            now=now,
+        )
     found = addresses.of(store)
     if out.get("can_save") is False and found.get("app"):
         out = {**out, "start": f"{out['start']} The app is at {found['app']}"}
@@ -589,7 +605,7 @@ def _main_goal_changed(nodes, links):
     """After the person changed the main goal: which goals hang under the new one, which links ended (their reasons kept as history) and which goals
     wait for the person's answer, in the words the page uses. None when the main goal never changed or no goal waits for an answer."""
     centre = next((n for n in nodes if n["type"] == "Goal" and n.get("role") == "centre"), None)
-    ring = [n for n in nodes if n["type"] == "Goal" and n.get("role") in ("ring", "basic")]
+    ring = [n for n in nodes if n["type"] == "Goal" and n.get("role") == "pillar"]
     if not centre or not any(n.get("reason_was") or n.get("was_centre") for n in ring):
         return None
     live = {
@@ -639,22 +655,33 @@ def asked_question(query, ctx):
     return g.asked if (out["next"] or {}).get("save", {}).get("type") == "Note" else None
 
 
-def read_state(query, ctx, goal=None):
-    """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them."""
+def read_state(query, ctx, goal=None, offered=None):
+    """NEEDS inside a read job: the nodes, the links and the triggers the database records, and what the guide still asks of them.
+
+    `offered` is a list the read appends to when it hands out the line of the waiting proposals, so the caller can record that it was said."""
     nodes, links, g, out = _compute(query, ctx, goal)
     asked = (out["next"] or {}).get("say")
     changed = _main_goal_changed(nodes, links)
-    start = " ".join(  # the one document opens with what is left and the words to ask, for the page and the AI alike
+    waiting = (  # GR32: what the person agreed to earlier and the AI proposed; offered back once, while the first sitting is open
+        sum(1 for r in query(q.LIST_PROPOSALS) if r["props"].get("status") == "waiting")
+        if out["left"] and not ctx.settings.get("proposals_offered_on")
+        else 0
+    )
+    if waiting and offered is not None:
+        offered.append(waiting)
+    start = " ".join(  # the one document opens with what is left and the words to say, for the page and the AI alike
         [
             *(
                 [
-                    f"Not finished yet. Still to do: {', '.join(out['left'])}. Ask the next question now; do not end or pause the setup unless the person asks to stop."
+                    f"Not finished yet. Still to do: {', '.join(out['left'])}. Ask the next question now; do not end or pause the setup unless the person asks to stop.",
+                    CLARITY_LINE,
                 ]
                 if out["left"]
                 else []
             ),
+            *([WAITING_PROPOSALS.format(n=waiting)] if waiting else []),
             *([changed["say"]] if changed else []),
-            *([f"Ask this next, in these words: {asked}"] if asked else []),
+            *([f"{SAY_NEXT} {asked}"] if asked else []),
         ]
     )
     said = [  # every note the person has not let go of, in their words

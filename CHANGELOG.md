@@ -2,6 +2,16 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-07
+
+### Changed
+- The eight around your main goal are pillars, not goals. A pillar is an area you keep working on: it is never "reached", has no test of done and no successor; the milestones under it carry the finish lines. Your store is updated when Intendora starts, after a backup: a pillar's old finish line is kept as a note in your words.
+- The setup chooses its path for you from what you already said, tells you in one line which path it took and why, and lets you change it.
+- The setup is for clarity, not for doing the work: your AI does not start a task during the setup. A task you raise is saved where it belongs, and the work comes after you have a clear main goal, pillars and a few well-built blocks.
+- At the first breakdown, each item of a list is saved on its own: something you repeat becomes a habit under its pillar, the rest become milestones.
+- What you agree to in the chat during the setup is saved at once, never left as a proposal. Proposals already waiting are offered back once, and one you then save is closed.
+- The guide moves to 2.1.1. In grid files, the `ongoing` key is gone and the eight around the centre use the role `pillar`.
+
 ## [0.3.1] - 2026-12-06
 
 ### Added

@@ -38,7 +38,15 @@ def sup(frm, to, position=None):
 
 def goal(node_id, title=None, nested=False, **more):
     """A Goal; `live` belongs to a related Goal (one that supports the centre directly), so a nested Goal has none."""
-    out = {"id": node_id, "type": "Goal", "title": title or node_id, "test_of_done": "It is done.", **BASE, **more}
+    out = {
+        "role": "later",
+        "id": node_id,
+        "type": "Goal",
+        "title": title or node_id,
+        "test_of_done": "It is done.",
+        **BASE,
+        **more,
+    }
     if not nested:
         out["live"] = True
     return out
@@ -60,7 +68,7 @@ def step(node_id="s-one"):
 
 
 def file_of(nodes, links):
-    centre = goal("g-centre", "The centre", centre=True, test_of_done="Everything above is true.")
+    centre = goal("g-centre", "The centre", centre=True, role="centre", test_of_done="Everything above is true.")
     return {
         "format": "intendora-grid/1",
         "settings": {"time_zone": "Europe/Paris", "day_start": "04:00"},

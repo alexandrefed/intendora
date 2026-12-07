@@ -37,8 +37,6 @@
       "urgent": true,
       "owner": "person",
       "live": true,
-      "test_of_done": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
-      "target_date": "2026-11-27",
       "icon": "list-checks",
       "colour": "#3D4A9E"
     },
@@ -50,8 +48,6 @@
       "urgent": true,
       "owner": "person",
       "live": true,
-      "test_of_done": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
-      "target_date": "2026-11-28",
       "icon": "database",
       "colour": "#9B4A2C"
     },
@@ -63,8 +59,6 @@
       "urgent": true,
       "owner": "person",
       "live": true,
-      "test_of_done": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
-      "target_date": "2026-11-30",
       "icon": "squares-four",
       "colour": "#46566B"
     },
@@ -76,8 +70,6 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "test_of_done": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
-      "target_date": "2026-12-02",
       "icon": "plugs-connected",
       "colour": "#2F6B3A"
     },
@@ -89,8 +81,6 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "test_of_done": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
-      "target_date": "2026-12-05",
       "icon": "chats-circle",
       "colour": "#7A1E64"
     },
@@ -102,8 +92,6 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "test_of_done": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
-      "target_date": "2026-12-06",
       "icon": "robot",
       "colour": "#1F6F78"
     },
@@ -115,8 +103,6 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "test_of_done": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
-      "target_date": "2026-12-08",
       "icon": "seal-check",
       "colour": "#9A6B14"
     },
@@ -128,8 +114,6 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "test_of_done": "The repository is public with a README, the video is recorded and the submission form is filed.",
-      "target_date": "2026-12-10",
       "icon": "paper-plane-tilt",
       "colour": "#A23B5E"
     },
@@ -354,6 +338,86 @@
       "important": true,
       "urgent": false,
       "owner": "person"
+    },
+    {
+      "id": "m-plan-line",
+      "type": "Milestone",
+      "title": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
+      "target_date": "2026-11-27"
+    },
+    {
+      "id": "m-store-line",
+      "type": "Milestone",
+      "title": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
+      "target_date": "2026-11-28"
+    },
+    {
+      "id": "m-grid-line",
+      "type": "Milestone",
+      "title": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
+      "target_date": "2026-11-30"
+    },
+    {
+      "id": "m-joined-line",
+      "type": "Milestone",
+      "title": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
+      "target_date": "2026-12-02"
+    },
+    {
+      "id": "m-setup-line",
+      "type": "Milestone",
+      "title": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
+      "target_date": "2026-12-05"
+    },
+    {
+      "id": "m-agents-line",
+      "type": "Milestone",
+      "title": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
+      "target_date": "2026-12-06"
+    },
+    {
+      "id": "m-tested-line",
+      "type": "Milestone",
+      "title": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
+      "target_date": "2026-12-08"
+    },
+    {
+      "id": "m-published-line",
+      "type": "Milestone",
+      "title": "The repository is public with a README, the video is recorded and the submission form is filed.",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "The repository is public with a README, the video is recorded and the submission form is filed.",
+      "target_date": "2026-12-10"
     }
   ],
   "links": [
@@ -572,6 +636,78 @@
       "position": 2,
       "rank": 1,
       "reason_source": "suggested:agent:orchestrator"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-plan-line",
+      "to": "g-plan",
+      "reason": "The finish line this pillar was given.",
+      "position": 4,
+      "rank": 3,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-store-line",
+      "to": "g-store",
+      "reason": "The finish line this pillar was given.",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-grid-line",
+      "to": "g-grid",
+      "reason": "The finish line this pillar was given.",
+      "position": 5,
+      "rank": 3,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-joined-line",
+      "to": "g-joined",
+      "reason": "The finish line this pillar was given.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-setup-line",
+      "to": "g-setup",
+      "reason": "The finish line this pillar was given.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-agents-line",
+      "to": "g-agents",
+      "reason": "The finish line this pillar was given.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-tested-line",
+      "to": "g-tested",
+      "reason": "The finish line this pillar was given.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "m-published-line",
+      "to": "g-published",
+      "reason": "The finish line this pillar was given.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "suggested:system"
     }
   ]
 }

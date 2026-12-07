@@ -98,10 +98,10 @@ def test_the_apps_own_earlier_update_is_not_a_hand_edit(store):
 def test_a_2_0_13_guide_with_no_setup_started_is_replaced_by_2_0_14_and_5_9_names_its_steps_in_words(store):
     """Walk F7: 2.0.16 carries the shape of 5.9's answer (the step's own words, no handle), so a store that kept 2.0.13 would keep asking for handles and the red warning with them."""
     packaged = mod("content").packaged_script()
-    assert packaged["version"] == "2.0.20"
+    assert packaged["version"] == "2.1.1"
     make_old(store, "2.0.13")
     store.query("MATCH (q:GuideQuestion {key: '5.9'}) SET q.ai_note = 'OLD NOTE: item handles'")
     mod("schema").ensure(store)
-    assert guide_version(store) == "2.0.20"
+    assert guide_version(store) == "2.1.1"
     shape = store.query("MATCH (q:GuideQuestion {key: '5.9'}) RETURN q.ai_note AS s")[0]["s"]
     assert shape != "OLD NOTE: item handles" and "word for word" in shape and "handle" not in shape, shape

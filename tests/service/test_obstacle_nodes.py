@@ -246,11 +246,11 @@ def listening(monkeypatch):
 
 
 def test_a_schema_3_store_moves_to_4_with_the_same_words_and_a_backup_first(listening, tmp_path, demo, capsys):
-    assert mod("model").SCHEMA_VERSION == 4
+    assert mod("model").SCHEMA_VERSION == 5
     path = store_at_3(tmp_path, demo, PLANS)
     code, out = serve(capsys, "--store", path)
     assert code == 0, out
-    assert any(n.endswith("before-migration-3-to-4") for n in __import__("os").listdir(path.parent / "backups")), (
+    assert any(n.endswith("before-migration-3-to-5") for n in __import__("os").listdir(path.parent / "backups")), (
         "the backup is taken before"
     )
     s = mod("store").open_store(str(path), read_only=True)
@@ -286,7 +286,7 @@ def test_damaged_obstacle_text_is_skipped_with_a_log_line_and_the_rest_still_mov
         assert (
             s.query("MATCH (g:Goal {id: $id}) RETURN g.obstacles_json AS j", {"id": centre_of(s)})[0]["j"] == "{broken"
         ), "the text is left in place"
-        assert s.query("MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")[0]["v"] == 4
+        assert s.query("MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")[0]["v"] == 5
     finally:
         s.close()
 

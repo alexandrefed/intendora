@@ -16,7 +16,7 @@ EVENT_KINDS = (
 )  # fmt: skip
 
 FORMAT = "intendora-grid/1"
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 RELATE_DB_VERSION = "1.5.0"  # the database library this program is built for
 DEFAULT_DAY_START = "04:00"
 
@@ -29,8 +29,7 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 
 SPECIAL_ROLES = (
     "centre",
-    "ring",
-    "basic",
+    "pillar",
     "later",
 )  # a Goal's `role`: one field, so a goal is never live and set aside at once
 
@@ -42,7 +41,7 @@ CENTRE_CELL = 4
 COMMON_KEYS = ("id", "type", "title", "important", "urgent", "owner", "description", "title_original", "image")
 TYPE_KEYS = {
     "Goal": (
-        "test_of_done", "told_as", "ongoing", "centre", "live", "target_date", "date_precision", "floor", "floor_date", "stretch", "colour", "icon",
+        "test_of_done", "told_as", "centre", "live", "target_date", "date_precision", "floor", "floor_date", "stretch", "colour", "icon",
         "purposes", "look_back", "obstacles", "predecessor_id", "placement_reason",
         "placement_reason_source", "role", "whose_goal", "why_theirs", "flags",
         "habits_choice", "habits_asked_on", "goals_chosen_on", "ring_checked_on", "next_step", "review_weekday",
@@ -173,7 +172,6 @@ LOOK_BACK_AREAS = (
     "luck", "rest", "the_goals_own_craft",
 )  # fmt: skip
 _TITLE = Field("title", "text", "the node's title, in the person's words", not_yet_known=False)
-_YES_NO = ("yes", "no")
 SCHEMA = {
     t.name: t
     for t in (
@@ -185,7 +183,6 @@ SCHEMA = {
                 _TITLE,
                 Field("role", "choice", "what the goal is to the person", SPECIAL_ROLES, not_yet_known=False),
                 Field("test_of_done", "text", "how the person will know it is done", not_yet_known=False),
-                Field("ongoing", "choice", "whether the goal never ends", _YES_NO),
                 Field("target_date", "date", "the day or month the goal is to be reached"),
                 Field(
                     "predecessor_id", "ref", "the id of the goal or milestone this one follows", ("Goal", "Milestone")
@@ -281,7 +278,7 @@ SCHEMA = {
                 Field(
                     "ring_checked_on",
                     "date",
-                    "the day the person last checked whether the goals around the main goal still look right",
+                    "the day the person last checked whether the pillars around the main goal still look right",
                     not_yet_known=False,
                 ),
                 Field(

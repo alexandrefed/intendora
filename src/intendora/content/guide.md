@@ -30,9 +30,9 @@ sources:
 
 ## 2. The setup: a first sitting, then each question at its moment
 
-- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first pass at the goals around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes. Every answer is saved at once, so stopping after any part loses nothing.
+- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first pass at the pillars around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes. Every answer is saved at once, so stopping after any part loses nothing.
 - **One goal broken down is the least.** After the first goal's Habits, the person is asked once whether to break down another goal now or go to the grid, and may break down as many as they want in the same sitting. Few at a time works better; it is said once, never imposed.
-- **The other questions have a default moment** where the person already is: one short theme in each of the first three morning minutes (what has worked before, what did not work out, who else it is for); the first weekly review (the price, the obstacles and their plans, how possible the goal feels, the Habits after a week, the goals around the centre looked at again, which goals come first, what waits); the second weekly review (how long someone else took, a morning sentence, help, what follows each goal); the first monthly revision; or when something happens (the next step is not clear; the first quiet day).
+- **The other questions have a default moment** where the person already is: one short theme in each of the first three morning minutes (what has worked before, what did not work out, who else it is for); the first weekly review (the price, the obstacles and their plans, how possible the goal feels, the Habits after a week, the pillars around the centre looked at again, which goals come first, what waits); the second weekly review (how long someone else took, a morning sentence, help); the first monthly revision; or when something happens (the next step is not clear; the first quiet day).
 - **Nothing is locked to a day.** Any part can be opened at any time, from where it belongs (a goal's panel offers `Break this goal down`), in any order its real prerequisites allow. A person who wants to do everything in one long sitting can.
 
 ## 3. Setting a goal
@@ -45,10 +45,10 @@ A goal is good enough when all of this is true:
 - **It has a floor and a stretch, where the person can name them:** the least result that would still count, and a remarkable result, both on the same date. The test of done stays the one that counts.
 - **It has a why, written while the goal is fresh,** under four viewpoints: for the person, something that can be counted and something that cannot (in the first sitting); for others, the same two, and one real person it is for (a few mornings later). The price is asked once a week has made it concrete: "What will you say no to, to make room for this?", then "Knowing that, do you still choose it?" An agent never writes or proposes a why.
 
-The centre Goal always has a test of done. A related Goal may instead be **ongoing** (health, rest, luck): it is kept up, never reached, and never replaced.
+The centre Goal always has a test of done. The eight around it are pillars (health, rest, the goal's own craft): areas kept up, never reached and never replaced; the Milestones under a pillar carry its finish lines.
 
 - **When the person has no goal yet,** the test they picked can be their first goal: `By [date], I will have tried ___ and written down whether I want more of it.` A date a few weeks away gives the grid room; the date is theirs.
-- **When the answer is a direction, not a finish,** say once that it sounds like something they will keep up rather than finish, and that it is kept as said. Then ask: `What one thing, true by a date, would show you are going that way?` If they would rather keep the direction as a goal, it can sit around the centre as an ongoing goal.
+- **When the answer is a direction, not a finish,** say once that it sounds like something they will keep up rather than finish, and that it is kept as said. Then ask: `What one thing, true by a date, would show you are going that way?` If they would rather keep the direction as a goal, it can sit around the centre as a pillar.
 - **If the person asks for help after writing their own lists,** offer up to three lines built only from what they wrote, differing in kind: one that carries on what they already do, one for if that path closed, one for if money and other people's opinion did not count. Give each with the small test that would show whether it fits. Label them as suggestions; never pick for them.
 
 ## 4. Looking back and ahead, once the goal has been lived with
@@ -61,14 +61,14 @@ Ask about things that really happened, not opinions about the future, and ask th
 - The most likely story of failure on the target date, then for each of the top obstacles a plan in one fixed shape: **"When ___, I will ___."** Then: having written the obstacles, how possible does the goal feel by its date?
 - Someone who did something similar, and how long it took them. If the person's date is much shorter, show both and let them choose.
 
-## 5. The goals around the centre
+## 5. The pillars around the centre
 
-Around the centre sit up to eight Goals. They mix **the parts of the goal itself** (what must be built, learned or done) with **the foundations it depends on** (body, mind, learning, relationships and community, meaning and values, habits and environment, money, luck, rest, the craft). Eight is the most, not the target: fewer is fine.
+Around the centre sit up to eight pillars. They mix **the parts of the goal itself** (what must be built, learned or done) with **the foundations it depends on** (body, mind, learning, relationships and community, meaning and values, habits and environment, money, luck, rest, the craft). Eight is the most, not the target: fewer is fine.
 
-- **The first ring can change.** Nobody decides eight goals in one go. The names can change; an empty square shows `+` and invites, never nags. The ring is looked at again at the first weekly review and the first monthly revision.
+- **The first ring can change.** Nobody decides eight pillars in one go. The names can change; an empty square shows `+` and invites, never nags. The ring is looked at again at the first weekly review and the first monthly revision.
 - **Each one needs the person's reason**: "How does this help the centre goal?"
-- **The one to start with** is the one that would make the others easier or unnecessary. Only that one needs a test of done on the first day; the others are unfinished, shown in their squares in a look of their own, until their turn comes.
-- **Each one is either reached (a test of done) or kept up (ongoing),** asked when it is broken down or chosen to be worked on.
+- **The one to start with** is the one that would make the others easier or unnecessary. It is the first one broken down; the others wait, visible and quiet, until their turn comes.
+- **Each pillar is kept up, never reached:** its finish lines are the Milestones under it, named when it is broken down.
 - **Live means being worked on now;** in practice a goal is live once it is broken down. There is no limit: few at a time works better, and the person decides. Goals not live are parked: visible, quiet, asking nothing. Name, for each goal that waits, what saying no to it for now makes room for. For a waiting goal that is a foundation of the person's life (body, mind, relationships, rest), also ask the least they will still keep up while it waits; "nothing" is an answer, and the goal stays parked.
 - If more than eight things want the same parent, some of them belong inside another: propose a middle Goal.
 - **When the choice is hard.** Offer this once, and only if they want it: `Write down everything that pulls at your time, whether or not it serves [centre goal]. Mark the few that matter most now. The others wait on purpose: they are not for spare moments, and you will look at them again at your monthly review.` The marked ones are the candidates. Save each of the others with `Not now, later`, in the person's words. Never ask for a number of items, and never say avoid.
@@ -130,7 +130,7 @@ Work **backwards from the test of done**, and only as far as needed:
 5. **Only the nearest Milestone is broken down to things of a few minutes.** Far branches stay coarse until they come near.
 6. **A Step is small enough when the person could start it now without planning again.** If it would take more than one sitting, split it or make it a Quest.
 7. **What is not known is a research Step** with a time limit and the yes or no decision its answer will allow.
-8. **For an ongoing Goal** there is no working backwards: ask for its Habits, and offer one checkable Milestone for the next one to three months, after a month of it.
+8. **For a pillar,** work back from the furthest finish line the person names; after a month of it, offer one checkable Milestone for the next one to three months.
 
 Every new node gets a reason toward its parent. A thing that serves the nearest Milestone and sits in the related Goal's block is one node with two links; propose the second reason from the first and let the person keep or rewrite it.
 
@@ -158,7 +158,7 @@ Every new node gets a reason toward its parent. A thing that serves the nearest 
 - **When a Milestone or Goal is reached,** the person confirms it against its test of done. After the confirmation, offer once a pause: what went well, and what they would do differently next time. Both are optional, neither is asked again, nothing is counted. Its successor takes the position. If there is none, ask what comes next at the following monthly revision.
 - **When a date passes,** ask once, in this order: change the plan, re-date with a reason, shrink, or drop. Change the actions before the goal. Never mark anything as late.
 - **Weekly,** for each live branch: keep, change or park, and what the next Step is.
-- **Monthly:** reread the goal, its why and the reasons ticked, ask whether it is still worth what is being given up, review each Habit ("too easy, too heavy?") and change a Habit before giving it up, look at the goals around the centre again, ask which live goal moved the centre most and whether a waiting one is now worth more, read the ideas set aside for later, and check whether the obstacle plans worked.
+- **Monthly:** reread the goal, its why and the reasons ticked, ask whether it is still worth what is being given up, review each Habit ("too easy, too heavy?") and change a Habit before giving it up, look at the pillars around the centre again, ask which live goal moved the centre most and whether a waiting one is now worth more, read the ideas set aside for later, and check whether the obstacle plans worked.
 - **A reason that no longer holds is rewritten,** not left. A link whose reason cannot be written is a sign the thing does not belong there.
 
 ## 11. What an agent does with this guide

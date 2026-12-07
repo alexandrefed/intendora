@@ -392,21 +392,29 @@ def reseed_if_older(store, *, now=None):
         return False
 
     def work(tx):
-        for cypher in gq.GUIDE_DROP.values():
-            tx.query(cypher)
-        seed(tx, script)
-        ctx = context_for(tx.query, "system", "app", now=now)
-        _record(
+        replace(
             tx,
-            ctx,
-            ctx.clock(),
+            script,
+            context_for(tx.query, "system", "app", now=now),
             f"Guide updated from {old} to {new} before any setup started",
-            {"version": old},
-            {"version": new},
         )
 
     store.transaction(work)
     return True
+
+
+def replace(tx, script, ctx, why):
+    """The guide graph is dropped and seeded again from `script`; each Note keeps its link to the question it answers, by key (a key the new guide lacks leaves the note saved and unlinked). One `guide_edited` event says why."""
+    old = (tx.query(gq.GUIDE_EXISTS) or [{"version": None}])[0]["version"]
+    linked = tx.query("MATCH (n:Note)-[:ANSWERS]->(g:GuideQuestion) RETURN n.id AS id, g.key AS key")
+    for cypher in gq.GUIDE_DROP.values():
+        tx.query(cypher)
+    seed(tx, script)
+    for row in linked:
+        tx.query(
+            "MATCH (n:Note {id: $id}), (g:GuideQuestion {key: $key}) CREATE (n)-[:ANSWERS]->(g) RETURN n.id AS id", row
+        )
+    _record(tx, ctx, ctx.clock(), why, {"version": old}, {"version": script["version"]})
 
 
 _LOCKED_FIELDS = ("key", "id", "order_json")

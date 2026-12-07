@@ -68,10 +68,7 @@ def read_paste_prompt(store, body, *, actor, via, now=None, connection=None, cen
     _the_person_in_the_app(actor, via, connection)
     needs = setup_needs.read(store, {"actor": actor, "via": via, "connection": connection})
     nxt = (needs["next"] or {}).get("say") or "Nothing is waiting: ask what the person wants to add."
-    where = (
-        "\n".join(f"- {n['type']} {n['title']} ({n['id']})" for n in needs["nodes"])
-        or "- nothing yet"
-    )
+    where = "\n".join(f"- {n['type']} {n['title']} ({n['id']})" for n in needs["nodes"]) or "- nothing yet"
     prompt = f"I am setting up Intendora, my goal grid. Please ask me the next question, one at a time, and write my answers as the saves of one block.\n\nWhat is stored:\n{where}\n\nThe next question: {nxt}\n\nAnswer with one JSON block of this shape, and nothing I have not said: {SHAPE}"
     return {"ok": True, "result": {"prompt": prompt}}
 
@@ -116,7 +113,7 @@ def paste_answer(store, body, *, actor, via, now=None, connection=None, centre=N
 
 
 SQUARE_TITLE_MAX = 60  # a link carries the goal's title at most, so a long one is cut and the link stays short
-_GOAL_KEYS = ("title", "test_of_done", "target_date", "result", "ongoing")
+_GOAL_KEYS = ("title", "test_of_done", "target_date", "result")
 _WHY_KEYS = tuple(sorted(view.PRIVATE_KEYS - {"look_back_json"}))
 
 

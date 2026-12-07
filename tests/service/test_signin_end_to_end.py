@@ -41,9 +41,7 @@ def test_the_sdk_client_signs_in_with_the_code_and_calls_the_connector(signed_in
     paired = oauth_connections(store)
     assert len(paired) == 1 and paired[0]["name"] == "E2E" and paired[0].get("approved_at")
     # the caller of both calls is the paired connection: the goal it saved is in the store and the write is the one the connection shows
-    assert store.query("MATCH (g:Goal {id: 'run-a-marathon'}) RETURN g.id AS id") == [
-        {"id": "run-a-marathon"}
-    ]
+    assert store.query("MATCH (g:Goal {id: 'run-a-marathon'}) RETURN g.id AS id") == [{"id": "run-a-marathon"}]
     assert store.query("MATCH (c:Connection {id: $id}) RETURN c.last_write_at AS t", {"id": paired[0]["id"]})[0]["t"]
 
 

@@ -153,30 +153,19 @@ def test_a_refused_field_in_a_save_keeps_the_good_fields_out_too(mon, store):
 
 
 @pytest.mark.parametrize("blank", ["", "   "])
-def test_the_test_of_done_of_a_goal_that_is_not_ongoing_cannot_be_cleared(mon, store, blank):
+def test_the_test_of_done_of_the_centre_cannot_be_cleared(mon, store, blank):
     before = counts(store)
     bad(
-        edit(mon, "g-a", version_of(store, "g-a"), {"test_of_done": blank}),
+        edit(mon, "g-centre", version_of(store, "g-centre"), {"test_of_done": blank}),
         409,
-        "a_goal_needs_a_test_of_done_or_ongoing",
+        "the_centre_needs_a_test_of_done",
     )
-    assert counts(store) == before and node_props(store, "g-a")["test_of_done"] == "Done when it is done."
+    assert counts(store) == before and node_props(store, "g-centre")["test_of_done"] == "Everything above is true."
 
 
-def test_a_new_test_of_done_is_accepted_and_an_ongoing_goal_may_have_none(mon, store):
+def test_a_new_test_of_done_is_accepted_on_a_goal_that_is_not_a_pillar(mon, store):
     good(edit(mon, "g-a", version_of(store, "g-a"), {"test_of_done": "I can run ten kilometres."}))
     assert node_props(store, "g-a")["test_of_done"] == "I can run ten kilometres."
-    good(edit(mon, "g-c", version_of(store, "g-c"), {"ongoing": True}))
-    good(edit(mon, "g-c", version_of(store, "g-c"), {"test_of_done": ""}))
-    assert not node_props(store, "g-c").get("test_of_done")
-
-
-def test_the_centre_goal_can_never_be_made_ongoing_but_another_goal_can(mon, store):
-    before = counts(store)
-    bad(edit(mon, "g-centre", version_of(store, "g-centre"), {"ongoing": True}), 409, "the_centre_is_never_ongoing")
-    assert counts(store) == before and not node_props(store, "g-centre").get("ongoing")
-    good(edit(mon, "g-b", version_of(store, "g-b"), {"ongoing": True}))
-    assert node_props(store, "g-b")["ongoing"] is True
 
 
 def test_a_goal_takes_a_colour_and_an_icon_in_one_event_and_nobody_else_does(mon, store):

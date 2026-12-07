@@ -48,7 +48,7 @@ def test_the_break_down_key_asks_a_question_about_that_goal(browser, tmp_path):
     with served(tmp_path) as (url, world):
         page = Page(browser, url)
         try:
-            ring = next(n for n in world.needs("person")["nodes"] if n["type"] == "Goal" and n.get("role") == "ring")
+            ring = next(n for n in world.needs("person")["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar")
             page.page.evaluate(
                 "id => document.dispatchEvent(new CustomEvent('intendora:break-down', { detail: { node_id: id } }))",
                 ring["id"],

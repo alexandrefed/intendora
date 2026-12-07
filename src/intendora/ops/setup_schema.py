@@ -11,9 +11,6 @@ from intendora import model as m
 from intendora.content import shapes
 from intendora.queries import ID_TAKEN
 
-_YES_NO = {"yes": True, "no": False}
-
-
 _FORMS = {
     "date": " Write a day as 2027-08-31 or a month as 2027-08.",
     "weekdays": f" Use daily, or the days of the week: {', '.join(m.WEEKDAYS)}.",
@@ -46,7 +43,7 @@ def _parse_one(field, value, paths=()):
             said = str(value).strip().lower()
             return next((p["key"] for p in paths if said in (p["name"].lower(), p["key"])), None)
         word = str(value).strip().lower().replace(" ", "_")
-        return _YES_NO[word] if field.name == "ongoing" and word in _YES_NO else word if word in field.choices else None
+        return word if word in field.choices else None
     if field.kind == "square":
         return shapes.position_number(value)
     if field.kind == "plans":  # obstacle plans: each a `when` and an `i_will`, both in the person's words
@@ -128,6 +125,15 @@ def problems(node_type, fields, under, existing, unknown=(), path=None):
         for name in ("target_date", "test_of_done"):
             if name in unknown or (name in have.get("not_yet_known", ()) and name not in fields):
                 out.append(_problem(name, f"The dated line needs {by_name[name].words}.", _ask(by_name[name])))
+    if node_type == "Goal" and have.get("role") == "pillar":
+        for name in sorted({*fields, *unknown} & {"test_of_done", "target_date"}):
+            out.append(
+                _problem(
+                    name,
+                    "A pillar has no test of done or date: the Milestones under it carry the finish lines.",
+                    "Save that line as a Milestone under the pillar, with its date.",
+                )
+            )
     if (
         existing is None and row.under and under is None and not have.get("predecessor_id")
     ):  # a successor is placed by the day roll

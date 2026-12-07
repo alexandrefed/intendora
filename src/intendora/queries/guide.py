@@ -118,11 +118,9 @@ OPTIONAL MATCH (gn:Goal {id: goal})
 OPTIONAL MATCH (n:$(coalesce(q.fills_type, 'NoNode'))) WHERE CASE  // a label scan of the question's own type, not a test of every node
     WHEN q.fills_type = 'Note' THEN EXISTS { (n)-[:ANSWERS]->(q) }
     WHEN q.for_each STARTS WITH 'parked' THEN n.role = 'later'
-    WHEN q.for_each = 'related_goal_made_live' THEN n.id = $first
     WHEN q.entity = 'centre' THEN n.role = 'centre'
-    WHEN q.entity = 'related_goal' THEN n.role IN ['ring', 'basic']
+    WHEN q.entity = 'related_goal' THEN n.role = 'pillar'
     WHEN q.entity = 'settings' THEN true
-    WHEN q.entity = 'successor_goal' THEN n.predecessor_id = goal
     WHEN q.entity = 'habit' THEN n.role IS NULL AND (goal IS NULL OR (n)-[:SUPPORTS]->(:Goal {id: goal}))
     ELSE (own IS NULL OR (n)-[:SUPPORTS]->(:Goal {id: own}) OR (q.entity = 'step' AND (n)-[:SUPPORTS]->(:Milestone)-[:SUPPORTS]->(:Goal {id: own})))
       AND (p.moment = 'first_sitting' OR q.entity <> 'milestone' OR substring(coalesce(toString(n.created_at), ''), 0, 10) > $done_on)

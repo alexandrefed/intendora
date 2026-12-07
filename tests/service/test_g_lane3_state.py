@@ -51,7 +51,7 @@ def test_drafts_are_read_with_their_links_and_the_home_line_is_the_same_next(pag
             "target_date": "2027-07-31",
         },
     )
-    draft(store, "Goal", {"id": "study", "title": "Study", "role": "ring"}, "bar", reason="it builds knowledge")
+    draft(store, "Goal", {"id": "study", "title": "Study", "role": "pillar"}, "bar", reason="it builds knowledge")
     state = page.get("/api/setup/state").json()
     assert state["next"]["save"] == {"id": "bar", "field": "test_of_done"}
     assert {n["id"]: n["needs"] for n in state["nodes"]}["study"] == []

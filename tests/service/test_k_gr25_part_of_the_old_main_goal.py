@@ -21,7 +21,7 @@ def chloe(tmp_path):
     w = World.open(tmp_path / "store")
     ids = {}
 
-    def made(name, title, reason=None, role="ring"):
+    def made(name, title, reason=None, role="pillar"):
         body = {"type": "Goal", "fields": {"title": title, "role": role}}
         if reason:
             body["reason"] = reason
@@ -80,7 +80,7 @@ def test_chloe_the_three_exam_goals_answer_part_of_the_bar_exam_on_either_door(c
     assert_a_tree(chloe)
     for name in REASONS:
         assert [k["to"] for k in live(chloe) if k["from"] == ids[name]] == [ids["bar"]], name
-        assert chloe.node(ids[name])["role"] == "ring"
+        assert chloe.node(ids[name])["role"] == "pillar"
     assert_a_tree(chloe)
     assert [k["to"] for k in live(chloe) if k["from"] == ids["bar"]] == [ids["climate"]]
     assert len([k for k in live(chloe) if k["to"] == ids["bar"]]) == 3

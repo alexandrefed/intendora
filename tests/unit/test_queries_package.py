@@ -115,7 +115,7 @@ DICT_CONSTANTS = (
     "UPDATE_LINK",
 )
 # SHA-256 over "name=value" lines, sorted by name, joined by newlines; a dict value is json.dumps(sort_keys=True).
-TEXT_SHA256 = "770aa8fa7b462e4cdc0c4a3e7f466be50e0db1535f88fe7e2592c2a0010bed62"
+TEXT_SHA256 = "aa43df0ec0dc8ba7a33d057479857630cd0a9bd172ee247e7c748558aa7b882d"
 
 REAL = pathlib.Path(importlib.util.find_spec("intendora").submodule_search_locations[0]) / "queries"
 _ids = count()

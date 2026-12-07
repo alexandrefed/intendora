@@ -52,14 +52,14 @@ def is_achieved(store, node_id):
 
 
 # ------------------------------------------------------------------ refusals first, each with its allowed twin
-def test_an_ongoing_goal_is_refused_and_nothing_is_written(mon, store):
+def test_a_pillar_is_refused_and_nothing_is_written(mon, store):
     before = counts(store)
-    bad(confirm(mon, "g-ongoing"), 409, "an_ongoing_goal_is_never_confirmed")
+    bad(confirm(mon, "g-ongoing"), 409, "a_pillar_is_never_confirmed")
     assert counts(store) == before
     assert not is_achieved(store, "g-ongoing")
 
 
-def test_a_goal_that_is_not_ongoing_is_confirmed_beside_it(mon, store):
+def test_a_goal_that_is_not_a_pillar_is_confirmed_beside_it(mon, store):
     """The allowed twin: g-lone is an ordinary Goal with a test of done, and no successor."""
     body = good(confirm(mon, "g-lone"))
     assert kinds(body) == ["achieved"]

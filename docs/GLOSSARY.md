@@ -17,11 +17,11 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | overview | The whole 9x9 of nine blocks, the screen the app opens on once the ring is saved. | `main` context in `main.js` (`app.main`) | home, board (the board is only the DOM container) |
 | a goal's 3x3 | The block of one Goal or Milestone shown on its own, reached by pressing that Goal; the open ones are the trail. | `trail` in the features contract; `centre` query parameter on a write | zoom, detail view, sub-grid |
 | centre goal | The one main goal at the centre of the whole grid, until it is reached. | node `state: "centre"`; the goal's `role` is `centre` | main goal on screen only; never "root" |
-| related goal | One of the eight goals around the centre goal. It shows twice: in the ring and as the centre of its own outer block. | node `state: "goal"` | sub-goal, child goal, pillar |
-| ring | The eight related goals around the centre goal in the middle block. In the first sitting it can still change. | the part `ring` of the setup script | circle, pillars |
-| live | A related goal (and its branch) the person works on now; only live branches are broken down to the day. | `live` property; operation `set_live` | active (that is a square state), current |
+| pillar | One of the eight areas around the main goal; it is kept up and never reached, and the Milestones under it carry its finish lines. It shows twice: in the ring and as the centre of its own outer block. | a Goal whose `role` is `pillar` | sub-goal, child goal, ring goal |
+| ring | The eight squares in the middle block that hold the pillars. In the first sitting it can still change. | the part `ring` of the setup script | circle |
+| live | A pillar (and its branch) the person works on now; only live branches are broken down to the day. | `live` property; operation `set_live` | active (that is a square state), current |
 | parked | A branch set aside: visible, quiet, asks nothing. | `state: "parked"`; `parked_reason` | archived, paused, inactive |
-| archived | A node taken off the grid: its link ends, its square is freed, and it stays in History; it can be reopened from History. Offered beside parked when a related goal with children is removed or set aside. | `archived_at` set; `nodes.retire_node` | parked, deleted |
+| archived | A node taken off the grid: its link ends, its square is freed, and it stays in History; it can be reopened from History. Offered beside parked when a pillar with children is removed or set aside. | `archived_at` set; `nodes.retire_node` | parked, deleted |
 | resting | A square whose daily target is 0 today: visible, openable, no obligation. | `state: "resting"` | done, empty, off |
 | empty | A square with no node. On screen it shows `+` where a node can be added. | `state: "empty"` | blank goal, placeholder |
 
@@ -30,7 +30,7 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | Term | Its one meaning | Code name | Never used for it |
 |---|---|---|---|
 | node | A Goal, Milestone, Quest, Step or Habit: the person's graph. A save during the setup makes it final at once. | label `:Node`; `node_id` | item (an item belongs to a setup answer), proposal |
-| Goal | An outcome pursued for its own value; reached once, when its test of done is met and the person confirms. An ongoing goal has no test of done and is never ready. | `type: "goal"`, id prefix `g-` | objective, target |
+| Goal | An outcome pursued for its own value; reached once, when its test of done is met and the person confirms. A pillar has no test of done and is never ready. | `type: "goal"`, id prefix `g-` | objective, target |
 | Milestone | An intermediate outcome that shows progress toward a Goal; same rules as a Goal, and it carries a date. | `type: "milestone"`, id prefix `m-` | checkpoint, phase |
 | Quest | A finite series of Steps with a one-line result; its square shows the next Step. | `type: "quest"`, id prefix `q-` | project, task list |
 | Step | One concrete one-time action. | `type: "step"`, id prefix `s-` | task, todo |

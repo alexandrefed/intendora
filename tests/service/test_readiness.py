@@ -163,10 +163,10 @@ def test_a_milestone_with_nothing_beneath_is_never_ready(mon):
     assert ready(mon, "m-two") is True  # the twin
 
 
-def test_an_ongoing_goal_is_never_ready_and_a_plain_goal_with_the_same_shape_is(mon):
+def test_a_pillar_is_never_ready_and_a_plain_goal_with_the_same_shape_is(mon):
     done = good(person_done(mon, "s-og"))
     assert [e["kind"] for e in done["events"]] == ["done"]  # guard: the Step beneath is done
-    assert ready(mon, "g-ongoing") is False  # must-refuse: ongoing
+    assert ready(mon, "g-ongoing") is False  # must-refuse: a pillar
     assert ready(mon, "g-plain") is False
     good(person_done(mon, "s-gp"))
     assert ready(mon, "g-plain") is True  # the twin: a Goal with a test of done and the same one Step

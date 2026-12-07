@@ -16,7 +16,7 @@ TEST_GOAL = (
 DIRECTION = (
     "- **When the answer is a direction, not a finish,** say once that it sounds like something they will keep up rather than finish, and that"
     " it is kept as said. Then ask: `What one thing, true by a date, would show you are going that way?` If they would rather keep the"
-    " direction as a goal, it can sit around the centre as an ongoing goal."
+    " direction as a goal, it can sit around the centre as a pillar."
 )
 THREE_LINES = (
     "- **If the person asks for help after writing their own lists,** offer up to three lines built only from what they wrote, differing in"

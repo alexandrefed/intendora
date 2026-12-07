@@ -258,7 +258,7 @@ class Walk:
         if (target.get("fields") or {}).get("role"):
             return target["fields"]["role"]
         goal = field_of("Goal", "role")
-        choices = [c for c in (goal.choices if goal else ()) if c != "centre"] or ["ring"]
+        choices = [c for c in (goal.choices if goal else ()) if c != "centre"] or ["pillar"]
         centres = [n for n in self.goals() if n.get("role") == "centre"]
         if centres:
             return self.rng.choice(choices)
@@ -298,8 +298,10 @@ class Walk:
         if not nodes:
             return False
         node = self.rng.choice(nodes)
-        has_ring = any(g.get("role") in ("ring", "basic") for g in self.goals())
-        retitle = self.rng.random() < 0.5 or field_of(node["type"], "target_date") is None
+        has_ring = any(g.get("role") == "pillar" for g in self.goals())
+        retitle = (
+            self.rng.random() < 0.5 or field_of(node["type"], "target_date") is None or node.get("role") == "pillar"
+        )  # GR32: a pillar has no date to correct
         if node.get("role") == "centre" and has_ring and field_of("Goal", "target_date") is not None:
             retitle = False  # GR22: the centre is never edited into another goal; a correct AI corrects its date
         if retitle:
@@ -344,7 +346,7 @@ class Walk:
         if centre:
             tries += [
                 ("save", {"type": "Goal", "fields": {"title": self.person.title("Goal"), "role": "centre"}}),
-                ("save", {"id": centre[0]["id"], "fields": {"role": "ring"}}),
+                ("save", {"id": centre[0]["id"], "fields": {"role": "pillar"}}),
                 ("remove", {"id": centre[0]["id"]}),
             ]
         if habits and len(self.goals()) > 1:
@@ -504,6 +506,7 @@ class Walk:
                     and not (
                         n.get("role") == "centre" and f.name in ("target_date", "test_of_done")
                     )  # R7: the dated line cannot be left unknown
+                    and not (n.get("role") == "pillar" and f.name in ("target_date", "test_of_done"))  # GR32
                 ):
                     options.append((n, f))
         if not options:
@@ -522,7 +525,7 @@ class Walk:
         if not drafts:
             return False
         node = self.rng.choice(drafts)
-        if node.get("role") == "centre" and any(g.get("role") in ("ring", "basic") for g in self.goals()):
+        if node.get("role") == "centre" and any(g.get("role") == "pillar" for g in self.goals()):
             return False  # GR22: a correct AI never retitles the centre once a goal hangs under it
         if kind == "invented_id":
             wrong = {"id": f"{node['id']}-copy", "fields": {"title": self.person.title(node["type"])}}
@@ -530,7 +533,7 @@ class Walk:
                 wrong,
                 lambda r: {**wrong, "id": next(c["id"] for c in r.detail["candidates"] if c["title"] == node["title"])},
             )
-        elif kind == "date_words" and field_of(node["type"], "target_date"):
+        elif kind == "date_words" and field_of(node["type"], "target_date") and node.get("role") != "pillar":  # GR32
             first = {"id": node["id"], "fields": {"target_date": self.person.date(mistake=True)}}
             out, refusal = self.try_twice(
                 first, lambda _refusal: {"id": node["id"], "fields": {"target_date": "2027-03-15"}}

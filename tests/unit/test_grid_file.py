@@ -69,7 +69,7 @@ def rename(d, old, new):
 
 def new_goal(node_id, **kw):
     n = {"id": node_id, "type": "Goal", "title": node_id, "important": False, "urgent": False, "owner": "person"}
-    n.update({"live": True, "test_of_done": "done when it is done"})
+    n.update({"live": True, "role": "later", "test_of_done": "done when it is done"})
     n.update(kw)
     return n
 
@@ -125,14 +125,14 @@ def test_the_centre_without_a_test_of_done_is_refused(demo):
     refused(demo, "the_centre_needs_a_test_of_done", f"nodes[{ni(demo, 'g-kitchen')}].test_of_done")
 
 
-def test_the_centre_marked_ongoing_is_refused(demo):
-    node(demo, "g-kitchen")["ongoing"] = True
-    refused(demo, "the_centre_is_never_ongoing", f"nodes[{ni(demo, 'g-kitchen')}].ongoing")
+def test_a_goal_marked_ongoing_is_refused(demo):
+    node(demo, "g-health")["ongoing"] = True
+    refused(demo, "an_unknown_key_is_refused", f"nodes[{ni(demo, 'g-health')}].ongoing")
 
 
-def test_a_related_goal_may_be_ongoing_with_no_test_of_done(demo):
+def test_a_pillar_has_no_test_of_done_in_a_file(demo):
     g = node(demo, "g-health")
-    assert g["ongoing"] is True and "test_of_done" not in g and not g.get("centre")
+    assert g.get("role") != "later" and "test_of_done" not in g and not g.get("centre")
     allowed(demo)
 
 

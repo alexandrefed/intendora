@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 def served(tmp_path):
     uvicorn = pytest.importorskip("uvicorn")
     world = finished_world(tmp_path)
-    later = next(n for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") in ("ring", "basic"))
+    later = next(n for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar")
     world.page({"id": later["id"], "fields": {"role": "later"}})
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))

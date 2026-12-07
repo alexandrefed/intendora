@@ -36,7 +36,14 @@ def inside_grid(grandchild=False):
     data = copy.deepcopy(data)
     base = {"important": False, "urgent": False, "owner": "person"}
     data["nodes"].append(
-        {"id": INSIDE, "type": "Goal", "title": INSIDE_TITLE, "test_of_done": "I dice an onion in a minute", **base}
+        {
+            "role": "later",
+            "id": INSIDE,
+            "type": "Goal",
+            "title": INSIDE_TITLE,
+            "test_of_done": "I dice an onion in a minute",
+            **base,
+        }
     )
     for link in data[
         "links"

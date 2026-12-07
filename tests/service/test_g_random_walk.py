@@ -145,7 +145,7 @@ def test_check_3_an_id_stored_as_an_answer_fails():
 def test_check_4_a_goal_twice_or_live_and_set_aside_fails():
     breaks(4, c4, snap([goal("a", title="Walk the coast"), goal("b", title="walk the coast ")]))
     breaks(4, c4, snap([goal("a", live=True, role="later")]))
-    c4(snap([goal("a", title="Walk the coast"), goal("b", title="Run a marathon", live=True, role="ring")]))
+    c4(snap([goal("a", title="Walk the coast"), goal("b", title="Run a marathon", live=True, role="pillar")]))
 
 
 def test_check_5_a_saved_line_about_another_node_or_without_the_title_fails():
@@ -160,7 +160,7 @@ def test_check_6_flags_that_are_not_on_the_centre_fail():
     flags = ["the date is fixed by someone else", "other people depend on this goal"]
     breaks(6, c6, snap([goal("a", role="centre")]), flags)
     breaks(6, c6, snap([goal("a", role="centre", flags=flags[:1])]), flags)
-    breaks(6, c6, snap([goal("a", role="ring", flags=flags)]), flags)
+    breaks(6, c6, snap([goal("a", role="pillar", flags=flags)]), flags)
     c6(snap([goal("a", role="centre", flags=flags)]), flags)
     c6(snap([goal("a", role="centre")]), [])
 
@@ -200,7 +200,7 @@ def test_check_9_a_habit_with_no_goal_fails():
 
 def test_check_14_finished_without_a_piece_of_the_setup_fails_and_the_whole_setup_passes():
     centre = goal("c", role="centre", told_as="In my words")
-    ring = goal("r", role="ring")
+    ring = goal("r", role="pillar")
     own, review = habit("h"), habit("w", role="weekly_review")
     settings = {"path": "kept_as_it_is", "start_goal": "r"}
     whole = snap([centre, ring, own, review])
@@ -212,7 +212,7 @@ def test_check_14_finished_without_a_piece_of_the_setup_fails_and_the_whole_setu
     breaks(14, c14, snap([centre, ring, review]), settings, True)
     breaks(14, c14, snap([centre, ring, own]), settings, True)
     c14(snap([centre, own, review]), {"path": "kept_as_it_is"}, True)  # no ring goal: no start goal to set
-    after_a_change = snap([centre, goal("r", role="ring", was_centre=True), own, review])
+    after_a_change = snap([centre, goal("r", role="pillar", was_centre=True), own, review])
     c14(
         after_a_change, {"path": "kept_as_it_is"}, True
     )  # GR8: the start goal went with the old main goal; the read falls back to the first ring goal

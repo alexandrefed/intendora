@@ -32,7 +32,9 @@ def node_properties(n):
             continue  # `live` means nothing on the centre: accepted in the file, never stored there
         props[key] = date.fromisoformat(v) if key in m.DATE_KEYS else v
     if typ == "Goal":
-        props.setdefault("role", "centre" if n.get("centre") is True else "ring")  # the file's `centre` flag is the role here, stored nowhere else
+        props.setdefault(
+            "role", "centre" if n.get("centre") is True else "pillar"
+        )  # the file's `centre` flag is the role here, stored nowhere else
         props.pop("centre", None)
         _flatten_goal(n, props)
     if typ == "Habit":
@@ -97,7 +99,7 @@ def check_live_goals(tx):
     if rows:
         raise Refused(
             "live_is_only_for_a_related_goal",
-            "Only a goal around your centre can be live.",
+            "Only a pillar around your centre can be live.",
             f"nodes[{rows[0]['id']}]",
         )
 
@@ -183,7 +185,7 @@ def retire_node(tx, ctx, node_id, existing, at):
 # ---------------------------------------------------------------- edit_node
 _NOT_EDITED = {"id", "type", "centre", "live", "role", "predecessor_id", "placement_reason", "placement_reason_source"}
 _SCHEDULE_FIELDS = ("schedule_kind", "schedule_weekdays", "schedule_nth", "schedule_weekday")
-_BOOLS = ("important", "urgent", "ongoing")
+_BOOLS = ("important", "urgent")
 _TEXTS = (
     "title", "description", "title_original", "test_of_done", "told_as", "floor", "stretch", "colour", "icon", "result",
     "decision", "minimum", "when_where", "month_result",
@@ -259,19 +261,25 @@ def _edit_rules(typ, desired, fields, _node_id):
     """The rules of the type that the touched fields can break, judged on the node as it would be stored."""
     where = "fields"
     touched = set(fields)
-    if typ == "Goal" and touched & {"ongoing", "test_of_done"}:
-        blank = not (desired.get("test_of_done") or "").strip()
-        if desired.get("role") == "centre":
-            if desired.get("ongoing") is True:
-                raise Refused("the_centre_is_never_ongoing", "The centre goal ends: it cannot be ongoing.", where)
-            if blank:
-                raise Refused("the_centre_needs_a_test_of_done", "The centre goal needs a test of done.", where)
-        elif desired.get("ongoing") is not True and blank:
-            raise Refused(
-                "a_goal_needs_a_test_of_done_or_ongoing",
-                "A goal needs a test of done, or must be marked ongoing.",
-                where,
-            )
+    role = desired.get("role", "pillar")  # a goal made without a role is a pillar
+    if (
+        typ == "Goal"
+        and role == "pillar"
+        and not desired.get("predecessor_id")
+        and any(desired.get(k) not in (None, "") for k in touched & {"test_of_done", "target_date"})
+    ):
+        raise Refused(
+            "a_pillar_has_no_test_of_done",
+            "A pillar has no test of done or date: the Milestones under it carry the finish lines. Save that line as a Milestone under the pillar, with its date.",
+            where,
+        )
+    if (
+        typ == "Goal"
+        and role == "centre"
+        and "test_of_done" in touched
+        and not (desired.get("test_of_done") or "").strip()
+    ):
+        raise Refused("the_centre_needs_a_test_of_done", "The centre goal needs a test of done.", where)
     if typ == "Milestone":
         if "test_of_done" in touched and not (desired.get("test_of_done") or "").strip():
             raise Refused("a_milestone_needs_a_test_of_done", "A milestone needs a test of done.", where)
@@ -363,7 +371,7 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
 
 
 # ---------------------------------------------------------------- create_node, archive_node and set_live
-_NEEDED_ON_CREATION = {"ongoing", "test_of_done", "target_date", "result"}
+_NEEDED_ON_CREATION = {"test_of_done", "target_date", "result"}
 _ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 # What the page offers when a parent's eight positions are held: the three choices, by the keys the create_node call takes for each.
 FULL_CHOICES = {
@@ -426,9 +434,7 @@ def create_node(store, body, *, actor, via, now=None, connection=None, centre=No
     """ "Add here": a new node and its SUPPORTS link under its parent, in one transaction."""
     from intendora.ops import record
 
-    key = record.check_body(
-        body, ("type", "title", "fields", "parent_id", "position", "waiting", "swap", "reason")
-    )
+    key = record.check_body(body, ("type", "title", "fields", "parent_id", "position", "waiting", "swap", "reason"))
     typ = body.get("type")
     if not isinstance(typ, str) or typ not in m.NODE_TYPES:
         raise Invalid(

@@ -83,6 +83,7 @@ def mixed_grid():
         look._habit("h-short", "Stretch", False, False),
         look._milestone("m-short", "Ten pages", False, False),
         {
+            "role": "later",
             "id": "g-un-a",
             "type": "Goal",
             "title": "Learn to bake bread properly",
@@ -92,6 +93,7 @@ def mixed_grid():
             "test_of_done": "It is done when I say so.",
         },
         {
+            "role": "later",
             "id": "g-un-b",
             "type": "Goal",
             "title": "Hosting",

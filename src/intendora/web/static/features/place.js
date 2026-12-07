@@ -34,7 +34,7 @@ const WORDS = {
 };
 const TYPES = ["Step", "Habit", "Quest", "Milestone", "Goal"];
 const FIELDS = {
-  Goal: [["test_of_done", WORDS.testOfDone, true]],
+  Goal: [],
   Milestone: [
     ["test_of_done", WORDS.testOfDone, true],
     ["target_date", WORDS.targetDate, false],

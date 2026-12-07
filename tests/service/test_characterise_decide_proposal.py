@@ -437,7 +437,8 @@ def confirmed_a_square_quest_with_its_result(store, who):
 
 @case
 def refused_a_square_goal_with_no_test_of_done(store, who):
-    pid = square(store, who, position=4, type="Goal", title="Sail more")
+    # GR32: a Goal here is a pillar and needs no test of done, so what this case protects (a thing that is reached is refused without its test of done) is pinned on a Milestone
+    pid = square(store, who, position=4, type="Milestone", title="Sail more", target_date="2027-06-30")
     return answer(store, lambda: confirm(store, pid, reason="My own reason."))
 
 
@@ -2265,7 +2266,7 @@ EXPECTED = {
                     "reason": None,
                     "reason_source": None,
                     "decision_reason": None,
-                    "payload_json": '{"parent_id": "g-b", "position": 4, "title": "Sail more", "type": "Goal"}',
+                    "payload_json": '{"parent_id": "g-b", "position": 4, "target_date": "2027-06-30", "title": "Sail more", "type": "Milestone"}',
                     "depends_on": None,
                 }
             ],
