@@ -15,7 +15,7 @@
   <a href="https://github.com/alexandrefed/intendora/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/python-3.13%2B-blue" alt="Python 3.13 or later">
   <a href="https://pypi.org/project/relate-db/"><img src="https://img.shields.io/badge/built%20on-Relate-6B4FA3" alt="Built on Relate"></a>
-  <img src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Gemini-0E7C6B" alt="Works with Claude, ChatGPT and Gemini">
+  <img src="https://img.shields.io/badge/works%20with-Claude%20%C2%B7%20ChatGPT-0E7C6B" alt="Works with Claude and ChatGPT">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Want your own grid instead? That route connects your own AI app: see [Connect yo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-dark.png">
-  <img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-light.png" alt="The same 9x9 grid twice. Doug's grid, an invented person's, with eight goals around his one main goal. Left, in the morning: his Habit is still to do and his milestone is a step in. Right, in the evening: the Habit is done, green, and the milestone is ready to confirm" width="100%">
+  <img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-light.png" alt="The same 9x9 grid twice. Doug's grid, an invented person's, with eight pillars around his one main goal. Left, in the morning: his Habit is still to do and his Milestone shows 1 of 3 steps. Right, in the evening: the Habit is done, green, and the Milestone shows 2 of 3" width="100%">
 </picture>
 
 <p align="center"><em>One real day in an invented person's grid: the morning, and the same grid that evening.</em></p>
@@ -48,9 +48,9 @@ Want your own grid instead? That route connects your own AI app: see [Connect yo
 
 **Who it is for.** You have read the books, bought the planner, and tried the app that was going to fix the other apps. Some of it worked for a week. You have had fourteen-hour days and zero days, and could not say which of them moved anything. Intendora is for you, and for anyone who cannot fix a goal or keep walking toward it: no goal yet, too many goals at once, or one goal and no path to it.
 
-**What it does.** Your centre goal goes in the middle of a 9x9 grid and stays there until you reach it. Around it are eight pillars that serve it, each linked to the goal with your reason, and each broken into Milestones, Quests and Habits. You make the plan once, with your own AI asking the questions, and the plan stays in the grid, not in your head. Each morning you see today's Squares: the next thing on each goal you are working on now, a few minutes each. Do one, press Done. That is the whole daily part.
+**What it does.** Your centre goal goes in the middle of a 9x9 grid and stays there until you reach it. Around it are eight pillars that serve it, each linked to the goal with your reason, and each broken into Milestones, Quests and Habits. A pillar is either lasting (kept up for good) or finishing (it has a finish line, and the next pillar then takes its square). You make the plan once, with your own AI asking the questions, and the plan stays in the grid, not in your head. Each morning you see today's Squares: the next thing on each goal you are working on now, a few minutes each. Do one, press Done. That is the whole daily part.
 
-**How.** Your own AI (Claude Code, Claude, ChatGPT, Gemini and others) asks the questions; you decide every answer and every link. The guided setup carries what the goal books agree on, so you do not spend hours reading them. It runs on your own computer: your grid is a Relate graph in a folder on your disk. No streaks, no chain to break, no score. Any AI can also ask the grid what a piece of work is for: the chain up to your centre goal, with your reason on each link (`goal_chain`), so an AI that does the next thing well does not lose what it is for.
+**How.** Your own AI (Claude Code, Claude, ChatGPT and others) asks the questions; you decide every answer, and a link stands only with your reason. The guided setup carries what the goal books agree on, so you do not spend hours reading them. It runs on your own computer: your grid is a Relate graph in a folder on your disk. No streaks, no chain to break, no score. Any AI can also ask the grid what a piece of work is for: the chain up to your centre goal, with your reason on each link (`goal_chain`), so an AI that does the next thing well does not lose what it is for.
 
 **Who it is not for.** It is not for teams, and not for anyone who wants an AI to choose their goal. If you already know where you are going and how, you do not need it. If you enjoy tuning your productivity setup, it will bore you. It is no magic trick, just a tool, and a real mentor may do this better.
 
@@ -68,7 +68,7 @@ Want your own grid instead? That route connects your own AI app: see [Connect yo
 
 **What Relate does for it.** The store declares 39 named constraints (`src/intendora/schema.py`), so a rule holds whoever writes, the page or an AI. Examples: `one_node_per_position_under_a_parent` (one square per place), `a_link_needs_a_reason` (every link says why), `one_successor_per_node` (one thing comes next) and `a_command_is_recorded_once` (a repeated request is answered, not done twice). A write that breaks a rule is refused with the rule's name and nothing is kept. Every write goes through one thread, inside one transaction, so writes never interleave; a second program that tries to write is refused with `storage locked`. Backups copy the folder while the store stays open, then prove the copy opens with every node and constraint (`intendora backup`). Your AI reads and writes through the same operations as the page, under the same constraints, and through a privacy filter you control in Settings.
 
-**See a real store.** The two demo grids are committed as Relate stores, `demo/store-build` (30 nodes: the plan for building Intendora) and `demo/store-doug` (16 nodes: Doug's grid, with three weeks of synthetic history), made from `demo/build-grid.json` and `demo/doug-grid.json`. Each is under 200 KB. Both were opened read-only from a fresh clone before this release.
+**See a real store.** The two demo grids are committed as Relate stores, `demo/store-build` (38 nodes: the plan for building Intendora) and `demo/store-doug` (16 nodes: Doug's grid, with three weeks of synthetic history), made from `demo/build-grid.json` and `demo/doug-grid.json`. Each is under 200 KB. Both were opened read-only from a fresh clone before this release.
 
 ## Setup and run
 
@@ -84,7 +84,7 @@ Without a clone, `uvx intendora demo` does the same from the published release. 
 
 ### Connect your own AI
 
-This is the route for a grid of your own. Intendora does not call an AI itself: your AI app (Claude Code, Claude, ChatGPT, Gemini and others) asks the questions through a connector, and uses your own account with it. No key is shared with anyone.
+This is the route for a grid of your own. Intendora does not call an AI itself: your AI app (Claude Code, Claude, ChatGPT and others) asks the questions through a connector, and uses your own account with it. No key is shared with anyone.
 
 Open a terminal first. On Windows, open the Start menu, type PowerShell and press Return. On a Mac, press Command-Space (Spotlight), type Terminal and press Return. Then type this and press Return:
 
@@ -106,7 +106,7 @@ Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every pro
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.6.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.7.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 
@@ -114,7 +114,7 @@ Open the script's address in a browser to read it first. The script is short: it
 
 **An AI app on your computer** (Claude Code, Claude Desktop, Cursor, VS Code, Gemini CLI): after a yes, and with a backup of the file it changes, the questions write the app's settings for you. By hand: `intendora connect claude-code` (or `claude-desktop`, `cursor`, `vscode`, `gemini-cli`) prints what that app needs, with a private key shown only once: keep it to yourself. `intendora connect --list` names them all.
 
-**An AI app on the web or your phone** (Claude, ChatGPT, Gemini, Grok, Perplexity, Le Chat): these run on their companies' servers, so they cannot reach a program on your computer by themselves. The questions give your Intendora a public address that only your signed-in AI can use. It comes from Tailscale Funnel if you already use Tailscale, or from a free ngrok account (install ngrok from [ngrok.com/download](https://ngrok.com/download), sign up, and keep your authtoken and your static domain, which looks like `quiet-otter-17.ngrok-free.dev`). Then:
+**An AI app on the web or your phone** (Claude and ChatGPT; Grok, Perplexity and Le Chat if they let you add a connector of your own; Gemini on the web does not, as far as we know): these run on their companies' servers, so they cannot reach a program on your computer by themselves. The questions give your Intendora a public address that only your signed-in AI can use. It comes from Tailscale Funnel if you already use Tailscale, or from a free ngrok account (install ngrok from [ngrok.com/download](https://ngrok.com/download), sign up, and keep your authtoken and your static domain, which looks like `quiet-otter-17.ngrok-free.dev`). Then:
 
 1. The questions print the address to use, ending in `/mcp`. In your AI app, add a connector named Intendora with that address (in Claude: Plugins, then Add; in ChatGPT, which needs a paid plan for this: Plugins, Add, Add custom MCP server, tick I understand, Create, then Connect). Added once on the web, the connector also works in the desktop and mobile apps of the same account.
 2. The app opens a sign-in page (ngrok may first show a warning page: choose Visit Site); press Connect. A one-time code shows on your Intendora page on this computer, and in your terminal. Type it there.
@@ -146,14 +146,14 @@ One connector address serves several AI apps: run `intendora connect <app>` for 
 
 ## Built with AI, and when
 
-Intendora was built with AI tools: Claude Code, with Claude models (mostly Sonnet and Opus) writing code and tests, and its author deciding what to build and reviewing the results. Commits made with them say so in their messages. The repository's first commit is dated 22 November 2026, inside the contest window that opened on 11 November 2026, and all the code here was written after it. The release before this one, 0.2.2, is the base the 0.3.0 changes build on.
+Intendora was built with AI tools: Claude Code, with Claude models (mostly Sonnet and Opus) writing code and tests, and its author deciding what to build and reviewing the results. Commits made with them say so in their messages. The repository's first commit is dated 22 November 2026, inside the contest window that opened on 11 November 2026, and all the code here was written after it. Each release builds on the one before it, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     you(["You"])
-    ai["Your AI app<br/>Claude, ChatGPT, Gemini, Cursor…"]
+    ai["Your AI app<br/>Claude, ChatGPT, Cursor…"]
     app["Intendora<br/>on your computer"]
     grid[("Your grid<br/>a Relate store, one folder")]
     you -- "talks with" --> ai
@@ -164,7 +164,7 @@ flowchart LR
 
 1. **Your AI asks, one question at a time.** The setup is a script of short questions (your goal, how you will know it is done, the eight pillars, the first steps, the Habits). The AI reads one question, says in a line why it is asked, and saves your words at once, as you said them.
 2. **Your reason is the confirmation.** Your AI saves your words at once; a link between two goals stands only with your reason, in your own words. The main goal and where things sit change in the app, by you.
-3. **Each day shows what comes next.** The grid of the day holds your Habits and the Milestones in progress. Marking a milestone done brings the next one in; every Habit is counted with its date. History shows who did what, and can undo it.
+3. **Each day shows what comes next.** Today's squares stand as keys under the grid, the next one raised with its Done key and a line saying why it matters, up to your main goal. A Milestone's square shows its next step and a count for today: Done records that step, and when none is left it offers Confirm reached. Every Habit is counted with its date. History shows who did what, and can undo it.
 
 Your main goal stays in the centre until you reach it. Around it are eight pillars that serve it, each broken into milestones and steps of a few minutes. Your AI reads only what you allow (a switch in Settings), and the grid never leaves your computer.
 
@@ -174,7 +174,7 @@ Your main goal stays in the centre until you reach it. Around it are eight pilla
   <tr>
     <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-day.png" alt="Doug's grid on a phone, on the first opening of the day. A one-row strip offers last night and yesterday. Under the grid, the next square, a Habit, is a raised key ringed in green with its smallest version and its Done key, and a line under the tray says why it matters, up to his main goal"><br><strong>Today, at a glance.</strong> The first thing of the day, and the whole grid behind it.</td>
     <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-block.png" alt="The block of one goal, Live and taking payments, in Doug's grid: the milestone square shows its next step, its count for today and a Done key"><br><strong>One goal at a time.</strong> Open a goal to see its Milestones and Habits, and tick them off.</td>
-    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/glance.png" alt="The glance view: one large Done key and the list of today's habits"><br><strong>The glance view.</strong> One big Done for the next thing, for the phone in your hand.</td>
+    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/glance.png" alt="The glance view: one large Done key for the next thing, a Habit, and under it the line Nothing else today"><br><strong>The glance view.</strong> One big Done for the next thing, for the phone in your hand.</td>
   </tr>
   <tr>
     <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/setup.png" alt="The first setup question of the first sitting"><br><strong>A guided setup.</strong> Answer in the app, or let your AI take you through it.</td>
@@ -186,11 +186,11 @@ Your main goal stays in the centre until you reach it. Around it are eight pilla
 
 ## Questions
 
-**Which AI apps work?** Claude (web, desktop and Claude Code), ChatGPT on a paid plan, Gemini, Grok, Perplexity, Le Chat, Cursor, VS Code and Gemini CLI. ChatGPT Free and Microsoft Copilot do not accept connectors today.
+**Which AI apps work?** Claude (web, desktop and Claude Code), ChatGPT on a paid plan, and on your own computer Cursor, VS Code and Gemini CLI. Grok, Perplexity and Le Chat may work if they let you add a connector of your own; they are not tested. Gemini on the web does not let you add one, as far as we know. ChatGPT Free and Microsoft Copilot do not accept connectors today.
 
 **Does it cost anything?** Intendora is free and open source (Apache 2.0). You use the AI app you already have. For a cloud AI app, the address that lets it reach your computer comes from a free ngrok account, or from Tailscale if you already use it.
 
-**Does my data leave my computer?** Your grid is a folder on your disk. Your AI sees only what its tools return, through a filter: plans for obstacles are never shared, and your private answers (your why) only while "AIs may read my why" is on in Settings.
+**Does my data leave my computer?** Your grid is a folder on your disk. Your AI sees only what its tools return, through a filter: plans for obstacles are never shared, and your private answers (your why) only while "Let connected AIs read my why and my look back" is on in Settings.
 
 **Can I try it without setting anything up?** Yes: `intendora demo` opens a finished example chart in your browser, on a fresh copy each time, and never touches a grid of your own.
 
@@ -236,7 +236,7 @@ Exit codes: 0 done, 2 the file is refused (nothing is written), 5 the store is h
 
 One JSON object with `format` (exactly `intendora-grid/1`), `settings`, `nodes` and `links`, and an optional `note` that is read and never stored. A `null` on an optional field means "not set"; a `null` on a required field is refused. Any key the format does not define is refused, naming its path, except `title_original` on a node.
 
-- `settings`: `time_zone`, `day_start` (default `04:00`), `daily_time`, `worst_day` (Habit ids), `review_weekday`, `grid_time_and_place`, `morning_sentence`, `worst_day_note`, `agent_company`.
+- `settings`: `time_zone`, `day_start` (default `04:00`), `daily_time`, `worst_day` (Habit ids), `review_weekday`, `grid_time_and_place`, `morning_sentence`, `worst_day_note`, `agent_company`, `sharpest_hours`, `path`, `start_goal`.
 - `nodes[]`: an explicit `id` (lowercase letters, digits and `-`, 2 to 64 characters, never derived from the title), `type`, `title`, `important`, `urgent`, `owner` (`person` or `agent:<name>`), and the fields of its type. Exactly one Goal has `"centre": true`, and it always has a `test_of_done`.
 - `links[]`: `SUPPORTS` (`from`, `to`, `reason`, `position` 1 to 8 or null, `rank`), `REQUIRES` and `BLOCKS` (`from`, `to`, `reason`), and `STEP_OF` (`step`, `quest`, `pos`).
 
@@ -274,4 +274,4 @@ src/intendora/
 
 ## Connecting an AI on your network
 
-`intendora connect-ai --name <name>` prints a private token once. An AI on your own network connects to `http://<this machine>:8771/mcp` as an MCP server over streamable HTTP, sending the token as `Authorization: Bearer <token>`. The connector lives in the same service as the page, so it answers only the devices and hosts the page answers. Every tool result passes through one filter that removes obstacle plans always, and your private answers while "AIs may read my why" is off. Disconnecting an AI in the app refuses its token on the next call.
+`intendora connect-ai --name <name>` prints a private token once. An AI on your own network connects to `http://<this machine>:8771/mcp` as an MCP server over streamable HTTP, sending the token as `Authorization: Bearer <token>`. The connector lives in the same service as the page, so it answers only the devices and hosts the page answers. Every tool result passes through one filter that removes obstacle plans always, and your private answers while "Let connected AIs read my why and my look back" is off. Disconnecting an AI in the app refuses its token on the next call.

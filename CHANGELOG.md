@@ -2,6 +2,11 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.7] - 2026-12-08
+
+### Changed
+- The README is checked against 0.3.6: Gemini on the web is no longer listed as working (Gemini CLI is), the setting's name, the build demo's node count, the pictures' descriptions and the day's description are corrected, and the pillar kinds are named.
+
 ## [0.3.6] - 2026-12-08
 
 ### Changed
