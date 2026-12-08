@@ -2,6 +2,11 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.6] - 2026-12-08
+
+### Changed
+- `AGENTS.md`: the installing agent asks the person which AI they want to do the setup with (itself first when it can take the connector, else Claude on the web or the Claude app, or ChatGPT) before it connects anything, and its closing message follows the answer.
+
 ## [0.3.5] - 2026-12-08
 
 ### Fixed

@@ -109,19 +109,45 @@ def test_both_files_open_with_the_intent_line_set_up_this_repo_means_install_it_
     assert agents().splitlines()[2].startswith("When a person asks you to set up or install this repo")
 
 
-def closing_template():
-    match = re.search(r"## 4\. Your closing message.*?```\n(.*?)```", agents(), re.S)
-    assert match, "AGENTS.md has no closing message template in a code block under section 4"
-    return match.group(1)
+def closing_templates():
+    """The two closing templates under section 4: the person chose the agent itself, then a web or phone app."""
+    section = re.search(r"## 4\. Your closing message(.*?)## 5\.", agents(), re.S)
+    assert section, "AGENTS.md has no section 4"
+    blocks = re.findall(r"```\n(.*?)```", section.group(1), re.S)
+    assert len(blocks) == 2, f"expected two closing templates under section 4, found {len(blocks)}"
+    return blocks
 
 
-def test_the_closing_template_carries_the_sentence_to_say_and_the_phone_command_but_no_tunnel_talk():
-    template = closing_template()
-    assert "Set up my Intendora" in template
-    assert "intendora" in template and "Claude on the web" in template
-    assert "127.0.0.1" not in template, "the address is a blank to fill, named by the Page: line"
-    for word in ("Funnel", "ngrok", "authtoken", "Tailscale", "domain"):
-        assert word not in template, f"the closing message must not explain {word}"
+def test_both_closing_templates_carry_the_sentence_to_say_and_no_tunnel_talk():
+    for template in closing_templates():
+        assert "Set up my Intendora" in template
+        assert "127.0.0.1" not in template, "the address is a blank to fill, named by the Page: line"
+        for word in ("Funnel", "ngrok", "authtoken", "Tailscale", "domain"):
+            assert word not in template, f"the closing message must not explain {word}"
+
+
+def test_the_agent_itself_template_says_the_setup_starts_in_a_new_chat():
+    itself, _app = closing_templates()
+    assert "new chat" in itself
+
+
+def test_the_app_template_gives_the_phone_command_and_names_the_app_blank():
+    _itself, app = closing_templates()
+    assert "run intendora in your own terminal and choose <" in app
+    assert "Claude on the web" in app and "ChatGPT" in app
+
+
+def test_the_which_ai_question_comes_before_the_connect_commands_and_lists_the_apps():
+    text = agents()
+    question = text.index("Which AI do you want to do your Intendora setup with?")
+    assert question < text.index("intendora connect claude-code --yes")
+    assert question < text.index("## 4. Your closing message")
+    asked = text[question : text.index("If you cannot take", question)]
+    assert "Claude Code, Claude Desktop or Cursor" in asked
+    assert "Claude on the web or the Claude app" in asked
+    assert "ChatGPT (paid plans only)" in asked
+    assert "wait for the answer" in text
+    assert "If you cannot take Intendora's connector, say so in one line" in text
 
 
 def test_agents_md_has_the_plain_words_rule_for_talking_to_the_person():

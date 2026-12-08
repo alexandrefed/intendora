@@ -28,29 +28,50 @@ Intendora lives only while that process lives. If your session will end, say so 
 
 Never start the demo as the person's grid. `intendora demo` only shows an example, on a copy that is thrown away; do not use `demo.make_copy`, `app.serve` or any packaged demo for a person.
 
-## 3. Connect the person's own AI
+## 3. Ask which AI, then connect it
 
-Start Intendora first: the connect commands find it by its port. Then, by what the person uses:
+Before you connect anything, ask the person this one question, in these words, and wait for the answer:
 
-- Claude Code: `intendora connect claude-code --yes`. It runs `claude mcp add`. The person opens a new Claude Code session: a session already open does not load the new tools.
+```
+Which AI do you want to do your Intendora setup with?
+1. Me, in a new chat (only if you are Claude Code, Claude Desktop or Cursor)
+2. Claude on the web or the Claude app
+3. ChatGPT (paid plans only)
+```
+
+If you cannot take Intendora's connector, say so in one line and offer only 2 and 3.
+
+Start Intendora first: the connect commands find it by its port. If the person chose you, connect yourself:
+
+- Claude Code: `intendora connect claude-code --yes`. It runs `claude mcp add`.
 - Claude Desktop: `intendora connect claude-desktop --yes`. The person quits Claude Desktop completely first, and needs Node.js; the command says so.
 - Cursor: `intendora connect cursor --yes`. The person restarts Cursor.
 
 Each command prints what it changed and how to undo it. Any private key it prints is shown once: pass it to the person, do not keep or paste it anywhere else.
 
-Claude on the web, ChatGPT (paid plans only; ChatGPT Free does not accept connectors) and the phone need a public address and a sign-in only the person can do. Tell the person to run `intendora` in their own terminal and answer its questions. Never build a tunnel yourself, and never write Python that calls the package.
+If the person chose Claude on the web, the Claude app or ChatGPT, connect nothing: they need a public address and a sign-in only they can do, in their own terminal. Never build a tunnel yourself, and never write Python that calls the package.
 
 ## 4. Your closing message
 
-If you are that AI (Claude Code), do not start the setup in this session: the tools are not loaded here. End with one message in this shape, in these plain words, with the blanks filled in. It is your last message: nothing comes before it in the same turn but your work, and nothing after it. Add nothing about tunnels, Tailscale Funnel, ngrok, authtokens or domains (the guide explains those when the person runs `intendora`):
+Do not start the setup in this session: your tools for it are not loaded here. End with one message in the shape of the person's choice, in these plain words, with the blanks filled in. It is your last message: nothing comes before it in the same turn but your work, and nothing after it. Add nothing about tunnels, Tailscale Funnel, ngrok, authtokens or domains (the guide explains those when the person runs `intendora`).
+
+The person chose you:
 
 ```
 Intendora is installed and running. Open it here: <the address from the Page: line>. That address opens only on this computer, not on a phone.
 
-Next, open <the AI app you just connected> in a new chat and say: Set up my Intendora
+Next, start a new chat with me and say: Set up my Intendora
 
-To use it on your phone, run intendora in your own terminal and choose Claude on the web. It walks you through the rest.
+I have to be in a new chat because my Intendora tools only load when a chat starts.
 ```
+
+The person chose a web or phone app:
+
+```
+Intendora is installed. Next, run intendora in your own terminal and choose <Claude on the web, the Claude app or ChatGPT>. It walks you through the rest and shows you the address of your Intendora, on this computer and on your phone. Then, in that app, say: Set up my Intendora
+```
+
+(Here you stop your own copy first, as below, so the address comes from the person's own run of `intendora`, not from you.)
 
 If you could not keep Intendora running, add one line with the command that starts it again: `intendora`. If something failed, add one line saying so, and nothing else.
 
