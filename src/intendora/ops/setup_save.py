@@ -371,8 +371,8 @@ def _work(tx, ctx, body, ai, key):
     if work is _node_work:
         _check_body(body)
     joined = _part_of_the_old_main_goal(tx, ctx, body) if work is _node_work else None
-    heard = (
-        setup_needs.heard_by_answer(tx.query, ctx, body) if ai else {}
+    heard = setup_needs.heard_by_answer(
+        tx.query, ctx, body, ai
     )  # GR34: the lines in front of the question this save answers
     result, written = (joined, []) if joined else work(tx, ctx, body, ai, key)
     if heard:

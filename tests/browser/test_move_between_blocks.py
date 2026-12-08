@@ -30,7 +30,7 @@ DOM contract the builder implements (the tests rely on exactly these; the shell,
     animates, so reading `getComputedStyle(el).getPropertyValue('--h')` every frame shows the press.
   * In a block, the Goal at the centre rests at 3px; on the overview every Goal rests at 6px. Pressing the block's own Goal
     returns to the overview and it rests at 6px again.
-  * The panel's `Open block` row (a Goal's first row) opens the Goal's OWN block (the block whose centre it is), from either of its
+  * The panel's `Open its 3x3` row (a Goal's first row) opens the Goal's OWN block (the block whose centre it is), from either of its
     two squares. The panel's `Details` row opens the single square.
   * The single square `[data-view="square"]`: its text holds the title and the details of its type; every reason link is one
     `[data-reason]` element holding the reason text and, when the source is not the person's own, `Suggested by [name]`
@@ -101,7 +101,7 @@ def browser():
 
 def goal_block(page, node_id, phone=True):
     """From the overview: press a Goal (the press travels to its block, decision 0013); wait for its block.
-    (Changed after the step 7 review, finding 11: it used to open the Goal's panel and choose `Open block`.)"""
+    (Changed after the step 7 review, finding 11: it used to open the Goal's panel and choose `Open its 3x3`.)"""
     tap(page, page.locator(f'[data-view="overview"] [data-node="{node_id}"]').first, phone)
     at_view(page, "block")
 
@@ -146,12 +146,12 @@ def test_the_overview_is_a_regular_9x9_where_each_cell_sits_at_its_row_and_colum
         context.close()
 
 
-# ------------------------------------------------------------------ Open block: first row, press, travel, reduced motion
+# ------------------------------------------------------------------ Open its 3x3: first row, press, travel, reduced motion
 
 
 def test_no_panel_but_a_goals_has_open_block_and_a_goals_own_panel_comes_from_inside_its_block(browser, base_url):
     """Changed after the step 7 review, finding 11: a Goal's panel no longer opens from the overview, so it no longer starts with
-    `Open block`; the block is where the press leads. The other types never had it (must-refuse, kept)."""
+    `Open its 3x3`; the block is where the press leads. The other types never had it (must-refuse, kept)."""
     context, page = open_page(browser, base_url)
     try:
         open_goal_panel(page, "g-meals")
@@ -161,7 +161,7 @@ def test_no_panel_but_a_goals_has_open_block_and_a_goals_own_panel_comes_from_in
         at_view(page, "overview")
         for node_id in ("m-cook-three", "s-clean-out", "h-prep", "q-knife"):  # must-refuse: only a Goal has a block
             open_panel(page, f'[data-view="overview"] [data-node="{node_id}"]')
-            assert "Open block" not in panel_buttons(page), (node_id, panel_buttons(page))
+            assert "Open its 3x3" not in panel_buttons(page), (node_id, panel_buttons(page))
             close_panel(page)
     finally:
         context.close()

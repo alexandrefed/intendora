@@ -241,6 +241,7 @@ const showPanel = (ctx, square, byKeyboard, own = false) => {
   openFor = square;
   const built = buildPanel(node, (action, body) => perform(ctx, action, body), {
     hide: own ? ["open_block"] : [],
+    isMain: square.classList.contains("main"),
   });
   panel = built;
   decorate("panel", built.content, node); // a feature may add to the panel (the same registry as the rows)

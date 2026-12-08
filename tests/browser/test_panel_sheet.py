@@ -22,7 +22,7 @@ DOM contract the builder implements (the tests rely on exactly these; the page s
   * Actions (amended after the step 7 review, findings 5 and 11): every action the node's state lists is one `button` inside the
     sheet (the handle excluded), in the order of the state's `actions`, none disabled, EXCEPT `Why`, `History` and `Mark delivered`
     (hidden until their screens exist) and the keys of nodes 9a and 9d. A Goal's panel opens from inside its 3x3, not from the overview. Wording is EXPERIENCE.md's backticks: `Done`, `Done, <Time slot>` on a Habit with
-    time slots, `Done next step` on a Quest, `Skip`, `Skip time slot`, `Mark delivered`, `Done yesterday`, `Open block`,
+    time slots, `Done next step` on a Quest, `Skip`, `Skip time slot`, `Mark delivered`, `Done yesterday`, `Open its 3x3`,
     `Details`, `Why`, `History`. The primary key (the `Done` of the node) has class "done"; every other action has class "row".
     Doing an action is slice 7a2: nothing here clicks one through.
   * Desktop (1280 px): the same dialog sits in a right column that is reserved before any selection: it opens beside the
@@ -94,8 +94,8 @@ TYPE_WORD = {
 }
 NOT_OFFERED = {  # must-refuse: an action that does not apply is not shown at all
     "g-meals": ["Done", "Skip", "Mark delivered", "What comes next", "Confirm achieved"],  # GR32: a pillar
-    "m-cook-three": ["Done", "Skip", "Open block", "Mark delivered"],
-    "s-clean-out": ["Open block", "Mark delivered", "Skip time slot", "Done yesterday"],
+    "m-cook-three": ["Done", "Skip", "Open its 3x3", "Mark delivered"],
+    "s-clean-out": ["Open its 3x3", "Mark delivered", "Skip time slot", "Done yesterday"],
     "h-cook-supper": ["Skip", "Skip time slot"],  # no time slot today: neither skip is offered
 }
 NOT_YET = [
@@ -103,7 +103,7 @@ NOT_YET = [
 ]  # its screen does not exist yet: no panel shows it (Why has its key since 16a, History since 10e2)
 SET_ASIDE = (
     "Open goal grid",
-    "Open block",
+    "Open its 3x3",
     "Done yesterday",
     "Confirm achieved",
 )  # tested elsewhere or by a later node
@@ -305,7 +305,7 @@ def test_a_tap_opens_the_panel_with_the_title_the_type_and_exactly_the_actions_f
         want = EXPECTED[node_id]
         names = [
             n for n in names if n not in SET_ASIDE
-        ]  # slice 7d's row, a Goal's Open block, 15a's and 9d's keys: tested elsewhere
+        ]  # slice 7d's row, a Goal's Open its 3x3, 15a's and 9d's keys: tested elsewhere
         assert len(names) == len(want), (names, want)
         for got, w in zip(names, want, strict=True):
             if w.endswith("*"):

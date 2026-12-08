@@ -3,6 +3,7 @@
 // and theme: they are drawn again when the palette or the theme changes. No colour is typed here.
 import { wall } from "./colour.js";
 import { face, readTheme } from "./square.js";
+import { ICONS, VIEWBOX } from "./icons.js";
 
 const RAMP_STEPS = 5;
 const WALL = 2; // px of wall on a small relief square
@@ -38,6 +39,23 @@ const item = (...parts) => {
   return el;
 };
 
+// GR48 B: the five kinds, each by the icon its square carries (the same names as square.js's TYPE_ICON), in words by meaning.
+const KINDS = [
+  ["repeat", "Repeats"],
+  ["arrow-fat-line-right", "Once, a few minutes"],
+  ["list-numbers", "Steps to one result"],
+  ["flag-pennant", "A finish line with a date"],
+  ["target", "Your main goal"],
+];
+const kindIcon = (name) => {
+  const el = document.createElement("span");
+  el.className = "lg-ic";
+  el.dataset.icon = name;
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<svg viewBox="${VIEWBOX}">${ICONS[name]}</svg>`;
+  return el;
+};
+
 const draw = (root) => {
   const theme = readTheme();
   const kids = [];
@@ -55,6 +73,7 @@ const draw = (root) => {
   }
   kids.push(item(swatch("goal", theme.goal, theme.goal, GOAL_WALL, theme), text("A goal: press it to open its 3x3")));
   kids.push(item(swatch("empty", null, null, 0, theme), text("An empty place")));
+  for (const [name, words] of KINDS) kids.push(item(kindIcon(name), text(words)));
   root.replaceChildren(...kids);
 };
 

@@ -33,7 +33,7 @@ def test_the_readme_says_control_c():
 
 INSTALLERS = {"install.sh": ROOT / "install.sh", "install.ps1": ROOT / "install.ps1"}
 STARTING_LINE = "Starting Intendora. Next time, run: intendora"
-RELEASE_FOR_THIS_SLICE = "0.3.7"
+RELEASE_FOR_THIS_SLICE = "0.3.8"
 
 
 def installer_text(name):

@@ -3,6 +3,8 @@
 The wording lives here and nowhere else, so it is unit-tested in one place.
 """
 
+from intendora import model as m
+
 COUNTED = frozenset(
     {"habit", "step", "quest", "milestone"}
 )  # the types whose square shows a count (square.js has the same set)
@@ -55,6 +57,14 @@ def node_state(node, *, target, done_today, state, **more):
         "even_just": more.get("even_just"),
         "suggested_next": more.get("suggested_next", False),
         "goal_colour": more.get("goal_colour"),
+        # GR48 B: what a Goal is to the person, so the page can name it: "main", a "lasting" or "finishing" pillar, or None
+        "goal_kind": "main"
+        if node.get("role") == "centre"
+        else "lasting"
+        if m.lasting_pillar(node)
+        else "finishing"
+        if m.finishing_pillar(node)
+        else None,
         "actions": more.get("actions", []),
         "undo_event_id": more.get("undo_event_id"),
         "ack_event_id": more.get("ack_event_id"),

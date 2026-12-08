@@ -104,7 +104,7 @@ def test_the_two_forms_differ_so_a_constant_cannot_pass():
 # ---------------------------------------------------------------- the other fields
 NINE_THREE = {
     "node_id", "type", "state", "title", "icon", "image", "priority", "target", "done_today", "level", "badge", "time_slots",
-    "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "label", "actions", "seq",
+    "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "goal_kind", "label", "actions", "seq",
     "undo_event_id", "ack_event_id", "ai_name", "even_just", "owner",
 }  # fmt: skip
 
@@ -190,3 +190,25 @@ def test_a_related_goal_at_each_position_lands_where_the_reading_index_table_put
     for p, (in_centre, own) in expected.items():
         assert mod("view").cell_of(4, ri[p]) == in_centre, p
         assert mod("view").cell_of(ri[p], 4) == own, p
+
+
+def test_node_state_names_the_goal_kind_for_the_page():
+    """GR48 B: the page names a pillar lasting or finishing from the app's own rule; any other node has no pillar kind."""
+    base = {"id": "g", "type": "Goal", "title": "Health"}
+    assert (
+        mod("view").node_state({**base, "role": "pillar"}, target=0, done_today=0, state="open")["goal_kind"]
+        == "lasting"
+    )
+    assert (
+        mod("view").node_state({**base, "role": "pillar", "lasting": False}, target=0, done_today=0, state="open")[
+            "goal_kind"
+        ]
+        == "finishing"
+    )
+    assert mod("view").node_state(base, target=0, done_today=0, state="open")["goal_kind"] is None
+
+
+def test_node_state_names_the_main_goal_for_the_page():
+    """W10: the main goal is named as such wherever its panel opens, including from its own 3x3."""
+    node = {"id": "c", "type": "Goal", "title": "Half-marathon", "role": "centre"}
+    assert mod("view").node_state(node, target=0, done_today=0, state="open")["goal_kind"] == "main"

@@ -2,6 +2,7 @@
 // `Waiting for your harvest` opens. Harvest or Reopen sends one `acknowledge` (the agent's done and the outcome); Review evidence only
 // shows the evidence the agent gave. The agent's name, its evidence and whether its AI was disconnected come from the service's own lists.
 import { read } from "/static/js/api.js";
+import { sayOnce } from "/static/js/panel.js";
 
 const WORDS = {
   waiting: "Waiting for your harvest",
@@ -10,6 +11,7 @@ const WORDS = {
   review: "Review evidence",
   noEvidence: "No evidence was given.",
   none: "Nothing is waiting for you.",
+  about: "Work an agent says it finished waits here. Harvest counts it on its square; Reopen sends it back.",
   back: "Back",
 };
 
@@ -135,7 +137,8 @@ export async function mount(app) {
     const items = [...work.values()];
     if (items.length) body.append(...items.map((i) => rowOf(i, body)));
     else body.append(empty());
-    list.append(title, body, key("back", WORDS.back, leave));
+    const about = sayOnce("harvest", WORDS.about);
+    list.append(title, ...(about ? [about] : []), body, key("back", WORDS.back, leave));
     away.replaceWith(list);
     title.focus({ preventScroll: true });
   }

@@ -3,7 +3,7 @@
 // Nothing here is on the grid until it is confirmed. The menu row `Proposals` shows how many wait. The board is never replaced.
 import { read, write } from "/static/js/api.js";
 import { registerMenuRow } from "/static/js/menu.js";
-import { press } from "/static/js/panel.js";
+import { press, sayOnce } from "/static/js/panel.js";
 
 const WORDS = {
   title: "Proposals",
@@ -18,6 +18,7 @@ const WORDS = {
   reject: "Reject",
   close: "Close",
   yourWords: "Your reason, in your own words",
+  about: "Things your AI suggested. None is on your grid until you keep it, with your reason.",
   unreadable: "The proposals could not be read. Try again.",
 };
 const MISSING = {
@@ -205,7 +206,8 @@ export function mount(app) {
     region.dataset.list = "proposals";
     region.setAttribute("role", "region");
     region.setAttribute("aria-label", WORDS.title);
-    region.append(el("h2", "pltitle", WORDS.title), el("div", "pq-body"));
+    const about = sayOnce("proposals", WORDS.about);
+    region.append(el("h2", "pltitle", WORDS.title), ...(about ? [about] : []), el("div", "pq-body"));
     const close = key(WORDS.close, "close", () => {
       region.remove();
       region = null;

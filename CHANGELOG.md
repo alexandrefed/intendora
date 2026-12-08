@@ -2,6 +2,12 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.8] - 2026-12-08
+
+### Changed
+- During the setup, your AI and the page now explain each term in one sentence, once, in front of the first question that uses it (pillar, milestone, step, Habit, quest, 3x3, test of done); milestone, step and Habit come together with the 3x3, before anything can be saved; in a chat the 9x9 is explained before the first question; the question that offers to set a goal aside says what that means (kept in your words, off your grid). A pillar's panel names it lasting or finishing, and the main goal is named as such wherever its panel opens.
+- The page explains a term once, the first time it shows it: a line in a square's panel for each kind of square, the five kinds' icons in the legend, and an opening line for Harvest and Proposals. One name per thing: the panel's "Open block" is "Open its 3x3", and the setup's "Done when" is "Test of done".
+
 ## [0.3.7] - 2026-12-08
 
 ### Changed

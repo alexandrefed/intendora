@@ -251,7 +251,7 @@ def _reason(row, g):
     )  # GR44: a pillar named without its reason waits for it: the main goal did not change, so no "is now"
     return {
         "say": ("" if waits else f"The main goal is now {g.centre['title']}. ")
-        + f"How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later"
+        + f"How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later, kept in your words off your grid"  # W10b: the phrase carries its meaning where it is used
         + (f", or it can be part of {old['title']}." if old else "."),
         "good_enough": "A reason in the person's own words, or one of the choices shown with the question.",
         "save": {"id": goal["id"], "field": "reason"},
@@ -424,7 +424,9 @@ def _next(found, g, paths):
         if not target.get("goals_chosen_on") and len(g.ring) > 3:
             text += f" {ADVICE}"  # rule 10: said once, the first time more than three goals would be live
     out = {
-        "say": f"{part['title']}. {question.get('why', '')} {who}{text}".replace(".  ", ". "),
+        "say": f"{part['title']}. {' '.join(sentence for _key, sentence in _terms_due(g, g.settings))} {question.get('why', '')} {who}{text}".replace(
+            "  ", " "
+        ).replace(".  ", ". "),  # GR48: after the part's title, in front of the question's own why
         "good_enough": part.get("good_enough"),
         "save": save,
         **_how_asked(row),
@@ -817,21 +819,91 @@ def _waiting_proposals(query, ctx, out):
     return sum(1 for r in query(q.LIST_PROPOSALS) if r["props"].get("status") == "waiting")
 
 
-def _heard_first(query, ctx, out):
+NINE_BY_NINE = "Intendora puts your one main goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link. First, your goal."  # GR48: said to the AI in a chat before the first question (the page's empty first screen already shows it)
+TERMS = (  # GR48: one sentence per term, in front of the first question that uses it: `(key, the question ids or parts it comes before, a test on the graph instead, the sentence)`
+    (
+        "pillar",
+        {"parts": ("ring",)},
+        "A pillar is one of up to eight areas that hold your main goal up: a part of the goal itself, or something it rests on, such as your health or your money. Each one sits around the main goal on your grid.",
+    ),
+    (
+        "three_by_three",
+        {"parts": ("block",)},
+        "Each pillar opens into a 3x3 of its own, the same shape as your grid, where its milestones, steps and Habits sit around it.",
+    ),
+    # W10: a Habit or a Step can be saved at the first question of the breakdown, so the three kinds come with the 3x3 sentence that names
+    # them; one saved earlier still gets its sentence at the next question (the "graph" test)
+    (
+        "milestone",
+        {"parts": ("block",), "ids": ("5.3", "5.4", "5.6"), "graph": lambda g: bool(g.of("Milestone"))},
+        'A milestone is a finish line someone else could check, with a date: "the first chapter is with an editor by 15 January", not "work on the book".',
+    ),
+    (
+        "step",
+        {"parts": ("block",), "ids": ("5.2", "5.3", "5.4", "5.6", "6.1"), "graph": lambda g: bool(g.of("Step"))},
+        "A step is one thing you do once, in a few minutes.",
+    ),
+    (
+        "habit",
+        {"parts": ("block",), "ids": ("5.2", "5.3", "5.4", "5.6", "6.1"), "graph": lambda g: bool(g.of("Habit"))},
+        "A Habit is something you repeat, on the days you choose.",
+    ),
+    (
+        "quest",
+        {
+            "graph": lambda g: bool(g.of("Quest"))
+        },  # the first time a series is named and saved: the next question carries it
+        "A quest is a few steps that end in one result; its square always shows the next step.",
+    ),
+    (
+        "test_of_done",
+        {
+            "graph": lambda g: bool((g.centre or {}).get("test_of_done"))
+        },  # after the "what would someone else see" answer
+        "This line is your test of done: on the day, you check it.",
+    ),
+)
+
+
+def _terms_due(g, settings):
+    """GR48: `[(key, sentence)]` for the terms whose first question is the one posed next and that were not said earlier in this setup."""
+    said = set(settings.get("terms_said") or ())
+    due = []
+    if (
+        g.asked is None
+    ):  # a question the guide does not pose (a reason, a choice) carries no term, so none is recorded as said for it
+        return due
+    for key, where, sentence in TERMS:
+        if key in said:
+            continue
+        if (
+            g.asked in where.get("ids", ())
+            or g.asked_part in where.get("parts", ())
+            or ("graph" in where and where["graph"](g))
+        ):
+            due.append((key, sentence))
+    return due
+
+
+def _heard_first(query, ctx, out, g=None, ai=True):
     """GR34: the line the person must hear, put in front of the next question's own words: the proposals offered back (GR37: the path is a question of its own).
+    GR48: with it, the sentence of each term the question is the first to use, once per setup.
     `(lines, said)`: `said` holds the Settings property that records it, written only when a save answers that question, never on a read."""
     if out["next"] is None:
         return [], {}
     today, lines, said = ctx.today().isoformat(), [], {}
-    if ctx.settings.get(
+    if ai and ctx.settings.get(
         "kept_for_later_note"
     ):  # GR45: the Note kept for later; said once, when the next question is answered
         lines.append(KEPT_FOR_LATER)
         said["kept_for_later_note"] = ""
-    waiting = _waiting_proposals(query, ctx, out)
+    waiting = _waiting_proposals(query, ctx, out) if ai else 0
     if waiting:
         lines.append(WAITING_PROPOSALS.format(n=waiting))
         said["proposals_offered_on"] = today
+    due = _terms_due(g, ctx.settings) if g is not None else []
+    if due:  # the sentences themselves sit inside the question's words (after the part's title), so `lines` does not carry them
+        said["terms_said"] = sorted({*(ctx.settings.get("terms_said") or ()), *(key for key, _ in due)})
     return lines, said
 
 
@@ -845,16 +917,11 @@ def _answers_the_question(next_step, body, unknown):
     return bool(unknown) and not body.get("id") and body.get("type") == "Note"
 
 
-def heard_by_answer(query, ctx, body):
-    """GR34: the Settings properties to record as said when the AI's save `body` answers the question that carried a line: `{}` when none did. GR45: the line that says a Note was kept for later is one of them."""
-    if not ctx.settings.get("kept_for_later_note") and (
-        ctx.settings.get("proposals_offered_on")
-        or not any(r["props"].get("status") == "waiting" for r in query(q.LIST_PROPOSALS))
-    ):
-        return {}
+def heard_by_answer(query, ctx, body, ai=True):
+    """GR34: the Settings properties to record as said when the save `body` answers the question that carried a line: `{}` when none did. GR45: the line that says a Note was kept for later is one of them. GR48: so is each term's sentence, for a save by the person on the page as for an AI's (`ai` is False: only the terms)."""
     _nodes, _links, g, out = _compute(query, ctx, None)
-    lines, said = _heard_first(query, ctx, out)
-    return said if lines and _answers_the_question(out["next"], body, g.asked_unknown) else {}
+    _lines, said = _heard_first(query, ctx, out, g, ai)
+    return said if said and _answers_the_question(out["next"], body, g.asked_unknown) else {}
 
 
 def _closing_lines(out, settings, today, address, said):
@@ -914,7 +981,7 @@ def read_state(query, ctx, goal=None, offered=None, address=None):
     GR34: the proposals line goes in front of `next.say`; a save that answers that question records it, a read never does."""
     nodes, links, g, out = _compute(query, ctx, goal)
     changed = _main_goal_changed(nodes, links)
-    lines, _said = _heard_first(query, ctx, out)
+    lines, _said = _heard_first(query, ctx, out, g)
     if (
         lines
     ):  # GR34: in front of the question's own words, for the page and the AI alike; nothing is recorded by a read
@@ -935,7 +1002,11 @@ def read_state(query, ctx, goal=None, offered=None, address=None):
             ),
             *([changed["say"]] if changed else []),
             *spoken,
-            *([f"{SAY_NEXT} {asked}"] if asked else []),
+            *(
+                [f"{SAY_NEXT} {NINE_BY_NINE if g.asked == '1.1' and not g.centre else ''} {asked}".replace("  ", " ")]
+                if asked
+                else []
+            ),
         ]
     )
     said = [  # every note the person has not let go of, in their words

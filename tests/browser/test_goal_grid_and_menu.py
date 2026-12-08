@@ -11,7 +11,7 @@ applying `patch.cells` there"; "The menu row and its count, from `agent_work_wai
 Depends on: the one test marked "needs 7a2" does a Done through the panel, which slice 7a2 builds.
 
 DOM contract the builder implements (the overview, block and panel are slices 6a3, 7a1 and 7b):
-  * `Open goal grid` is a panel row (text exactly that) on the Goal's panel, after `Open block`. Choosing it makes the page read
+  * `Open goal grid` is a panel row (text exactly that) on the Goal's panel, after `Open its 3x3`. Choosing it makes the page read
     `GET /api/day?centre=<goal id>` and show a 9x9 `[role=grid][data-view="overview"]` with `data-centre="<goal id>"` (the main
     grid has no `data-centre`): the Goal at 5-5 and its children as the related goals, each cell holding what the read says.
     Exactly one view is visible, so the main grid is hidden while the nested one shows.
@@ -99,7 +99,7 @@ def open_goal_grid(page, node_id="g-meals", phone=True):
 
 
 def test_open_goal_grid_is_a_row_of_the_panel_of_a_goal_with_a_grandchild_and_absent_elsewhere(browser, base_url):
-    """Changed after the step 7 review, finding 11: the Goal's panel opens from inside its 3x3, and `Open block` is no longer the
+    """Changed after the step 7 review, finding 11: the Goal's panel opens from inside its 3x3, and `Open its 3x3` is no longer the
     row it starts with (the block is where the press leads), so the row is pinned by what it is, not by its place."""
     context, page = open_page(browser, base_url)
     try:

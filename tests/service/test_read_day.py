@@ -41,7 +41,7 @@ HEADER_KEYS = {
 BODY_KEYS = {"day", "seq", "generated_at", "next_day_start_at", "header", "cells", "nodes"}
 STATE_KEYS = {
     "node_id", "type", "state", "title", "icon", "image", "priority", "target", "done_today", "level", "badge", "time_slots",
-    "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "label", "actions", "seq",
+    "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "goal_kind", "label", "actions", "seq",
     "undo_event_id", "ack_event_id",
     "ai_name", "even_just", "owner",  # the panel's own facts, on the node's state (no top-level `panel_facts`): the AI a Done came through, the minimum
 }  # fmt: skip

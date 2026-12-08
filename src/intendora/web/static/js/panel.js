@@ -14,7 +14,7 @@ const ROW_WORDS = {
   skip: "Skip",
   skip_time_slot: "Skip time slot",
   plan_for_today: "Plan for today",
-  open_block: "Open block",
+  open_block: "Open its 3x3",
   confirm_achieved: "Confirm achieved",
   done_yesterday: "Done yesterday",
   why: "Why",
@@ -24,6 +24,45 @@ const ROW_WORDS = {
   break_down: "Break this goal down",
   add_successor: "What comes next",
 };
+
+// GR48 B: what a kind of square is, said once, in the panel of the first square of that kind the person opens, then never again
+// (remembered per viewer, as the "Tap a square" line is; a store that fails shows the line again). A Goal's kind comes from the app
+// (`node.goal_kind`); any other Goal is a goal inside a pillar; the centre square is the main goal.
+const KIND_LINES = {
+  main: "Main goal · the one goal in the centre until it is reached. Everything on your grid leads to it.",
+  lasting: "Pillar, lasting · an area around your main goal that you keep up for good.",
+  finishing: "Pillar, finishing · an area around your main goal with a finish line. When it is reached, the next pillar takes its square.",
+  goal: "Goal · a goal inside one of your pillars, with a finish line. Press its square to open its 3x3.",
+  milestone: "Milestone · a finish line someone could check, with a date. Its square shows the next step toward it.",
+  quest: "Quest · a few steps that end in one result. Its square shows the next one.",
+  step: "Step · one small thing, a few minutes, done once.",
+  habit: "Habit · something you repeat. Its square shows what is left today.",
+};
+const TOLD_PREFIX = "intendora:kind-told:";
+export function kindOf(node, isMain = false) {
+  if (node.type !== "goal") return KIND_LINES[node.type] ? node.type : null;
+  if (isMain || node.goal_kind === "main") return "main"; // W10: the main goal opened from its own 3x3 is still the main goal
+  if (node.goal_kind === "lasting" || node.goal_kind === "finishing") return node.goal_kind;
+  return "goal";
+}
+// One line, said the first time and then never again: a paragraph the first time `key` is asked for, null after that.
+export function sayOnce(key, words) {
+  try {
+    if (localStorage.getItem(TOLD_PREFIX + key)) return null;
+    localStorage.setItem(TOLD_PREFIX + key, "1");
+  } catch {
+    /* no storage: the line shows each time */
+  }
+  const p = document.createElement("p");
+  p.className = "kind-line";
+  p.dataset.kindLine = key;
+  p.textContent = words;
+  return p;
+}
+export function kindLine(node, isMain = false) {
+  const kind = kindOf(node, isMain);
+  return kind ? sayOnce(kind, KIND_LINES[kind]) : null;
+}
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
@@ -130,7 +169,7 @@ export function doneKey(node, onAction) {
   return btn;
 }
 
-// `opts.hide` leaves keys out (a Goal's panel opened from inside its own 3x3 has no `Open block`).
+// `opts.hide` leaves keys out (a Goal's panel opened from inside its own 3x3 has no `Open its 3x3`).
 export function buildPanel(node, onAction, opts = {}) {
   const hide = new Set(opts.hide || []);
   const root = document.createElement("div");
@@ -138,6 +177,8 @@ export function buildPanel(node, onAction, opts = {}) {
 
   const { who, title: h } = panelHead(node, "sheet-title");
   root.append(who);
+  const told = opts.kindLine === false ? null : kindLine(node, !!opts.isMain);
+  if (told) root.append(told);
   // A refusal of a key's write shows here, near the finger, and never at the top of the page.
   const problem = document.createElement("p");
   problem.dataset.panelProblem = "";

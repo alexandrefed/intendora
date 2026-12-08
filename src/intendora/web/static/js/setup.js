@@ -18,7 +18,7 @@ const WORDS = {
   intro: "Intendora puts one goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link.",
 };
 const PLACES = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 3], 5: [3, 3], 6: [3, 2], 7: [3, 1], 8: [2, 1] }; // a square of a block: [row, column]
-const SAID_LABELS = { told_as: "In your words", reason: "How it helps", test_of_done: "Done when", target_date: "By", due_date: "By", minimum: "Smallest version", schedule: "Days", when_where: "Cue" }; // the plain label of each field the person said
+const SAID_LABELS = { told_as: "In your words", reason: "How it helps", test_of_done: "Test of done", target_date: "By", due_date: "By", minimum: "Smallest version", schedule: "Days", when_where: "Cue" }; // the plain label of each field the person said
 
 function el(tag, text, attrs) {
   const node = document.createElement(tag);
