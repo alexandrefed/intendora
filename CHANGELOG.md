@@ -2,6 +2,13 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-08
+
+### Fixed
+- A pillar that waits behind a finishing pillar (placed as what comes next) is no longer asked how it helps the main goal: answering would have linked it to the main goal and undone the chain. The setup no longer counts it as missing from the first draft of the pillars, and lists it under the pillar it waits behind. This was so in 0.3.3 and 0.3.4 too.
+- The setup's opening words told an AI to answer advice on the work in three lines. They now say to keep it as a note for after the setup and go on with the next setup question, as the clarity rule says.
+- `AGENTS.md`: the closing message is the agent's last message and nothing else; the plain-words rule also forbids process ids, PATH and command names the person does not type; an agent stops its own background copy before the closing message, and never asks the person to stop it by process id.
+
 ## [0.3.4] - 2026-12-08
 
 ### Added

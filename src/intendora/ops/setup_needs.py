@@ -33,8 +33,8 @@ START_NOTE = (
 SAY_NEXT = "Say this next, in these words:"
 CLARITY_LINE = (
     "This setup is for clarity: the main goal, its pillars and a few blocks properly built. Solving the work comes right after it; "
-    "during the setup, never start a task or write a prompt for another agent. Proposing the order of the person's own few-minute Steps is planning and is allowed; doing the work waits. Asked for advice on the work, answer in three lines at most, "
-    "then go on with the next setup question. A task the person raises is saved where it belongs, as a step in its block or as a note in their words. "
+    "during the setup, never start a task or write a prompt for another agent. Proposing the order of the person's own few-minute Steps is planning and is allowed; doing the work waits. Asked for advice on the work, keep it as a note for after the setup "
+    "and go on with the next setup question. A task the person raises is saved where it belongs, as a step in its block or as a note in their words. "
     "What the person agrees to is saved with save at once, never proposed."
 )
 WAITING_PROPOSALS = (
@@ -479,8 +479,8 @@ def _plain(value, month=False):
 
 def _node_out(view, g, needs):
     parent = g.views.get(
-        view["under"] or view.get("waits_for_id")
-    )  # GR39: an item waiting for its reason is still listed under its goal
+        view["under"] or view.get("waits_for_id") or view.get("predecessor_id")
+    )  # GR39: an item waiting for its reason is still listed under its goal; a successor under the pillar it waits behind
     return {
         "id": view["id"],
         "type": view["type"],

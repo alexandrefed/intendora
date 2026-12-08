@@ -4,7 +4,7 @@ When a person asks you to set up or install this repo, they want to use Intendor
 
 ## How to talk to the person
 
-Use plain words. Name only the commands the person must run themselves. Never show task ids, tool names, file paths, log text or error text; if something failed, say in a sentence what did not work and what you did about it.
+Use plain words. Name only the commands the person must run themselves, and no other command name. Never show task ids, tool names, file paths, log text or error text, process ids (PID) or PATH; if something failed, say in a sentence what did not work and what you did about it.
 
 Your shell is not a terminal. So `intendora` asks nothing there: it starts at once, with no question, and `intendora connect` with no app only lists the apps. The questions (where it runs, which AI) are for the person, in their own terminal. Everything below runs without any question.
 
@@ -42,7 +42,7 @@ Claude on the web, ChatGPT (paid plans only; ChatGPT Free does not accept connec
 
 ## 4. Your closing message
 
-If you are that AI (Claude Code), do not start the setup in this session: the tools are not loaded here. End with one message in this shape, in these plain words, with the blanks filled in and nothing added about tunnels, Tailscale Funnel, ngrok, authtokens or domains (the guide explains those when the person runs `intendora`):
+If you are that AI (Claude Code), do not start the setup in this session: the tools are not loaded here. End with one message in this shape, in these plain words, with the blanks filled in. It is your last message: nothing comes before it in the same turn but your work, and nothing after it. Add nothing about tunnels, Tailscale Funnel, ngrok, authtokens or domains (the guide explains those when the person runs `intendora`):
 
 ```
 Intendora is installed and running. Open it here: <the address from the Page: line>. That address opens only on this computer, not on a phone.
@@ -52,7 +52,9 @@ Next, open <the AI app you just connected> in a new chat and say: Set up my Inte
 To use it on your phone, run intendora in your own terminal and choose Claude on the web. It walks you through the rest.
 ```
 
-If you could not keep Intendora running, add one line with the command that starts it again: `intendora`.
+If you could not keep Intendora running, add one line with the command that starts it again: `intendora`. If something failed, add one line saying so, and nothing else.
+
+If a copy of Intendora you started in the background would clash with the person running `intendora` themselves, stop your own copy yourself, before you give the closing message. Never ask the person to stop it, and never give them a process id.
 
 ## 5. Then stop
 

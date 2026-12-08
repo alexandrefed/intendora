@@ -101,7 +101,9 @@ def test_both_files_open_with_the_intent_line_set_up_this_repo_means_install_it_
     for path in (AGENTS, CLAUDE):
         text = " ".join(path.read_text(encoding="utf-8").split())
         assert "set up" in text.lower() and "uv sync" in text, f"{path.name} lacks the intent line"
-        assert re.search(r"unless they ask (you )?to work on the code", text), f"{path.name} lacks the code-work exception"
+        assert re.search(r"unless they ask (you )?to work on the code", text), (
+            f"{path.name} lacks the code-work exception"
+        )
         assert "CONTRIBUTING.md" in text, f"{path.name} does not send code work to CONTRIBUTING.md"
     assert CLAUDE.read_text(encoding="utf-8").splitlines()[0].startswith("Asked to set up or install this repo?")
     assert agents().splitlines()[2].startswith("When a person asks you to set up or install this repo")
@@ -126,3 +128,30 @@ def test_agents_md_has_the_plain_words_rule_for_talking_to_the_person():
     text = " ".join(agents().split())
     assert "Use plain words" in text
     assert re.search(r"Never show task ids, tool names, file paths, log text or error text", text)
+
+
+def flat():
+    return " ".join(agents().split())
+
+
+def test_the_closing_message_is_the_last_message_with_nothing_before_or_after_it():
+    """(a) the template is given with the blanks filled; only one line about a failure may be added."""
+    text = flat()
+    assert re.search(
+        r"It is your last message: nothing comes before it in the same turn but your work, and nothing after it", text
+    )
+    assert "If something failed, add one line saying so, and nothing else" in text
+
+
+def test_the_plain_words_rule_also_forbids_process_ids_path_and_other_command_names():
+    """(b)"""
+    text = flat()
+    assert "and no other command name" in text
+    assert re.search(r"process ids \(PID\) or PATH", text)
+
+
+def test_the_agent_stops_its_own_background_copy_and_never_asks_the_person_to_by_pid():
+    """(c)"""
+    text = flat()
+    assert re.search(r"stop your own copy yourself, before you give the closing message", text)
+    assert "Never ask the person to stop it, and never give them a process id" in text
