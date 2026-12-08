@@ -170,6 +170,7 @@ EXPECTED = json.loads(r"""
   "7": "48px",
   "grid-gap": "2px",
   "block-gap": "5px",
+  "block-gap-desktop": "14px",
   "key-gap": "7px",
   "page-padding-phone": "10px",
   "page-padding-desktop": "28px",

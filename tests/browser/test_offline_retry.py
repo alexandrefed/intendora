@@ -12,7 +12,7 @@ Offline is made as in test_offline_worker.py: one online visit, then `context.se
 
 THE DOM CONTRACT (product words in backticks are the story's; "derived" marks a name the tests chose):
   * The offline banner is the element with class `offline` (the one that carries `Offline · view only · HH:MM` and
-    `Server unavailable. Showing your last saved view. Changes are unavailable.`). It holds a `button` whose text is exactly
+    `Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then.`). It holds a `button` whose text is exactly
     `Retry`, 44 px or taller (derived: the touch minimum, TC-1). No `Retry` button exists on the day screen while the banner is
     away (derived).
   * Tapping `Retry` while the server cannot be reached: the banner stays, every write key stays disabled, nothing is written,

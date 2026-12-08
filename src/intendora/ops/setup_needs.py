@@ -41,14 +41,15 @@ WAITING_PROPOSALS = (
     "{n} things were proposed earlier and wait in Proposals, where neither the setup nor the grid shows them. "
     "Read the waiting proposals, offer each back once in its words, and save with save what the person says yes to, with the reason they give. This is said once."
 )
-CLOSING_LINE = 'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} on your phone and add it to your home screen."'
+CLOSING_LINE = 'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} on your phone and add it to your home screen. If your phone ever cannot reach it, run intendora again on your computer."'
 NO_ADDRESS_LINE = (
     "The setup is finished. Say that your setup is saved, and plainly that Intendora does not know its own address yet, "
     "so you cannot give a link to open on the phone; never make one up."
 )
 LOCAL_CLOSING_LINE = (
     'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} in a browser on this computer; '
-    'that address opens only on this computer, not on a phone."'
+    "that address opens only on this computer, not on a phone. For your phone, Intendora needs a public address, which intendora connect gives "
+    'when you choose Claude on the web. If your phone or this page ever cannot reach Intendora, run intendora again on this computer."'
 )
 AGENTS_LINE = ' Say once, in these words: "You can connect other agents to Intendora, so they know where you are with your goals, if you want to."'
 NOTES_LINE = "Words that answer no question are saved as a note, in the person's words, one thing said per note."
@@ -245,16 +246,82 @@ def _reason(row, g):
         alternatives.append(
             {"say": part, "save": {"id": goal["id"], "under": old["id"], "reason": goal["reason_was"]}}
         )  # w55: the link keeps the person's own earlier reason (K1, GR25); `old` exists only for a goal that holds one
+    waits = bool(
+        goal.get("waits_for_id")
+    )  # GR44: a pillar named without its reason waits for it: the main goal did not change, so no "is now"
     return {
-        "say": f"The main goal is now {g.centre['title']}. How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later"
+        "say": ("" if waits else f"The main goal is now {g.centre['title']}. ")
+        + f"How does {goal['title']} help {g.centre['title']}? If it does not, it can be set aside for later"
         + (f", or it can be part of {old['title']}." if old else "."),
         "good_enough": "A reason in the person's own words, or one of the choices shown with the question.",
         "save": {"id": goal["id"], "field": "reason"},
         "kind": "text",
         "choices": choices,
         "alternatives": alternatives,
-        "not_yet_known": False,
+        "not_yet_known": waits,  # GR44: "not yet known" is an answer for a waiting pillar, as for an item
     }
+
+
+def _item_reason(item, parent, g):
+    """GR39: an item saved during the setup without the person's reason stands unlinked; the person says how it helps what it was saved under (5.r's words), and the link is made then."""
+    if (
+        item["type"] == "Goal"
+    ):  # GR44: a pillar waiting under the main goal is asked as the goal reason is, and may be set aside
+        return _reason({"target": item["id"]}, g)
+    return {
+        "say": f"How does {item['title']} help {parent['title']}?",
+        "good_enough": "A reason in the person's own words.",
+        "save": {"id": item["id"], "field": "reason"},
+        "kind": "text",
+        "choices": [],
+        "alternatives": [],
+        "not_yet_known": True,
+    }
+
+
+def _waiting_item(g):
+    """The first item that waits for its reason: it holds the id of its parent (`waits_for_id`) and has no live link; None when none waits."""
+    for item in sorted(g.views.values(), key=lambda v: v["id"]):
+        parent = g.views.get(item.get("waits_for_id") or "")
+        if (
+            parent
+            and not item.get("under")
+            and item["type"] != "Note"
+            and (item["type"] != "Goal" or (item.get("role") == "pillar" and parent.get("role") == "centre"))
+        ):  # GR44: a pillar waits for the main goal only
+            return item, parent
+    return None
+
+
+def _nearest(g, goal_id):
+    """The nearest milestone (earliest date) under a goal, or None."""
+    milestones = g.of("Milestone", goal_id)
+    return min(
+        milestones,
+        key=lambda v: (str(v.get("target_date") or "9999"), g.rank.get(v["id"], (99, v["id"]))),
+        default=None,
+    )
+
+
+def _steps_not_known(g, goal_id):
+    """GR39: the person said `not yet known` for the steps of the nearest milestone under this goal (the Note that answered 5.6 wrote it)."""
+    near = _nearest(g, goal_id) if goal_id else None
+    return bool(near) and "steps" in near.get("not_yet_known", ())
+
+
+def _nearest_milestone_short(g):
+    """GR39: the starting pillar's nearest milestone (earliest date) when it has fewer open Steps under it (its own, or its quests') than its daily number (1 when absent) and its steps were not said to be not yet known; else None."""
+    start = g.first_goal()
+    if not start:
+        return None
+    near = _nearest(g, start["id"])
+    if not near:
+        return None
+    quests = {v["id"] for v in g.of("Quest", near["id"])}
+    steps = [v for v in g.views.values() if v["type"] == "Step" and v.get("under") in {near["id"], *quests}]
+    if "steps" in near.get("not_yet_known", ()) or len(steps) >= (near.get("daily_target") or 1):
+        return None
+    return near
 
 
 def _old_main_goal(g, goal):
@@ -411,7 +478,9 @@ def _plain(value, month=False):
 
 
 def _node_out(view, g, needs):
-    parent = g.views.get(view["under"])
+    parent = g.views.get(
+        view["under"] or view.get("waits_for_id")
+    )  # GR39: an item waiting for its reason is still listed under its goal
     return {
         "id": view["id"],
         "type": view["type"],
@@ -449,7 +518,7 @@ def _empty(rows, nodes, g):
 
 
 # ---------------------------------------------------------------- the pick
-def _state(query, g, guide, settings, today, focus):
+def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-bottom pick of the next question; splitting it would scatter the order the rules run in
     """`focus` is a Goal id: `next` is then that goal's own breakdown (its block and routine questions), the key `Break this goal down`."""
     index = {
         x["id"]: x
@@ -471,19 +540,39 @@ def _state(query, g, guide, settings, today, focus):
                 read[goal_id] = [r for r in rows_for(None) if r["scope"] != "live_goal"] + about
         return read[goal_id]
 
+    short = (  # GR39: the starting pillar's nearest milestone needs its few-minute steps (5.6) before the setup finishes
+        None if focus or settings.get("setup_complete_on") or "5.6" not in index else _nearest_milestone_short(g)
+    )
+
     def asks(
         part, goal
     ):  # the open questions of `part` for `goal`, one per node and field: (question, node, field, required)
         seen = set()
+        asked_steps = False
         for r in rows_for((goal or {}).get("id") or given["first"]):
+            if (
+                r["question"] == "5.6"
+                and r["target"] is None
+                and _steps_not_known(g, (goal or {}).get("id") or given["first"])
+            ):
+                continue  # GR39: the person said their steps are not yet known
             if r["part"] == part["id"] and (r["target"], r["field"]) not in seen:
                 seen.add((r["target"], r["field"]))
+                asked_steps = asked_steps or (r["question"] == "5.6" and r["target"] is None)
                 yield (
                     index[r["question"]],
                     g.views.get(r["target"]) or (g.settings if r["target"] else None),
                     STORED_AS.get(r["field"], r["field"]),
                     r["required"],
                 )
+        if (
+            short
+            and not asked_steps
+            and goal
+            and goal["id"] == short["under"]
+            and any(x["id"] == "5.6" for x in part["questions"])
+        ):
+            yield index["5.6"], None, "title", True
 
     done = {}  # (part id, goal id) to its open questions
 
@@ -541,6 +630,9 @@ def _state(query, g, guide, settings, today, focus):
         found and found[0]["id"] in ("1.1w", "1.p") and not moved
     )  # in the first sitting the centre's own words come first (GR7)
     priority = None if focus or not g.centre or told_as_first or not reasonless else _reason(reasonless[0], g)
+    waiting = None if focus or not g.centre or told_as_first or priority else _waiting_item(g)  # GR39
+    if waiting:
+        priority = _item_reason(*waiting, g)
     required = required or (settings.get("setup_complete_on") is None and lacking is not None)
     g.asked = found[0]["id"] if found and not priority else None  # the question `next` poses, for the server only
     g.asked_part = found[4]["id"] if found and not priority else None
@@ -550,6 +642,8 @@ def _state(query, g, guide, settings, today, focus):
         and found[0].get("when_value") == ""
         else {"id": found[1]["id"], "field": found[2], "question": found[0]["id"], "unknown": True}  # GR37: a later Step's date, not yet known
         if found and not priority and found[1] and found[1].get("type") == "Step" and found[2] == "due_date" and found[0].get("accepts_not_yet_known")
+        else {"id": short["id"], "field": "steps", "question": "5.6", "unknown": True}  # GR39: the nearest milestone's steps, not yet known
+        if short and not priority and found and found[0]["id"] == "5.6" and found[1] is None
         else None
     )  # fmt: skip
     nxt = (
@@ -559,6 +653,8 @@ def _state(query, g, guide, settings, today, focus):
         if lacking and not settings.get("setup_complete_on") and not focus
         else None
     )
+    if short and nxt and not priority and found and found[0]["id"] == "5.6" and found[1] is None:
+        nxt = {**nxt, "save": {**nxt["save"], "under": short["id"]}}  # the nearest milestone, not the first one saved
     return {
         "next": priority or nxt,
         "also_open": [t for t in opened if t != found[4]["title"]] if found else [],
@@ -711,6 +807,9 @@ def asked_question(query, ctx):
     return asked_note_question(query, ctx)[0]
 
 
+KEPT_FOR_LATER = "I've kept that for after your setup; it's in your notes. Back to your goal:"  # GR45: said in front of the question, in these words, when the person asked something tactical and the AI kept it as a Note
+
+
 def _waiting_proposals(query, ctx, out):
     """GR32: what the person agreed to earlier and an AI proposed: offered back once, while the first sitting is open."""
     if not out["left"] or ctx.settings.get("proposals_offered_on"):
@@ -724,6 +823,11 @@ def _heard_first(query, ctx, out):
     if out["next"] is None:
         return [], {}
     today, lines, said = ctx.today().isoformat(), [], {}
+    if ctx.settings.get(
+        "kept_for_later_note"
+    ):  # GR45: the Note kept for later; said once, when the next question is answered
+        lines.append(KEPT_FOR_LATER)
+        said["kept_for_later_note"] = ""
     waiting = _waiting_proposals(query, ctx, out)
     if waiting:
         lines.append(WAITING_PROPOSALS.format(n=waiting))
@@ -742,9 +846,10 @@ def _answers_the_question(next_step, body, unknown):
 
 
 def heard_by_answer(query, ctx, body):
-    """GR34: the Settings properties to record as said when the AI's save `body` answers the question that carried a line: `{}` when none did."""
-    if ctx.settings.get("proposals_offered_on") or not any(
-        r["props"].get("status") == "waiting" for r in query(q.LIST_PROPOSALS)
+    """GR34: the Settings properties to record as said when the AI's save `body` answers the question that carried a line: `{}` when none did. GR45: the line that says a Note was kept for later is one of them."""
+    if not ctx.settings.get("kept_for_later_note") and (
+        ctx.settings.get("proposals_offered_on")
+        or not any(r["props"].get("status") == "waiting" for r in query(q.LIST_PROPOSALS))
     ):
         return {}
     _nodes, _links, g, out = _compute(query, ctx, None)

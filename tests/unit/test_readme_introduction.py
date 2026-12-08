@@ -1,7 +1,7 @@
 """Decision 0018 and PRD amendment A-37 (Story 13.1): what the README's introduction says, checked as facts, not as sentences.
 
 The introduction is the README before `## How it uses Relate`: the title, the For judges block and the `## Use case` section. The writer's wording is free; what is pinned is the headline (the owner's
-choice, verbatim), that "who" names all three starting points, that "what" names the centre goal, the eight related goals and
+choice, verbatim), that "who" names all three starting points, that "what" names the centre goal, the eight pillars and
 Milestones, Quests and Habits, that a not-for line exists, that no word of the glossary's "Never used for it" column is in the
 README or CREDITS.md, and the glossary's "Square" entry. Each pattern has a good and a bad sample sentence below it, so a pattern
 that matches everything (or nothing) cannot let the check pass.
@@ -103,10 +103,10 @@ def test_who_it_is_for_names_the_three_starting_points():
 # ------------------------------------------------------------------------------------------------------------- (c) what
 
 
-def test_what_it_does_names_the_centre_goal_the_eight_related_goals_and_milestones_quests_habits():
+def test_what_it_does_names_the_centre_goal_the_eight_pillars_and_milestones_quests_habits():
     what = paragraph(r"What")
     assert re.search(r"centre goal", what), what
-    assert re.search(r"(eight|\b8\b) related goals", what), what
+    assert re.search(r"(eight|\b8\b) pillars", what), what
     for word in ("Milestones", "Quests", "Habits"):
         assert word in what, f"'{word}' is not in the 'what' paragraph:\n{what}"
 

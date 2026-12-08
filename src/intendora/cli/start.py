@@ -139,13 +139,13 @@ def _public_base_of(args):
 
 
 def _store_to_serve(args, folder):
-    """(the store folder to serve, None), or (None, the exit code of a refusal). The demo is a fresh, date-moved copy of the Ohtani chart."""
+    """(the store folder to serve, None), or (None, the exit code of a refusal). The demo is a fresh, date-moved copy of Doug's grid."""
     if not args.demo:
         return folder / "store", None
     from intendora import demo as demo_mod
 
     try:
-        return demo_mod.make_copy("ohtani", demo_mod.today_for("ohtani"), folder), None
+        return demo_mod.make_copy("doug", demo_mod.today_for("doug"), folder), None
     except ValueError as e:
         return None, _refuse_text("bad_today", e)
     except FileNotFoundError as e:
@@ -226,7 +226,7 @@ def _serve_until_stopped(app, args, folder, store_path, ports):
             if ports.own_signin is not None
             else {}
         )
-        demo = {"demo": "ohtani", "demo_var": folder} if args.demo else {}
+        demo = {"demo": "doug", "demo_var": folder} if args.demo else {}
         app.serve(
             str(store_path), "127.0.0.1", ports.port, "Intendora", [], [], None, announce=False,
             page_socket=ports.held, public_socket=ports.public_held, **demo, **extra,

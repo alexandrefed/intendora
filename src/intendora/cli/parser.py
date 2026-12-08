@@ -178,14 +178,12 @@ def build_parser():
     p = sub.add_parser("service", description="the service the questions installed (`service --remove` takes it away)")
     p.add_argument("--remove", action="store_true", required=True, help="stop the service and delete its file")
     p.set_defaults(run=service_command)
-    p = sub.add_parser(
-        "demo", description="run a copy of a demo chart with its dates moved to today (for a first look)"
-    )
+    p = sub.add_parser("demo", description="run a copy of a demo grid with its dates moved to today (for a first look)")
     p.add_argument(
         "--grid",
-        choices=("build", "ohtani"),
+        choices=("build", "doug"),
         default=None,
-        help="the chart to show, build or ohtani; without it the browser opens the entry screen, which starts on build",
+        help="the grid to show, build or doug; without it the browser opens the entry screen, which starts on build",
     )
     p.add_argument(
         "--port",

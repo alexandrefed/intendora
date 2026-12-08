@@ -8,14 +8,14 @@ How the entry is reached (the service checks pin the rest, see tests/service/tes
 
 DOM contract the builder implements (the test relies on exactly these; wording from the app-face mock-up, view "Demo entry"):
   * A heading reading `Choose how to start`.
-  * Three choices, each an element carrying `data-id` = `blank`, `build`, `ohtani`. The two demos are each an interactive element
+  * Three choices, each an element carrying `data-id` = `blank`, `build`, `doug`. The two demos are each an interactive element
     (a button, or a link) or contain one; the blank start is likewise. Reading order (top to bottom, then left to right) puts
-    `build` before `ohtani`; `blank` may sit anywhere.
-  * `build` holds `Building Intendora`, `Demo data`, `Open this demo` and `The events in it are synthetic.`; `ohtani` holds
-    `Ohtani’s 2010 chart` (typographic apostrophe), `Demo data`, `Open this demo`, `An illustrative reconstruction of Shohei
-    Ohtani’s 2010 chart.` and `The events in it are synthetic.`; `blank` holds `Blank start` and no `Demo data`, no `Open this demo`.
+    `build` before `doug`; `blank` may sit anywhere.
+  * `build` holds `Building Intendora`, `Demo data`, `Open this demo` and `The events in it are synthetic.`; `doug` holds
+    `Doug’s grid` (typographic apostrophe), `Demo data`, `Open this demo`, `An invented person, Doug, a claims
+    adjuster shipping his first paid app.` and `The events in it are synthetic.`; `blank` holds `Blank start` and no `Demo data`, no `Open this demo`.
   * Every choice's interactive element is at least 44 by 44 px at 390 and at 1280 wide; the page does not scroll sideways at 390.
-  * Tab reaches the build choice and then the ohtani choice; Enter on a focused choice chooses it.
+  * Tab reaches the build choice and then the doug choice; Enter on a focused choice chooses it.
   * Choosing a demo lands on `/`, whose centre square (`data-cell="5-5"`) is that grid's centre goal (`data-node`).
 Fixture: a real `intendora demo --no-browser` child process, a fresh copy in a temporary folder.
 """
@@ -42,18 +42,18 @@ def at_the_root(url):
 
 
 VIEWPORTS = {"phone": (390, 844), "desktop": (1280, 800)}
-CENTRE = {"build": "g-released", "ohtani": "g-first-pick"}
+CENTRE = {"build": "g-released", "doug": "ship-my-estimate-checker"}
 TEXT = {
     "heading": "Choose how to start",
     "build": ["Building Intendora", "Demo data", "Open this demo", "The events in it are synthetic."],
-    "ohtani": [
-        "Ohtani’s 2010 chart",
+    "doug": [
+        "Doug’s grid",
         "Demo data",
         "Open this demo",
-        "An illustrative reconstruction of Shohei Ohtani’s 2010 chart.",
+        "An invented person, Doug, a claims adjuster shipping his first paid app.",
         "The events in it are synthetic.",
     ],
-    "blank": ["Blank start"],
+    "blank": ["Try the questions", "not kept", "intendora"],
 }
 
 
@@ -102,7 +102,7 @@ def at_centre(page):
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_entry_offers_the_build_grid_first_and_ohtanis_chart_second_in_the_story_words(browser, base_url, viewport):
+def test_the_entry_offers_the_build_grid_first_and_dougs_grid_second_in_the_story_words(browser, base_url, viewport):
     context, page, problems = open_entry(browser, base_url, viewport)
     try:
         assert page.get_by_role("heading", name=TEXT["heading"]).count() == 1
@@ -119,10 +119,10 @@ def test_the_entry_offers_the_build_grid_first_and_ohtanis_chart_second_in_the_s
             "Demo data" not in page.locator('[data-id="blank"]').first.inner_text()
         )  # must-refuse beside the two tagged ones
         assert "Open this demo" not in page.locator('[data-id="blank"]').first.inner_text()
-        box = {k: page.locator(f'[data-id="{k}"]').first.bounding_box() for k in ("build", "ohtani")}
-        assert (round(box["build"]["y"]), box["build"]["x"]) < (round(box["ohtani"]["y"]), box["ohtani"]["x"]), box
+        box = {k: page.locator(f'[data-id="{k}"]').first.bounding_box() for k in ("build", "doug")}
+        assert (round(box["build"]["y"]), box["build"]["x"]) < (round(box["doug"]["y"]), box["doug"]["x"]), box
         if viewport == "phone":  # stacked: the build grid is above, the page does not scroll sideways
-            assert box["build"]["y"] < box["ohtani"]["y"]
+            assert box["build"]["y"] < box["doug"]["y"]
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert problems == []
     finally:
@@ -133,7 +133,7 @@ def test_the_entry_offers_the_build_grid_first_and_ohtanis_chart_second_in_the_s
 def test_every_choice_is_a_control_of_at_least_44_px(browser, base_url, viewport):
     context, page, _ = open_entry(browser, base_url, viewport)
     try:
-        for key in ("blank", "build", "ohtani"):
+        for key in ("blank", "build", "doug"):
             el = control(page, key)
             assert el.count() == 1, f"{key} has no button or link"
             box = el.bounding_box()
@@ -143,7 +143,7 @@ def test_every_choice_is_a_control_of_at_least_44_px(browser, base_url, viewport
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_keyboard_reaches_the_build_choice_before_ohtanis(browser, base_url, viewport):
+def test_the_keyboard_reaches_the_build_choice_before_dougs(browser, base_url, viewport):
     context, page, _ = open_entry(browser, base_url, viewport)
     try:
         seen = []
@@ -154,14 +154,14 @@ def test_the_keyboard_reaches_the_build_choice_before_ohtanis(browser, base_url,
             )
             if key and key not in seen:
                 seen.append(key)
-        assert "build" in seen and "ohtani" in seen, seen
-        assert seen.index("build") < seen.index("ohtani"), seen
+        assert "build" in seen and "doug" in seen, seen
+        assert seen.index("build") < seen.index("doug"), seen
     finally:
         context.close()
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_choosing_the_build_grid_opens_it_and_choosing_ohtani_after_it_switches(browser, base_url, viewport):
+def test_choosing_the_build_grid_opens_it_and_choosing_doug_after_it_switches(browser, base_url, viewport):
     context, page, problems = open_entry(browser, base_url, viewport)
     try:
         control(page, "build").click()
@@ -171,34 +171,34 @@ def test_choosing_the_build_grid_opens_it_and_choosing_ohtani_after_it_switches(
         page.goto(
             base_url + "/demo", wait_until="load"
         )  # back to the entry by its own address: the choice is not final
-        control(page, "ohtani").click()
+        control(page, "doug").click()
         page.wait_for_url(at_the_root, timeout=10000)
         page.locator('[data-cell="5-5"][data-node]').wait_for(timeout=5000)
-        assert at_centre(page) == CENTRE["ohtani"], "the second choice must replace the first"
+        assert at_centre(page) == CENTRE["doug"], "the second choice must replace the first"
         assert problems == []
     finally:
         context.close()
 
 
-def test_enter_on_the_focused_ohtani_choice_chooses_it(browser, base_url):
+def test_enter_on_the_focused_doug_choice_chooses_it(browser, base_url):
     context, page, _ = open_entry(browser, base_url, "desktop")
     try:
         control(page, "build").focus()
         page.keyboard.press("Tab")
-        for _ in range(6):  # walk on until the ohtani choice holds the focus (the blank start may sit between)
+        for _ in range(6):  # walk on until the doug choice holds the focus (the blank start may sit between)
             if (
                 page.evaluate(
                     "(document.activeElement.closest('[data-id]') || {getAttribute: () => null}).getAttribute('data-id')"
                 )
-                == "ohtani"
+                == "doug"
             ):
                 break
             page.keyboard.press("Tab")
         else:
-            pytest.fail("the keyboard never reached the ohtani choice after the build choice")
+            pytest.fail("the keyboard never reached the doug choice after the build choice")
         page.keyboard.press("Enter")
         page.wait_for_url(at_the_root, timeout=10000)
         page.locator('[data-cell="5-5"][data-node]').wait_for(timeout=5000)
-        assert at_centre(page) == CENTRE["ohtani"]
+        assert at_centre(page) == CENTRE["doug"]
     finally:
         context.close()

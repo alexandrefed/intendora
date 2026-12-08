@@ -1,6 +1,6 @@
 // The one place that sends a write. It adds the phone contract's header when the page carries the token, gives each
 // write its own idempotency key, and turns every way a write can fail into one plain shape: {ok: false, message}.
-export const OFFLINE = "Server unavailable. Showing your last saved view. Changes are unavailable.";
+export const OFFLINE = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then.";
 // The worker marks a read it answered from the copy it kept, when the server could not be reached.
 const KEPT = "X-Intendora-Kept";
 const UNSAVED = "That did not save. Try again.";

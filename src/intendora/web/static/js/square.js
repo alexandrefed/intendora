@@ -40,6 +40,7 @@ export function readTheme() {
     panel: tok("surface-panel"),
     ink: tok("square-text"),
     goalText: tok("goal-default-text"),
+    emptyLine: tok("square-empty-line"),
   };
 }
 
@@ -52,6 +53,7 @@ const SHEET = {
 };
 const KEY_SIDE = 0.22;
 const KEY_LOW_OPACITY = 0.75;
+const EMPTY_LINE_OPACITY = 0.35;
 
 export function applyDerived(theme, root = document.documentElement) {
   const set = SHEET[theme.dark ? "dark" : "light"];
@@ -62,6 +64,7 @@ export function applyDerived(theme, root = document.documentElement) {
   put("--key-green", theme.end);
   put("--key-green-side", mix(theme.end, BLACK, KEY_SIDE));
   put("--key-low", withAlpha(theme.panel, KEY_LOW_OPACITY));
+  if (/^#[0-9a-fA-F]{6}$/.test(theme.emptyLine || "")) put("--square-empty-line-soft", withAlpha(theme.emptyLine, EMPTY_LINE_OPACITY)); // an empty square's contour is faint (GR40)
 }
 
 export function face(theme, priority, level) {

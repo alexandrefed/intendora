@@ -52,9 +52,12 @@ def test_two_later_goals_after_the_same_goal_are_both_kept(world):
     assert world.ai(one)["ok"] and world.ai(two)["ok"]
 
 
-def test_a_blank_reason_is_refused(world):
-    centre(world)
-    refusal_of(world.ai, {"type": "Goal", "fields": {"title": "Ring goal", "role": "pillar"}, "reason": "   "})
+def test_a_blank_reason_is_no_reason_and_the_pillar_waits_for_it(world):
+    """GR44: a blank reason is the person's skip: the pillar is saved, unlinked, and waits for its reason (it was refused before)."""
+    centre_id = centre(world)
+    saved = world.ai({"type": "Goal", "fields": {"title": "Ring goal", "role": "pillar"}, "reason": "   "})
+    node = world.node(saved["result"]["node"]["id"])
+    assert node["waits_for_id"] == centre_id
 
 
 def test_a_taken_square_names_the_free_ones(world):

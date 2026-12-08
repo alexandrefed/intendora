@@ -614,7 +614,7 @@ EXPECTED = {
         'Intendora</title><style/></head><body><main><div class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on this '
         "phone</h1><p>Intendora runs on your computer. To open it here, ask it for a "
-        "one-time code; the code appears in the terminal where Intendora runs.</p><form "
+        "one-time code; the code shows on your Intendora page on that computer, or in its terminal.</p><form "
         'method="post" action="/signin"><input type="hidden" name="csrf_token" '
         'value="<token1>"><input type="hidden" name="action" value="start"><div '
         'class="keys"><button class="go" type="submit">Show a code on my '
@@ -641,8 +641,8 @@ EXPECTED = {
         'class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora '
         "on this phone</h1><p>Intendora runs on your computer. To open it "
-        "here, ask it for a one-time code; the code appears in the terminal "
-        'where Intendora runs.</p><form method="post" '
+        "here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" '
         'action="/signin"><input type="hidden" name="csrf_token" '
         'value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" '
@@ -691,8 +691,8 @@ EXPECTED = {
         'class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on '
         "this phone</h1><p>Intendora runs on your computer. To open it here, ask "
-        "it for a one-time code; the code appears in the terminal where Intendora "
-        'runs.</p><form method="post" action="/signin"><input type="hidden" '
+        "it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input type="hidden" '
         'name="csrf_token" value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" type="submit">Show a '
         "code on my computer</button></div></form></main></body></html>",
@@ -718,8 +718,8 @@ EXPECTED = {
         'in to Intendora</title><style/></head><body><main><div class="brand"><span '
         'class="mark" aria-hidden="true"></span>Intendora</div><h1>Sign in to '
         "Intendora on this phone</h1><p>Intendora runs on your computer. To open it "
-        "here, ask it for a one-time code; the code appears in the terminal where "
-        'Intendora runs.</p><form method="post" action="/signin"><input '
+        "here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input '
         'type="hidden" name="csrf_token" value="<token1>"><input type="hidden" '
         'name="action" value="start"><div class="keys"><button class="go" '
         'type="submit">Show a code on my '
@@ -1418,8 +1418,8 @@ EXPECTED = {
         'Intendora</title><style/></head><body><main><div class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on this phone</h1><p '
         'class="note">That code no longer works. Ask for a new one.</p><p>Intendora runs on your '
-        "computer. To open it here, ask it for a one-time code; the code appears in the terminal "
-        'where Intendora runs.</p><form method="post" action="/signin"><input type="hidden" '
+        "computer. To open it here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input type="hidden" '
         'name="csrf_token" value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" type="submit">Show a code on my '
         "computer</button></div></form></main></body></html>",
@@ -1448,8 +1448,8 @@ EXPECTED = {
         'Intendora</title><style/></head><body><main><div class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on this phone</h1><p '
         'class="note">That code no longer works. Ask for a new one.</p><p>Intendora runs on '
-        "your computer. To open it here, ask it for a one-time code; the code appears in the "
-        'terminal where Intendora runs.</p><form method="post" action="/signin"><input '
+        "your computer. To open it here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input '
         'type="hidden" name="csrf_token" value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" type="submit">Show a code on my '
         "computer</button></div></form></main></body></html>",
@@ -1474,8 +1474,8 @@ EXPECTED = {
         'Intendora</title><style/></head><body><main><div class="brand"><span class="mark" '
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on this phone</h1><p '
         'class="note">That code no longer works. Ask for a new one.</p><p>Intendora runs on your '
-        "computer. To open it here, ask it for a one-time code; the code appears in the terminal "
-        'where Intendora runs.</p><form method="post" action="/signin"><input type="hidden" '
+        "computer. To open it here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input type="hidden" '
         'name="csrf_token" value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" type="submit">Show a code on my '
         "computer</button></div></form></main></body></html>",
@@ -1506,8 +1506,8 @@ EXPECTED = {
         'Intendora on this phone</h1><p class="note">Ten phones are signed in '
         "already. On your computer, run `intendora phones` to sign one "
         "out.</p><p>Intendora runs on your computer. To open it here, ask it for a "
-        "one-time code; the code appears in the terminal where Intendora "
-        'runs.</p><form method="post" action="/signin"><input type="hidden" '
+        "one-time code; the code shows on your Intendora page on that computer, or in its terminal."
+        '</p><form method="post" action="/signin"><input type="hidden" '
         'name="csrf_token" value="<token1>"><input type="hidden" name="action" '
         'value="start"><div class="keys"><button class="go" type="submit">Show a '
         "code on my computer</button></div></form></main></body></html>",
@@ -1566,7 +1566,7 @@ EXPECTED = {
         'aria-hidden="true"></span>Intendora</div><h1>Sign in to Intendora on this '
         'phone</h1><p class="note">That code no longer works. Ask for a new '
         "one.</p><p>Intendora runs on your computer. To open it here, ask it for a one-time "
-        'code; the code appears in the terminal where Intendora runs.</p><form method="post" '
+        'code; the code shows on your Intendora page on that computer, or in its terminal.</p><form method="post" '
         'action="/signin"><input type="hidden" name="csrf_token" value="<token1>"><input '
         'type="hidden" name="action" value="start"><div class="keys"><button class="go" '
         'type="submit">Show a code on my computer</button></div></form></main></body></html>',

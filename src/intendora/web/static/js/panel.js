@@ -92,12 +92,9 @@ export function writeFor(action, node) {
   return null;
 }
 
-// `opts.hide` leaves keys out (a Goal's panel opened from inside its own 3x3 has no `Open block`).
-export function buildPanel(node, onAction, opts = {}) {
-  const hide = new Set(opts.hide || []);
-  const root = document.createElement("div");
-  root.className = "panel";
-
+// The head of a panel: the square's own small picture, its title, its type and where it stands today. `titleId` names the title for the
+// sheet's `aria-labelledby`; the desktop's "Suggested next" card builds the same head and passes none.
+export function panelHead(node, titleId = null) {
   const who = document.createElement("div");
   who.className = "who";
   const mini = document.createElement("div");
@@ -107,7 +104,7 @@ export function buildPanel(node, onAction, opts = {}) {
   mini.removeAttribute("aria-label");
   const words = document.createElement("div");
   const h = document.createElement("h3");
-  h.id = "sheet-title";
+  if (titleId) h.id = titleId;
   h.textContent = node.title;
   const p = document.createElement("p");
   p.textContent = TYPE_WORD[node.type] || cap(node.type);
@@ -117,6 +114,29 @@ export function buildPanel(node, onAction, opts = {}) {
   status.textContent = statusOf(node);
   words.append(h, p, status);
   who.append(mini, words);
+  return { who, title: h };
+}
+
+// The panel's primary key for a square: the green `Done` (or `Done next step`, `Done, Evening`) that asks the page to write one event.
+export function doneKey(node, onAction) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.dataset.action = "done";
+  btn.className = "done";
+  btn.textContent = doneWord(node);
+  press(btn);
+  const body = writeFor("done", node);
+  if (body && onAction) btn.addEventListener("click", () => onAction("done", body));
+  return btn;
+}
+
+// `opts.hide` leaves keys out (a Goal's panel opened from inside its own 3x3 has no `Open block`).
+export function buildPanel(node, onAction, opts = {}) {
+  const hide = new Set(opts.hide || []);
+  const root = document.createElement("div");
+  root.className = "panel";
+
+  const { who, title: h } = panelHead(node, "sheet-title");
   root.append(who);
   // A refusal of a key's write shows here, near the finger, and never at the top of the page.
   const problem = document.createElement("p");

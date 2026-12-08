@@ -237,6 +237,10 @@ def check_9_habit_has_a_goal(snap):
     for n in snap.nodes:
         if n["type"] != "Habit":
             continue
+        if (
+            by_id.get(n.get("waits_for_id")) is not None
+        ):  # GR39: saved without its reason, it waits unlinked for it under the goal it names
+            continue
         parents = [by_id.get(p) for p in snap.parent_of(n["id"])]
         if not [p for p in parents if p is not None and p["type"] in ("Goal", "Milestone")]:
             raise Violation(9, f"the Habit {n['id']!r} has no goal by id (parents {snap.parent_of(n['id'])!r})")
@@ -261,7 +265,9 @@ def check_13_named_steps_saved(snap, named):
                 13,
                 f"the person named the {item['type']} {item['title']!r} and the store holds none by the end of the turn",
             )
-        if not any(snap.parent_of(n["id"]) for n in found):
+        if not any(
+            snap.parent_of(n["id"]) or n.get("waits_for_id") for n in found
+        ):  # GR39: saved without its reason it waits, unlinked, for the goal it names
             raise Violation(13, f"the {item['type']} {item['title']!r} was saved with no goal above it")
 
 
@@ -300,6 +306,10 @@ def part_of_say(say, order):
 
 def check_15_part_never_moves_back(farthest, say, order):
     """The part asked never goes back in the guide's order (`order`: the first sitting's part titles, in the guide's order). Returns the farthest part reached; the caller resets it to None at a centre change (a re-ask)."""
+    if (
+        "For the nearest milestone:" in (say or "")
+    ):  # GR39: asked again whenever another milestone becomes the nearest, and the step it brings is dated in the same part: the walk of the parts starts over
+        return None
     part = part_of_say(say, order)
     if part is None:
         return farthest
@@ -345,6 +355,74 @@ def check_18_other_goals_asked(question_answered, snap, finished):
         raise Violation(18, "the read says finished and the person was never asked whether there are other goals")
 
 
+def check_20_no_item_linked_without_a_reason(snap, finished):
+    """GR39, GR44 and GR45: when the setup is finished, no pillar is linked to the main goal and no Milestone, Step, Quest or Habit is linked under the main goal, a pillar or a milestone without the person's reason (or their `not yet known`): saved without one it stood unlinked, and the question asked how it helps until it was answered. The system's own review Habits carry the system's reason."""
+    if not finished:
+        return
+    by_id = snap.by_id()
+    for link in snap.links:
+        child, parent = by_id.get(link["from"]), by_id.get(link["to"])
+        if not child or not parent or link["kind"] != "SUPPORTS" or link.get("ended_at"):
+            continue
+        if (
+            child["type"] == "Goal" and child.get("role") == "pillar" and parent.get("role") == "centre"
+        ):  # GR44: a pillar is linked to the main goal only with the person's reason, or their `not yet known`
+            if link.get("reason_source") == "not_asked" or not str(link.get("reason") or "").strip():
+                raise Violation(
+                    20,
+                    f"the setup is finished and the pillar {child['id']!r} is linked to the main goal with no reason of the person's",
+                )
+            continue
+        if child["type"] not in ("Milestone", "Step", "Quest", "Habit"):
+            continue
+        if (
+            parent["type"] != "Milestone"
+            and parent.get("role") != "pillar"
+            and not (parent.get("role") == "centre" and child["type"] != "Habit")
+        ):  # GR45: the main goal too, except for a Habit (the goal's own routine)
+            continue
+        if parent.get(
+            "was_centre"
+        ):  # it was the main goal when the item was saved under it: a change of main goal made it a pillar after
+            continue
+        if link.get("reason_source") == "not_asked" or not str(link.get("reason") or "").strip():
+            raise Violation(
+                20,
+                f"the setup is finished and the {child['type']} {child['id']!r} is linked under {parent['id']!r} with no reason of the person's",
+            )
+    waiting = [n["id"] for n in snap.nodes if n.get("waits_for_id") and not snap.parent_of(n["id"])]
+    if waiting:
+        raise Violation(20, f"the setup is finished and {waiting[0]!r} still waits for the reason that links it")
+
+
+def check_21_nearest_milestone_has_its_steps(snap, settings, finished):
+    """GR39: when the setup is finished, the starting pillar's nearest milestone (earliest date) has at least as many Steps under it, its own or its quests', as its daily number (1 when absent), or its steps were said to be not yet known."""
+    if not finished:
+        return
+    by_id = snap.by_id()
+    start = settings.get("start_goal")
+    if (
+        start not in by_id or by_id[start].get("role") != "pillar"
+    ):  # a start goal that is no longer a pillar (the main goal changed): the setup falls back to another pillar, which the walk does not follow
+        return
+    under = {}
+    for link in snap.links:
+        if link["kind"] == "SUPPORTS" and not link.get("ended_at"):
+            under.setdefault(link["to"], []).append(link["from"])
+    milestones = [by_id[i] for i in under.get(start, []) if by_id[i]["type"] == "Milestone"]
+    if not milestones:
+        return
+    near = min(milestones, key=lambda n: (str(n.get("target_date") or "9999"), n["id"]))
+    kids = under.get(near["id"], [])
+    quests = [i for i in kids if by_id[i]["type"] == "Quest"]
+    steps = [i for i in [*kids, *(k for q in quests for k in under.get(q, []))] if by_id[i]["type"] == "Step"]
+    if "steps" not in (near.get("not_yet_known") or []) and len(steps) < (near.get("daily_target") or 1):
+        raise Violation(
+            21,
+            f"the setup is finished and the nearest milestone {near['id']!r} has {len(steps)} steps, fewer than its daily number",
+        )
+
+
 def check_19_closing_words(start, finished, said_before):
     """GR33: the read that first says `finished` carries the closing words for the AI to say: the app's address to open on the phone and add to the home screen (or plainly that it is not known), and that other agents can connect. `said_before` is whether an earlier read already said them."""
     if not finished or said_before:
@@ -362,7 +440,8 @@ ALL = {
     5: check_5_saved_is_the_stored_node, 6: check_6_flags_on_the_centre, 7: check_7_agree, 8: check_8_no_code,
     9: check_9_habit_has_a_goal, 14: check_14_finished_means_complete, 15: check_15_part_never_moves_back,
     16: check_16_answered_not_asked_again, 17: check_17_the_answer_fits_what_next_asks,
-    18: check_18_other_goals_asked, 19: check_19_closing_words,
+    18: check_18_other_goals_asked, 19: check_19_closing_words, 20: check_20_no_item_linked_without_a_reason,
+    21: check_21_nearest_milestone_has_its_steps,
 }  # fmt: skip
 
 ID_LIKE = re.compile(r"^[a-z][a-z0-9-]{1,63}$")

@@ -24,7 +24,7 @@ from intendora.signin.phone import COOKIE, PAIR_COOKIE, PLAIN_COOKIE, PLAIN_PAIR
 
 NINETY_DAYS = 90 * 24 * 3600
 HEADING = "Sign in to Intendora on this phone"
-SENTENCE = "Intendora runs on your computer. To open it here, ask it for a one-time code; the code appears in the terminal where Intendora runs."
+SENTENCE = "Intendora runs on your computer. To open it here, ask it for a one-time code; the code shows on your Intendora page on that computer, or in its terminal."
 SMALL = "The code works once, for 10 minutes. You sign in once on this phone."
 CAP = "Ten phones are signed in already. On your computer, run `intendora phones` to sign one out."
 NO_LONGER = "That code no longer works. Ask for a new one."

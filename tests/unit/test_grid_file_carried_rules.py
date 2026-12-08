@@ -63,7 +63,7 @@ def supports(frm, to, position, rank=5):
 
 
 # ---------------------------------------------------------------- the real fixtures stay valid
-@pytest.mark.parametrize("name", ["demo", "build", "ohtani"])
+@pytest.mark.parametrize("name", ["demo", "build", "doug"])
 def test_each_real_fixture_has_no_problems(request, name):
     allowed(request.getfixturevalue(name))
 
@@ -178,8 +178,8 @@ def test_live_on_the_centre_is_accepted(demo, value):
     allowed(demo)
 
 
-def test_live_stays_accepted_on_the_related_goals_of_the_fixtures(demo, build, ohtani):
-    for d in (demo, build, ohtani):
+def test_live_stays_accepted_on_the_related_goals_of_the_fixtures(demo, build):
+    for d in (demo, build):
         centre = next(n["id"] for n in d["nodes"] if n.get("centre"))
         related = {x["from"] for x in d["links"] if x["type"] == "SUPPORTS" and x["to"] == centre}
         live_goals = [n["id"] for n in d["nodes"] if n["type"] == "Goal" and "live" in n and not n.get("centre")]

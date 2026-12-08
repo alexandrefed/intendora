@@ -1,0 +1,4 @@
+/* The not-set-up line is laid over the top half of the notices band, so the grid never moves; the tap hint takes the bottom half beside it, and a notice (which fills the band) covers it as it covers the hint; it takes priority over the install line until the setup is finished. */
+.notices > .not-set-up { position: absolute; top: 0; left: 0; right: 0; height: 28px; margin: 0; padding: 0 10px; box-sizing: border-box; overflow: hidden; border-radius: 14px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.15; color: #f3eef4; background: rgba(32, 26, 38, 0.92); pointer-events: none; }
+.notices:has(.not-set-up) > .tap-hint { inset: auto 0 0 0; height: 20px; }
+.notices:has(.notice:not(:empty)) > .not-set-up { visibility: hidden; }

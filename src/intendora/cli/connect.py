@@ -348,9 +348,9 @@ def _claude_code_line(url, token, scoped=False):
 
 
 def _claude(exe, *args):
-    """Run `claude <args>` as an argument list (no shell); (exit code, first line of stderr)."""
+    """Run `claude <args>` as an argument list (no shell, no terminal input: Claude Code fails on a tty as stdin); (exit code, first line of stderr)."""
     try:
-        done = subprocess.run([exe, *args], capture_output=True, text=True, timeout=60)
+        done = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
     first = done.stderr.strip().splitlines()

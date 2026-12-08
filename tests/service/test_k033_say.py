@@ -163,6 +163,31 @@ def test_the_save_that_finishes_the_setup_carries_the_closing_words_and_records_
         world.close()
 
 
+def test_the_finishing_save_carries_the_closing_words_whatever_day_the_real_clock_shows(tmp_path):
+    """The save's answer is read on the save's own clock: a world dated months before the real now (never the same day, the real day always later) still finishes with the words."""
+    import random
+    from datetime import datetime
+
+    from support_g_world import TZ, Person, answer_next
+
+    world = World.open(tmp_path / "far-clock")
+    world.clock = datetime(2026, 3, 4, 10, 0, tzinfo=TZ)  # a fixed day in the past: the real today is always later
+    world.store.addresses = {"app": "https://intendora.example.org", "connector": None, "graph": str(world.store.path)}
+    rng, person = random.Random("k033-far"), Person(random.Random("k033-far"), "one_goal")
+    try:
+        carried = []
+        for _ in range(300):
+            if world.needs("page")["finished"]:
+                break
+            carried.append(answer_next(world, rng, person)["out"]["result"].get("start"))
+        words = [c for c in carried if c]
+        assert len(words) == 1 and carried[-1] == words[0] and AGENTS in words[0], (
+            "the finishing save carries the words"
+        )
+    finally:
+        world.close()
+
+
 def test_a_pillar_never_takes_a_date_or_a_finish_line_and_the_refusal_offers_a_milestone(world):
     first = at_the_breakdown(world)
     for field, value in (("test_of_done", "I am strong"), ("target_date", "2027-05")):

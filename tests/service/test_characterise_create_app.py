@@ -707,7 +707,7 @@ def an_app_that_is_no_demo_has_no_demo_route(tmp_path):
 
 @case
 def the_demo_names_its_grid(tmp_path):
-    return one(tmp_path, "GET", "/api/caller", build_kw={"demo": "ohtani"})
+    return one(tmp_path, "GET", "/api/caller", build_kw={"demo": "doug"})
 
 
 # ---------------------------------------------------------------- a routes package of its own
@@ -3400,7 +3400,7 @@ EXPECTED = {
             "keep": 30,
             "label": "Intendora",
             "demo": True,
-            "demo_grid": "ohtani",
+            "demo_grid": "doug",
             "own_signin": False,
             "phones": False,
             "public_address": None,

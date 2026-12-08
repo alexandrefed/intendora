@@ -1,11 +1,10 @@
 """Build-graph node c-demo-grids: the two public demo grids live in the app under `demo/`. Written by the tester.
 
-Files the builder creates (repo root, architecture section 15): `demo/build-grid.json`, `demo/ohtani-grid.json`.
-Left alone on purpose: `tests/fixtures/*`. (`src/intendora/demo/ohtani-grid.json` was removed in the step 8 fix: `start --demo` serves a copy of `demo/store-ohtani`.)
+Files the builder creates (repo root, architecture section 15): `demo/build-grid.json`, `demo/doug-grid.json`.
+Left alone on purpose: `tests/fixtures/*`. (`src/intendora/demo/doug-grid.json` was removed in the step 8 fix: `start --demo` serves a copy of `demo/store-doug`.)
 
 Derived choices:
-- Ohtani links carry `suggested:system`: the source file's own note says the titles come from the public chart and
-  the reasons are illustrations added for the demo, "not his words", so they are neither `person` nor `not_yet_known`.
+- Doug's links carry the source the real setup saved: `person` for the reasons he said, `suggested:system` for the two review Habits the app added.
 - STEP_OF links have no `reason_source` key in the model, so only SUPPORTS / REQUIRES / BLOCKS are required to carry one.
 """
 
@@ -21,8 +20,8 @@ from test_no_forbidden_words import FORBIDDEN, PRIVATE_PATTERNS
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEMO = ROOT / "demo"
 BUILD_FILE = DEMO / "build-grid.json"
-OHTANI_FILE = DEMO / "ohtani-grid.json"
-PACKAGED_OHTANI = ROOT / "src" / "intendora" / "demo" / "ohtani-grid.json"
+DOUG_FILE = DEMO / "doug-grid.json"
+PACKAGED_DOUG = ROOT / "src" / "intendora" / "demo" / "doug-grid.json"
 REASONED = ("SUPPORTS", "REQUIRES", "BLOCKS")
 # Internal names and places that must not reach a public file. Assembled so this file does not hold them whole.
 INTERNAL = {
@@ -77,7 +76,7 @@ def test_the_private_scan_flags_each_kind_and_passes_plain_words():
 
 
 # ---------------------------------------------------------------- the files are there and valid
-@pytest.mark.parametrize("path", [BUILD_FILE, OHTANI_FILE], ids=["build", "ohtani"])
+@pytest.mark.parametrize("path", [BUILD_FILE, DOUG_FILE], ids=["build", "doug"])
 def test_the_file_exists_and_intendora_check_accepts_it_with_exit_0(path):
     assert path.is_file(), f"{path.relative_to(ROOT)} is missing"
     done = run_check(path)
@@ -109,29 +108,31 @@ def test_the_build_grid_keeps_its_one_centre_and_its_step_links():
     assert sum(link["type"] == "STEP_OF" for link in data["links"]) >= 3  # must-allow: they need no reason_source
 
 
-# ---------------------------------------------------------------- the Ohtani grid
-def test_the_ohtani_centre_goal_is_his_public_one():
-    data = load(OHTANI_FILE)
+# ---------------------------------------------------------------- Doug's grid
+def test_doug_centre_goal_is_ten_paying_users_with_eight_pillars_under_it():
+    data = load(DOUG_FILE)
     centres = [n for n in data["nodes"] if n.get("centre")]
     assert len(centres) == 1 and centres[0]["type"] == "Goal"
-    title = centres[0]["title"].lower()
-    assert "8" in title and ("team" in title or "draft" in title), title
-    assert len(data["nodes"]) >= 76
+    assert centres[0]["title"] == "10 paying users"
+    pillars = [n for n in data["nodes"] if n.get("role") == "pillar"]
+    assert len(pillars) == 8 and len(data["nodes"]) == 16
 
 
-def test_every_ohtani_link_says_its_reason_is_the_systems_illustration_not_his_words():
-    data = load(OHTANI_FILE)
-    assert len([link for link in data["links"] if link["type"] in REASONED]) >= 74
-    assert wrong_sources(data, "suggested:system") == []  # refuses 'person' and a missing source alike
+def test_doug_links_carry_the_source_the_setup_saved_and_a_reason_each():
+    data = load(DOUG_FILE)
+    reasoned = [link for link in data["links"] if link["type"] in REASONED]
+    assert len(reasoned) == 15 and all(link["reason"].strip() for link in reasoned)
+    sources = sorted(link["reason_source"] for link in reasoned)
+    assert sources == ["person"] * 13 + ["suggested:system"] * 2
 
 
-def test_the_ohtani_grid_file_and_the_committed_ohtani_store_that_start_demo_serves_hold_the_same_chart():
-    # REWRITTEN (step 8 fix): `start --demo` no longer loads a packaged copy. It serves a copy of `demo/store-ohtani`, so the grid
-    # file and that store must hold the same chart (a third, drifting copy would be a finding again).
+def test_doug_grid_file_and_the_committed_doug_store_that_start_demo_serves_hold_the_same_grid():
+    # REWRITTEN (step 8 fix): `start --demo` no longer loads a packaged copy. It serves a copy of `demo/store-doug`, so the grid
+    # file and that store must hold the same grid (a third, drifting copy would be a finding again).
     from intendora.store import open_store
 
-    ours = load(OHTANI_FILE)
-    s = open_store(str(DEMO / "store-ohtani"), read_only=True)
+    ours = load(DOUG_FILE)
+    s = open_store(str(DEMO / "store-doug"), read_only=True)
     try:
         ids = sorted(r["i"] for r in s.query("MATCH (n:Node) RETURN n.id AS i"))
         links = sorted(
@@ -151,14 +152,14 @@ def test_start_demo_can_still_find_its_grid_where_the_copy_path_reads_it():
     # no packaged third copy any more (must-refuse: one source, review finding 3)
     from intendora import demo as demo_mod
 
-    assert (demo_mod.ROOT / "demo" / "ohtani-grid.json").is_file()
-    assert (demo_mod.ROOT / "demo" / "store-ohtani" / "manifest.json").is_file()
-    assert run_check(OHTANI_FILE).returncode == 0
-    assert not PACKAGED_OHTANI.exists(), "a packaged copy of the Ohtani grid is back"
+    assert (demo_mod.ROOT / "demo" / "doug-grid.json").is_file()
+    assert (demo_mod.ROOT / "demo" / "store-doug" / "manifest.json").is_file()
+    assert run_check(DOUG_FILE).returncode == 0
+    assert not PACKAGED_DOUG.exists(), "a packaged copy of Doug's grid is back"
 
 
 # ---------------------------------------------------------------- nothing private in a public file
-@pytest.mark.parametrize("path", [BUILD_FILE, OHTANI_FILE], ids=["build", "ohtani"])
+@pytest.mark.parametrize("path", [BUILD_FILE, DOUG_FILE], ids=["build", "doug"])
 def test_the_file_holds_no_forbidden_word_private_address_machine_task_or_internal_name(path):
     assert path.is_file(), f"{path.relative_to(ROOT)} is missing"
     assert hits(path.read_text("utf-8")) == []

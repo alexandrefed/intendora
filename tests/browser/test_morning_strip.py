@@ -19,10 +19,9 @@ DOM contract the builder implements (the tests rely on exactly these):
     and never inside it. It is absent from the DOM, or not displayed, when the header has no `morning_strip`.
   * It paints from the day already on the page and, once painted, sends ONE `note_shown` with `what: "morning_strip"` and no
     `targets`. Nothing else is sent by the page by itself: no polling.
-  * First line `#strip-first`: text `First today: <Suggested next title>. Even just: <its minimum>.` (the minimum comes with the day:
-    `header.morning_strip.first_today` = {node_id, title, minimum} of the suggested square, read from the embedded day, so the
-    page makes no request of its own to show the line) and a key `button[data-action="strip_done"]`
-    reading `Done`, which writes one `record_event` kind `done` for the suggested square.
+  * GR43 (direction C): the strip has no first line and no `strip_done` key. The first thing today is the Today Tray's raised key, with
+    its Done (`[data-tray] .is-next .done`, one `record_event` kind `done` for the suggested square) and its `Even just` line; see
+    test_first_screen_with_strip.py. The day still carries `header.morning_strip.first_today` (the page makes no request of its own).
   * The lines about yesterday are folded in `#strip-lines`, hidden until the one toggle
     `button[data-action="strip_lines"]` (with `aria-expanded`) is tapped. Inside, in this order: the yesterday list
     `#strip-yesterday` (heading `Anything from yesterday to mark?`, one `li` per square in `header.morning_strip.yesterday_open`
@@ -76,7 +75,6 @@ TUESDAY = datetime(2026, 12, 8, 10, 0, tzinfo=TZ)
 LAST_MINUTES = datetime(2026, 12, 9, 3, 59, tzinfo=TZ)  # still Tuesday's day: the 04:00 day start has not come
 NEXT_DAY = datetime(2026, 12, 9, 4, 30, tzinfo=TZ)  # Wednesday: h-prep had nothing due on Tuesday
 SUPPER, PREP = "h-cook-supper", "h-prep"
-SUPPER_FIRST = "First today: Cook supper. Even just: Boil an egg and eat it at the table."
 ASK_YESTERDAY = "Anything from yesterday to mark?"
 SLEEP = "How did you sleep? One line, or skip."
 WENT_WELL = "Yesterday, what went well, and why?"
@@ -302,7 +300,7 @@ def test_the_strip_shows_above_the_grid_and_never_over_it(browser, wide):
             c.close()
 
 
-def test_the_strip_opens_on_the_first_thing_with_done_and_folds_the_lines_about_yesterday(browser):
+def test_the_strip_folds_the_lines_about_yesterday_and_no_longer_carries_the_first_thing(browser):
     with service() as (url, _clock):
         c = Client(browser, url)
         try:
@@ -317,12 +315,11 @@ def test_the_strip_opens_on_the_first_thing_with_done_and_folds_the_lines_about_
             ] == [], (
                 "the first line must come with the day, not from a second read"
             )  # GR30: the page's one read of the sign-in code is not a read of the day
-            first = c.page.locator("#strip-first")
-            assert first.count() == 1 and first.is_visible()
-            text = " ".join(first.inner_text().split())
-            assert text.startswith(SUPPER_FIRST), text
-            done = c.page.locator('#strip-first button[data-action="strip_done"]')
-            assert done.count() == 1 and done.inner_text().strip() == "Done"
+            assert c.page.locator("#strip-first").count() == 0 and c.page.locator('#strip button[data-action="strip_done"]').count() == 0
+            assert "First today" not in c.strip_text()
+            raised = c.page.locator(f'[data-tray] [data-tray-node="{SUPPER}"].is-next')
+            assert raised.count() == 1, "the first thing today is the tray's raised key"
+            assert " ".join(raised.locator(".done").inner_text().split()) == "Done"
             # folded: none of the lines about yesterday is on view until the one tap
             assert not c.page.locator("#strip-lines").is_visible()
             assert ASK_YESTERDAY not in c.strip_text() and SLEEP not in c.strip_text()
@@ -349,14 +346,14 @@ def test_the_grid_is_painted_at_load_together_with_the_strip(browser):
             c.close()
 
 
-def test_the_done_in_the_first_line_writes_one_done_for_the_suggested_square_and_repaints_it(browser):
+def test_the_done_on_the_trays_raised_key_writes_one_done_for_the_suggested_square_and_repaints_it(browser):
     with service() as (url, _clock):
         c = Client(browser, url)
         try:
             c.wait_for_strip_note()
             c.mark_board()
             before = c.page.locator(f'.board [data-node="{SUPPER}"]').first.get_attribute("aria-label")
-            c.tap('#strip-first button[data-action="strip_done"]')
+            c.tap("[data-tray] .is-next .done")
             posts = c.wait_for_post("record_event")
             assert len(posts) == 1, "one tap on Done is one write"
             body = json.loads(posts[0].post_data)
@@ -704,7 +701,7 @@ def test_keys_are_at_least_44_px_and_nothing_scrolls_sideways_at_390(browser):
                     return [e.dataset.action || e.dataset.field, Math.round(r.width), Math.round(r.height)]; })"""
             )
             names = {k[0] for k in keys}
-            assert {"strip_done", "strip_lines", "done_yesterday", "skip_strip", "sleep"} <= names, names
+            assert {"strip_lines", "done_yesterday", "skip_strip", "sleep"} <= names, names
             small = [k for k in keys if k[1] < 44 or k[2] < 44]
             assert small == [], f"keys under 44 px: {small}"
             wide = c.page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")

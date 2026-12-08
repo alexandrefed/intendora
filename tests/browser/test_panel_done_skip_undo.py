@@ -34,7 +34,7 @@ DOM contract the builder implements (the tests rely on exactly these; the sheet 
   * When `<meta name="intendora-csrf">` is present the page sends its content as the `Intendora-CSRF` header on every write;
     when it is absent the header is not sent.
   * Failure words: a refusal shows its own message (`This Step is already done. Undo the last Done to change it.`); no
-    answer at all shows `Server unavailable. Showing your last saved view. Changes are unavailable.`; a server error with no
+    answer at all shows `Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then.`; a server error with no
     plain message shows no raw status, no `Recorded`; in all three the square is unchanged and nothing is called saved.
   * No polling: after a write's answer the page sends no request of its own (the patch is applied from the answer).
 """
@@ -71,7 +71,7 @@ REST_DAY = datetime(2026, 12, 8, 10, 0, tzinfo=TZ)  # h-prep rests (target 0, `p
 STEP, HABIT, SLOTS = "s-clean-out", "h-cook-supper", "h-prep"
 NOTICE = "Recorded. Undo"
 REFUSAL = "This Step is already done. Undo the last Done to change it."
-OFFLINE = "Server unavailable. Showing your last saved view. Changes are unavailable."
+OFFLINE = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then."
 KEPT_CLASSES = {"is-done", "flat", "goal", "milestone", "empty", "main", "sq"}
 
 OBSERVE = """

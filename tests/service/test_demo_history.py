@@ -2,7 +2,7 @@
 
 Interface fixed by these checks (derived from the plan, written by the tester):
 
-    python scripts/make_demo_events.py --grid build|ohtani --store <folder of a committed-format store>
+    python scripts/make_demo_events.py --grid build|doug --store <folder of a committed-format store>
 
     The generator that writes the demo history into one store, through the same record operation a tap uses, as the
     person's Dones (actor "person") with `via` "demo_generator" and the note "Synthetic demo history" (the architecture
@@ -37,7 +37,7 @@ HISTORY_KINDS = ("done", "skipped", "planned_today", "extra")
 LABEL = "synthetic demo history"
 BOOKKEEPING_VIA = ("loader", "day_start")
 TODAY = datetime.date(2030, 3, 15)
-NAMES = ["build", "ohtani"]
+NAMES = ["build", "doug"]
 
 
 def committed(name):
@@ -130,12 +130,12 @@ def test_the_history_fits_the_grid(name):
         assert n <= limit, f"{n} Dones of {node_id} on {day}, the daily target is {limit}"
     # must-allow: both kinds of node appear, so the checks above looked at something
     kinds = {("Habit" in nodes[k[0]][0]) for k in per_day}
-    assert kinds == {True, False} or name == "ohtani", kinds
+    assert kinds == {True, False} or name == "doug", kinds
 
 
 def test_the_same_anchor_and_event_count_are_kept_per_store_and_the_two_stores_differ():
     a = read(committed("build"))
-    b = read(committed("ohtani"))
+    b = read(committed("doug"))
     assert a[2] != b[2]
     assert content(history(a[0])) != content(history(b[0]))
 
@@ -270,8 +270,8 @@ def test_in_the_copy_the_history_moves_with_its_labels_and_the_judge_sees_yester
     assert all(e["via"] == "demo_generator" and LABEL in e["note"].lower() for e in mine)  # the label survives the move
 
 
-def test_the_ohtani_copy_is_labelled_the_same_way_and_its_milestones_stay_ahead(served, tmp_path):
-    r, port = served("ohtani")
+def test_the_doug_copy_is_labelled_the_same_way_and_its_milestones_stay_ahead(served, tmp_path):
+    r, port = served("doug")
     r.interrupt()
     events, nodes, anchor = read(tmp_path / "var" / "demo-store")
     assert anchor == TODAY

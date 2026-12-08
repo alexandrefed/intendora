@@ -24,4 +24,4 @@ The questions, the screens and the app are Intendora's own wording and design. T
 
 Intendora is not affiliated with, or endorsed by, any of these authors or organisations.
 
-The second demo grid is the goal chart Shohei Ohtani drew in 2010, which was published and has been widely reproduced; the English wording of its titles is our own translation, and the checks, reasons and minimums added to it are ours, not his.
+The second demo grid is Doug's, an invented person (a claims adjuster shipping his first paid app). It is the grid the real setup saved for him on release 0.3.3, with every title and reason as it was saved. The history in the demo is synthetic.

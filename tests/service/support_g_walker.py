@@ -188,6 +188,8 @@ class Walk:
             home_say = ((self.client.get("/api/day").json()["header"].get("setup") or {}).get("next") or {}).get("say")
         ALL[7](ai["next"], page_next, home_say)
         ALL[14](snap, world.state()["settings"] if ai["finished"] else {}, ai["finished"])
+        ALL[20](snap, ai["finished"])
+        ALL[21](snap, world.state()["settings"], ai["finished"])
         if self.parts_watched:
             self.farthest = ALL[15](self.farthest, (ai["next"] or {}).get("say"), self.order)
         ALL[16](self.answered, (ai["next"] or {}).get("save"))
@@ -378,7 +380,9 @@ class Walk:
             habit = self.rng.choice(habits)
             current = Snap.of(self.world.store).parent_of(habit["id"])
             other = [g for g in self.goals() if g["id"] not in current]
-            if other:
+            if (
+                other and current
+            ):  # GR45: a Habit still waiting for its reason has no link to move, so an AI may name its goal
                 tries.append(("save", {"id": habit["id"], "under": self.rng.choice(other)["id"]}))
         if not tries:
             return False

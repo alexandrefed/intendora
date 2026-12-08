@@ -193,7 +193,11 @@ def test_7_during_the_setup_an_ai_removes_a_step_but_not_the_centre_a_note_or_a_
     world.ai(
         {"id": "settings", "fields": {"start_goal": ring}}
     )  # GR22: the goal to start with comes before a breakdown
-    step = made(world.ai({"type": "Step", "under": ring, "fields": {"title": "Call the garage"}}))
+    step = made(
+        world.ai(
+            {"type": "Step", "under": ring, "reason": "It starts the repair", "fields": {"title": "Call the garage"}}
+        )
+    )
     assert refusal_of(world.ai_remove, {"id": centre}).rule == "the_main_goal_changes_in_the_app"
     assert refusal_of(world.ai_remove, {"id": note}).rule == "a_note_is_never_erased_by_an_ai"
     assert refusal_of(world.ai_remove, {"id": ring}).rule == "something_sits_under_it"

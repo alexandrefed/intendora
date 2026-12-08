@@ -25,7 +25,7 @@ pytestmark = [
 ]
 
 VIEWPORTS = {"phone": (390, 844), "desktop": (1280, 800)}
-FAKE = {"build": "2030-03-15T15:00:00+01:00", "ohtani": "2030-03-15T20:00:00+09:00"}
+FAKE = {"build": "2030-03-15T15:00:00+01:00", "doug": "2030-03-15T20:00:00+00:00"}
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +37,7 @@ def browser():
         b.close()
 
 
-@pytest.fixture(scope="module", params=["build", "ohtani"])
+@pytest.fixture(scope="module", params=["build", "doug"])
 def served(request, tmp_path_factory):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "service"))
     from support_demo_clock import Clocked
@@ -107,6 +107,13 @@ def test_a_square_with_a_morning_done_looks_different_from_the_same_square_in_a_
     face, nodes, problems = faces(browser, base, viewport)
     plain_face, plain_nodes, plain_problems = faces(browser, plain, viewport)
     counted = {i: n for i, n in nodes.items() if n["type"] in ("habit", "step") and i in face and i in plain_face}
+    if grid == "doug":
+        # Doug's one counted Habit is kept open for the judge; what is lit on opening is his Milestone (1 of 3), counted through its Steps
+        assert any(n["type"] == "milestone" and n["level"] > 0 for n in nodes.values()), (
+            "doug: nothing is lit on opening"
+        )
+        assert problems == [] and plain_problems == []
+        return
     lit = [n for n in counted.values() if n["level"] > 0 and n["state"] not in ("resting", "parked")]
     assert lit, f"{grid} at {viewport}: no counted square has a level above 0, so nothing is coloured"
     assert all(plain_nodes[n["node_id"]]["level"] == 0 for n in lit), (

@@ -58,7 +58,7 @@ pytestmark = browser_only
 
 REST_DAY = datetime(2026, 12, 8, 10, 0, tzinfo=ZoneInfo("Europe/Lisbon"))  # h-prep rests (target 0)
 REFUSAL = "This Step is already done. Undo the last Done to change it."
-OFFLINE = "Server unavailable. Showing your last saved view. Changes are unavailable."
+OFFLINE = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then."
 OVER = '[data-view="overview"]'
 PAGE_KEY = "colour_icon"
 NODES = ["s-clean-out", "h-cook-supper", "h-prep", "q-knife", "m-cook-three", "g-meals", "g-pantry", "s-x7"]

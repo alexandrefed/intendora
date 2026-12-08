@@ -13,6 +13,9 @@ import { createViews } from "./views.js";
 import { mountAll } from "/app-features.js";
 import { createMenu } from "./menu.js";
 import { createFreshness } from "./freshness.js";
+import { createLegend } from "./legend.js";
+import { mountTray } from "./tray.js";
+import { mountWhy } from "./why_column.js";
 
 // GR29: Android offers its install prompt once, early; keep it for the Install button the notices band may show.
 let installPrompt = null;
@@ -135,6 +138,7 @@ shell.append(side);
 const sheet = createSheet(side);
 let openFor = null;
 let panel = null; // the open panel: its `problem(message)` shows a refusal inside it
+let today = null; // GR43 direction C: the tray of today's keys and the why-column (a phone's why-line), mounted once the grid is on show
 let busy = false;
 // Ctrl or Cmd+Z pressed while a change is still on its way to the server: asked for, and done the moment its answer offers the Undo.
 let recording = false;
@@ -149,6 +153,7 @@ const applyPatch = (writer, patch, cells = false) => {
   }
   menu.update(patch.header);
   if (fresh && writer.centre !== null) fresh.leftBehind(writer);
+  if (today) today.refresh(); // a patch that moves a count or `suggested_next` repaints the tray and the why-column in place
 };
 
 const undoLast = async (ctx, eventId) => {
@@ -249,6 +254,7 @@ const showPanel = (ctx, square, byKeyboard, own = false) => {
     onClose: () => {
       openFor = null;
       panel = null;
+      if (today) today.refresh(); // closing the panel brings the why-column back
     },
     // The mark goes when the panel has left the screen, not while it is still sliding away.
     onGone: () => {
@@ -256,6 +262,7 @@ const showPanel = (ctx, square, byKeyboard, own = false) => {
       if (marked === square) marked = null;
     },
   });
+  if (today) today.refresh(); // the panel takes the why-column's place
 };
 
 // A press on a Goal of the 9x9 travels to its 3x3 and opens no panel; every other square opens its panel, and so
@@ -354,7 +361,33 @@ const app = {
   readDay: () => (fresh ? fresh.readDay() : Promise.resolve(null)),
 };
 await mountAll(app);
-if (!setupDue) slot.replaceWith(main.el);
+if (!setupDue) {
+  slot.replaceWith(main.el);
+  // GR43 direction C: under the board the tray of today's keys, then the phone's why-line, then the legend; the board never moves.
+  const why = mountWhy({
+    side,
+    main,
+    isOverview: () => trail.length === 1,
+    isPanelOpen: () => sheet.isOpen,
+  });
+  const tray = mountTray({
+    main,
+    perform,
+    openPanel: (square) => showPanel(main, square, false),
+    isOverview: () => trail.length === 1,
+    onNext: why.show,
+  });
+  tray.el.append(why.line);
+  main.el.after(tray.el);
+  tray.el.after(createLegend()); // GR40 B3
+  today = {
+    refresh: () => {
+      tray.refresh();
+      why.refresh();
+    },
+  };
+  tray.refresh();
+}
 // GR28: one line above the grid until the person's first tap on a square, remembered per viewer; a store that fails shows it.
 let tapHint = null;
 if (!setupDue) {
@@ -530,6 +563,7 @@ async function openGoalGrid(from, nodeId, opener) {
   ctx.el = holderFor(ctx, [...trail.slice(1).map((c) => c.title), title]);
   waiting.replaceWith(ctx.el);
   trail.push(ctx);
+  if (today) today.refresh();
   menu.close();
   const centreSquare = ctx.board.querySelector('[data-cell="5-5"]');
   if (centreSquare) centreSquare.focus({ preventScroll: true });
@@ -543,6 +577,7 @@ function leaveTo(index) {
   const first = trail[index + 1];
   trail[trail.length - 1].el.replaceWith(target.el);
   trail.length = index + 1;
+  if (today) today.refresh();
   const back = first.opener?.isConnected ? first.opener : target.board.querySelector('[data-cell="5-5"]');
   if (back) back.focus({ preventScroll: true });
   if (fresh) fresh.arrive(target);

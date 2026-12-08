@@ -244,7 +244,7 @@ NEED_NODE_NO = "Install Node.js (nodejs.org), then run `intendora connect` again
 
 # After a write.
 RESTART_CLAUDE_DESKTOP = "Open Claude Desktop again."
-RESTART_CLAUDE_CODE = "Start a new Claude Code session."
+RESTART_CLAUDE_CODE = "Start a new Claude Code session. When it asks to use Intendora's tools, allow them (choose the answer that does not ask again)."
 RESTART_CURSOR = "Restart Cursor."
 RESTART_VSCODE = "Restart VS Code."
 RESTART_GEMINI_CLI = "Start gemini again."

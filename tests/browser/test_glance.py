@@ -61,7 +61,7 @@ pytestmark = [
 TZ = ZoneInfo("Europe/Lisbon")
 LOADED_AT = datetime(2026, 11, 30, 9, 0, tzinfo=TZ)
 BUSY_DAY = datetime(2026, 12, 7, 10, 0, tzinfo=TZ)
-OFFLINE = "Server unavailable. Showing your last saved view. Changes are unavailable."
+OFFLINE = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then."
 PHONE, SMALL, DESKTOP = (390, 844), (320, 568), (1280, 800)
 # the day's order of suggestion on the demo grid: a Habit, a Quest, a Step, a Habit with two slots
 SUPPER, KNIFE, CLEAN, PREP = "h-cook-supper", "q-knife", "s-clean-out", "h-prep"

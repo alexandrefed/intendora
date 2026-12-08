@@ -133,3 +133,25 @@ def test_gr30_the_code_is_gone_after_five_wrong_tries(world, local):
         for _ in range(5):
             submit(c, page, code="AAAA-AAAA")
     assert codes_on_the_page(local) == []
+
+
+def _phone_starts(world, c):
+    """A phone asks for a code over the public way and does not type it yet; returns the code the phone book showed."""
+    got = c.get("/signin", headers={**PUBLIC_HEADERS, "User-Agent": IPHONE})
+    pair = next(raw.split(";")[0] for raw in got.headers.get_list("set-cookie") if "pair" in raw.split("=")[0])
+    csrf = input_value(got.text, "csrf_token")
+    head = {**PUBLIC_HEADERS, "Cookie": pair, "Origin": BASE, "User-Agent": IPHONE}
+    c.post("/signin", data={"csrf_token": csrf, "action": "start"}, headers=head)
+    return [m.group(1) for line in world.lines if (m := SHOWN.match(line))][-1]
+
+
+def test_gr30_a_phones_code_shows_on_the_local_page_and_never_on_the_public_way(world, local):
+    with page_client(world, base_url=LOCAL) as c:
+        code = _phone_starts(world, c)
+    (shown,) = codes_on_the_page(local)
+    assert shown["code"] == code and shown["label"] and 0 < shown["seconds"] <= 600
+    with page_client(world, base_url=LOCAL) as c:
+        public = c.get(PATH, headers=PUBLIC_HEADERS)
+        with_token = c.get(PATH, headers={**PUBLIC_HEADERS, "Authorization": "Bearer DO-NOT-LEAK-a-bearer-value"})
+    for answer in (public, with_token):
+        assert answer.status_code in (401, 403, 404) and code not in answer.text

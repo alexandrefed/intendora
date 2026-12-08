@@ -23,8 +23,13 @@ async def signin_code(request):
         return _nothing_here()
     if state.get("caller", {}).get("actor") != "person":
         return _nothing_here()
-    book = getattr(request.app.state, "signin_codes", None)
-    codes = [{"label": label, "code": code, "seconds": left} for label, code, left in (book.live() if book else [])]
+    books = [
+        getattr(request.app.state, "signin_codes", None),
+        getattr(getattr(request.app.state, "phones", None), "codes", None),
+    ]
+    codes = [
+        {"label": label, "code": code, "seconds": left} for book in books if book for label, code, left in book.live()
+    ]
     return JSONResponse({"ok": True, "codes": codes}, headers={"Cache-Control": "no-store"})
 
 

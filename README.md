@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Set your goal. Do your Squares. Reach it.</strong><br>
-  One goal in the middle. Each morning, the few Squares that move it today. Do them, press Done, close the app.
+  One goal in the middle. Each morning, the few Squares that move it today. Do them, press Done, close the app.<br>
+  Intendora runs on a computer, and your phone opens it once it is set up.
 </p>
 
 <p align="center">
@@ -26,17 +27,19 @@
   <a href="#commands">Reference</a>
 </p>
 
+Installing this for someone with an AI agent? Read [AGENTS.md](AGENTS.md) first: an agent never opens the demo as the person's grid.
+
 **For judges** (Relate hackathon). Three things, none of which needs a key, an account or an AI:
 
 1. **Run the demo.** With [uv](https://docs.astral.sh/uv/) installed, run `git clone https://github.com/alexandrefed/intendora && cd intendora && uv run intendora demo`. It opens a finished example grid in your browser, on a fresh copy each time. Intendora itself never calls an AI model, so there is no key to supply.
-2. **Open the committed Relate store.** From the clone, run `uv run python -c "from intendora.store import open_store; s = open_store('demo/store-build', read_only=True); print([r['title'] for r in s.query('MATCH (n:Node) RETURN n.title AS title LIMIT 3')]); s.close()"`. It opens `demo/store-build` read-only, changes no file, and prints three goal titles. `demo/store-ohtani` opens the same way.
+2. **Open the committed Relate store.** From the clone, run `uv run python -c "from intendora.store import open_store; s = open_store('demo/store-build', read_only=True); print([r['title'] for r in s.query('MATCH (n:Node) RETURN n.title AS title LIMIT 3')]); s.close()"`. It opens `demo/store-build` read-only, changes no file, and prints three goal titles. `demo/store-doug` opens the same way.
 3. **Relate version.** `relate-db==1.5.0`, pinned in `pyproject.toml`.
 
 Want your own grid instead? That route connects your own AI app: see [Connect your own AI](#connect-your-own-ai).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-dark.png">
-  <img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-light.png" alt="The same 9x9 grid twice. Left, in the morning: today's habits and steps are red and orange, nothing done yet. Right, in the evening: every square is filled and every Habit and Step of the day is done, green" width="100%">
+  <img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/hero-pair-light.png" alt="The same 9x9 grid twice. Doug's grid, an invented person's, with eight goals around his one main goal. Left, in the morning: his Habit is still to do and his milestone is a step in. Right, in the evening: the Habit is done, green, and the milestone is ready to confirm" width="100%">
 </picture>
 
 <p align="center"><em>One real day in an invented person's grid: the morning, and the same grid that evening.</em></p>
@@ -45,7 +48,7 @@ Want your own grid instead? That route connects your own AI app: see [Connect yo
 
 **Who it is for.** You have read the books, bought the planner, and tried the app that was going to fix the other apps. Some of it worked for a week. You have had fourteen-hour days and zero days, and could not say which of them moved anything. Intendora is for you, and for anyone who cannot fix a goal or keep walking toward it: no goal yet, too many goals at once, or one goal and no path to it.
 
-**What it does.** Your centre goal goes in the middle of a 9x9 grid and stays there until you reach it. Around it are eight related goals that serve it, each linked to the goal with your reason, and each broken into Milestones, Quests and Habits. You make the plan once, with your own AI asking the questions, and the plan stays in the grid, not in your head. Each morning you see today's Squares: the next thing on each goal you are working on now, a few minutes each. Do one, press Done. That is the whole daily part.
+**What it does.** Your centre goal goes in the middle of a 9x9 grid and stays there until you reach it. Around it are eight pillars that serve it, each linked to the goal with your reason, and each broken into Milestones, Quests and Habits. You make the plan once, with your own AI asking the questions, and the plan stays in the grid, not in your head. Each morning you see today's Squares: the next thing on each goal you are working on now, a few minutes each. Do one, press Done. That is the whole daily part.
 
 **How.** Your own AI (Claude Code, Claude, ChatGPT, Gemini and others) asks the questions; you decide every answer and every link. The guided setup carries what the goal books agree on, so you do not spend hours reading them. It runs on your own computer: your grid is a Relate graph in a folder on your disk. No streaks, no chain to break, no score. Any AI can also ask the grid what a piece of work is for: the chain up to your centre goal, with your reason on each link (`goal_chain`), so an AI that does the next thing well does not lose what it is for.
 
@@ -65,7 +68,7 @@ Want your own grid instead? That route connects your own AI app: see [Connect yo
 
 **What Relate does for it.** The store declares 39 named constraints (`src/intendora/schema.py`), so a rule holds whoever writes, the page or an AI. Examples: `one_node_per_position_under_a_parent` (one square per place), `a_link_needs_a_reason` (every link says why), `one_successor_per_node` (one thing comes next) and `a_command_is_recorded_once` (a repeated request is answered, not done twice). A write that breaks a rule is refused with the rule's name and nothing is kept. Every write goes through one thread, inside one transaction, so writes never interleave; a second program that tries to write is refused with `storage locked`. Backups copy the folder while the store stays open, then prove the copy opens with every node and constraint (`intendora backup`). Your AI reads and writes through the same operations as the page, under the same constraints, and through a privacy filter you control in Settings.
 
-**See a real store.** The two demo charts are committed as Relate stores, `demo/store-build` (30 nodes: the plan for building Intendora) and `demo/store-ohtani` (76 nodes: Shohei Ohtani's 2010 chart), made from `demo/build-grid.json` and `demo/ohtani-grid.json`. Each is under 200 KB. Both were opened read-only from a fresh clone before this release.
+**See a real store.** The two demo grids are committed as Relate stores, `demo/store-build` (30 nodes: the plan for building Intendora) and `demo/store-doug` (16 nodes: Doug's grid, with three weeks of synthetic history), made from `demo/build-grid.json` and `demo/doug-grid.json`. Each is under 200 KB. Both were opened read-only from a fresh clone before this release.
 
 ## Setup and run
 
@@ -75,9 +78,9 @@ From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed
 
 `uv run intendora demo`
 
-It opens a finished example in your browser: the plan for building Intendora, or Ohtani's own chart, with its dates moved to today and a few things already marked done, so you see the grid in colour at once. Open a square and its Why shows the chain up to the centre goal, with the person's reason on each link. It is synthetic data, marked as such on the page, and it never touches a grid of your own: each run makes a fresh copy (see [Where the data lives](#where-the-data-lives)). Add `--grid ohtani` for Ohtani's chart, `--port <n>` to choose a port, `--no-browser` to skip opening the page. Stop it with Control-C.
+It opens a finished example in your browser: the plan for building Intendora, or the grid of an invented person, Doug, a claims adjuster shipping his first paid app (ten paying users by the end of March, built by the real setup, with three weeks of lived-in history behind it), with its dates moved to today and a few things already marked done, so you see the grid in colour at once. Open a square and its Why shows the chain up to the centre goal, with the person's reason on each link. It is synthetic data, marked as such on the page, and it never touches a grid of your own: each run makes a fresh copy (see [Where the data lives](#where-the-data-lives)). Add `--grid doug` for Doug's grid, `--port <n>` to choose a port, `--no-browser` to skip opening the page. Stop it with Control-C.
 
-Without a clone, `uvx intendora demo` does the same from the published release. `intendora start --demo` opens Ohtani's chart with the AI connector too, in a store kept apart from yours.
+Without a clone, `uvx intendora demo` does the same from the published release. `intendora start --demo` opens Doug's grid with the AI connector too, in a store kept apart from yours.
 
 ### Connect your own AI
 
@@ -97,11 +100,13 @@ No uv? On macOS or Linux: `curl -LsSf https://intendora.sursora.com/install.sh |
 
 It asks you a few questions (where it runs and which AI you use), connects that AI for you, and ends with the one message to send your AI: `Set up my Intendora`. Next time, the same command starts it with no questions; `intendora connect` connects another AI. Stop it with Control-C.
 
+Intendora runs on your computer while it is awake and its terminal is open; if your phone cannot reach it, run `intendora` there again. On an AI app on your computer (Claude Code, Claude Desktop), the page opens on that computer only; for the phone, run `intendora connect` and choose Claude on the web, which gives Intendora an address your phone can open.
+
 Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every program on it.
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.3.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v0.3.4.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 
@@ -112,7 +117,7 @@ Open the script's address in a browser to read it first. The script is short: it
 **An AI app on the web or your phone** (Claude, ChatGPT, Gemini, Grok, Perplexity, Le Chat): these run on their companies' servers, so they cannot reach a program on your computer by themselves. The questions give your Intendora a public address that only your signed-in AI can use. It comes from Tailscale Funnel if you already use Tailscale, or from a free ngrok account (install ngrok from [ngrok.com/download](https://ngrok.com/download), sign up, and keep your authtoken and your static domain, which looks like `quiet-otter-17.ngrok-free.dev`). Then:
 
 1. The questions print the address to use, ending in `/mcp`. In your AI app, add a connector named Intendora with that address (in Claude: Plugins, then Add; in ChatGPT, which needs a paid plan for this: Plugins, Add, Add custom MCP server, tick I understand, Create, then Connect). Added once on the web, the connector also works in the desktop and mobile apps of the same account.
-2. The app opens a sign-in page (ngrok may first show a warning page: choose Visit Site); press Connect, and your terminal prints a one-time code. Type it there.
+2. The app opens a sign-in page (ngrok may first show a warning page: choose Visit Site); press Connect. A one-time code shows on your Intendora page on this computer, and in your terminal. Type it there.
 3. In a new chat, pick Intendora (in ChatGPT, from the + list, near its bottom) and send one message: `Set up my Intendora`.
 
 Keep the terminal open and your computer awake while you use it. Web AIs only reach a public address on the standard https port, so Funnel takes port 443 of your computer's Tailscale name: if you already serve something there, the questions use ngrok instead.
@@ -121,7 +126,7 @@ Keep the terminal open and your computer awake while you use it. Web AIs only re
 
 **On another computer on your network** (not the one you chat on): the address is private, through Tailscale, so nothing is open to the internet. On your own computer, run `uvx intendora connect <app> --to <address>` with the address the questions printed.
 
-**On your phone** (optional): open the public address (the one without `/mcp`) in the phone's browser, press `Show a code on my computer`, and type the code your terminal then shows (it works once, for 10 minutes); the phone stays signed in. Add it to your home screen and it opens like an app. `intendora phones` lists the phones signed in, and signs one out.
+**On your phone** (optional): open the public address (the one without `/mcp`) in the phone's browser, press `Show a code on my computer`, and type the code that then shows on the Intendora page on that computer or in its terminal (it works once, for 10 minutes); the phone stays signed in. Add it to your home screen and it opens like an app. `intendora phones` lists the phones signed in, and signs one out.
 
 ChatGPT Free and Microsoft Copilot do not accept connectors today. Use one of the apps above.
 
@@ -130,8 +135,8 @@ ChatGPT Free and Microsoft Copilot do not accept connectors today. Use one of th
 ## Where the data lives
 
 - **Your graph:** one folder, named by `INTENDORA_HOME` if you set it, otherwise `~/Library/Application Support/Intendora` on macOS, `%APPDATA%\Intendora` on Windows, and `~/.local/share/intendora` on Linux. The store is the `store` folder inside it; backups and exports go beside it. Nothing leaves your computer except what your own AI app is shown through its tools. When the setup is finished your AI tells you the three names and where each one is: the app (the page you open on your phone and add to your home screen, at its app address), the connector (the address your AI apps use, ending in `/mcp`, the connector address) and your graph (this folder). The app address is the public address when phones sign in there; if your page lives elsewhere (a Tailscale address, for example) set `INTENDORA_APP_URL` to it, an `http` or `https` address with no trailing path needed. When no app address is known, the AI says so and never guesses one.
-- **The committed demo stores:** `demo/store-build` and `demo/store-ohtani` in this repository, a few hundred kilobytes in all. They are only ever copied, never opened for writing by the demo.
-- **`intendora demo`:** a fresh copy of the chart each time, in `var/demo-store` inside the repository when you run it from a copy of the source, or in a `demo` folder inside the data folder above when installed (`INTENDORA_DEMO_VAR` names another place). The copy is replaced on the next run.
+- **The committed demo stores:** `demo/store-build` and `demo/store-doug` in this repository, a few hundred kilobytes in all. They are only ever copied, never opened for writing by the demo.
+- **`intendora demo`:** a fresh copy of the grid each time, in `var/demo-store` inside the repository when you run it from a copy of the source, or in a `demo` folder inside the data folder above when installed (`INTENDORA_DEMO_VAR` names another place). The copy is replaced on the next run.
 - **`intendora demo` and the date:** it dates the copy to the machine's day; `INTENDORA_TODAY=YYYY-MM-DD` names another day (a malformed value stops the command and names the setting).
 - **`intendora start --demo`:** a separate `demo-store` folder beside your own `store`, with its own phone sign-ins. Your grid is never opened.
 
@@ -153,22 +158,22 @@ flowchart LR
     grid[("Your grid<br/>a Relate store, one folder")]
     you -- "talks with" --> ai
     ai -- "connector: reads the script,<br/>saves your answers at once" --> app
-    you -- "confirms links, marks Done,<br/>in the browser or on the phone" --> app
+    you -- "marks Done,<br/>in the browser or on the phone" --> app
     app --> grid
 ```
 
-1. **Your AI asks, one question at a time.** The setup is a script of short questions (your goal, how you will know it is done, the eight related goals, the first steps, the Habits). The AI reads one question, says in a line why it is asked, and saves your words at once, as you said them.
-2. **You confirm what is right.** Your AI saves your words and proposes; you confirm every link, each with your reason. The main goal and where things sit change in the app, by you.
+1. **Your AI asks, one question at a time.** The setup is a script of short questions (your goal, how you will know it is done, the eight pillars, the first steps, the Habits). The AI reads one question, says in a line why it is asked, and saves your words at once, as you said them.
+2. **Your reason is the confirmation.** Your AI saves your words at once; a link between two goals stands only with your reason, in your own words. The main goal and where things sit change in the app, by you.
 3. **Each day shows what comes next.** The grid of the day holds your Habits and the Milestones in progress. Marking a milestone done brings the next one in; every Habit is counted with its date. History shows who did what, and can undo it.
 
-Your main goal stays in the centre until you reach it. Around it are eight related goals that serve it, each broken into milestones and steps of a few minutes. Your AI reads only what you allow (a switch in Settings), and the grid never leaves your computer.
+Your main goal stays in the centre until you reach it. Around it are eight pillars that serve it, each broken into milestones and steps of a few minutes. Your AI reads only what you allow (a switch in Settings), and the grid never leaves your computer.
 
 ## What you get
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-day.png" alt="Today's grid on a phone, with the first action of the day and a Done key"><br><strong>Today, at a glance.</strong> The first thing of the day, and the whole grid behind it.</td>
-    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-block.png" alt="One goal's 3x3 block with nine equal squares and Done keys on its Habits"><br><strong>One goal at a time.</strong> Open a goal to see its Milestones and Habits, and tick them off.</td>
+    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-day.png" alt="Doug's grid on a phone, on the first opening of the day. A one-row strip offers last night and yesterday. Under the grid, the next square, a Habit, is a raised key ringed in green with its smallest version and its Done key, and a line under the tray says why it matters, up to his main goal"><br><strong>Today, at a glance.</strong> The first thing of the day, and the whole grid behind it.</td>
+    <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/phone-block.png" alt="The block of one goal, Live and taking payments, in Doug's grid: the milestone square shows its next step, its count for today and a Done key"><br><strong>One goal at a time.</strong> Open a goal to see its Milestones and Habits, and tick them off.</td>
     <td width="33%" align="center"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/glance.png" alt="The glance view: one large Done key and the list of today's habits"><br><strong>The glance view.</strong> One big Done for the next thing, for the phone in your hand.</td>
   </tr>
   <tr>
@@ -206,7 +211,7 @@ Five settings exist only so the checks can run the real command against a stand-
 Everything from here on is the reference, for people who run Intendora from its source or want the details. Installed, the commands are `intendora …`; from a copy of the source, they run through `uv run` as below.
 
 ```
-uv run intendora demo [--grid build|ohtani]          # a fresh copy of a demo chart, dates moved to today; nothing of yours is touched
+uv run intendora demo [--grid build|doug]          # a fresh copy of a demo grid, dates moved to today; nothing of yours is touched
 uv run intendora start [--demo] [--port <n>] [--no-browser]   # everything: the store, the page and the AI connector (the default command)
 uv run intendora connect <app> | --list              # connect an AI app (a private key, shown once)
 uv run intendora phones [--demo] [--sign-out <id> | --sign-out-all]   # the phones signed in to your grid, or sign them out
@@ -223,7 +228,7 @@ uv run pytest -q                                   # the tests
 
 Who may call. `serve` listens on loopback only. Behind a proxy that sets `X-Forwarded-For` (Tailscale Serve does), the door answers this machine and the devices named with `--person-device <ip>` (repeat it for each); any other device gets 403 `this_device_cannot_open_this_grid`. A write must name its door: an `Origin` the service serves (the page), `Intendora-Client: cli` (the command line) or `Intendora-Agent`; otherwise it is refused with `a_write_names_its_door`. On the command line, a Claude session (`CLAUDECODE` set) must name its agent with `--agent` or `INTENDORA_AGENT`, or pass `--as-person` to say on purpose that the words are the person's own; `--as-person` together with an agent name is refused.
 
-The public sign-in. Beside its private tokens the connector can accept Sign in with GitHub, for one GitHub account only. It is on when all seven settings are in the environment, and off when none is; some of them without the others stops `serve` with exit 2 and names the missing ones, never a value. The settings are `INTENDORA_PUBLIC_BASE_URL` (the public address, no trailing slash needed), `INTENDORA_OWNER_GITHUB_ID` (the digits of the one account), `INTENDORA_OAUTH_STATE_DIR` (where the registered clients are kept, encrypted), `INTENDORA_GITHUB_CLIENT_ID`, `INTENDORA_GITHUB_CLIENT_SECRET`, `INTENDORA_JWT_SIGNING_KEY` and `INTENDORA_STORAGE_ENCRYPTION_KEY`. `--connector-device <ip>` names a device (the VPS, through Serve) that reaches only the eight connector paths, and `--public-host <name>` names a host that answers only those eight paths and 404 everywhere else; both repeat. A private token is refused on the public route with `a_private_token_works_only_on_your_network`. The first call of a signed-in AI makes it a connection that is read-only until the person approves it in the app. `GET /api/connector` (the person only) gives the private path and the public address.
+The public sign-in. Beside its private tokens the connector can accept Sign in with GitHub, for one GitHub account only. It is on when all seven settings are in the environment, and off when none is; some of them without the others stops `serve` with exit 2 and names the missing ones, never a value. The settings are `INTENDORA_PUBLIC_BASE_URL` (the public address, no trailing slash needed), `INTENDORA_OWNER_GITHUB_ID` (the digits of the one account), `INTENDORA_OAUTH_STATE_DIR` (where the registered clients are kept, encrypted), `INTENDORA_GITHUB_CLIENT_ID`, `INTENDORA_GITHUB_CLIENT_SECRET`, `INTENDORA_JWT_SIGNING_KEY` and `INTENDORA_STORAGE_ENCRYPTION_KEY`. `--connector-device <ip>` names a device (the VPS, through Serve) that reaches only the eight connector paths, and `--public-host <name>` names a host that answers only those eight paths and 404 everywhere else; both repeat. A private token is refused on the public route with `a_private_token_works_only_on_your_network`. The first call of a signed-in AI makes it a connection that may write at once; the person can disconnect it in the app. `GET /api/connector` (the person only) gives the private path and the public address.
 
 Exit codes: 0 done, 2 the file is refused (nothing is written), 5 the store is held by another process (stop the service first, then load again).
 
@@ -260,7 +265,7 @@ src/intendora/
   loader.py    load_grid and load_file
   web/         the service (Starlette) and the page: web/app.py, web/static/
   ops/page_grid.py  the page's read
-  cli.py       the `intendora` command
+  cli/         the `intendora` command
 ```
 
 ## The page

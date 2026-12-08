@@ -35,9 +35,9 @@ pytest_plugins = ["support_setup_app", "support_page_steps"]
 FIXTURES = ROOT / "tests" / "fixtures"
 DEMO = FIXTURES / "demo-grid.json"
 BUILD = FIXTURES / "build-grid.json"
-OHTANI = (
-    FIXTURES / "ohtani-grid.json"
-)  # step 1b: a public, illustrative grid with a waiting successor and title_original
+DOUG = (
+    FIXTURES / "doug-grid.json"
+)  # Doug's grid as the real 0.3.3 setup saved it: the demo grid, a copy of demo/doug-grid.json
 
 
 def mod(name):
@@ -55,8 +55,8 @@ def build():
 
 
 @pytest.fixture
-def ohtani():
-    return json.loads(OHTANI.read_text())
+def doug():
+    return json.loads(DOUG.read_text())
 
 
 def _goal(node_id, **kw):

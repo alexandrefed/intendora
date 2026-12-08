@@ -1,6 +1,8 @@
-"""Excellence brief 1, Part B: under the morning strip's first line one quiet link, `Low on energy today? Show only your worst-day list.`, shown only when the worst-day list is not empty;
+"""GR43 note: the strip's first line moved to the Today Tray's raised key (its Done and its `Even just` line); the link now stands first in the strip, and the minimum line is read on the raised key.
+
+Excellence brief 1, Part B: under the morning strip's first line one quiet link, `Low on energy today? Show only your worst-day list.`, shown only when the worst-day list is not empty;
 a tap opens the low-capacity day (the one the menu row opens), and `Restore full day` brings the full day back. The minimum line reads `Even just: [its minimum]. That counts.` in the strip and
-in the suggested square's panel. BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
+in the suggested square's panel (GR43: on the raised key). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q -o "pythonpath=tests/service tests/browser tests" tests/browser/test_worst_day_morning_link.py
 
@@ -10,7 +12,7 @@ a non-empty list the strip shows the link, a tap opens the low day with only tho
 adds no count, no mark and no red; nothing says what was not done." The two wordings are the owner's: the tests pin them as the brief gives them.
 
 DOM contract the builder implements (derived; the brief names the words, not the hooks):
-  * The link is `button[data-action="strip-low-day"]` inside `section#strip`, after `#strip-first` in the document, outside the folded lines `#strip-lines`, reading exactly
+  * The link is `button[data-action="strip-low-day"]` inside `section#strip`, first in the strip (GR43: no `#strip-first` any more), outside the folded lines `#strip-lines`, reading exactly
     `Low on energy today? Show only your worst-day list.`, at least 44 px high, within the page's width. It is absent (not merely hidden) when `settings.worst_day` is empty.
   * A tap sends ONE `set_low_capacity` with `{on: true, idempotency_key}` (the menu row's own write) and nothing else; the banner `[data-banner="low-capacity-day"]` appears with
     `button[data-action="restore-full-day"]`; the squares of the worst-day list are active at target 1, the others rest at target 0. Restore sends ONE `reverse_event` and the full day returns.
@@ -40,7 +42,6 @@ ACTIVE = '[data-banner="low-capacity-day"]'
 WORDS = "Low on energy today? Show only your worst-day list."
 WORST, OTHER = "h-cook-supper", "h-prep"
 MINIMUM = "Boil an egg and eat it at the table."
-FIRST = f"First today: Cook supper. Even just: {MINIMUM} That counts."
 REFUSED_TEXT = ("missed", "not done", "skipped", "failed", "streak", "behind", "overdue")
 
 
@@ -56,13 +57,13 @@ def done_yesterday(store):
 def open_strip(browser, svc):
     p = Page(browser, svc.url, PHONE)
     assert p.poll(
-        lambda: p.page.locator("section#strip").count() == 1 and p.page.locator("#strip-first").count() == 1
+        lambda: p.page.locator("section#strip").count() == 1 and p.page.locator("[data-tray] .is-next .done").count() == 1
     ), "the morning strip is not on the page"
     return p
 
 
 # ---------------------------------------------------------------- the link: shown with a list, absent without
-def test_with_a_worst_day_list_the_strip_shows_the_link_under_its_first_line_and_with_none_it_does_not(browser):
+def test_with_a_worst_day_list_the_strip_shows_the_link_first_and_with_none_it_does_not(browser):
     with service(seed=done_yesterday) as svc:
         p = open_strip(browser, svc)
         try:
@@ -70,8 +71,8 @@ def test_with_a_worst_day_list_the_strip_shows_the_link_under_its_first_line_and
             assert link.count() == 1
             assert re.sub(r"\s+", " ", link.first.inner_text()).strip() == WORDS
             assert tall_enough(link.first.bounding_box())
-            first, mine = p.box("#strip-first"), link.first.bounding_box()
-            assert mine["y"] >= first["y"] + first["height"] - 1, "the link is not under the first line"
+            strip, mine = p.box("section#strip"), link.first.bounding_box()
+            assert mine["y"] <= strip["y"] + 8, "the link is not the first thing in the strip"
             assert p.page.locator(f"#strip-lines {LINK}").count() == 0, "the link sits in the folded lines"
             assert p.no_sideways_scroll() and p.errors == []
         finally:
@@ -133,13 +134,13 @@ def test_a_tap_opens_the_low_day_with_only_the_worst_day_habits_and_restore_brin
 
 
 # ---------------------------------------------------------------- the minimum line
-def test_the_strips_first_line_says_even_just_its_minimum_that_counts(browser):
+def test_the_raised_key_says_even_just_its_minimum_that_counts(browser):
     with service(seed=done_yesterday) as svc:
         p = open_strip(browser, svc)
         try:
-            text = re.sub(r"\s+", " ", p.page.locator("#strip-first p").inner_text()).strip()
-            assert text.startswith(FIRST), text
-            assert text.count("That counts") == 1, text
+            assert p.page.locator("#strip-first").count() == 0
+            text = re.sub(r"\s+", " ", p.page.locator("[data-tray] .is-next [data-tray-even]").inner_text()).strip()
+            assert text == f"Even just: {MINIMUM} That counts.", text
         finally:
             p.close()
 

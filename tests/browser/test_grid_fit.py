@@ -26,7 +26,7 @@ THE DOM CONTRACT (all of it is in the page as it is today, except what is marked
      `[data-view="weekly-review"]` and, with the page not scrolled, its heading and its first key `button[data-action="next"]` are wholly inside the first screen at 390 by 844 (the strip and the banner
      do not push the review below the fold). EXPERIENCE.md and experience/04-daily-use.md only say the strip "never covers the grid and closes with one tap" and the banner is "unobtrusive": nothing says
      the strip comes before a review the person has chosen, so what the person asked for comes first. The same review on a day with neither shows `Next` in the first screen too.
-  4c. NEW, derived (Story 10.1, 7a2's "a patch moves `suggested_next`"): after the strip's `button[data-action="strip_done"]` records its first-today square, `#strip-first` never again offers that same
+  4c. (GR43: the first thing today is the tray's raised key now) NEW, derived (Story 10.1, 7a2's "a patch moves `suggested_next`"): after the tray's raised key's Done records its first-today square, the raised key never again offers that same
      square with a live `Done`: it names the new suggested square (the day's own `suggested_next`) or says the first thing is done.
   6. Space on a focused Habit that has no time slots sends ONE `record_event` (kind `done`, that node), opens no panel and keeps the focus on the square; Space on a Milestone or a Goal sends no write.
 Waits are polls of 150 ms at most; nothing is measured while an animation runs or a box carries `aria-busy="true"`.
@@ -595,39 +595,38 @@ def test_the_weekly_review_on_a_day_with_neither_strip_nor_banner_has_its_first_
             p.close()
 
 
-# ---------------------------------------------------------------- 4c. the strip after its Done
-def strip_words(p):
+# ---------------------------------------------------------------- 4c. the tray's raised key after its Done (GR43: the strip no longer carries the first thing)
+def raised_words(p):
     return p.page.evaluate(
-        "(() => { const e = document.querySelector('#strip-first'); return e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''; })()"
+        "(() => { const e = document.querySelector('[data-tray] .is-next'); return e ? e.dataset.trayNode + ' ' + (e.querySelector('[data-tray-title]')?.textContent || '') : ''; })()"
     )
 
 
-def strip_done_is_live(p):
+def raised_done_is_live(p):
     return p.page.evaluate(
-        "(() => { const k = document.querySelector('#strip button[data-action=\"strip_done\"]'); "
+        "(() => { const k = document.querySelector('[data-tray] .is-next .done'); "
         "return !!k && !k.disabled && k.getAttribute('aria-disabled') !== 'true' && getComputedStyle(k).display !== 'none'; })()"
     )
 
 
-def test_after_the_strips_done_it_no_longer_offers_the_same_square_with_a_live_done(browser):
-    first = "First today: Cook supper."
+def test_after_the_trays_done_it_no_longer_offers_the_same_square_with_a_live_done(browser):
+    first = "Cook supper"
     with service(MONDAY) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
-            assert p.poll(lambda: first in strip_words(p)), strip_words(p)
-            assert strip_done_is_live(p), "must-allow: before the Done the strip offers it"
-            p.hit_and_wait_for("#strip button[data-action='strip_done']", "record_event")
-            assert [r for r in p.writes() if r.url.endswith("record_event")], "the strip's Done wrote nothing"
+            assert p.poll(lambda: first in raised_words(p)), raised_words(p)
+            assert raised_done_is_live(p), "must-allow: before the Done the raised key offers it"
+            p.hit_and_wait_for("[data-tray] .is-next .done", "record_event")
+            assert [r for r in p.writes() if r.url.endswith("record_event")], "the tray's Done wrote nothing"
             day = p.day()
             nxt = next((n for n in day["nodes"] if n.get("suggested_next")), None)
 
             def moved_on():
-                words = strip_words(p)
-                return not (first in words and strip_done_is_live(p))
+                return first not in raised_words(p)
 
-            assert p.poll(moved_on, 4.0), f"the strip still offers `{strip_words(p)}` with a live Done after the Done"
-            words = strip_words(p)
-            if nxt and nxt["title"] and "First today:" in words:  # it names the next first thing, the day's own
+            assert p.poll(moved_on, 4.0), f"the tray still raises `{raised_words(p)}` after the Done"
+            words = raised_words(p)
+            if nxt and nxt["title"] and words:  # it raises the next one, the day's own
                 assert nxt["title"] in words and "Cook supper" not in words, (words, nxt["title"])
         finally:
             p.close()

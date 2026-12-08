@@ -101,6 +101,10 @@ class PhoneSessions:
         if status == "wait":
             return "wait", math.ceil(seconds)
         if status == "shown":
+            # GR45: the newest code of a phone is the one the computer's page shows; its older one stops working
+            for key in [k for k, (older, _) in self._pending.items() if older == label]:
+                del self._pending[key]
+                self.codes.forget(key)
             self._pending[pair_key] = (label, now)
             self.settings.show(WARNING)
         return "shown", 0

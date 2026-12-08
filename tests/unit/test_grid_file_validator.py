@@ -63,9 +63,9 @@ def lbp(d, tail=""):
 
 
 # ---------------------------------------------------------------- the real fixtures
-def test_the_ohtani_grid_has_no_problems(ohtani):
-    assert len(ohtani["nodes"]) == 76 and len(ohtani["links"]) == 74  # recounted from the file
-    allowed(ohtani)
+def test_doug_grid_has_no_problems(doug):
+    assert len(doug["nodes"]) == 16 and len(doug["links"]) == 15  # recounted from the file
+    allowed(doug)
 
 
 def test_the_build_grid_has_no_problems_and_its_four_waiting_successors_carry_a_reason(build):
@@ -79,10 +79,10 @@ def test_the_build_grid_has_no_problems_and_its_four_waiting_successors_carry_a_
     allowed(build)
 
 
-def test_check_exits_0_on_the_ohtani_grid(cli):
-    from conftest import OHTANI
+def test_check_exits_0_on_doug_grid(cli):
+    from conftest import DOUG
 
-    r = cli("check", OHTANI)
+    r = cli("check", DOUG)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

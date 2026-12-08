@@ -6,6 +6,7 @@ Run: lockf -k /tmp/intendora-mac-tests.lock env INTENDORA_BROWSER=1 PYTHONPATH=t
 
 import pytest
 from support_page_steps import VIEWPORTS, browser, service  # noqa: F401  (the fixture, by its exact name)
+from support_store import set_setting
 
 pytestmark = pytest.mark.skipif(
     __import__("os").environ.get("INTENDORA_BROWSER") != "1", reason="browser test: INTENDORA_BROWSER=1 only"
@@ -23,6 +24,11 @@ STANDALONE = "Object.defineProperty(navigator, 'standalone', {get() { return tru
 NO_STORAGE = "Object.defineProperty(window, 'localStorage', {get() { throw new Error('storage is off'); }});"
 
 
+def setup_finished(store):
+    """The install line yields to the not-set-up line until the setup is finished, so these grids are finished ones."""
+    set_setting(store, "setup_complete_on", "2030-03-01")
+
+
 def opened(browser, url, viewport, agent, script=None):
     phone = viewport["width"] < 700
     context = browser.new_context(viewport=viewport, has_touch=phone, is_mobile=phone, user_agent=agent)
@@ -37,7 +43,7 @@ def opened(browser, url, viewport, agent, script=None):
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_iphone_sees_the_line_until_it_is_closed_and_the_grid_still_fits_the_first_screen(browser, viewport):
-    with service() as svc:
+    with service(seed=setup_finished) as svc:
         context, page = opened(browser, svc.url, viewport, IPHONE)
         try:
             line = page.locator("[data-install-line]")
@@ -61,7 +67,7 @@ def test_iphone_sees_the_line_until_it_is_closed_and_the_grid_still_fits_the_fir
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_the_line_shows_when_storage_fails(browser, viewport):
-    with service() as svc:
+    with service(seed=setup_finished) as svc:
         context, page = opened(browser, svc.url, viewport, IPHONE, NO_STORAGE)
         try:
             assert page.locator("[data-install-line]").is_visible()
@@ -73,7 +79,7 @@ def test_the_line_shows_when_storage_fails(browser, viewport):
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_android_gets_an_install_button_once_the_browser_offers_the_prompt(browser, viewport):
-    with service() as svc:
+    with service(seed=setup_finished) as svc:
         context, page = opened(browser, svc.url, viewport, ANDROID)
         try:
             assert page.locator("[data-install-line]").count() == 0, "no line before the browser offers the prompt"
@@ -88,7 +94,7 @@ def test_android_gets_an_install_button_once_the_browser_offers_the_prompt(brows
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_the_installed_app_shows_nothing(browser, viewport):
-    with service() as svc:
+    with service(seed=setup_finished) as svc:
         context, page = opened(browser, svc.url, viewport, IPHONE, STANDALONE)
         try:
             assert page.locator("[data-install-line]").count() == 0
@@ -104,7 +110,7 @@ def test_the_installed_app_shows_nothing(browser, viewport):
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_a_desktop_shows_nothing(browser, viewport):
-    with service() as svc:
+    with service(seed=setup_finished) as svc:
         context, page = opened(browser, svc.url, viewport, DESKTOP_AGENT)
         try:
             page.evaluate(FIRES)

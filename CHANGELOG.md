@@ -2,6 +2,42 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] - 2026-12-08
+
+### Added
+- `AGENTS.md` for an AI agent that installs Intendora for a person: install, start the person's own Intendora (never the demo as their grid), keep it running, connect their own AI, give them the app's address, then stop and leave the setup to the person and their AI. The README links to it in its first line.
+- `CLAUDE.md`, three lines: an agent asked to install Intendora reads `AGENTS.md` first; a contributor reads `CONTRIBUTING.md`.
+- A grid whose setup is not finished shows one plain line at the top of every screen: it is not set up yet, and what to do (open the connected AI app and say "Set up my Intendora", or run `intendora connect` first when no AI is connected). Never on the demo; it goes away once the setup is finished.
+- A phone's one-time sign-in code now shows on the Intendora page on the computer, as an AI's code does, and the phone's sign-in page says so.
+
+### Changed
+- `AGENTS.md` and `CLAUDE.md` now say that "set up this repo" means installing Intendora for the person (no `uv sync`, tests or linters), and `AGENTS.md` gives a fixed closing message in plain words (the address, "Set up my Intendora", the phone command) and a rule to talk plainly to the person.
+- During the setup, a milestone, step, quest or habit saved under a pillar or a milestone without your reason is saved unlinked, and the next question asks how it helps what it sits under, as a goal already is. Your reason, in your words, links it.
+- During the setup, a pillar you name without saying how it helps your main goal is now saved at once, waits unlinked beside the main goal, and is asked "How does it help...?" again before the setup can finish ("not yet known" is an answer); your AI no longer keeps it only in a note when you skip its reason.
+- During the setup, a milestone, step, quest or habit saved directly under your main goal without your reason is saved unlinked too, and the next question asks how it helps your main goal ("not yet known" links it).
+- During the setup, when you ask your AI something tactical, it keeps it as a note and says "I've kept that for after your setup; it's in your notes. Back to your goal:" before the next question, instead of answering it or searching the web.
+- When your phone asks for a new sign-in code, the Intendora page on the computer shows the newest one, and the phone's older code stops working, so the code you read is always the one that signs in.
+- The README says in its first lines that Intendora runs on a computer and the phone opens it once it is set up.
+- The setup does not finish until the nearest milestone of the pillar you start with has at least as many steps as its daily number, or you have said that its steps are not yet known. The question is the first-step question you already know.
+
+- When the setup finishes, your AI now always has an address for you to open, on this computer if you have not set up a public one, and it says what to run if your phone cannot reach Intendora.
+- The demo now shows Doug's grid, built by the real setup, in place of Ohtani's chart.
+- The demo now says on every page that its copy is not kept and that running `intendora` gives you a grid of your own.
+- The not-set-up line, when no AI is connected, first asks whether one is being connected (finish its steps in the terminal; its sign-in code shows on the page) and otherwise says to run `intendora connect`. The line takes priority over the phone install line until the setup is finished.
+- The offline line says Intendora runs on your computer and that waking it, or running `intendora` there again, brings it back; your last saved view stays and changes wait.
+- After `intendora connect` for Claude Code, the last line also says to allow Intendora's tools when Claude Code asks.
+- `AGENTS.md` is written as commands an agent can run without a terminal: install with `uv tool install intendora`, start with `intendora start --no-browser` as a background process, connect Claude Code, Claude Desktop or Cursor with `--yes`, and hand the phone and web AIs to the person's own terminal. It no longer pins a release number.
+- The README no longer says the person confirms every link, that a signed-in AI is read-only until approved, or that the eight around the main goal are "related goals" (they are pillars). It says the sign-in code also shows on the Intendora page, and that Intendora runs only while its terminal is open and how to reach it from the phone.
+- On a computer screen the squares of the day grid are easier to read: the icons are three times larger (they were drawn at 6 px by mistake), the board grows on a large screen, the titles are sized to the squares, and the nine blocks are 14 px apart instead of 5 px. The phone is unchanged.
+- Every key on the day screen is now one of the two keys of the design: the morning strip's Done is the green key, its other keys are the low keys, and a key that cannot be used keeps its shape and fades. An empty place in the grid is fainter, with a smaller plus.
+- A short legend under the day grid says what the colours and the raised squares mean, and on a computer the right-hand column now shows the one next thing to do, with its own Done key, until you pick a square.
+- Today's squares now stand as large keys in a tray under the day grid, the next one raised with its Done key, and beside the grid (on a phone, as one line under the tray) a short chain says why that next square matters, from the square up to your main goal, with the reason for each link; it takes the place of the right-hand "next thing" card, and every key is the same solid raised block as the squares of the grid.
+- On the first opening of the day the morning strip no longer repeats the first thing to do: that is the tray's raised key, with its Done and its smallest version ("Even just: ..."), and on a phone the board, the raised key, its Done and the line that says why it matters all fit in the first screen; the strip keeps "Last night and yesterday" and the low-energy question.
+
+### Fixed
+- The save that finishes the setup now reads what comes next on its own clock, so it always carries the closing words (the app's address and the other-agents sentence) even if the day turns over between the save and the read.
+- When the one-line installer starts the guide on a Mac, choosing Claude Code no longer fails with `EINVAL: invalid argument, kqueue`: the `claude mcp` commands the guide runs are given no terminal input.
+
 ## [0.3.3] - 2026-12-07
 
 ### Added

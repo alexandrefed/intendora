@@ -2,7 +2,7 @@
 
 Interface fixed by these checks (derived from the plan, written by the tester):
 
-    intendora demo [--grid build|ohtani] [--port N] [--no-browser]
+    intendora demo [--grid build|doug] [--port N] [--no-browser]
 
     Copies the committed store `demo/store-<grid>` (default grid: build) to `<var>/demo-store`, replacing any earlier
     copy, then moves every date by (today - the store's `Meta.demo_anchor_day`) days and serves the copy on 127.0.0.1.
@@ -13,7 +13,7 @@ Interface fixed by these checks (derived from the plan, written by the tester):
 
 What moves: every node property holding a date (such as `target_date`), and every event's `at` (same time of day) and
 `day`. Where the committed stores come from: `python scripts/build_demo_stores.py --out <folder>` writes
-`store-build` and `store-ohtani` there, deterministically, from `demo/build-grid.json` and `demo/ohtani-grid.json`.
+`store-build` and `store-doug` there, deterministically, from `demo/build-grid.json` and `demo/doug-grid.json`.
 """
 
 import datetime
@@ -31,7 +31,7 @@ from support_onecmd import Running, free_port, run
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEMO = ROOT / "demo"
 SCRIPT = ROOT / "scripts" / "build_demo_stores.py"
-GRIDS = {"build": DEMO / "build-grid.json", "ohtani": DEMO / "ohtani-grid.json"}
+GRIDS = {"build": DEMO / "build-grid.json", "doug": DEMO / "doug-grid.json"}
 TODAY = datetime.date(2030, 3, 15)
 FORBIDDEN = ("mu" + "tora", "user" + "-one", "jim" + "my", "alexan" + "dre")
 
@@ -110,7 +110,7 @@ def serve_and_stop(started, tmp_path, *args, **kw):
 
 
 # ---------------------------------------------------------------- the committed stores
-@pytest.mark.parametrize("name", ["build", "ohtani"])
+@pytest.mark.parametrize("name", ["build", "doug"])
 def test_each_committed_store_exists_opens_and_holds_its_grid_and_an_anchor_day(name):
     assert committed(name).is_dir(), f"{committed(name)} is not in the repository"
     d = dump(committed(name))
@@ -119,16 +119,19 @@ def test_each_committed_store_exists_opens_and_holds_its_grid_and_an_anchor_day(
     assert isinstance(d["anchor"], datetime.date)
 
 
-def test_the_history_ends_the_day_before_the_anchor_with_at_least_14_days_and_the_ohtani_milestones_are_ahead():
-    for name in ("build", "ohtani"):
+def test_the_history_ends_the_day_before_the_anchor_with_at_least_14_days_and_the_doug_milestones_are_ahead():
+    for name in ("build", "doug"):
         d = dump(committed(name))
         days = {e[2] for e in d["events"] if e[0] == "person"}
         assert max(days) == d["anchor"] - datetime.timedelta(days=1), name  # the newest synthetic day is yesterday
         assert len(days) >= 14, name
-    o = dump(committed("ohtani"))
-    assert o["anchor"] <= datetime.date(2011, 10, 27) - datetime.timedelta(
-        days=30
-    )  # must-allow: the milestones are ahead
+    o = dump(committed("doug"))
+    milestone = datetime.date.fromisoformat(
+        next(
+            n["target_date"] for n in json.loads(GRIDS["doug"].read_text("utf-8"))["nodes"] if n["type"] == "Milestone"
+        )
+    )
+    assert o["anchor"] <= milestone - datetime.timedelta(days=7)  # must-allow: the milestone is ahead
 
 
 def test_the_stores_are_rebuilt_from_the_grids_by_the_script_to_the_same_content(tmp_path):
@@ -138,13 +141,13 @@ def test_the_stores_are_rebuilt_from_the_grids_by_the_script_to_the_same_content
         [sys.executable, str(SCRIPT), "--out", str(out)], capture_output=True, text=True, cwd=ROOT, timeout=120
     )
     assert r.returncode == 0, r.stdout + r.stderr
-    for name in ("build", "ohtani"):
+    for name in ("build", "doug"):
         assert dump(out / f"store-{name}") == dump(committed(name)), name
 
 
 def test_no_committed_store_names_the_sibling_product_or_a_private_folder():
     found = []
-    for name in ("build", "ohtani"):
+    for name in ("build", "doug"):
         for p in committed(name).rglob("*"):
             if p.is_file():
                 text = p.read_bytes().decode("utf-8", errors="ignore").lower()
@@ -156,7 +159,7 @@ def test_no_committed_store_names_the_sibling_product_or_a_private_folder():
 def test_the_copy_folder_is_ignored_by_git_and_the_committed_stores_are_not():
     ignored = subprocess.run(["git", "check-ignore", "-q", "var/demo-store"], cwd=ROOT)
     assert ignored.returncode == 0
-    for path in ("demo/store-build/x", "demo/store-ohtani/x"):
+    for path in ("demo/store-build/x", "demo/store-doug/x"):
         kept = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT)
         assert kept.returncode == 1, path
 
@@ -177,15 +180,15 @@ def test_it_serves_the_build_copy_on_loopback_by_default_and_the_health_answers(
 
 def test_port_and_grid_options_are_honoured_and_a_wrong_grid_is_refused(started, tmp_path):
     port = free_port()
-    got, _health, _r = serve_and_stop(started, tmp_path, "--grid", "ohtani", "--port", str(port))
+    got, _health, _r = serve_and_stop(started, tmp_path, "--grid", "doug", "--port", str(port))
     assert got == port
-    assert set(dump(tmp_path / "var" / "demo-store")["nodes"]) == set(dump(committed("ohtani"))["nodes"])
+    assert set(dump(tmp_path / "var" / "demo-store")["nodes"]) == set(dump(committed("doug"))["nodes"])
     bad = run(tmp_path / "home", "demo", "--grid", "nope", "--no-browser", INTENDORA_DEMO_VAR=str(tmp_path / "var2"))
     assert bad.returncode == 2
     assert not (tmp_path / "var2" / "demo-store").exists()
 
 
-@pytest.mark.parametrize("name", ["build", "ohtani"])
+@pytest.mark.parametrize("name", ["build", "doug"])
 def test_every_date_in_the_copy_moves_by_today_minus_the_anchor_and_the_committed_store_is_unchanged(
     started, tmp_path, name
 ):
@@ -236,7 +239,7 @@ def test_without_the_override_the_copys_anchor_is_today_in_the_grids_own_zone_an
     }  # not the machine's date: that differs for hours every night
 
 
-# The grid's own today at three pinned moments (Europe/Paris, the day starting at 04:00 for the build grid; Asia/Tokyo for ohtani). The machine's zone is
+# The grid's own today at three pinned moments (Europe/Paris, the day starting at 04:00 for the build grid; UTC for doug). The machine's zone is
 # set far from the grid's (Pacific/Kiritimati, UTC+14) so the machine's own date is a different day from the grid's in the cases that matter.
 MOMENTS = {
     "before the day start in the grid's zone": datetime.datetime(2026, 11, 29, 2, 30, tzinfo=datetime.UTC),
@@ -245,7 +248,7 @@ MOMENTS = {
 }
 
 
-@pytest.mark.parametrize("grid", ["build", "ohtani"])
+@pytest.mark.parametrize("grid", ["build", "doug"])
 @pytest.mark.parametrize("moment", list(MOMENTS))
 def test_the_copys_today_is_the_grids_own_day_at_each_pinned_moment(monkeypatch, grid, moment):
     import time
@@ -325,7 +328,7 @@ def test_the_demo_does_not_touch_the_persons_own_home(started, tmp_path):
 def test_the_command_describes_itself_with_its_three_options(tmp_path):
     out = run(tmp_path, "demo", "--help")
     assert out.returncode == 0, out.stderr
-    for word in ("--grid", "build", "ohtani", "--port", "--no-browser"):
+    for word in ("--grid", "build", "doug", "--port", "--no-browser"):
         assert word in out.stdout
 
 

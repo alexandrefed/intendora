@@ -236,6 +236,14 @@ def _move_centre(tx, ctx, new_id, old_id):
         {"id": new_id},
     )
     _leave(tx, ctx, _find(tx, new_id))
+    tx.query(  # GR44: a pillar that waits for its reason waits for the new main goal; the new main goal, and a goal set aside, wait for nothing
+        "MATCH (g:Goal) WHERE g.waits_for_id IS NOT NULL AND (g.id = $new OR g.role <> 'pillar') REMOVE g.waits_for_id RETURN count(g) AS n",
+        {"new": new_id},
+    )
+    tx.query(
+        "MATCH (g:Goal) WHERE g.waits_for_id IS NOT NULL SET g.waits_for_id = $new RETURN count(g) AS n",
+        {"new": new_id},
+    )
     tx.query(
         "MATCH (g:Goal)-[r:SUPPORTS]->(o:Goal {id: $old}) WHERE r.ended_at IS NULL AND g.id <> $new AND g.role = 'pillar' "
         "SET g.reason_was = CASE WHEN g.reason_was IS NULL OR g.reason_was CONTAINS r.reason THEN coalesce(g.reason_was, r.reason) ELSE g.reason_was + ' ' + r.reason END, r.ended_at = $at REMOVE r.position RETURN count(r) AS n",
@@ -370,6 +378,11 @@ def _work(tx, ctx, body, ai, key):
     if heard:
         tx.query("MATCH (s:Settings {key: 'settings'}) SET s += $said RETURN s.key AS key", {"said": heard})
         ctx = dataclasses.replace(ctx, settings={**ctx.settings, **heard})
+    kept = ((tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"]).get("kept_for_later_note")
+    if kept and kept != ctx.settings.get(
+        "kept_for_later_note"
+    ):  # GR45: set by this save: the next question carries its line
+        ctx = dataclasses.replace(ctx, settings={**ctx.settings, "kept_for_later_note": kept})
     state = _finish(tx, ctx)
     if state is not None and work is _node_work:  # the read after this write is the one just made: it is not made twice
         result = {**result, "next": state["next"]}
@@ -552,7 +565,13 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
     )  # a goal around the centre supports it, once it has its reason
     centre = tx.query(CENTRE_HOLDER, {"id": ""}) if around else []
     old = tx.query(PARENT_OF, {"id": node["id"]}) if node else []
-    _the_person_decides(ai, node, fields, tx, body.get("under"), old[0]["id"] if old else None)
+    if (
+        node and not old and not parent and node.get("waits_for_id")
+    ):  # GR39: an item saved without its reason waits for it under the parent it was saved under
+        parent = _find(tx, node["waits_for_id"])
+    _the_person_decides(
+        ai, node, fields, tx, body.get("under"), old[0]["id"] if old else (node or {}).get("waits_for_id")
+    )  # GR39: a waiting item sits under the goal it names
     holder = _centre_to_move(tx, node, fields)
     under = {"id": parent["id"], "type": parent["type"], "title": parent["title"]} if parent and not around else None
     parent = _find(tx, centre[0]["id"]) if centre else (None if around else parent)
@@ -573,7 +592,9 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
     _start_goal_first(tx, ai, typ, node, parent)  # after what is missing is asked: the words come before the order
     _refuse_a_ninth(tx, around, role, node)
     link = {"reason": body.get("reason"), "position": fields.pop("position", None)}
-    if around and link["reason"] == NOT_YET_KNOWN:
+    if (
+        around and link["reason"] == NOT_YET_KNOWN and not (node or {}).get("waits_for_id")
+    ):  # GR44: a pillar waiting for its reason takes "not yet known" as the answer
         raise Refused(
             "a_goal_around_the_main_goal_needs_its_reason", "Not yet known is not a reason for a pillar.", "reason",
             "Ask how it helps the main goal; if it does not, set it aside for later.",
@@ -601,6 +622,10 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
                 f"MATCH (g:Goal {{id: $id}}) SET g.{asked_unknown['field']} = $day RETURN g.id AS id",
                 {"id": asked_unknown["id"], "day": ctx.today().isoformat()},
             )
+    if typ == "Note" and ai and make is _create and not answered and not _is_done(tx):
+        tx.query(  # GR45: a Note the person asked to keep for later answers no question: the line that says so leads the next question's words
+            "MATCH (s:Settings {key: 'settings'}) SET s.kept_for_later_note = $id RETURN s.key AS key", {"id": node_id}
+        )
     if holder:
         _move_centre(tx, ctx, node_id, holder)
     stored = _find(tx, node_id)
@@ -610,7 +635,9 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
     setup_effects.after_save(tx, ctx, {**stored, "obstacles": plans}, node)
     shown_parent = tx.query(PARENT_OF, {"id": node_id})
     if make is _create and typ != "Note":
-        _accept_waiting_proposal(tx, ctx, stored, shown_parent[0]["id"] if shown_parent else None)
+        _accept_waiting_proposal(
+            tx, ctx, stored, shown_parent[0]["id"] if shown_parent else stored.get("waits_for_id")
+        )  # GR39: an item still waiting for its reason sits under the goal it names
     result = {
         "saved": _words(stored, shown_parent[0] if shown_parent else None),
         "node": {k: stored.get(k) for k in ("id", "type", "title")},
@@ -743,7 +770,15 @@ def _create(tx, ctx, typ, _node, fields, unknown, parent, link, _old, key):
     if unknown:
         props["not_yet_known"] = unknown
     tx.query(f"CREATE (n:{typ}{'' if typ == 'Note' else ':Node'}) SET n = $props RETURN n.id AS id", {"props": props})
-    link_id = _link(tx, ctx, typ, node_id, parent, link) if _linked(typ, parent, link) else None
+    if _linked(tx, typ, parent, link, fresh=True, role=props.get("role")):
+        link_id = _link(tx, ctx, typ, node_id, parent, link)
+    else:
+        link_id = None
+        if _waits(tx, typ, parent, props.get("role")):
+            tx.query(
+                "MATCH (n {id: $id}) SET n.waits_for_id = $parent RETURN n.id AS id",
+                {"id": node_id, "parent": parent["id"]},
+            )
     if not kept:
         return node_id, None
     return node_id, append_event(
@@ -773,10 +808,20 @@ def _change(tx, ctx, typ, node, fields, unknown, parent, link, old, key):
         props.pop("not_yet_known", None)
     tx.query(f"MATCH (n:{typ} {{id: $id}}) SET n = $props RETURN n.id AS id", {"id": node["id"], "props": props})
     kept = _is_done(tx) and typ != "Note"
+    if (
+        typ == "Goal" and node.get("waits_for_id") and props.get("role") != "pillar"
+    ):  # GR44: set aside or made the main goal, it waits for nothing
+        tx.query("MATCH (n {id: $id}) REMOVE n.waits_for_id RETURN n.id AS id", {"id": node["id"]})
     if parent and parent["id"] != old:  # a new link, or the move the page makes: the old link ends
-        if _linked(typ, parent, link):
+        if _linked(tx, typ, parent, link, fresh=not old, role=props.get("role"), own=node["id"]):
             _leave(tx, ctx, node)
             _link(tx, ctx, typ, node["id"], parent, link)
+            tx.query("MATCH (n {id: $id}) REMOVE n.waits_for_id RETURN n.id AS id", {"id": node["id"]})
+        elif not old and _waits(tx, typ, parent, props.get("role"), node["id"]):
+            tx.query(
+                "MATCH (n {id: $id}) SET n.waits_for_id = $parent RETURN n.id AS id",
+                {"id": node["id"], "parent": parent["id"]},
+            )
     elif old:
         if link["reason"]:
             tx.query(
@@ -802,9 +847,40 @@ def _place(tx, node_id, parent_id, position):
     )
 
 
-def _linked(typ, parent, link):
-    """Whether a node is linked to its parent now: a goal is linked to another goal only with the person's reason, the rest as soon as they are placed."""
-    return bool(parent) and (typ != "Goal" or parent["type"] != "Goal" or bool(link["reason"]))
+ITEMS = ("Milestone", "Step", "Quest", "Habit")
+
+
+def _waits(tx, typ, parent, role=None, own=None):
+    """GR39: an item saved during the setup under a pillar or a milestone is linked only with the person's reason (the reason is the confirmation); until then it stands unlinked and remembers its parent. GR44: a pillar saved under the main goal waits the same way. GR45: so does an item saved directly under the main goal."""
+    return (
+        bool(parent)
+        and parent["id"] != own  # the main goal made a pillar (it was the centre a moment ago) waits for nothing
+        and (
+            (
+                typ in ITEMS
+                and (
+                    parent["type"] == "Milestone"
+                    or (parent["type"] == "Goal" and parent.get("role") == "pillar")
+                    or (  # GR45: under the main goal too, but a Habit there is the goal's own routine, saved without a reason by design
+                        typ != "Habit" and parent["type"] == "Goal" and parent.get("role") == "centre"
+                    )
+                )
+            )
+            or (typ == "Goal" and role == "pillar" and parent["type"] == "Goal" and parent.get("role") == "centre")
+        )
+        and not _is_done(tx)
+    )
+
+
+def _linked(tx, typ, parent, link, fresh=False, role=None, own=None):
+    """Whether a node is linked to its parent now: a goal is linked to another goal only with the person's reason, an item of the setup (`_waits`) too when it has no link yet, the rest as soon as they are placed."""
+    given = link.get("reason")
+    said = isinstance(given, str) and given.strip() not in ("", m.NOT_ASKED)
+    return (
+        bool(parent)
+        and (typ != "Goal" or parent["type"] != "Goal" or bool(given))
+        and not (fresh and _waits(tx, typ, parent, role, own) and not said)
+    )
 
 
 def _link(tx, ctx, typ, node_id, parent, link):
@@ -859,7 +935,9 @@ def _with_next(store, out, actor, via, connection, now=None):
     if "next" in out["result"]:
         return {"ok": True, "result": out["result"]}
     caller = {"actor": actor, "via": via, "connection": connection}
-    needs = setup_needs.read(store, caller, record=False)
+    needs = setup_needs.read(
+        store, caller, now=now, record=False
+    )  # the save's own clock, so the answer is read on the day the save was made
     closing = setup_needs.closing_after_save(store, caller, now=now) if needs["next"] is None else None
     return {"ok": True, "result": {**out["result"], "next": needs["next"], **({"start": closing} if closing else {})}}
 
@@ -876,7 +954,9 @@ def _remove_work(tx, body, ai):
         raise Refused(
             "a_thing_is_archived_in_the_app", "After the setup a thing is archived in Intendora, by the person.", "id"
         )
-    if tx.query(CHILDREN_OF, {"id": node["id"]}):
+    if tx.query(CHILDREN_OF, {"id": node["id"]}) or tx.query(
+        "MATCH (n {waits_for_id: $id}) RETURN n.id AS id", {"id": node["id"]}
+    ):  # GR39: an item waiting for its reason sits under it too
         raise Refused("something_sits_under_it", "Remove what sits under it first.", "id")
     tx.query(f"MATCH (n:{node['type']} {{id: $id}}) DETACH DELETE n RETURN count(n) AS n", {"id": node["id"]})
     tx.query(

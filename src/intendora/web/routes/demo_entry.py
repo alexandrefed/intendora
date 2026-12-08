@@ -42,7 +42,7 @@ async def choose(request):
     grid = (body.get("grid") or [""])[0]
     if grid not in (*demo.GRIDS, "blank"):
         return Response(
-            '{"ok": false, "error": {"rule": "a_demo_grid_is_build_ohtani_or_blank", "message": "Choose build, ohtani or blank."}}',
+            '{"ok": false, "error": {"rule": "a_demo_grid_is_build_doug_or_blank", "message": "Choose build, doug or blank."}}',
             400,
             media_type="application/json",
         )

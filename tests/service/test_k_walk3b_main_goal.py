@@ -48,11 +48,28 @@ def walk(tmp_path):
         {
             "type": "Milestone",
             "under": ids["revising"],
+            "reason": "It is how I know I have covered it all",  # GR39: an item without the person's reason is not linked
             "fields": {"title": "Every topic read once", "test_of_done": "Notes"},
         },
     )
-    made("step", {"type": "Step", "under": ids["milestone"], "fields": {"title": "Book the mock exam"}})
-    made("habit", {"type": "Habit", "under": ids["revising"], "fields": {"title": "Ten questions a morning"}})
+    made(
+        "step",
+        {
+            "type": "Step",
+            "under": ids["milestone"],
+            "reason": "It sets the date",
+            "fields": {"title": "Book the mock exam"},
+        },
+    )
+    made(
+        "habit",
+        {
+            "type": "Habit",
+            "under": ids["revising"],
+            "reason": "It keeps me at it",
+            "fields": {"title": "Ten questions a morning"},
+        },
+    )
     w.ids = ids
     yield w
     w.close()

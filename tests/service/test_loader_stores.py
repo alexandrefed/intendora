@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import pytest
 import relate
 
-from conftest import BUILD, DEMO, OHTANI, mini_grid, mod
+from conftest import BUILD, DEMO, DOUG, mini_grid, mod
 
 RULE = "the_store_holds_things_this_file_lacks"
 NOW = datetime(2026, 12, 1, 10, 0, tzinfo=ZoneInfo("Europe/Lisbon"))
@@ -100,11 +100,11 @@ def read(path):
 FILES = [
     (DEMO, 19, 19, 36),
     (BUILD, 27, 22, 47),
-    (OHTANI, 76, 74, 151),
+    (DOUG, 16, 15, 32),
 ]  # nodes, links, events: recounted from the files
 
 
-@pytest.mark.parametrize("path, nodes, links, events", FILES, ids=["demo", "build", "ohtani"])
+@pytest.mark.parametrize("path, nodes, links, events", FILES, ids=["demo", "build", "doug"])
 def test_each_grid_loads_with_the_recounted_numbers_and_loads_again_quietly(store, path, nodes, links, events):
     result = load(store, read(path))
     snap = snapshot(store)
@@ -115,27 +115,26 @@ def test_each_grid_loads_with_the_recounted_numbers_and_loads_again_quietly(stor
     assert snapshot(store) == snap
 
 
-@pytest.mark.parametrize("path", [DEMO, BUILD, OHTANI], ids=["demo", "build", "ohtani"])
+@pytest.mark.parametrize("path", [DEMO, BUILD, DOUG], ids=["demo", "build", "doug"])
 def test_the_command_loads_each_grid_and_a_second_load_changes_nothing(cli, tmp_path, path):
     assert cli("load", path, "--store", tmp_path / "s").returncode == 0
     r = cli("load", path, "--store", tmp_path / "s")
     assert r.returncode == 0 and "nothing changed" in (r.stdout + r.stderr).lower(), r.stdout + r.stderr
 
 
-def test_the_ohtani_grid_is_stored_as_the_file_says(store, ohtani):
-    load(store, ohtani)
+def test_doug_grid_is_stored_as_the_file_says(store, doug):
+    load(store, doug)
     labels = {t: count(store, f"(n:{t})") for t in ("Goal", "Milestone", "Quest", "Step", "Habit")}
-    assert labels == {"Goal": 32, "Milestone": 7, "Quest": 0, "Step": 2, "Habit": 35}
-    assert count(store, "()-[r:SUPPORTS]->()") == 74
-    assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == ["g-first-pick"]
-    assert node_props(store, "g-first-pick")["p"]["title_original"] == "ドラ1 8球団"
-    wait = node_props(store, "m-front-squat-heavier")["p"]
-    assert wait["predecessor_id"] == "m-front-squat-90-kg" and wait["placement_reason"].startswith(
-        "Supports body building"
-    )
-    assert count(store, "(:Node {id:'m-front-squat-heavier'})-[r:SUPPORTS]->()") == 0
-    assert node_props(store, "h-weekly-review")["p"]["role"] == "weekly_review"
-    assert node_props(store, "h-monthly-revision")["p"]["role"] == "monthly_revision"
+    assert labels == {"Goal": 9, "Milestone": 1, "Quest": 0, "Step": 3, "Habit": 3}
+    assert count(store, "()-[r:SUPPORTS]->()") == 15
+    assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == [
+        "ship-my-estimate-checker"
+    ]
+    kept = node_props(store, "checkout-works-on-the")["p"]
+    assert kept["daily_target"] == 3 and kept["test_of_done"].startswith("I paid $9")
+    assert node_props(store, "ship-my-estimate-checker")["p"]["told_as"].startswith("Ship my estimate-checker app")
+    assert node_props(store, "weekly-review")["p"]["role"] == "weekly_review"
+    assert node_props(store, "monthly-revision")["p"]["role"] == "monthly_revision"
 
 
 def test_the_build_grid_stores_its_monthly_revision_and_its_four_placement_reasons(store, build):
@@ -216,11 +215,17 @@ def test_the_full_look_back_record_loads_back_exactly_as_the_file_has_it(store, 
 
 
 # ---------------------------------------------------------------- reason_source stored on the links (item 12 and the coordinator)
-@pytest.mark.parametrize("path", [DEMO, BUILD, OHTANI], ids=["demo", "build", "ohtani"])
+@pytest.mark.parametrize("path", [DEMO, BUILD, DOUG], ids=["demo", "build", "doug"])
 def test_every_supports_link_stores_waiting_false_and_reason_source_person(store, path):
     load(store, read(path))
     rows = q(store, "MATCH ()-[r:SUPPORTS]->() RETURN r.id AS id, r.waiting AS w, r.reason_source AS s")
-    assert rows and all(r["w"] is False and r["s"] == "person" for r in rows), rows
+    assert rows and all(r["w"] is False for r in rows), rows
+    system = sum(
+        1 for link in read(path)["links"] if link.get("reason_source") == "suggested:system"
+    )  # Doug's two review Habits
+    assert sorted(r["s"] for r in rows) == sorted(["suggested:system"] * system + ["person"] * (len(rows) - system)), (
+        rows
+    )
 
 
 def test_requires_and_blocks_links_carry_reason_source_person_too(store, demo):

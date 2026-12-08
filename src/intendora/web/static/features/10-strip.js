@@ -1,5 +1,6 @@
-// The morning strip: a quiet section above the grid on the first opening of the day. It opens on the first thing to do,
-// folds the lines about yesterday behind one key, saves what is typed as it is typed, and closes with one tap. It paints
+// The morning strip: a quiet section above the grid on the first opening of the day. The first thing to do is not here: it is the
+// Today Tray's raised key with its Done, and its "Even just" line (GR43). The strip folds the lines about yesterday behind one key,
+// asks the low-day question, saves what is typed as it is typed, and closes with one tap. It paints
 // from the day already on the page; the only requests it makes are the ones a key or a typed line asks for, and one read of
 // the day when the page is brought back to the front.
 import { onAnswer, write } from "/static/js/api.js";
@@ -33,7 +34,6 @@ function mountStrip({ day, host, apply, notice, readDay }) {
     const header = source.header || {};
     const data = header.morning_strip;
     if (!data || current) return;
-    let first = data.first_today;
 
     const root = el("section", { id: "strip", className: "strip" });
     root.setAttribute("aria-label", "This morning");
@@ -56,28 +56,6 @@ function mountStrip({ day, host, apply, notice, readDay }) {
         });
       }
     };
-
-    // The first thing today, with its Done. `shown` is the square it offers; the strip moves on to the next suggested one (or says the
-    // first thing is done) when a write's answer says that square no longer is the suggestion.
-    const firstBox = el("div", { id: "strip-first", className: "strip-first" });
-    const paintFirst = () => {
-      firstBox.replaceChildren();
-      if (!first) {
-        firstBox.append(el("p", { textContent: "The first thing today is done." }));
-        return;
-      }
-      const target = first.node_id;
-      const minimum = typeof (first.minimum || first.even_just) === "string" ? (first.minimum || first.even_just).trim() : "";
-      const done = keyButton("strip_done", "Done");
-      done.classList.add("strip-done");
-      done.addEventListener("click", () => act({ kind: "done", node_id: target }));
-      const words = `First today: ${first.title}.${minimum ? ` Even just: ${ended(minimum)} That counts.` : ""}`;
-      firstBox.append(el("p", { textContent: words }), done);
-    };
-    if (first) {
-      paintFirst();
-      root.append(firstBox);
-    }
 
     // One quiet link to the low day, only while the worst-day list holds something, and neither the low day nor the banner that offers it is already there. It asks the menu row's own
     // handler (features/low_capacity.js) to open the day; nothing is sent when the strip paints.
@@ -176,16 +154,6 @@ function mountStrip({ day, host, apply, notice, readDay }) {
 
     current = {
       root,
-      // A patch that says the offered square is no longer the day's suggestion moves the strip on to the new one.
-      moveOn(patch) {
-        if (!first) return;
-        const nodes = (patch?.nodes) || [];
-        const mine = nodes.find((n) => n.node_id === first.node_id);
-        if (!mine || mine.suggested_next) return;
-        const next = nodes.find((n) => n.suggested_next && n.node_id !== first.node_id);
-        first = next ? { node_id: next.node_id, title: next.title, minimum: next.even_just } : null;
-        paintFirst();
-      },
       drop(nodeId) {
         if (!list) return;
         for (const li of [...list.children]) if (li.querySelector(`[data-node="${nodeId}"]`)) li.remove();
@@ -206,7 +174,6 @@ function mountStrip({ day, host, apply, notice, readDay }) {
   // A write's answer lists the squares that changed: one that no longer offers Done yesterday leaves the list.
   function patched(patch) {
     if (!current) return;
-    current.moveOn(patch);
     for (const n of (patch?.nodes) || []) {
       if (!(n.actions || []).includes("done_yesterday")) current.drop(n.node_id);
     }

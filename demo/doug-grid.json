@@ -1,0 +1,332 @@
+{
+  "format": "intendora-grid/1",
+  "note": "Doug Pruitt, an invented person (39, claims adjuster shipping his first paid app). His grid as the real setup on release 0.3.3 saved it on 7 December 2026: every title and reason is word for word what the setup stored. No events in this file: any history shown in the demo is synthetic.",
+  "settings": {
+    "time_zone": "UTC",
+    "day_start": "04:00",
+    "start_goal": "live-and-taking-payments"
+  },
+  "nodes": [
+    {
+      "id": "ship-my-estimate-checker",
+      "type": "Goal",
+      "title": "10 paying users",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "centre": true,
+      "told_as": "Ship my estimate-checker app and get 10 paying users.",
+      "test_of_done": "Ten people who aren't friends or family have paid for a month.",
+      "target_date": "2027-03-31"
+    },
+    {
+      "id": "live-and-taking-payments",
+      "type": "Goal",
+      "title": "Live and taking payments",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": false,
+      "test_of_done": "The live site has taken a payment from someone I don't know."
+    },
+    {
+      "id": "sane-hours",
+      "type": "Goal",
+      "title": "Sane hours",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": true
+    },
+    {
+      "id": "talk-to-adjusters",
+      "type": "Goal",
+      "title": "Talk to adjusters",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": true
+    },
+    {
+      "id": "one-clear-page",
+      "type": "Goal",
+      "title": "One clear page",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": false,
+      "test_of_done": "A page says what it does and what it costs, and someone clicked buy from it."
+    },
+    {
+      "id": "small-codebase",
+      "type": "Goal",
+      "title": "Small codebase",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": true
+    },
+    {
+      "id": "billing-and-support",
+      "type": "Goal",
+      "title": "Billing and support",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": false,
+      "test_of_done": "A receipt goes out by itself and I've answered a support email without panicking."
+    },
+    {
+      "id": "keep-the-first-ten",
+      "type": "Goal",
+      "title": "Keep the first ten",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": true
+    },
+    {
+      "id": "finish-before-starting",
+      "type": "Goal",
+      "title": "Finish before starting",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "role": "pillar",
+      "lasting": true
+    },
+    {
+      "id": "checkout-works-on-the",
+      "type": "Milestone",
+      "title": "Checkout works on the live site",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "test_of_done": "I paid $9 on the live site with a real card and got the receipt.",
+      "target_date": "2026-12-21",
+      "daily_target": 3
+    },
+    {
+      "id": "paste-the-stripe-checkout",
+      "type": "Step",
+      "title": "Paste the Stripe checkout link into the upgrade button",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "due_date": "2026-12-08"
+    },
+    {
+      "id": "run-one-test-charge",
+      "type": "Step",
+      "title": "Run one test charge on my own card",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "due_date": "2026-12-09"
+    },
+    {
+      "id": "send-the-live-link",
+      "type": "Step",
+      "title": "Send the live link to Sam and two coworkers",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "due_date": "2026-12-11"
+    },
+    {
+      "id": "laptop-shut-at-7",
+      "type": "Habit",
+      "title": "Laptop shut at 7 pm",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "minimum": "Close the lid, even mid-task.",
+      "daily_target": 1,
+      "mode": "count",
+      "time_slots": [],
+      "schedule": {
+        "kind": "daily"
+      },
+      "when_where": "Every evening at 7, at my desk. Cue: a 6:45 alarm on my phone."
+    },
+    {
+      "id": "weekly-review",
+      "type": "Habit",
+      "title": "Weekly review",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "minimum": "Look at one live goal and say keep, change or park.",
+      "daily_target": 1,
+      "mode": "count",
+      "time_slots": [],
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "sunday"
+        ]
+      },
+      "role": "weekly_review"
+    },
+    {
+      "id": "monthly-revision",
+      "type": "Habit",
+      "title": "Monthly revision",
+      "important": false,
+      "urgent": false,
+      "owner": "person",
+      "minimum": "Reread the goal and its why.",
+      "daily_target": 1,
+      "mode": "count",
+      "time_slots": [],
+      "schedule": {
+        "kind": "monthly",
+        "nth": 1,
+        "weekday": "monday"
+      },
+      "role": "monthly_revision"
+    }
+  ],
+  "links": [
+    {
+      "type": "SUPPORTS",
+      "from": "live-and-taking-payments",
+      "to": "ship-my-estimate-checker",
+      "reason": "Nobody can become user number one if the app only lives on my laptop.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "sane-hours",
+      "to": "ship-my-estimate-checker",
+      "reason": "Every side project I quit died after a burnout weekend, not because it was hard.",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "talk-to-adjusters",
+      "to": "ship-my-estimate-checker",
+      "reason": "Keeps me building what they'll pay for instead of rewriting login pages.",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "one-clear-page",
+      "to": "ship-my-estimate-checker",
+      "reason": "People need somewhere clear to click besides a GitHub repo.",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "small-codebase",
+      "to": "ship-my-estimate-checker",
+      "reason": "If it takes ten agents to babysit it, I'll abandon it in a month.",
+      "position": 5,
+      "rank": 5,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "billing-and-support",
+      "to": "ship-my-estimate-checker",
+      "reason": "Taking real money means handling the boring stuff without panicking later.",
+      "position": 6,
+      "rank": 6,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "keep-the-first-ten",
+      "to": "ship-my-estimate-checker",
+      "reason": "Getting ten people to pay once doesn't count if they all cancel next month.",
+      "position": 7,
+      "rank": 7,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "finish-before-starting",
+      "to": "ship-my-estimate-checker",
+      "reason": "Five half-dead projects in my folder are proof enough.",
+      "position": 8,
+      "rank": 8,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "checkout-works-on-the",
+      "to": "live-and-taking-payments",
+      "reason": "Until money can actually go through, it isn't a live version, it's a demo.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "paste-the-stripe-checkout",
+      "to": "checkout-works-on-the",
+      "reason": "Nobody can pay if the button still points to a placeholder.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "run-one-test-charge",
+      "to": "checkout-works-on-the",
+      "reason": "Working on localhost isn't the same as a real payment clearing.",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "send-the-live-link",
+      "to": "checkout-works-on-the",
+      "reason": "Need real eyes on checkout before calling it done.",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "weekly-review",
+      "to": "ship-my-estimate-checker",
+      "reason": "Keeps the plan true to what is happening",
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "monthly-revision",
+      "to": "ship-my-estimate-checker",
+      "reason": "Keeps the plan true to what is happening",
+      "rank": 1,
+      "reason_source": "suggested:system"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "laptop-shut-at-7",
+      "to": "sane-hours",
+      "reason": "Fourteen-hour Saturdays are how the last five projects died.",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "person"
+    }
+  ]
+}

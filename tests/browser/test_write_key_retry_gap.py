@@ -37,7 +37,7 @@ pytestmark = [
 
 LOADED_AT = datetime(2026, 11, 30, 9, 0, tzinfo=TZ)
 RECORD = "**/api/ops/record_event"
-DOWN = "Server unavailable. Showing your last saved view. Changes are unavailable."
+DOWN = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then."
 
 
 @contextlib.contextmanager

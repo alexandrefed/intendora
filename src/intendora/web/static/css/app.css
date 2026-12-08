@@ -58,6 +58,7 @@ body {
 
 /* ---------- the board ---------- */
 .board {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-grid-gap);
@@ -109,11 +110,18 @@ body {
 .sq .sq-name { display: none; }
 @media (min-width: 700px) {
   .board .sq:not(.empty) { align-content: center; gap: 1px; padding: 2px 3px; }
-  .board .sq:not(.empty) > svg { width: 34%; height: 34%; }
+  /* GR40 B1: a square box, so its height no longer resolves against a content-sized grid row (it drew 5.8 px). */
+  .board .sq:not(.empty) > svg { width: 38%; height: auto; aspect-ratio: 1; flex: none; }
   .board .sq .sq-name {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%;
-    font-size: 10px; line-height: 1.1; font-weight: 650; text-align: center; overflow-wrap: anywhere; pointer-events: none;
+    font-size: clamp(10px, 1.55cqi, 12px); line-height: 1.1; font-weight: 650; text-align: center; overflow-wrap: anywhere; pointer-events: none;
   }
+  .board .sq.goal .sq-name { max-width: calc(100% - 14px); }
+  .board-row { --gutter-extra: max(0px, calc(var(--spacing-block-gap-desktop) - 2 * var(--spacing-grid-gap))); }
+  .board-row:nth-child(4), .board-row:nth-child(7) { margin-top: calc(var(--spacing-block-gap-desktop) - var(--spacing-grid-gap)); }
+}
+@container (min-width: 760px) {
+  .board .sq .sq-name { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 .sq .goal-btn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; appearance: none; -webkit-appearance: none; cursor: inherit; outline: none; -webkit-tap-highlight-color: transparent; }
 
@@ -157,13 +165,14 @@ body {
 .sq.resting { border: var(--components-square-resting-border-width) dashed var(--square-resting-line); background-color: var(--flat-face); }
 
 .sq.empty {
-  border: var(--components-square-empty-border-width) dotted var(--square-empty-line);
-  background-color: var(--flat-face);
+  border: var(--components-square-empty-border-width) dotted var(--square-empty-line-soft, var(--square-empty-line));
+  background-color: transparent;
   background-image: none;
   box-shadow: none;
+  transform: none;
   color: var(--text-secondary);
 }
-.sq.empty > svg { width: 38%; height: 38%; opacity: 0.55; }
+.sq.empty > svg { width: 22%; height: auto; aspect-ratio: 1; opacity: 0.45; }
 
 /* A Milestone: its own neutral face (square.js) and an inset frame. */
 .sq.milestone::after {
@@ -320,16 +329,16 @@ html.sheet-open { overflow: hidden; }
 .panel-problem { padding: 8px 12px; border-radius: 12px; color: var(--text-primary); background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--border); }
 .even-just { color: var(--text-secondary); }
 
-.sheet button {
+.sheet button, .why-column button, .tray button {
   font-family: var(--typography-action-font-family);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
 }
-.sheet button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.sheet button:focus-visible, .why-column button:focus-visible, .tray button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-.sheet .done {
+.sheet .done, .tray .done {
   display: block;
   width: 100%;
   min-height: 56px;
@@ -345,7 +354,7 @@ html.sheet-open { overflow: hidden; }
   transform: translate(-3.2px, -4px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
 }
-.sheet .done.down { transform: none; box-shadow: 0 0 0 var(--key-green-side), 0 0 0 transparent; }
+.sheet .done.down, .tray .done.down { transform: none; box-shadow: 0 0 0 var(--key-green-side), 0 0 0 transparent; }
 
 .sheet .rows { display: flex; flex-direction: column; gap: var(--spacing-key-gap); margin-top: 16px; }
 .sheet .done + .rows { margin-top: 16px; }
@@ -372,9 +381,10 @@ html.sheet-open { overflow: hidden; }
 /* The shell makes room for the panel: a right column, reserved before any selection, so no square ever moves. */
 @media (min-width: 700px) {
   .shell {
-    max-width: calc(640px + 24px + 340px + 2 * var(--spacing-page-padding-desktop));
+    --board-w: clamp(640px, min(calc(100dvh - 460px), calc(100vw - 340px - 24px - 56px)), 900px);
+    max-width: calc(var(--board-w) + 24px + 340px + 2 * var(--spacing-page-padding-desktop));
     display: grid;
-    grid-template-columns: minmax(0, 640px) 340px;
+    grid-template-columns: minmax(0, var(--board-w)) 340px;
     column-gap: 24px;
     align-items: start;
   }
@@ -391,7 +401,112 @@ html.sheet-open { overflow: hidden; }
   }
   .sheet .grab { display: none; }
   .sheet .in { padding-top: 22px; }
+  /* GR43 direction C: while nothing is selected the reserved column shows why the next square matters, cut from the same slab as the panel. */
+  .why-column {
+    padding: 22px 18px;
+    color: var(--text-primary);
+    background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
+    border-radius: var(--rounded-grid-surface);
+    box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
+  }
+  .why-heading { margin: 0 0 8px; font-family: var(--typography-heading-font-family); font-size: var(--typography-small-font-size); font-weight: 650; color: var(--text-secondary); }
+  .why-column .who { margin-bottom: 6px; }
+  .why-loading, .why-none, .why-empty { margin: 0; color: var(--text-secondary); font-size: var(--typography-small-font-size); line-height: 1.3; }
+  .why-chain { list-style: none; margin: 0; padding: 0; }
+  /* The rail runs through the middle of the markers: a reason hangs on it between two squares. */
+  .wc-reason { margin: 0 0 0 11px; padding: 6px 0 8px 18px; box-shadow: inset 3px 0 0 var(--sheet-side); font-size: 15px; line-height: 1.35; }
+  .wc-source { display: block; margin-top: 2px; font-size: 12px; color: var(--text-secondary); }
+  .wc-node { display: flex; align-items: center; gap: 12px; }
+  .wc-sq.sq { flex: none; width: 24px; height: 24px; aspect-ratio: auto; margin: 0 2px 2px 0; transition: none; }
+  .wc-sq.sq > svg { width: 60%; height: 60%; }
+  .wc-title { display: block; font-family: var(--typography-heading-font-family); font-size: 17px; font-weight: 680; letter-spacing: -0.02em; line-height: 1.15; }
+  .wc-kind { display: block; margin-top: 1px; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+  .tray { grid-column: 1; }
 }
+
+/* GR40 B3: the legend under the board: small relief squares and what they mean, in words by meaning. */
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 14px 0 0; padding: 0 4px; color: var(--text-secondary); font-size: var(--typography-small-font-size); line-height: 1.3; }
+.lg-item { display: inline-flex; align-items: center; gap: 8px; }
+.lg-ramp { display: inline-flex; gap: 3px; }
+.lg-sw { flex: none; width: 16px; height: 16px; border-radius: 5px; margin: 0 2px 2px 0; }
+.lg-sw[data-swatch="goal"] { margin: 0 4px 4px 0; }
+.lg-sw[data-swatch="empty"] { box-sizing: border-box; border: var(--components-square-empty-border-width) dotted var(--square-empty-line-soft, var(--square-empty-line)); }
+@media (min-width: 700px) { .legend { grid-column: 1; } }
+
+/* GR43 direction C: today's squares as large keys in a tray under the board. A key is a square drawn by square.js: ONE solid block, its face
+   and its wall together (the wall is the box-shadow of the same element), rising with the day's count. The tray itself is a pit pressed
+   into the page, like a field. */
+.tray { margin: 14px 0 0; }
+.tray-heading { margin: 0 0 6px 4px; font-family: var(--typography-heading-font-family); font-size: var(--typography-small-font-size); font-weight: 650; color: var(--text-secondary); }
+.tray-keys {
+  --tk: 80px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 18px 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  border-radius: var(--rounded-grid-surface);
+  background: var(--surface-subtle);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--border);
+}
+.tray-keys::-webkit-scrollbar { display: none; }
+.tray-empty { margin: 0; padding: 14px 16px; color: var(--text-secondary); font-size: var(--typography-small-font-size); }
+.tk-cell { flex: none; width: var(--tk); display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+.tk-cell.is-next { --tk: 88px; }
+.tk.sq { width: var(--tk); padding: 0; margin: 0; border: 0; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tk.sq > svg { width: 46%; height: 46%; }
+.tk .mk-count, .tk .mk-over { right: 7px; bottom: 5px; font-size: 13px; }
+.tk .mk-check, .tk .mk-hourglass { right: 6px; bottom: 5px; width: 20px; height: 20px; }
+.tk .mk-notch { width: 16px; height: 16px; }
+.tk .mk-ticks { right: 7px; top: 6px; width: 15px; height: 11px; }
+.tk .mk-diamond { left: 7px; bottom: 7px; width: 10px; height: 10px; }
+.tk .mk-underline { bottom: 6px; height: 3px; }
+/* The next key: bigger, ringed in the Done key's green, with its Done key beside it, so the row stays low on a phone. */
+.tk-cell.is-next { display: grid; width: auto; grid-template-columns: var(--tk) 170px; grid-template-areas: "key label" "key done"; column-gap: 16px; row-gap: 0; align-content: start; }
+.tk-cell.is-next .tk { grid-area: key; }
+.tk-cell.is-next .tk-label { grid-area: label; align-self: start; }
+.tk-cell.is-next .done { grid-area: done; width: 100%; align-self: start; }
+.tk-cell.is-next .tk { outline: 3px solid var(--key-green); outline-offset: 5px; }
+.tk-cell .tk:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 5px; }
+.tk-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tk-title { font-size: 14px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.tk-count { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tk-even { font-size: 13px; line-height: 1.3; color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; margin-top: 1px; }
+.tk-even[hidden] { display: none; }
+.tk-cell.is-done .tk-title { font-weight: 560; }
+.tk-cell .done { width: var(--tk); min-height: 56px; margin-top: 8px; padding: 0 6px; font-size: 16px; line-height: 1.1; }
+@media (min-width: 700px) {
+  .tray-keys { --tk: 104px; }
+  .tk-cell { --tk: 104px; }
+  .tk-cell.is-next { --tk: 120px; }
+  .tk-title { font-size: 15px; -webkit-line-clamp: 2; line-clamp: 2; }
+  .tray-keys { padding: 16px 18px 20px 16px; }
+}
+/* A phone's first screen on the first opening of the day (notice band, morning strip, board, then this) holds the raised key, its Done and the
+   why-line: the tray's own heading stays for a screen reader only and the tray's spacing is the tightest that keeps every key 44 px or more. */
+@media (max-width: 699px) {
+  .tray { margin-top: 4px; }
+  .tray-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tray-keys { padding: 9px 16px 5px 14px; }
+  .tk-cell { --tk: 72px; }
+  .tk-cell.is-next { --tk: 88px; grid-template-columns: var(--tk) max(150px, calc(100vw - 156px)); } /* the label column takes the row: the smallest version reads in two lines */
+  .tk-cell .done { margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .tray .done { transition: none; } }
+
+/* The phone's why-line: under the tray, two lines at most. A computer has the column instead. */
+.why-line { margin: 6px 4px 0; font-size: var(--typography-small-font-size); line-height: 1.3; }
+.why-line p { margin: 0; }
+.wl-label { font-weight: 680; }
+.wl-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.wl-trail { margin-top: 2px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 700px) { .why-line { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet .done, .sheet .row { transition: none; animation: none; }
@@ -473,9 +588,9 @@ html.sheet-open { overflow: hidden; }
 .board .sq:active::before { box-shadow: none; transition-duration: var(--motion-square-press); }
 .board .sq:active svg, .board .sq:active::after { transition-duration: var(--motion-square-press); }
 .board .sq.flat::before { background-image: none; box-shadow: inset 0 0 0 var(--components-square-empty-border-width) var(--square-empty-line); }
-.board .sq.empty::before { background-image: none; box-shadow: inset 0 0 0 var(--components-square-empty-border-width) var(--square-empty-line); background-color: var(--flat-face); }
+.board .sq.empty::before { background-image: none; box-shadow: none; transform: none; background-color: transparent; }
 .board .sq.empty, .board .sq.flat { background-image: none; }
-.board .sq.empty { background-color: var(--flat-face); }
+.board .sq.empty { background-color: transparent; }
 .board .sq.goal { z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .board .sq, .board .sq::before, .board .sq svg, .board .sq.goal::after { transition: none; }
@@ -517,7 +632,7 @@ html.sheet-open { overflow: hidden; }
   -webkit-user-select: none;
 }
 .low.down, .low:active { transform: none; box-shadow: none; }
-.low:disabled { opacity: 0.4; box-shadow: none; transform: none; }
+.low:disabled { opacity: 0.4; cursor: default; }
 .low:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .low.zoom { padding: 0; width: 44px; font-size: 22px; line-height: 1; }
 
@@ -564,6 +679,8 @@ html.sheet-open { overflow: hidden; }
   cursor: pointer;
 }
 .tile.sq.empty { align-items: center; justify-content: center; cursor: default; }
+.tile.sq.empty > svg { width: 28px; height: 28px; aspect-ratio: auto; }
+.tile.sq.empty .add { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .tile.sq.goal { border-radius: var(--rounded-goal-block); }
 .tile.sq.goal::after { border-radius: calc(var(--rounded-goal-block) - 2px); }
 .tile .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -877,7 +994,7 @@ html.sheet-open { overflow: hidden; }
 
 /* GR29: the install line shares the band with the tap hint and takes its place while it shows. */
 .notices > .install-line { position: absolute; inset: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; padding: 0 calc(var(--board-pad) + 44px) 0 var(--board-pad); text-align: center; color: var(--text-secondary); font-size: var(--typography-small-font-size); }
-.notices:has(.install-line) > .tap-hint, .notices:has(.notice:not(:empty)) > .install-line { visibility: hidden; }
+.notices:has(.install-line) > .tap-hint, .notices:has(.notice:not(:empty)) > .install-line, .notices:has(.not-set-up) > .install-line { visibility: hidden; }
 .install-line button { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text-primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .install-line button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .install-line > .install-close { position: absolute; right: 0; top: 50%; transform: translateY(-50%); text-decoration: none; font-size: 1.25rem; }

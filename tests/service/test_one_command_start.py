@@ -53,7 +53,7 @@ def test_start_is_the_same_as_no_subcommand(tmp_path, started):
 def test_a_command_that_needs_arguments_is_still_refused_without_them(tmp_path):
     # must-allow twin: the default command does not swallow the others
     assert run(tmp_path, "check").returncode == 2
-    ok = run(tmp_path, "check", str(pathlib.Path(__file__).parent.parent / "fixtures" / "ohtani-grid.json"))
+    ok = run(tmp_path, "check", str(pathlib.Path(__file__).parent.parent / "fixtures" / "doug-grid.json"))
     assert ok.returncode == 0
 
 

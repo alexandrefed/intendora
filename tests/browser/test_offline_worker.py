@@ -25,7 +25,7 @@ DOM contract the builder implements (the tests rely on exactly these):
     or its parent, carries the time of the last read: the `generated_at` of the day it paints, written as HH:MM in the viewer's
     time zone (derived from architecture 9.4: "with their time"). No such text exists while the server answers.
   * Offline, every write control in the open panel (`button[data-action]`) is disabled (`disabled` or `aria-disabled="true"`),
-    the failure words `Server unavailable. Showing your last saved view. Changes are unavailable.` are on screen, and a squares'
+    the failure words `Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then.` are on screen, and a squares'
     panel still opens (reading is allowed). After the next successful read the controls are enabled again and the banner is gone.
   * A write sent offline is never queued, never answered by the worker and never replayed: nothing reaches the server afterwards.
   * The worker never answers a 401 or a 403 from its caches and never stores one; both reach the page as the server sent them.
@@ -66,7 +66,7 @@ LOADED_AT = datetime(2026, 11, 30, 9, 0, tzinfo=TZ)
 FIRST_READ = datetime(2026, 12, 7, 10, 7, tzinfo=TZ)  # a busy day; the stamp the offline banner must carry is 10:07
 NEXT_DAY = datetime(2026, 12, 8, 11, 33, tzinfo=TZ)  # the server moves on between two visits
 BANNER = "Offline · view only"
-UNAVAILABLE = "Server unavailable. Showing your last saved view. Changes are unavailable."
+UNAVAILABLE = "Intendora is not answering. It runs on your computer: wake it, or run intendora there again. Showing your last saved view; changes wait until then."
 STEP = "s-clean-out"
 SIGN_IN = {"ok": False, "error": {"code": "sign_in_on_this_phone", "message": "Sign in on this phone."}}
 NOT_SIGNED = {"ok": False, "error": {"code": "no_session", "message": "No session."}}

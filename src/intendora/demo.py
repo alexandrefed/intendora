@@ -18,9 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 # The demo grids and committed stores: `demo/` in a checkout, `intendora/demo_data` in an installed wheel (same files).
 _CHECKOUT = ROOT / "demo"
 DEMO_DIR = (
-    _CHECKOUT if (_CHECKOUT / "ohtani-grid.json").is_file() else pathlib.Path(__file__).resolve().parent / "demo_data"
+    _CHECKOUT if (_CHECKOUT / "doug-grid.json").is_file() else pathlib.Path(__file__).resolve().parent / "demo_data"
 )
-GRIDS = ("build", "ohtani")
+GRIDS = ("build", "doug")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ISO_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -180,7 +180,19 @@ def _morning_dones(store, grid, today):
     single = [n for n in habits if n["target"] == 1]
     keep_open = single[-1]["node_id"] if single else None
     picks = [n["node_id"] for n in habits if not n["suggested_next"] and n["node_id"] != keep_open]
-    chosen = (picks[:3] + steps)[:MORNING_MOST]
+    # A Milestone with a daily target of Steps (Doug's) is counted through its Steps: one of its open Steps takes a Done, so it
+    # shows a middle level (1 of 3). The Step the history already did is not offered again.
+    through = []
+    for m in (n for n in body["nodes"] if n["type"] == "milestone" and n["state"] == "milestone" and n["target"]):
+        if m["done_today"] >= m["target"] or past:
+            continue
+        rows = store.query(
+            "MATCH (s:Step)-[:SUPPORTS]->(:Milestone {id: $id}) WHERE s.archived_at IS NULL "
+            "AND NOT EXISTS { MATCH (e:Event)-[:ON]->(s) WHERE e.via = $via } RETURN s.id AS id ORDER BY s.due_date, s.id",
+            {"id": m["node_id"], "via": VIA},
+        )
+        through += [r["id"] for r in rows[:1]]
+    chosen = (picks[:3] + steps + through)[:MORNING_MOST]
     for k, node_id in enumerate(chosen, start=1):
         moment = start + span * k / (len(chosen) + 1)
         body = {"kind": "done", "node_id": node_id, "idempotency_key": f"demo-morning-{today}-{node_id}", "note": NOTE}
@@ -286,6 +298,7 @@ def demo_command(args):
     if not chosen:
         print(f"Choose how to start: {url}demo", flush=True)
     print(f"Page: {url}", flush=True)
+    print("This is an example on a copy that is not kept. For a grid of your own, run: intendora", flush=True)
     print("Press Control-C to stop (the Control key, also on a Mac).", flush=True)
     if not args.no_browser:
         opened = url if chosen else f"{url}demo"

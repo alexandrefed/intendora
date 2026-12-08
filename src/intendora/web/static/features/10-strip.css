@@ -2,17 +2,15 @@
 .strip {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-2);
-  margin: 0 0 var(--spacing-2);
-  padding: 4px var(--spacing-4);
+  gap: 4px var(--spacing-2);
+  margin: 0 0 4px;
+  padding: 2px var(--spacing-4);
   color: var(--text-primary);
   background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
   border-radius: var(--rounded-grid-surface);
   box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 3px 0 var(--sheet-side);
 }
 .strip p, .strip h2, .strip ul { margin: 0; }
-.strip-first { display: flex; align-items: center; gap: var(--spacing-3); }
-.strip-first p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: var(--typography-small-font-size); line-height: 1.25; }
 .strip-key {
   min-width: 44px;
   min-height: 44px;
@@ -21,23 +19,23 @@
   border-radius: var(--rounded-key-low);
   font-family: var(--typography-action-font-family);
   font-size: 16px;
-  color: inherit;
+  color: var(--text-primary);
   background: var(--key-low);
   box-shadow: 1.6px 2px 0 var(--sheet-side);
+  transform: translate(-1.6px, -2px);
+  transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .strip-key:focus-visible, .strip input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.strip-key:active { transform: translate(1.6px, 2px); box-shadow: none; }
-.strip-done {
-  font-weight: 700;
-  color: var(--key-text);
-  background-color: var(--key-green);
-  box-shadow: 2.4px 3px 0 var(--key-green-side);
-}
-.strip-toggle { align-self: flex-start; font-size: var(--typography-small-font-size); background: transparent; box-shadow: none; padding-left: 0; color: var(--text-secondary); }
-.strip-low-day { align-self: flex-start; height: auto; text-align: left; font-size: var(--typography-small-font-size); background: transparent; box-shadow: none; padding-left: 0; color: var(--text-secondary); }
-.strip-skip { align-self: flex-end; font-size: var(--typography-small-font-size); background: transparent; box-shadow: none; color: var(--text-secondary); }
+.strip-key:active, .strip-key.down { transform: none; box-shadow: none; }
+.strip-toggle, .strip-low-day, .strip-skip { font-size: var(--typography-small-font-size); }
+.strip-toggle, .strip-low-day { align-self: flex-start; }
+.strip-low-day { height: auto; text-align: left; flex: 1 1 200px; min-width: 0; } /* on a wide screen the question, the toggle and Skip share one row */
+.strip-skip { align-self: flex-end; }
+@media (prefers-reduced-motion: reduce) { .strip-key { transition: none; } }
 .strip-lines { display: flex; flex-direction: column; gap: var(--spacing-3); }
 .strip-lines[hidden] { display: none; }
 .strip-ask { font-size: var(--typography-small-font-size); font-weight: 600; color: var(--text-secondary); }
@@ -60,7 +58,7 @@
 }
 /* The toggle and Skip stand in one row: the strip is a slab, not a column of three rows. */
 .strip { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.strip > .strip-first, .strip > .strip-lines { flex: 1 1 100%; }
+.strip > .strip-lines { flex: 1 1 100%; }
 .strip > .strip-skip { margin-left: auto; }
 .strip-plain { color: var(--text-secondary); }
 

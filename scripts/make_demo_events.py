@@ -1,9 +1,9 @@
 """Write the demo's synthetic history into one committed-format store.
 
-    python scripts/make_demo_events.py --grid build|ohtani --store <folder>
+    python scripts/make_demo_events.py --grid build|doug --store <folder>
 
-The history is 16 days of plain Dones ending the day before the store's fixed anchor day: one Done on each Habit that
-is due, and a few Steps done on the way. Each one goes through the same record operation a tap uses, as the person's
+The history is plain Dones ending the day before the store's fixed anchor day (16 days for build, 21 for doug): one Done
+on each Habit that is due, with a plain gap now and then, and some Steps done on the way (the first Step only, for doug). Each one goes through the same record operation a tap uses, as the person's
 Done, with `via` "demo_generator" and a note saying it is synthetic. Nothing is random, and a rerun on the same store
 changes nothing (every event has a fixed idempotency key).
 """
@@ -22,8 +22,12 @@ from intendora.demo import NOTE, VIA  # noqa: E402
 from intendora.ops import Invalid, Refused, record  # noqa: E402
 from intendora.store import open_store  # noqa: E402
 
-ANCHORS = {"build": datetime.date(2026, 11, 20), "ohtani": datetime.date(2011, 9, 14)}
-HISTORY_DAYS = 16
+ANCHORS = {"build": datetime.date(2026, 11, 20), "doug": datetime.date(2026, 12, 7)}
+# The weekday slot of the plain gaps: Doug's last day is never one (he did it yesterday), the build plan's keeps its old pattern.
+GAP_DAY = {"build": 6, "doug": 5}
+HISTORY_DAYS = {"build": 16, "doug": 21}
+# Doug's history has one Step done, the first, well into it; the build plan's has a Step every fourth day.
+STEP_DAYS = {"build": lambda s: 3 + 4 * s, "doug": lambda s: 14 if s == 0 else -1}
 
 
 def at(day, zone, minutes):
@@ -35,19 +39,20 @@ def at(day, zone, minutes):
 def write_history(store, name, data):
     zone = data["settings"]["time_zone"]
     last = ANCHORS[name] - datetime.timedelta(days=1)
-    first = last - datetime.timedelta(days=HISTORY_DAYS - 1)
+    days = HISTORY_DAYS[name]
+    first = last - datetime.timedelta(days=days - 1)
     habits = [n["id"] for n in data["nodes"] if n["type"] == "Habit"]
     steps = [n["id"] for n in data["nodes"] if n["type"] == "Step"]
-    for i in range(HISTORY_DAYS):
+    for i in range(days):
         day = first + datetime.timedelta(days=i)
         minute = 0
         for h, habit in enumerate(habits):
-            if (i + h) % 7 == 6:  # a plain gap now and then
+            if (i + h) % 7 == GAP_DAY[name]:  # a plain gap now and then
                 continue
             minute += 7
             _try(store, habit, f"demo-{day}-{habit}", at(day, zone, minute))
         for s, step in enumerate(steps):
-            if i == 3 + 4 * s and i < HISTORY_DAYS - 1:
+            if i == STEP_DAYS[name](s) and i < days - 1:
                 minute += 7
                 _try(store, step, f"demo-{day}-{step}", at(day, zone, minute))
 

@@ -89,6 +89,8 @@ def _setup_line(query, ctx):
     return {
         "next": needs["next"] if going else None,
         "finished": needs["finished"],
+        "complete": bool(ctx.settings.get("setup_complete_on")),  # the not-set-up line shows while this is false
+        "ai_connected": any(not r["props"].get("revoked_at") for r in query(q.LIST_CONNECTIONS)),  # which words it says
     }
 
 

@@ -12,9 +12,9 @@ Interface fixed by these checks (derived from the review and the changed story; 
     and the committed stores never do.
   * Finding 2: with no INTENDORA_TODAY, T is the grid's own zone's today (day start included), not the machine's date.
     `/api/day` without a date answers T, and the newest synthetic history day is T minus one.
-  * Finding 3: `intendora start --demo` serves the same Ohtani grid as `demo/ohtani-grid.json` (nodes, reasons with their
+  * Finding 3: `intendora start --demo` serves the same Doug grid as `demo/doug-grid.json` (nodes, reasons with their
     `reason_source`), with the history, the date shift and the demo flag (`GET /demo` answers there, as in `intendora demo`).
-  * Finding 4: the Ohtani grid file carries spread placeholder dates and a dated centre Goal.
+  * Finding 4: the Doug grid file carries spread placeholder dates and a dated centre Goal.
   * Finding 8: `intendora demo` prints the entry screen's address first when no `--grid` is named.
 """
 
@@ -32,7 +32,7 @@ from support_onecmd import Running
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEMO = ROOT / "demo"
-PACKED = ROOT / "src" / "intendora" / "demo" / "ohtani-grid.json"
+PACKED = ROOT / "src" / "intendora" / "demo" / "doug-grid.json"
 LABEL = "synthetic demo history"
 DAY1 = datetime.timedelta(days=1)
 UTC = datetime.UTC
@@ -40,15 +40,15 @@ UTC = datetime.UTC
 # (grid, a moment when the machine (Los Angeles) and the grid's zone agree on the date, that date)
 SAME_DAY = [
     ("build", "2030-03-15T15:00:00+01:00", datetime.date(2030, 3, 15)),
-    ("ohtani", "2030-03-15T20:00:00+09:00", datetime.date(2030, 3, 15)),
+    ("doug", "2030-03-15T20:00:00+00:00", datetime.date(2030, 3, 15)),
 ]
 # a moment when the machine's date is one day behind the grid's zone: the grid's day is the 16th, the machine's the 15th
 ZONE_AHEAD = [
     (
-        "ohtani",
-        "2030-03-15T20:00:00+00:00",
+        "doug",
+        "2030-03-16T05:00:00+00:00",
         datetime.date(2030, 3, 16),
-    ),  # Tokyo 05:00 on the 16th, Los Angeles 13:00 on the 15th
+    ),  # UTC 05:00 on the 16th (the day starts at 04:00), Los Angeles 22:00 on the 15th
     (
         "build",
         "2030-03-16T04:00:00+00:00",
@@ -127,7 +127,9 @@ def test_the_copy_holds_a_few_synthetic_dones_on_the_day_it_is_opened_all_before
     assert r.interrupt() == 0
     events, nodes, _links = read(tmp_path / "var" / "demo-store")
     mine = morning_dones(events, today)
-    assert 2 <= len(mine) <= 12, f"{len(mine)} synthetic Dones on {today}: a few, not none and not a flood"
+    assert (1 if grid == "doug" else 2) <= len(mine) <= 12, (
+        f"{len(mine)} synthetic Dones on {today}: a few, not none and not a flood"
+    )
     for e in mine:
         assert e["actor"] == "person" and LABEL in (e.get("note") or "").lower(), e
         assert e["at"].astimezone(UTC) < now_at_read.astimezone(UTC), f"{e['at']} is not before the copy's own now"
@@ -181,15 +183,15 @@ def test_the_committed_store_is_unchanged_and_the_moved_history_is_exactly_the_o
 
 
 def test_choosing_a_grid_on_the_entry_screen_gives_the_same_morning_dones(runs, tmp_path):
-    fake = "2030-03-15T20:00:00+09:00"
+    fake = "2030-03-15T20:00:00+00:00"
     r, port = clocked_demo(runs, tmp_path, fake, "--grid", "build")
     base = f"http://127.0.0.1:{port}"
-    res = httpx.post(f"{base}/demo/choose", data={"grid": "ohtani"}, headers={"Origin": base}, follow_redirects=False)
+    res = httpx.post(f"{base}/demo/choose", data={"grid": "doug"}, headers={"Origin": base}, follow_redirects=False)
     assert res.status_code == 303
     assert any(n["level"] > 0 for n in api_day(port)["nodes"])
     r.interrupt()
     events, nodes, _l = read(tmp_path / "var" / "demo-store")
-    assert "g-first-pick" in nodes  # the Ohtani copy is the one served
+    assert "ship-my-estimate-checker" in nodes  # the Doug copy is the one served
     assert morning_dones(events, datetime.date(2030, 3, 15))
 
 
@@ -274,11 +276,11 @@ def test_when_the_machine_and_the_grid_agree_the_day_is_that_day_and_an_explicit
 
 
 # ---------------------------------------------------------------- (3) `start --demo` is the same demo
-def test_start_demo_serves_the_same_ohtani_grid_as_the_demo_file_with_history_moved_dates_and_the_demo_flag(
+def test_start_demo_serves_the_same_doug_grid_as_the_demo_file_with_history_moved_dates_and_the_demo_flag(
     runs, tmp_path
 ):
-    fake = "2030-03-15T20:00:00+09:00"
-    grid = json.loads((DEMO / "ohtani-grid.json").read_text("utf-8"))
+    fake = "2030-03-15T20:00:00+00:00"
+    grid = json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
     r = Clocked(tmp_path / "home", fake, "start", "--demo", "--no-browser")
     runs.append(r)
     port = r.wait_for_page()
@@ -293,7 +295,7 @@ def test_start_demo_serves_the_same_ohtani_grid_as_the_demo_file_with_history_mo
     for link in wanted:
         got = served[(link["from"], link["to"])]
         assert got.get("reason") == link["reason"], link
-        assert got.get("reason_source") == link["reason_source"] == "suggested:system", link
+        assert got.get("reason_source") == link["reason_source"], link
     history = [e for e in events if e.get("via") == "demo_generator"]
     assert len({day_of(e["day"]) for e in history}) >= 14
     assert all(LABEL in (e.get("note") or "").lower() for e in history)
@@ -312,47 +314,39 @@ def test_a_plain_start_never_serves_the_demo_screens(runs, tmp_path):
     r.interrupt()
 
 
-def test_where_a_packaged_ohtani_grid_still_exists_it_is_the_very_same_content_as_the_demo_file():
+def test_where_a_packaged_doug_grid_still_exists_it_is_the_very_same_content_as_the_demo_file():
     # (it may be removed once `start --demo` goes through the copy path; then this check has nothing to compare and passes)
     if PACKED.exists():
-        assert json.loads(PACKED.read_text("utf-8")) == json.loads((DEMO / "ohtani-grid.json").read_text("utf-8"))
+        assert json.loads(PACKED.read_text("utf-8")) == json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
 
 
-# ---------------------------------------------------------------- (4) the Ohtani dates are spread
-def test_the_ohtani_milestones_carry_distinct_dates_a_week_apart_after_the_anchor_and_the_centre_is_dated():
-    grid = json.loads((DEMO / "ohtani-grid.json").read_text("utf-8"))
+# ---------------------------------------------------------------- (4) the Doug dates are spread
+def test_doug_milestone_is_dated_before_the_centre_and_the_file_holds_no_events():
+    grid = json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
     nodes = {n["id"]: n for n in grid["nodes"]}
-    dated = sorted(
-        (n["target_date"], n["id"]) for n in grid["nodes"] if n["type"] == "Milestone" and n.get("target_date")
-    )
-    assert len(dated) >= 7
-    days = [datetime.date.fromisoformat(d) for d, _ in dated]
-    successor = days[-1]  # the waiting successor stays the latest Milestone
-    placeholders = days[:-1]
-    assert len(set(placeholders)) == len(placeholders) >= 6, "the placeholders still share dates"
-    assert all((b - a).days >= 7 for a, b in zip(placeholders, placeholders[1:], strict=False)), (
-        "placeholders closer than a week"
-    )
-    centre = nodes["g-first-pick"]
+    milestones = [n for n in grid["nodes"] if n["type"] == "Milestone"]
+    assert [m["target_date"] for m in milestones] == ["2026-12-21"]
+    centre = nodes["ship-my-estimate-checker"]
     assert centre.get("target_date"), "the centre Goal has no date"
-    centre_day = datetime.date.fromisoformat(centre["target_date"])
-    assert centre_day > placeholders[-1] and successor > centre_day
+    assert datetime.date.fromisoformat(milestones[0]["target_date"]) < datetime.date.fromisoformat(
+        centre["target_date"]
+    )
     # must-allow: it is still data only, the grid file holds no events
     assert "events" not in grid
 
 
-def test_the_committed_ohtani_store_carries_the_same_dates_as_the_grid_file_and_all_are_after_its_anchor():
+def test_the_committed_doug_store_carries_the_same_dates_as_the_grid_file_and_all_are_after_its_anchor():
     from intendora.store import open_store
 
-    grid = json.loads((DEMO / "ohtani-grid.json").read_text("utf-8"))
-    s = open_store(str(committed("ohtani")), read_only=True)
+    grid = json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
+    s = open_store(str(committed("doug")), read_only=True)
     try:
         anchor = s.query("MATCH (m:Meta {key: 'schema'}) RETURN m.demo_anchor_day AS a")[0]["a"]
     finally:
         s.close()
     if isinstance(anchor, str):
         anchor = datetime.date.fromisoformat(anchor)
-    _e, nodes, _l = read(committed("ohtani"))
+    _e, nodes, _l = read(committed("doug"))
     for n in grid["nodes"]:
         if n.get("target_date"):
             got = nodes[n["id"]][1].get("target_date")
@@ -360,7 +354,7 @@ def test_the_committed_ohtani_store_carries_the_same_dates_as_the_grid_file_and_
             assert datetime.date.fromisoformat(n["target_date"]) > anchor, n[
                 "id"
             ]  # ahead of the judge's today after the move
-    assert any(n.get("target_date") for n in grid["nodes"] if n["id"] == "g-first-pick")
+    assert any(n.get("target_date") for n in grid["nodes"] if n["id"] == "ship-my-estimate-checker")
 
 
 # ---------------------------------------------------------------- (8) the entry screen's address first
@@ -373,9 +367,7 @@ def test_the_command_prints_the_entry_address_first_when_no_grid_is_named_and_th
     assert first.endswith("/demo"), f"the first address printed is {first}"
     assert re.search(r"http://127\.0\.0\.1:\d+/(?=\s|$)", a.text)  # must-allow: the page address is still printed
     a.interrupt()
-    b = Running(
-        tmp_path / "home2", "demo", "--no-browser", "--grid", "ohtani", INTENDORA_DEMO_VAR=str(tmp_path / "var2")
-    )
+    b = Running(tmp_path / "home2", "demo", "--no-browser", "--grid", "doug", INTENDORA_DEMO_VAR=str(tmp_path / "var2"))
     runs.append(b)
     b.wait_for_page()
     first_b = url.search(b.text).group(0)

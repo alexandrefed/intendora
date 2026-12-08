@@ -60,8 +60,12 @@ WATCH = """
     const cells = document.querySelectorAll('[role="grid"] [role="gridcell"]');
     if (cells.length !== 81) return;
     for (const c of cells) {
-      const bg = getComputedStyle(c).backgroundColor;
-      if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') return;
+      // Painted means drawn: a filled square has a face, an empty one (transparent by design) shows its dotted contour and its plus.
+      const cs = getComputedStyle(c);
+      const bg = cs.backgroundColor;
+      const face = bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+      const contour = !!c.querySelector('svg') && parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none';
+      if (!face && !contour) return;
     }
     window.__t.painted = performance.now();
   };

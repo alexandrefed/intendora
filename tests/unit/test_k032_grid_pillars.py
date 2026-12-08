@@ -26,7 +26,7 @@ def build():
 
 
 def test_both_demo_grids_validate():
-    for name in ("build-grid.json", "ohtani-grid.json"):
+    for name in ("build-grid.json", "doug-grid.json"):
         assert mod("gridfile").validate(json.loads((ROOT / "demo" / name).read_text())) == [], name
 
 

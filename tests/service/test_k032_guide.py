@@ -189,9 +189,14 @@ def test_a_mixed_list_is_saved_as_habits_for_what_repeats_and_milestones_for_the
     pillar = next(iter(at_the_start_question(world)))
     world.ai({"id": "settings", "fields": {"start_goal": pillar}})
     for body in (
-        {"type": "Habit", "under": pillar, "fields": {"title": "Morning routine"}},
-        {"type": "Milestone", "under": pillar, "fields": {"title": "Run a first 20K", "target_date": "2027-03"}},
-        {"type": "Habit", "under": pillar, "fields": {"title": "Long run every Sunday"}},
+        {"type": "Habit", "under": pillar, "reason": "It helps", "fields": {"title": "Morning routine"}},
+        {
+            "type": "Milestone",
+            "under": pillar,
+            "reason": "It helps",
+            "fields": {"title": "Run a first 20K", "target_date": "2027-03"},
+        },
+        {"type": "Habit", "under": pillar, "reason": "It helps", "fields": {"title": "Long run every Sunday"}},
     ):
         assert world.ai(body)["ok"]
     kinds = {

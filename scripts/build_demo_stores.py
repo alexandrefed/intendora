@@ -1,8 +1,8 @@
-"""Write the two committed demo stores, `store-build` and `store-ohtani`, from the two demo grids.
+"""Write the two committed demo stores, `store-build` and `store-doug`, from the two demo grids.
 
     python scripts/build_demo_stores.py --out demo
 
-Each store holds its grid and 16 days of synthetic history (written by make_demo_events.py) ending the day before its fixed anchor day: one Done on each Habit that
+Each store holds its grid and its synthetic history (16 days for build, 21 for doug) (written by make_demo_events.py) ending the day before its fixed anchor day: one Done on each Habit that
 is due that day, and a few Steps done on the way. Nothing is random: the same grids always give the same content, so a
 rebuilt store matches the committed one. `intendora demo` copies a store and moves its dates to today.
 """
@@ -32,7 +32,7 @@ def build_one(name, out):
     data = json.loads((ROOT / "demo" / f"{name}-grid.json").read_text("utf-8"))
     zone = data["settings"]["time_zone"]
     anchor = ANCHORS[name]
-    first = anchor - datetime.timedelta(days=HISTORY_DAYS)  # the history ends the day before the anchor
+    first = anchor - datetime.timedelta(days=HISTORY_DAYS[name])  # the history ends the day before the anchor
     target = out / f"store-{name}"
     if target.exists():
         shutil.rmtree(target)
@@ -50,7 +50,7 @@ def build_one(name, out):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out", required=True, help="the folder that receives store-build and store-ohtani")
+    ap.add_argument("--out", required=True, help="the folder that receives store-build and store-doug")
     args = ap.parse_args()
     out = pathlib.Path(args.out).resolve()
     for name in ANCHORS:
