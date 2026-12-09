@@ -5,12 +5,14 @@ The seven settings are read here and nowhere else, once, when the app is built, 
 an error message: a refusal names the variable that is missing, never one that is set.
 """
 
+import base64
+import json
 import logging
 import os
 from pathlib import Path
 
 import anyio.to_thread
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from fastmcp.server.auth import AccessToken, MultiAuth, TokenVerifier
 from fastmcp.server.auth.providers.github import GitHubProvider
 from key_value.aio.stores.filetree import (
@@ -107,6 +109,26 @@ class _SaysWhenItCannotDecrypt(FernetEncryptionWrapper):
         return opened
 
 
+def _check_saved_records_open(state, fernet):
+    """Stop the start when a saved sign-in record exists that the key cannot open (a changed key would silently drop every client)."""
+    for path in sorted(state.glob("*/*.json")):
+        if path.name.endswith("-info.json"):
+            continue
+        try:
+            sealed = json.loads(path.read_text(encoding="utf-8")).get("value", {}).get("__encrypted_data__")
+            if sealed is None:
+                continue
+            fernet.decrypt(base64.b64decode(sealed, validate=True))
+        except (OSError, ValueError, AttributeError):
+            continue  # not a record of ours, or not readable: the library's own reading deals with it
+        except InvalidToken:
+            raise Invalid(
+                "the_storage_encryption_key_does_not_open_the_saved_sign_ins",
+                f"Saved sign-ins cannot be opened with the key in {ENCRYPTION_KEY}: set it back to the key they were saved with.",
+                "environment",
+            ) from None
+
+
 def _provider(env):
     state = Path(_value(env, STATE_DIR))
     try:
@@ -116,6 +138,7 @@ def _provider(env):
             "the_storage_encryption_key_is_not_a_key", f"{ENCRYPTION_KEY} is not a valid key.", "environment"
         ) from None
     state.mkdir(parents=True, exist_ok=True)
+    _check_saved_records_open(state, fernet)
     files = FileTreeStore(
         data_directory=state,
         key_sanitization_strategy=FileTreeV1KeySanitizationStrategy(state),

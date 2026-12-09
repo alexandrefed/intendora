@@ -1,10 +1,11 @@
 """The one-time sign-in code: one per pending sign-in, shown only through `show`, kept only as a SHA-256 digest.
 
-The rule: the code is never logged and never written to a file; it is returned only by `live`, for the owner's own page on the local port (GR30), from memory; a typed text is normalised (upper case, no spaces or dashes), hashed and compared with `hmac.compare_digest`. A code lives ten minutes, works once, dies after five wrong tries, and new codes are rationed per client and overall.
+The rule: the code is never logged; its one copy outside memory is the line appended to the owner-only file `log_path` names, for a person whose program runs in the background; it is returned only by `live`, for the owner's own page on the local port (GR30), from memory; a typed text is normalised (upper case, no spaces or dashes), hashed and compared with `hmac.compare_digest`. A code lives ten minutes, works once, dies after five wrong tries, and new codes are rationed per client and overall.
 """
 
 import hashlib
 import hmac
+import os
 import secrets
 
 CODE_SECONDS = 600
@@ -13,6 +14,7 @@ CODES_PER_CLIENT_PER_HOUR = 3
 CODES_PER_HOUR = 30
 ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
 HOUR = 3600
+PRIVATE_MODE = 0o600
 
 
 def _digest(text):
@@ -21,8 +23,9 @@ def _digest(text):
 
 
 class CodeBook:
-    def __init__(self, show, clock):
+    def __init__(self, show, clock, log_path=None):
         self._show = show
+        self._log_path = log_path
         self._clock = clock
         self._records = {}  # txn_id -> {digest, expires_at, wrong, label}
         self._by_client = {}  # client_id -> [timestamps]
@@ -60,8 +63,25 @@ class CodeBook:
         }
         mine.append(now)
         self._all.append(now)
-        self._show(f"Sign-in code for {label}: {shown} (works once, for 10 minutes)")
+        line = f"Sign-in code for {label}: {shown} (works once, for 10 minutes)"
+        self._show(line)
+        self._append_to_log(line)
         return "shown", 0
+
+    def _append_to_log(self, line):
+        """Append `line` to the log file, made for its owner alone; a file that cannot be written never stops the sign-in."""
+        if self._log_path is None:
+            return
+        try:
+            fd = os.open(self._log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, PRIVATE_MODE)
+            try:
+                if hasattr(os, "fchmod"):
+                    os.fchmod(fd, PRIVATE_MODE)
+                os.write(fd, (line + "\n").encode())
+            finally:
+                os.close(fd)
+        except OSError:
+            pass
 
     def check(self, txn_id, text):
         record = self._live(txn_id, self._clock())

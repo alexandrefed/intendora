@@ -6,6 +6,7 @@ Goal `test_of_done` is never NOT NULL: a pillar has none.
 """
 
 import json
+import logging
 import re
 from datetime import date
 
@@ -13,7 +14,7 @@ import intendora
 from intendora import content
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import guide_graph, obstacles
+from intendora.ops import follows, guide_graph, obstacles
 from intendora.ops.context import context_for
 from intendora.ops.events import append_event, to_json
 from intendora.queries import guide as guide_queries
@@ -22,7 +23,7 @@ from intendora.queries import research as research_queries
 NODE = "(n:Node)"
 DROPPED = (
     "a_milestone_needs_a_test_of_done", "a_milestone_needs_a_date", "a_habit_needs_a_minimum",
-    "one_draft_per_question_item", "there_is_one_setup_run", "a_starting_group_has_one_key",
+    "one_draft_per_question_item", "there_is_one_setup_run", "a_starting_group_has_one_key", "one_successor_per_node",
 )  # fmt: skip
 SETUP_TYPES = ("Goal", "Milestone", "Step", "Habit", "Note")
 DDL = [
@@ -40,7 +41,9 @@ DDL = [
     "MATCH (n:Goal) WHERE n.centre IS NOT NULL SET n.centre = null RETURN count(n) AS n",  # the role is the one fact of the main goal
     "CREATE CONSTRAINT a_goal_needs_a_role IF NOT EXISTS FOR (n:Goal) REQUIRE n.role IS NOT NULL",
     "CREATE CONSTRAINT a_quest_needs_a_result IF NOT EXISTS FOR (n:Quest) REQUIRE n.result IS NOT NULL",
-    f"CREATE CONSTRAINT one_successor_per_node IF NOT EXISTS FOR {NODE} REQUIRE n.predecessor_id IS UNIQUE",
+    "CREATE CONSTRAINT a_node_has_one_successor IF NOT EXISTS FOR ()-[r:FOLLOWS]-() REQUIRE r.after_id IS UNIQUE",
+    "CREATE CONSTRAINT a_node_follows_one_node IF NOT EXISTS FOR ()-[r:FOLLOWS]-() REQUIRE r.follower_id IS UNIQUE",
+    "CREATE CONSTRAINT what_comes_next_needs_a_reason IF NOT EXISTS FOR ()-[r:FOLLOWS]-() REQUIRE r.reason IS NOT NULL",
     "CREATE CONSTRAINT a_link_needs_a_reason IF NOT EXISTS FOR ()-[r:SUPPORTS]-() REQUIRE r.reason IS NOT NULL",
     "CREATE CONSTRAINT a_requirement_needs_a_reason IF NOT EXISTS FOR ()-[r:REQUIRES]-() REQUIRE r.reason IS NOT NULL",
     "CREATE CONSTRAINT a_block_needs_a_reason IF NOT EXISTS FOR ()-[r:BLOCKS]-() REQUIRE r.reason IS NOT NULL",
@@ -168,12 +171,44 @@ def _carries(after_json, reason):
         return False
 
 
+def _words_of_a_placement(tx, node_id, props):
+    """The reason and source an already placed follower was given: on the node, else on the `replaced` event that moved it off the node."""
+    if props.get("placement_reason"):
+        return props["placement_reason"], props.get("placement_reason_source")
+    for row in tx.query(q.REPLACED_BEFORE_ON_NODE, {"id": node_id}):
+        try:
+            before = json.loads(row["before_json"] or "null") or {}
+        except ValueError:
+            continue
+        if before.get("placement_reason"):
+            return before["placement_reason"], before.get("placement_reason_source") or "person"
+    return None, None
+
+
+def migrate_follows(tx):
+    """GR52: each node's `predecessor_id` property becomes a FOLLOWS link carrying its words (an archived node's link is ended); no events."""
+    ctx = context_for(tx.query, "system", "migration")
+    for row in tx.query(q.NODES_WITH_PREDECESSOR_ID):
+        node_id, predecessor = row["id"], row["predecessor_id"]
+        tx.query(q.REMOVE_PREDECESSOR_ID, {"id": node_id})
+        if not tx.query(q.NODE_BY_ID, {"id": predecessor}):
+            logging.getLogger("intendora.errors").error(
+                "a node followed %s, which is not a node: %s", predecessor, node_id
+            )
+            continue
+        words, source = _words_of_a_placement(tx, node_id, row["props"])
+        follows.put(tx, ctx, node_id, predecessor, reason=words, source=source)
+        if row["props"].get("archived_at") is not None:
+            follows.end(tx, ctx, node_id)
+
+
 MIGRATIONS = {
     2: migrate_placement_reason_source,
     3: guide_graph.migrate_seed,
     4: obstacles.migrate_text_to_nodes,
     5: migrate_pillars,
     6: migrate_lasting,
+    7: migrate_follows,
 }
 
 

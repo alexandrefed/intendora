@@ -119,7 +119,7 @@ def test_a_store_shaped_like_a_real_one_is_carried_over_with_nothing_lost(old):
     settings = old.query("MATCH (s:Settings) RETURN properties(s) AS p")
     mod("schema").ensure(old)
     assert (
-        old.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v")[0]["v"] == 6
+        old.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v")[0]["v"] == 7
     )  # GR37: schema 6 follows schema 5
     roles = old.query("MATCH (g:Goal) RETURN g.id AS id, g.role AS role")
     assert {r["id"] for r in roles if r["role"] == "pillar"} == set(PILLARS)
@@ -194,7 +194,7 @@ def test_a_version_4_store_gets_one_backup_and_the_copy_reads_version_4(spy, tmp
     code, text = serve(capsys, "--store", path)
     assert code == 0, text
     copies = [
-        n for n in (tmp_path / "backups").iterdir() if n.name.endswith("before-migration-4-to-6")
+        n for n in (tmp_path / "backups").iterdir() if n.name.endswith("before-migration-4-to-7")
     ]  # GR37: one backup before both migrations
     assert len(copies) == 1 and len(list((tmp_path / "backups").iterdir())) == 1
     assert meta_version(copies[0] / "store", read_only=True) == 4
@@ -203,4 +203,4 @@ def test_a_version_4_store_gets_one_backup_and_the_copy_reads_version_4(spy, tmp
         assert copy.query("MATCH (g:Goal {role: 'ring'}) RETURN count(g) AS n")[0]["n"] > 0
     finally:
         copy.close()
-    assert meta_version(path) == 6
+    assert meta_version(path) == 7

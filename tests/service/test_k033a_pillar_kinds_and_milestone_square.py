@@ -278,7 +278,7 @@ def test_schema_6_gives_every_pillar_its_kind_and_restores_a_line_a_note_holds(t
     )  # a note holding only a date gives no finish line
     assert got["g-centre"]["lasting"] is None  # the centre is no pillar
     assert s.query("MATCH (n:Note) RETURN count(n) AS n") == [{"n": 4}]  # the Notes stay
-    assert s.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v") == [{"v": 6}]
+    assert s.query("MATCH (m:Meta {key: 'schema'}) RETURN m.version AS v") == [{"v": 7}]
     s.close()
 
 

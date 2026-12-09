@@ -16,7 +16,7 @@ const WORDS = {
   open: "Open in the grid",
   unreadable: "The deep dive could not be read. Try again.",
 };
-const KIND = { SUPPORTS: "supports", REQUIRES: "requires", BLOCKS: "blocks", STEP_OF: "step of" };
+const KIND = { SUPPORTS: "supports", REQUIRES: "requires", BLOCKS: "blocks", STEP_OF: "step of", FOLLOWS: "comes after" };
 const HISTORY_AT_ONCE = 6;
 
 const el = (tag, cls, text) => {

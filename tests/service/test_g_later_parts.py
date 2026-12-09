@@ -112,9 +112,8 @@ def test_no_answer_of_a_later_part_is_refused_and_no_code_is_in_what_next_says(r
 # ---------------------------------------------------------------- the three effects
 def test_effect_1_no_goal_ever_has_a_successor_since_a_pillar_is_never_replaced(runs):
     world, done, _, day = runs(MOMENT_OF["two-weeks-in"])
-    assert not [n for n in Snap.of(world.store).nodes if n.get("predecessor_id")], (
-        f"on {day} a Goal holds a successor, and no part of the guide makes one"
-    )
+    followers = world.store.query("MATCH (g:Goal)-[r:FOLLOWS]->(:Node) WHERE r.ended_at IS NULL RETURN count(r) AS c")
+    assert followers[0]["c"] == 0, f"on {day} a Goal holds a successor, and no part of the guide makes one"
 
 
 def test_effect_2_obstacle_plans_are_written_and_shown_by_the_day(runs):

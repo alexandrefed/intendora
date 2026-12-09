@@ -11,7 +11,13 @@ from intendora.ops import Refused
 from intendora.ops.graph import graph_nodes
 
 README = "README.md"
-KIND_WORD = {"SUPPORTS": "supports", "REQUIRES": "requires", "BLOCKS": "blocks", "STEP_OF": "step of"}
+KIND_WORD = {
+    "SUPPORTS": "supports",
+    "REQUIRES": "requires",
+    "BLOCKS": "blocks",
+    "STEP_OF": "step of",
+    "FOLLOWS": "comes after",
+}
 README_TEXT = """# Intendora: the Obsidian export
 
 This folder is the Obsidian export of an Intendora store: one note for each square of the graph, named by its id, with its title as the

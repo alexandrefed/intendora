@@ -529,3 +529,16 @@ def test_with_no_hash_tool_it_says_so_plainly_and_does_not_call_it_a_mismatch(ri
     assert "did not match" not in said, said
     assert "uv tool install" in said and "archive/refs/tags/v" in said, said
     assert rig.uv_calls_plain() == []
+
+
+def test_it_says_the_command_works_in_a_new_terminal_before_it_starts_intendora():
+    lines = text().splitlines()
+    said = [i for i, line in enumerate(lines) if "The intendora command works in a new terminal" in line]
+    start = [i for i, line in enumerate(lines) if line.lstrip().startswith("say") and "Starting Intendora" in line]
+    assert said and start and said[0] < start[0]
+    assert "reload" in lines[said[0]]
+
+
+def test_the_readme_says_curl_must_be_installed_first():
+    readme = (pathlib.Path(__file__).resolve().parent.parent.parent / "README.md").read_text(encoding="utf-8")
+    assert "curl must be installed first" in readme

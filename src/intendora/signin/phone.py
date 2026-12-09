@@ -60,7 +60,7 @@ class Phone:
 class PhoneSessions:
     def __init__(self, settings: OwnSignin, codes=None):
         self.settings = settings
-        self.codes = codes or CodeBook(settings.show, settings.clock)
+        self.codes = codes or CodeBook(settings.show, settings.clock, settings.code_log)
         self._base = settings.base_url.rstrip("/")
         state = settings.state_dir
         state.mkdir(parents=True, exist_ok=True)

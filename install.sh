@@ -15,7 +15,7 @@
 
 set -eu
 
-INTENDORA_RELEASE="0.3.8"
+INTENDORA_RELEASE="0.3.9"
 INTENDORA_ARCHIVE="https://github.com/alexandrefed/intendora/archive/refs/tags"
 # renovate: datasource=github-releases depName=astral-sh/uv
 UV_VERSION="0.12.23"
@@ -145,6 +145,7 @@ main() {
   "$uv_cmd" tool install --upgrade "$package"
   "$uv_cmd" tool update-shell || say "Could not update your shell's PATH; open a new terminal or add \$HOME/.local/bin to PATH."
 
+  say "The intendora command works in a new terminal, or in this one after you reload your shell's profile (for example: . ~/.profile)."
   say "Starting Intendora. Next time, run: intendora"
   if [ -x "$HOME/.local/bin/intendora" ]; then
     intendora_cmd="$HOME/.local/bin/intendora"

@@ -33,6 +33,12 @@ TITLES = {
 }
 
 
+FOLLOW = (
+    "MATCH (a:Node {id:$f}), (b:Node {id:$t}) CREATE (a)-[:FOLLOWS {id:$lid, after_id:$t, follower_id:$f, reason:$r, "
+    "reason_source:'person'}]->(b)"
+)
+
+
 @pytest.fixture
 def store(tmp_path):
     s = open_confirm(tmp_path / "s")
@@ -41,9 +47,10 @@ def store(tmp_path):
             s.query("MATCH (n:Node {id: $id}) SET n.title = $t RETURN n.id AS id", {"id": node_id, "t": title})
     s.query(
         "CREATE (n:Node:Milestone {id: 'm-b-next2', title: $t, test_of_done: 'x', target_date: '2027-03-01', important: false, urgent: false, "
-        "owner: 'person', predecessor_id: 'm-b-next'}) RETURN n.id AS id",
+        "owner: 'person'}) RETURN n.id AS id",
         {"t": TITLES["m-b-next2"]},
     )
+    s.query(FOLLOW, {"f": "m-b-next2", "t": "m-b-next", "lid": "l-follow-b2", "r": "It comes next."})
     yield s
     s.close()
 
@@ -176,9 +183,9 @@ def test_after_two_successions_the_link_names_the_node_the_link_it_points_at_sta
 
 def test_a_carried_link_names_what_the_store_says_even_when_the_predecessor_is_another_node(mon, store):
     good(confirm(mon, "m-b"))
-    store.query(
-        "MATCH (n:Node {id: 'm-b-next'}) SET n.predecessor_id = 'm-d' RETURN n.id AS id"
-    )  # the predecessor is no longer the node the link came from
+    store.query("MATCH (:Node {id: 'm-b-next'})-[r:FOLLOWS]->(:Node) DELETE r")
+    store.query(FOLLOW, {"f": "m-b-next", "t": "m-d", "lid": "l-follow-moved", "r": "It moved."})
+    # the predecessor is no longer the node the link came from
     out = read(store, "m-b-next")
     assert out["node"]["predecessor_id"] == "m-d"
     (link,) = carried_links(out)

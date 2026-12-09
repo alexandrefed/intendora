@@ -144,7 +144,11 @@ def test_the_build_grid_stores_its_monthly_revision_and_its_four_placement_reaso
     assert (h["schedule_nth"], h["schedule_weekday"]) == (1, "monday")
     rows = q(store, "MATCH (n:Node) WHERE n.placement_reason IS NOT NULL RETURN n.id AS id ORDER BY n.id")
     assert [r["id"] for r in rows] == ["m-arch", "m-box", "m-done", "m-stories"]
-    assert node_props(store, "m-stories")["p"]["predecessor_id"] == "m-arch"  # a successor of a waiting successor
+    follows = q(
+        store,
+        "MATCH (:Node {id:'m-stories'})-[r:FOLLOWS]->(p:Node) WHERE r.ended_at IS NULL RETURN p.id AS id",
+    )
+    assert [r["id"] for r in follows] == ["m-arch"]  # a successor of a waiting successor
 
 
 # ---------------------------------------------------------------- 12. what the loader stores

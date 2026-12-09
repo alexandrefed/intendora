@@ -636,6 +636,7 @@ class _ServiceHooks(share.WebHooks):
             _say(words.SERVICE_WINDOWS)
         elif not service.manager_found():
             _say(words.SERVICE_SKIPPED.format(user=getpass.getuser()))
+            _say(words.SERVICE_KEEP_RUNNING)
         elif not _yes(words.Q_SERVICE):
             _say(words.SERVICE_NO)
         else:

@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import NotFound, obstacles, readiness, research_refs, run
+from intendora.ops import NotFound, follows, obstacles, readiness, research_refs, run
 
 NO_RANK = 10**9
 
@@ -131,6 +131,7 @@ def read_node(store, node_id, *, actor="person", via="web", now=None):
         links = [
             {"type": t, "from": r["from_id"], "to": r["to_id"], **r["props"]}
             for t in m.LINK_TYPES
+            if t != "FOLLOWS"  # the chain is `node.predecessor_id` and `successors`, as before
             for r in query(q.NODE_LINKS[t], {"id": node_id})
         ]
         left = sorted(
@@ -140,6 +141,7 @@ def read_node(store, node_id, *, actor="person", via="web", now=None):
             query(q.WAITING_UNDER, {"parent": node_id}),
             key=lambda r: (r["link"].get("rank") if r["link"].get("rank") is not None else NO_RANK, r["id"]),
         )
+        pred = follows.predecessor_of(query, node_id)
         extra = _sheet(query, ctx, node_id, rows[0]["props"]) if typ in ("Goal", "Milestone") else {}
         successors = [
             {
@@ -156,8 +158,8 @@ def read_node(store, node_id, *, actor="person", via="web", now=None):
         for link in links:
             wanted.update((link["from"], link["to"]))
         wanted.update(left_ids, waiting_ids)
-        if rows[0]["props"].get("predecessor_id"):
-            wanted.add(rows[0]["props"]["predecessor_id"])
+        if pred:
+            wanted.add(pred)
         titles = {}
         for other in sorted(wanted):
             found = rows if other == node_id else query(q.NODE_BY_ID, {"id": other})
@@ -196,7 +198,13 @@ def read_node(store, node_id, *, actor="person", via="web", now=None):
                 "chain_parent": parent,
                 "offers_add_successor": chains.why_not_add(typ, rows[0]["props"]) is None,
                 "offers_change_successor": chains.why_not_change(query, node_id, rows[0]["props"]) is None,
-                "node": {"id": node_id, "type": typ, **rows[0]["props"], **_plans_of(query, node_id, typ)},
+                "node": {
+                    "id": node_id,
+                    "type": typ,
+                    **rows[0]["props"],
+                    **({"predecessor_id": pred} if pred else {}),
+                    **_plans_of(query, node_id, typ),
+                },
                 "links": links,
                 "left_grid": left_ids,
                 "waiting": waiting_ids,

@@ -9,7 +9,7 @@ from datetime import date
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Conflict, Invalid, NotFound, Refused, ids, obstacles, run
+from intendora.ops import Conflict, Invalid, NotFound, Refused, follows, ids, obstacles, run
 from intendora.ops.events import NothingMatched, append_event, to_json
 from intendora.ops.links import MANAGED, check_for_door, source_for
 
@@ -62,24 +62,6 @@ def _flatten_habit(n, props):
         props["schedule_weekday"] = sch.get("weekday") or "monday"
 
 
-def _check_successor_chain(tx, desired):
-    """A node cannot wait behind itself, nor behind something that (however far back) waits behind it."""
-    pred = desired.get("predecessor_id")
-    seen = set()
-    while pred is not None:
-        if pred == desired["id"]:
-            raise Refused(
-                "a_successor_chain_cannot_loop",
-                "This node is its own ancestor in the chain.",
-                f"nodes[{desired['id']}]",
-            )
-        if pred in seen:
-            return
-        seen.add(pred)
-        rows = tx.query(q.PREDECESSOR_OF, {"id": pred})
-        pred = rows[0]["predecessor_id"] if rows else None
-
-
 def placement_source(desired, existing, actor, path=""):
     """`desired` with its `placement_reason_source` settled: the file's, checked, or derived from who writes."""
     reason = desired.get("placement_reason")
@@ -116,7 +98,10 @@ def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None,
             "A placement reason records whose words it is.",
             f"nodes[{desired['id']}]",
         )
-    _check_successor_chain(tx, desired)
+    predecessor = desired.get("predecessor_id")
+    stored = {
+        k: v for k, v in desired.items() if k != "predecessor_id"
+    }  # the chain is a FOLLOWS link, never a property
     after = dict(desired)
     if step_after is not None:
         after["step_of"] = step_after
@@ -124,21 +109,32 @@ def put_node(tx, ctx, desired, typ, existing, step_before=None, step_after=None,
     if plans is not None:
         after["obstacles"] = plans
     if existing is None:
-        stamped = {**desired, "created_at": ctx.clock(), "created_by": ctx.actor}
+        stamped = {**stored, "created_at": ctx.clock(), "created_by": ctx.actor}
         if not tx.query(q.CREATE_NODE[typ], {"props": stamped}):
             raise NothingMatched(f"node {desired['id']} was not created")
+        follows.put(
+            tx, ctx, desired["id"], predecessor,
+            reason=desired.get("placement_reason"), source=desired.get("placement_reason_source"),
+        )  # fmt: skip
         if plans is not None:
             obstacles.put_plans(tx, desired["id"], plans)
         append_event(tx, ctx, op, node_id=desired["id"], after=after)
         return True
+    current = follows.predecessor_of(tx.query, desired["id"])
+    if current is not None:  # for the comparison only: the node reads as the file words it
+        existing = {**existing, "predecessor_id": current}
     managed = {k: v for k, v in existing.items() if k in m.NODE_FILE_KEYS and (k in desired or k not in m.SETUP_FIELDS)}
     revived = existing.get("archived_at")  # a file that lists an archived node brings it back
     if managed == desired and step_before == step_after and revived is None and plans_before == plans:
         return False
     if managed != desired or revived is not None:
-        kept = {k: v for k, v in existing.items() if k not in managed and k != "archived_at"}
-        if not tx.query(q.UPDATE_NODE, {"id": desired["id"], "props": {**kept, **desired}}):
+        kept = {k: v for k, v in existing.items() if k not in managed and k not in ("archived_at", "predecessor_id")}
+        if not tx.query(q.UPDATE_NODE, {"id": desired["id"], "props": {**kept, **stored}}):
             raise NothingMatched(f"node {desired['id']} was not found")
+        follows.put(
+            tx, ctx, desired["id"], predecessor,
+            reason=desired.get("placement_reason"), source=desired.get("placement_reason_source"),
+        )  # fmt: skip
     before = dict(managed)
     if revived is not None:
         before["archived_at"] = revived
@@ -179,6 +175,7 @@ def retire_node(tx, ctx, node_id, existing, at):
     managed = {k: v for k, v in existing.items() if k in m.NODE_FILE_KEYS}
     if not tx.query(q.UPDATE_NODE, {"id": node_id, "props": {**existing, "archived_at": at}}):
         raise NothingMatched(f"node {node_id} was not found")
+    follows.end(tx, ctx, node_id)
     append_event(tx, ctx, "retire_node", node_id=node_id, before=managed, after={**managed, "archived_at": at}, at=at)
 
 
@@ -359,7 +356,7 @@ def edit_node(store, body, *, actor, via, now=None, connection=None, centre=None
         if "target_date" in wanted and "date_precision" not in wanted and "date_precision" in desired:
             desired.pop("date_precision")  # a month date edited to a day is a day: it no longer reads as a month
             wanted["date_precision"] = None
-        _edit_rules(typ, desired, wanted, node_id)
+        _edit_rules(typ, {**desired, "predecessor_id": follows.predecessor_of(tx.query, node_id)}, wanted, node_id)
         changed = [k for k in wanted if props.get(k) != desired.get(k)]
         if not changed:
             return {"replayed": False, "node_id": node_id, "changed": False}, []
@@ -422,15 +419,21 @@ def make_node(tx, ctx, typ, title, wanted, *, op, key=None, after=None, record=T
     """
     node_id = _new_node_id(tx)
     props = {"id": node_id, "title": title, "important": False, "urgent": False, "owner": "person", **wanted}
+    follows_id = props.pop("predecessor_id", None)  # the chain is a FOLLOWS link, never a property
     if typ == "Habit":
         props.setdefault("mode", "count")
         props.setdefault("time_slots", [])
         props.setdefault("schedule_kind", "daily")
         props.setdefault("daily_target", 1)
-    _edit_rules(typ, props, _NEEDED_ON_CREATION, node_id)
+    _edit_rules(typ, {**props, "predecessor_id": follows_id}, _NEEDED_ON_CREATION, node_id)
     stamped = {**props, "created_at": ctx.clock(), "created_by": ctx.actor}
     if not tx.query(q.CREATE_NODE[typ], {"props": stamped}):
         raise NothingMatched(f"node {node_id} was not created")
+    follows.put(
+        tx, ctx, node_id, follows_id, reason=props.get("placement_reason"), source=props.get("placement_reason_source")
+    )
+    if follows_id is not None:
+        props = {**props, "predecessor_id": follows_id}  # the event's record keeps the word
     event = (
         append_event(tx, ctx, op, node_id=node_id, idempotency_key=key, after={**(after or {}), "node": props})
         if record
@@ -555,9 +558,9 @@ def archive_in_tx(tx, ctx, node_id):
         )
     from intendora.ops import successors
 
-    waiting = props.get("predecessor_id") is not None and not successors.is_placed(tx.query, node_id)
+    waiting = follows.predecessor_of(tx.query, node_id) is not None and not successors.is_placed(tx.query, node_id)
     if waiting:  # a waiting follow-up: archiving it is its removal, the chain closing up behind its predecessor (the one close-up)
-        successors.leave_chain(tx, node_id, props)
+        successors.leave_chain(tx, ctx, node_id, props)
     elif any(
         any(t in r["labels"] for t in m.NODE_TYPES) for r in tx.query(q.SUCCESSORS_OF, {"id": node_id})
     ):  # a square with a follow-up waiting behind it: the chain is never lost by archiving
@@ -566,6 +569,8 @@ def archive_in_tx(tx, ctx, node_id):
             "Something waits to come after this. Remove it under Comes next first, or confirm this one.",
             "node_id",
         )
+    else:
+        follows.end(tx, ctx, node_id)  # a placed node that follows something: its link ends with it
     at = ctx.clock()
     ended = []
     for link_type in MANAGED:

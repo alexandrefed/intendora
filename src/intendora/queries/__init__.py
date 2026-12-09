@@ -16,7 +16,7 @@ GET_SETTINGS = "MATCH (s:Settings {key: 'settings'}) RETURN properties(s) AS pro
 
 # ---- what the layer rules look at
 NODE_LABELS = "MATCH (n:Node {id: $id}) RETURN labels(n) AS labels"
-PREDECESSOR_OF = "MATCH (n:Node {id: $id}) RETURN n.predecessor_id AS predecessor_id"
+PREDECESSOR_OF = "MATCH (n:Node {id: $id}) RETURN head([(n)-[f:FOLLOWS]->(p:Node) WHERE f.ended_at IS NULL | p.id]) AS predecessor_id"
 LIVE_POSITIONED_CHILDREN = (
     "MATCH (c:Node)-[r:SUPPORTS]->(p:Node {id: $parent}) "
     "WHERE r.position IS NOT NULL AND r.ended_at IS NULL AND c.id <> $child RETURN count(r) AS n"
@@ -207,7 +207,7 @@ ROLL_POSITIONED_STEPS = (
     "RETURN s.id AS id, p.id AS parent, properties(r) AS link ORDER BY p.id, r.position, s.id"
 )
 SUCCESSORS_OF = (
-    "MATCH (n:Node {predecessor_id: $id}) WHERE n.archived_at IS NULL "
+    "MATCH (n:Node)-[f:FOLLOWS]->(:Node {id: $id}) WHERE f.ended_at IS NULL AND n.archived_at IS NULL "
     "RETURN n.id AS id, labels(n) AS labels, properties(n) AS props ORDER BY n.id"
 )
 LIVE_LINKS_BETWEEN = (

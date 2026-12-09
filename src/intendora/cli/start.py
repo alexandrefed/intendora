@@ -42,6 +42,7 @@ SERVICE_PORT_FILE = "service-port"
 
 
 PORT_TRIES = 50
+SIGNIN_CODE_LOG = "signin-codes.log"  # in the data folder: each sign-in code line, for the owner alone
 
 
 def _first_free_port(port):
@@ -169,7 +170,9 @@ def _public_door(args, folder, port, public_base, held):
         held.close()
         return _refuse_text("no_free_port", "the public port is busy. Name another with --public-port.")
     own_signin = OwnSignin(
-        base_url=public_base, state_dir=folder / ("signin-demo-store" if args.demo else "signin-store")
+        base_url=public_base,
+        state_dir=folder / ("signin-demo-store" if args.demo else "signin-store"),
+        code_log=folder / SIGNIN_CODE_LOG,
     )
     return public_port, public_held, own_signin
 

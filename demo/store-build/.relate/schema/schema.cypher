@@ -11,6 +11,8 @@ CREATE CONSTRAINT `a_guide_question_has_one_key` FOR (n:`GuideQuestion`) REQUIRE
 CREATE CONSTRAINT `a_habit_has_one_id` FOR (n:`Habit`) REQUIRE (n.`id`) IS UNIQUE;
 CREATE CONSTRAINT `a_link_needs_a_reason` FOR ()-[r:`SUPPORTS`]-() REQUIRE (r.`reason`) IS NOT NULL;
 CREATE CONSTRAINT `a_milestone_has_one_id` FOR (n:`Milestone`) REQUIRE (n.`id`) IS UNIQUE;
+CREATE CONSTRAINT `a_node_follows_one_node` FOR ()-[r:`FOLLOWS`]-() REQUIRE (r.`follower_id`) IS UNIQUE;
+CREATE CONSTRAINT `a_node_has_one_successor` FOR ()-[r:`FOLLOWS`]-() REQUIRE (r.`after_id`) IS UNIQUE;
 CREATE CONSTRAINT `a_node_needs_a_title` FOR (n:`Node`) REQUIRE (n.`title`) IS NOT NULL;
 CREATE CONSTRAINT `a_node_needs_a_unique_id` FOR (n:`Node`) REQUIRE (n.`id`) IS UNIQUE;
 CREATE CONSTRAINT `a_note_has_one_id` FOR (n:`Note`) REQUIRE (n.`id`) IS UNIQUE;
@@ -34,7 +36,7 @@ CREATE CONSTRAINT `an_event_time_is_zoned` FOR (n:`Event`) REQUIRE (n.`at`) IS :
 CREATE CONSTRAINT `an_obstacle_has_one_id` FOR (n:`Obstacle`) REQUIRE (n.`id`) IS UNIQUE;
 CREATE CONSTRAINT `one_node_per_position_under_a_parent` FOR ()-[r:`SUPPORTS`]-() REQUIRE (r.`parent_id`, r.`position`) IS UNIQUE;
 CREATE CONSTRAINT `one_step_per_place_in_a_quest` FOR ()-[r:`STEP_OF`]-() REQUIRE (r.`quest_id`, r.`pos`) IS UNIQUE;
-CREATE CONSTRAINT `one_successor_per_node` FOR (n:`Node`) REQUIRE (n.`predecessor_id`) IS UNIQUE;
 CREATE CONSTRAINT `there_is_one_guide` FOR (n:`Guide`) REQUIRE (n.`key`) IS UNIQUE;
 CREATE CONSTRAINT `there_is_one_meta_record` FOR (n:`Meta`) REQUIRE (n.`key`) IS UNIQUE;
 CREATE CONSTRAINT `there_is_one_settings_record` FOR (n:`Settings`) REQUIRE (n.`key`) IS UNIQUE;
+CREATE CONSTRAINT `what_comes_next_needs_a_reason` FOR ()-[r:`FOLLOWS`]-() REQUIRE (r.`reason`) IS NOT NULL;

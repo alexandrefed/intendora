@@ -226,7 +226,7 @@ def _move(tx, days):
             moved = _moved(row["p"], days, skip=(key,))
             if moved:
                 tx.query(q.DEMO_MOVE_RECORD[label], {"k": row["k"], "moved": moved})
-    for link in ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF"):
+    for link in q.DEMO_LINKS:
         for row in tx.query(q.DEMO_LINKS[link]):
             moved = _moved(row["p"], days)
             if moved:

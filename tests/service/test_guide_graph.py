@@ -1,7 +1,7 @@
 """Setup rebuild T1, test 1 (SPEC section 1 decisions 1 to 5, section 3 "The guide graph"): the guide lives in Relate and that graph is the source. Written by the tester; the builder never edits tests/.
 
 Names the builder implements (SPEC section 3 names the pieces; the module and the edit operation are the tester's reading, "derived"):
-    intendora.model.SCHEMA_VERSION == 6, `schema.ensure` seeds the guide the first time (labels outside `:Node`: Guide, GuidePart, GuideQuestion, Path, StartingPoint, GuideMethod)
+    intendora.model.SCHEMA_VERSION == 7, `schema.ensure` seeds the guide the first time (labels outside `:Node`: Guide, GuidePart, GuideQuestion, Path, StartingPoint, GuideMethod)
     intendora.ops.guide_graph.load(query) -> the script dict the evaluator takes; export(query) -> the same dict as byte-stable JSON text; seed(tx, script)
     intendora.ops.guide_graph.edit(store, body, *, actor, via, now=None, connection=None, centre=None)   body {key, field, value, idempotency_key}: one field of a guide question or part;
         one `guide_edited` event with before and after; refused `no_such_guide_node` / `a_guide_field_is_known` for an unknown key or field; a value equal to the stored one writes nothing
@@ -45,7 +45,7 @@ def rows(store, cypher, **params):
 
 
 def test_the_schema_version_is_6_and_a_new_store_holds_one_part_and_one_question_node_per_seed_entry(store):
-    assert mod("model").SCHEMA_VERSION == 6
+    assert mod("model").SCHEMA_VERSION == 7
     seed = json.loads(SEED_FILE.read_text(encoding="utf-8"))
     assert rows(store, "MATCH (g:Guide) RETURN count(g) AS n")[0]["n"] == 1
     assert rows(store, "MATCH (p:GuidePart) RETURN count(p) AS n")[0]["n"] == len(seed["sessions"])

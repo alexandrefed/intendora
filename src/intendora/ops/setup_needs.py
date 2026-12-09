@@ -781,7 +781,15 @@ def _main_goal_changed(nodes, links):
 
 def _compute(query, ctx, goal):
     """The nodes, the links, the graph and the state as the guide reads them."""
-    nodes = [{**r["props"], "type": next(t for t in m.NODE_TYPES if t in r["labels"])} for r in query(gq.SETUP_NODES)]
+    after = {r["from_id"]: r["to_id"] for r in query(q.LIVE_FOLLOWS)}  # what each node follows, from its FOLLOWS link
+    nodes = [
+        {
+            **r["props"],
+            **({"predecessor_id": after[r["props"]["id"]]} if r["props"].get("id") in after else {}),
+            "type": next(t for t in m.NODE_TYPES if t in r["labels"]),
+        }
+        for r in query(gq.SETUP_NODES)
+    ]
     links = [
         {**r["props"], "type": r["type"], "from_id": r["from_id"], "to_id": r["to_id"]} for r in query(gq.SETUP_LINKS)
     ]

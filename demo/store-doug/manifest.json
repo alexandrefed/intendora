@@ -2,28 +2,28 @@
   "format_version": 5,
   "next_node_id": 216,
   "next_rel_id": 308,
-  "checkpoint_lsn": 67,
-  "commit_ts": 158,
+  "checkpoint_lsn": 69,
+  "commit_ts": 164,
   "node_parts": [
     {
-      "path": "nodes/0-262144-897fb85eb5109ac9696e594562593770.parquet",
+      "path": "nodes/0-262144-643ef77b230719e4a5bbbca8d6c0bc7a.parquet",
       "id_lo": 0,
       "id_hi": 262144,
       "rows": 216,
-      "bytes": 98456
+      "bytes": 98435
     }
   ],
   "rel_parts": [
     {
-      "path": "relationships/0-262144-82208db4faff6623ddcfbde64b55bc6d.parquet",
+      "path": "relationships/0-262144-e3bf5a7a487456def43c49335b00435f.parquet",
       "id_lo": 0,
       "id_hi": 262144,
       "rows": 308,
-      "bytes": 7075
+      "bytes": 7072
     }
   ],
-  "bytes_per_node": 481.5615428900403,
-  "bytes_per_rel": 23.526672362724995,
+  "bytes_per_node": 481.4670912492803,
+  "bytes_per_rel": 23.52129414445204,
   "codec": "parquet",
   "indexes": [
     {
@@ -70,6 +70,16 @@
       "name": "a_milestone_has_one_id",
       "label": "Milestone",
       "property": "id#RANGE#a_milestone_has_one_id"
+    },
+    {
+      "name": "a_node_follows_one_node",
+      "label": "FOLLOWS",
+      "property": "follower_id#RANGE#a_node_follows_one_node"
+    },
+    {
+      "name": "a_node_has_one_successor",
+      "label": "FOLLOWS",
+      "property": "after_id#RANGE#a_node_has_one_successor"
     },
     {
       "name": "a_node_needs_a_unique_id",
@@ -140,11 +150,6 @@
       "name": "one_step_per_place_in_a_quest",
       "label": "STEP_OF",
       "property": "quest_id#RANGE#one_step_per_place_in_a_quest"
-    },
-    {
-      "name": "one_successor_per_node",
-      "label": "Node",
-      "property": "predecessor_id#RANGE#one_successor_per_node"
     },
     {
       "name": "there_is_one_guide",
@@ -279,6 +284,26 @@
       "label": "Milestone",
       "properties": [
         "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_node_follows_one_node",
+      "relationship": true,
+      "label": "FOLLOWS",
+      "properties": [
+        "follower_id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "a_node_has_one_successor",
+      "relationship": true,
+      "label": "FOLLOWS",
+      "properties": [
+        "after_id"
       ],
       "kind": "unique",
       "property_type": null
@@ -516,16 +541,6 @@
       "property_type": null
     },
     {
-      "name": "one_successor_per_node",
-      "relationship": false,
-      "label": "Node",
-      "properties": [
-        "predecessor_id"
-      ],
-      "kind": "unique",
-      "property_type": null
-    },
-    {
       "name": "there_is_one_guide",
       "relationship": false,
       "label": "Guide",
@@ -553,6 +568,16 @@
         "key"
       ],
       "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "what_comes_next_needs_a_reason",
+      "relationship": true,
+      "label": "FOLLOWS",
+      "properties": [
+        "reason"
+      ],
+      "kind": "exists",
       "property_type": null
     }
   ],
@@ -668,6 +693,28 @@
         ],
         "properties": [
           "id"
+        ],
+        "with_properties": []
+      },
+      "a_node_follows_one_node": {
+        "kind": "Range",
+        "relationship": true,
+        "labels": [
+          "FOLLOWS"
+        ],
+        "properties": [
+          "follower_id"
+        ],
+        "with_properties": []
+      },
+      "a_node_has_one_successor": {
+        "kind": "Range",
+        "relationship": true,
+        "labels": [
+          "FOLLOWS"
+        ],
+        "properties": [
+          "after_id"
         ],
         "with_properties": []
       },
@@ -827,17 +874,6 @@
         ],
         "with_properties": []
       },
-      "one_successor_per_node": {
-        "kind": "Range",
-        "relationship": false,
-        "labels": [
-          "Node"
-        ],
-        "properties": [
-          "predecessor_id"
-        ],
-        "with_properties": []
-      },
       "there_is_one_guide": {
         "kind": "Range",
         "relationship": false,
@@ -882,6 +918,8 @@
       "a_guide_question_has_one_key": {},
       "a_habit_has_one_id": {},
       "a_milestone_has_one_id": {},
+      "a_node_follows_one_node": {},
+      "a_node_has_one_successor": {},
       "a_node_needs_a_unique_id": {},
       "a_note_has_one_id": {},
       "a_path_has_one_key": {},
@@ -896,7 +934,6 @@
       "event_day": {},
       "one_node_per_position_under_a_parent": {},
       "one_step_per_place_in_a_quest": {},
-      "one_successor_per_node": {},
       "there_is_one_guide": {},
       "there_is_one_meta_record": {},
       "there_is_one_settings_record": {}

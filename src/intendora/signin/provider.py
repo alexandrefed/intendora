@@ -11,6 +11,7 @@ hands a new token to its owner and the `show` line that carries the sign-in code
 
 import hashlib
 import hmac
+import json
 import math
 import re
 import secrets
@@ -52,6 +53,7 @@ REFRESH_SECONDS = 30 * 24 * HOUR
 PENDING_SECONDS = 600
 IDLE_CLIENT_SECONDS = 24 * HOUR
 SPENT_CODE_SECONDS = HOUR
+ENDED_GRANT_KEEP_SECONDS = 30 * 24 * HOUR
 MAX_CLIENTS = 50
 REGISTRATIONS_PER_HOUR = 20
 MAX_PENDING = 20
@@ -137,7 +139,7 @@ class PairingProvider(OAuthProvider):
         )
         self.store = store
         self.settings = settings
-        self.codes = codes or CodeBook(settings.show, settings.clock)
+        self.codes = codes or CodeBook(settings.show, settings.clock, settings.code_log)
         self._base = settings.base_url.rstrip("/")
         self._resource = self._base + MCP_PATH
         state = settings.state_dir
@@ -396,7 +398,33 @@ class PairingProvider(OAuthProvider):
     # ---------------------------------------------------------------- grants and tokens
     async def _end_grant(self, grant_id):
         row = await self._get("grants", grant_id) or {}
-        await self._put("grants", grant_id, {**row, "ended": True})
+        if row.get("ended") and "ended_at" in row:
+            return
+        await self._put("grants", grant_id, {**row, "ended": True, "ended_at": int(self._now())})
+
+    async def sweep(self):
+        """Delete what the sign-in no longer needs: expired access and refresh records, grants that ended 30 or more days ago.
+
+        A rotated refresh token that has not expired stays: presenting it again is how reuse ends the whole grant.
+        """
+        await anyio.to_thread.run_sync(self._sweep_files, self._now())
+
+    def _sweep_files(self, now):
+        root = self.settings.state_dir
+        for collection, gone in (
+            ("access", lambda v: now >= v["expires_at"]),
+            ("refresh", lambda v: now >= v["expires_at"]),
+            (
+                "grants",
+                lambda v: bool(v.get("ended")) and "ended_at" in v and now - v["ended_at"] >= ENDED_GRANT_KEEP_SECONDS,
+            ),
+        ):
+            for path in (root / collection).glob("*.json"):
+                try:
+                    if gone(json.loads(path.read_text())["value"]):
+                        path.unlink(missing_ok=True)
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
 
     async def _grant_is_live(self, grant_id):
         row = await self._get("grants", grant_id)
@@ -421,6 +449,7 @@ class PairingProvider(OAuthProvider):
         return found[0].model_copy(update={"code": authorization_code})
 
     async def _issue(self, grant_id, client_id, scopes):
+        await self.sweep()
         access, refresh = ACCESS_PREFIX + secrets.token_urlsafe(32), REFRESH_PREFIX + secrets.token_urlsafe(32)
         now = int(self._now())
         await self._put(

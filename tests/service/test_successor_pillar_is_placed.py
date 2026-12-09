@@ -61,7 +61,7 @@ def read(tmp_path, *extra, unwait=None):
     store = mod("store").open_store(str(tmp_path / "store"))
     mod("loader").load_grid(store, grid(*extra))
     if unwait:  # the twin: the same pillar, waiting behind no one and linked to no one
-        store.query("MATCH (n:Goal {id: $id}) SET n.predecessor_id = NULL RETURN n.id AS id", {"id": unwait})
+        store.query("MATCH (n:Goal {id: $id})-[r:FOLLOWS]->(:Node) DELETE r", {"id": unwait})
     try:
         return mod("ops.setup_needs").read(store, {"actor": "person", "via": "web"}, now=NOW_MON, record=False)
     finally:

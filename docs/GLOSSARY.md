@@ -38,8 +38,8 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | Habit | An action repeated on a schedule, with a written minimum, a count and optional time slots. Never "done" as a whole. | `type: "habit"`, id prefix `h-` | routine (on screen "daily action" is used in the setup) |
 | time slot | A scheduled chance of a Habit (morning, lunch, evening) with a status of pending, done, skipped or not scheduled. | `time_slots[]`, operation `skip_time_slot` | slot on its own |
 | test of done | One line, written when a Goal or Milestone is created, that someone else could check. | `test_of_done` | criteria, definition of done |
-| successor | The node that takes a reached Goal's or Milestone's place in one parent relationship. | `successor_id`; the helper `place_successor` in `src/intendora/ops/placement.py` | next goal, replacement |
-| link | A typed connection between nodes (SUPPORTS, REQUIRES, BLOCKS) that carries a reason; a Step joins its Quest by STEP_OF. | `LINK_TYPES` in `src/intendora/model.py`; link id prefix `l-` | edge on screen, relation |
+| successor | The node that takes a reached Goal's or Milestone's place in one parent relationship. | the FOLLOWS link from it to the node it follows, written by `src/intendora/ops/follows.py` (a grid file and a setup save name it with `predecessor_id`); the helper `place_successor` in `src/intendora/ops/placement.py` | next goal, replacement |
+| link | A typed connection between nodes (SUPPORTS, REQUIRES, BLOCKS) that carries a reason; a Step joins its Quest by STEP_OF; what comes next is a FOLLOWS link from the next node to the one it follows, with a reason. | `LINK_TYPES` in `src/intendora/model.py`; link id prefix `l-` | edge on screen, relation |
 | reason | Why a link holds, in someone's words, with whose words they are. | `reason` and `reason_source` (the person's, `suggested:`, `carried:`, `not_yet_known`) | comment |
 
 ## The setup

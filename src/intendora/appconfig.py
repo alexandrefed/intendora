@@ -126,6 +126,24 @@ def write(path, snippet, now=None):
     return made
 
 
+def remove(path, now=None):
+    """Take Intendora's own entry out of the file at `path`, after a backup beside it; returns the backup's path, or None when there was no entry (nothing is touched then)."""
+    real = resolve(path)
+    doc = _read(real)
+    servers = next((v for v in doc.values() if isinstance(v, dict) and NAME in v and _is_servers_key(doc, v)), None)
+    if servers is None:
+        return None
+    mode = stat.S_IMODE(real.stat().st_mode) & PRIVATE_MODE
+    backup = make_backup(real, now)
+    del servers[NAME]
+    write_atomic(real, (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8"), mode)
+    return backup
+
+
+def _is_servers_key(doc, value):
+    return any(doc.get(k) is value for k in ("mcpServers", "servers"))
+
+
 def claude_desktop_path():
     """Claude Desktop's own settings file on this platform (on Windows the Microsoft Store copy when that is the one installed)."""
     home = pathlib.Path(os.path.expanduser("~"))

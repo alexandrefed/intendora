@@ -86,25 +86,25 @@ def plant(store, event_id, actor, text):
 
 
 # ---------------------------------------------------------------- the version itself
-def test_the_schema_version_is_6():
-    assert mod("model").SCHEMA_VERSION == 6  # schema 6 (lasting and finishing pillars, GR37)
-    assert sorted(mod("schema").MIGRATIONS) == [2, 3, 4, 5, 6]  # one table of functions, one entry for this version
+def test_the_schema_version_is_7():
+    assert mod("model").SCHEMA_VERSION == 7  # schema 7 (what comes next is a FOLLOWS link, GR52)
+    assert sorted(mod("schema").MIGRATIONS) == [2, 3, 4, 5, 6, 7]  # one table of functions, one entry for this version
 
 
 def test_a_new_store_is_created_at_the_current_version_and_runs_no_migration(store, monkeypatch):
     ran = []
     monkeypatch.setitem(mod("schema").MIGRATIONS, 2, lambda *a, **k: ran.append(a))  # noqa: ARG005
     mod("schema").ensure(store)
-    assert version(store) == 6 and ran == []
+    assert version(store) == 7 and ran == []
     assert count(store, "(e:Event)") == 0
 
 
 def test_a_store_made_by_a_newer_program_is_still_refused(store):
     mod("schema").ensure(store)
-    q(store, "MATCH (m:Meta {key:'schema'}) SET m.version = 7")
+    q(store, "MATCH (m:Meta {key:'schema'}) SET m.version = 8")
     with pytest.raises(mod("schema").StoreTooNew):
         mod("schema").ensure(store)
-    assert version(store) == 7
+    assert version(store) == 8
 
 
 # ---------------------------------------------------------------- a version 1 store gets its sources when opened
@@ -113,7 +113,7 @@ def test_a_store_with_a_reason_and_no_source_gets_person_when_the_events_say_the
     assert source(old_store) is None and reason(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "person"
-    assert version(old_store) == 6
+    assert version(old_store) == 7
     new = events_after(old_store, before)
     assert len(new) == 1 and seq(old_store) == before + 2  # the one change, and the guide event of schema 5
     assert (new[0]["kind"], new[0]["actor"], new[0]["via"], new[0]["op"], new[0]["node_id"]) == (
@@ -134,7 +134,7 @@ def test_a_reason_written_by_an_agent_gets_that_agents_suggestion(old_store):
     before = seq(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "suggested:agent:test"
-    assert version(old_store) == 6 and len(events_after(old_store, before)) == 1
+    assert version(old_store) == 7 and len(events_after(old_store, before)) == 1
 
 
 def test_an_agent_event_that_did_not_carry_this_reason_does_not_count(
@@ -157,19 +157,19 @@ def test_a_node_that_already_has_its_source_is_left_alone(old_store):
     before = seq(old_store)
     mod("schema").ensure(old_store)
     assert source(old_store) == "suggested:agent:kept"
-    assert events_after(old_store, before) == [] and version(old_store) == 6
+    assert events_after(old_store, before) == [] and version(old_store) == 7
 
 
 # ---------------------------------------------------------------- a store already at version 2 is not touched
 def test_a_store_at_version_2_gets_nothing_written(store, demo):
     mod("loader").load_grid(store, demo)
-    assert version(store) == 6
+    assert version(store) == 7
     q(store, "MATCH (n:Node {id:$id}) REMOVE n.placement_reason_source", id=SUCCESSOR)
     before = (seq(store), count(store, "(e:Event)"))
     mod("schema").ensure(store)
     assert (seq(store), count(store, "(e:Event)")) == before
     assert (
-        source(store) is None and version(store) == 6
+        source(store) is None and version(store) == 7
     )  # the migration does not run for a version that is already there
 
 
@@ -199,7 +199,7 @@ def test_a_replacement_migration_that_works_is_the_one_that_runs_and_sets_the_ve
 
     monkeypatch.setitem(mod("schema").MIGRATIONS, 2, fine)
     mod("schema").ensure(old_store)
-    assert calls == [1] and version(old_store) == 6 and source(old_store) == "suggested:system"
+    assert calls == [1] and version(old_store) == 7 and source(old_store) == "suggested:system"
 
 
 # ---------------------------------------------------------------- the id of a Goal (the draft key it replaces is gone)

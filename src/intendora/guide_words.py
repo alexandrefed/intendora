@@ -135,6 +135,11 @@ SERVICE_SKIPPED = (
     "Log in to this server directly with ssh as {user} and run `intendora connect` to be offered it. "
     "Until then, Intendora runs while this terminal is open."
 )
+SERVICE_KEEP_RUNNING = (
+    "Intendora will stop when this session ends. To keep it running after you log out, start it with tmux "
+    "(`tmux new -s intendora intendora start`, leave with Control-b then d) or with nohup "
+    "(`nohup intendora start > intendora.log 2>&1 &`)."
+)
 SERVICE_NO_PROGRAM = (
     "Intendora is not installed as a program here, so it cannot run as a service. "
     "Install it with: uv tool install intendora"
@@ -254,6 +259,10 @@ CHANGED_HEAD = "What Intendora changed:"
 CHANGED_APP_FILE = "{path}: to undo, put back the copy {backup}"
 CHANGED_APP_FILE_NEW = "{path}: created by Intendora; to undo, delete it"
 CHANGED_CLAUDE_CODE = "Claude Code: to undo, run claude mcp remove intendora --scope user"
+REMOVE_NOT_THERE = "There is no Intendora entry in {where}; nothing was changed."
+REMOVE_DONE = "Removed Intendora from {path}. The copy before the change is {backup}."
+REMOVE_DONE_CLAUDE_CODE = "Removed Intendora from Claude Code."
+REMOVE_FAILED = "Claude Code could not remove Intendora: {reason}"
 CHANGED_SHARE = "{path}: to undo, run intendora connect --reset"
 CHANGED_NGROK = "{path}: to undo, put back the copy {backup}"
 CHANGED_NOT_WRITTEN = "{path}: Intendora does not write this file; what to add is above"
@@ -377,5 +386,12 @@ Your data:
 
 For developers:
   intendora check | load | serve | connect-ai | tasks-check
+
+Exit codes:
+  0    done
+  1    stopped by itself
+  2    needs setup or refused
+  5    store held
+  130  stopped at a question
 
 `intendora <command> --help` says more about one command."""

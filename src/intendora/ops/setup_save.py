@@ -13,7 +13,7 @@ import re
 from intendora import model as m
 from intendora import queries as q
 from intendora.content import shapes
-from intendora.ops import Invalid, NotFound, Refused, ids, run, setup_effects, setup_needs
+from intendora.ops import Invalid, NotFound, Refused, follows, ids, run, setup_effects, setup_needs
 from intendora.ops import links as links_mod
 from intendora.ops import setup_schema as schema
 from intendora.ops.events import append_event
@@ -407,8 +407,8 @@ def _check_body(body):
 
 def _one_successor(tx, raw):
     """A goal follows another at most once (`one_successor_per_node`): a second one follows nothing, and keeps its date or becomes a note."""
-    follows = raw.get("predecessor_id")
-    if isinstance(follows, str) and tx.query("MATCH (n:Node {predecessor_id: $p}) RETURN n.id AS id", {"p": follows}):
+    after = raw.get("predecessor_id")
+    if isinstance(after, str) and tx.query(q.SUCCESSORS_OF, {"id": after}):
         raw.pop("predecessor_id")
 
 
@@ -606,7 +606,14 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
         body.get("answers") or asked_note or (asked_unknown or {}).get("question")
     )  # the AI is never handed a question's number: a new Note answers the question `next` posed
     make = _change if node else _create
+    follows_id = fields.pop("predecessor_id", None)  # the chain is a FOLLOWS link, written below
     node_id, event = make(tx, ctx, typ, node, fields, unknown, parent, link, old[0]["id"] if old else None, key)
+    current = follows.predecessor_of(tx.query, node_id) if node else None
+    if follows_id or current:
+        follows.put(
+            tx, ctx, node_id, follows_id or current,
+            reason=fields.get("placement_reason"), source=fields.get("placement_reason_source"),
+        )  # fmt: skip
     if typ == "Note" and answered:  # the note says which guide question it answers, as a link
         _answers(tx, node_id, answered)
     if (

@@ -269,7 +269,7 @@ KEEPABLE = ("suggested:", "carried:")  # the sources whose words the person can 
 def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=None):
     """`Use these words`: the person keeps a reason that is not yet theirs. The words stay, only `reason_source` becomes `person`,
     with one `changed` event holding the old and the new source. `link_id` names a link's reason, `node_id` a waiting successor's placement reason."""
-    from intendora.ops import record
+    from intendora.ops import follows, record
 
     key = record.check_body(body, ("link_id", "node_id"))
     if actor != "person":
@@ -320,6 +320,14 @@ def keep_reason(store, body, *, actor, via, now=None, connection=None, centre=No
             check(props.get("placement_reason_source"), props.get("placement_reason"), "node_id")
             if not tx.query(q.UPDATE_NODE, {"id": node_id, "props": {**props, "placement_reason_source": "person"}}):
                 raise NothingMatched(f"the node {node_id} was not found")
+            follows.put(  # the link holds the same words while the node waits (nothing to do for a node that follows nothing)
+                tx,
+                ctx,
+                node_id,
+                follows.predecessor_of(tx.query, node_id),
+                reason=props["placement_reason"],
+                source="person",
+            )
             held = {"reason": props["placement_reason"], "reason_source": props["placement_reason_source"]}
             kept = {
                 "reason": props["placement_reason"],

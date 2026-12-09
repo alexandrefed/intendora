@@ -8,15 +8,15 @@ import re
 
 NODE_TYPES = ("Goal", "Milestone", "Quest", "Step", "Habit", "Note")
 LABELS = {t: t for t in NODE_TYPES}  # the file's `type` is looked up here before it reaches a query
-LINK_TYPES = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF")
-LINK_TYPES_WITH_REASON = ("SUPPORTS", "REQUIRES", "BLOCKS")
+LINK_TYPES = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF", "FOLLOWS")
+LINK_TYPES_WITH_REASON = ("SUPPORTS", "REQUIRES", "BLOCKS", "FOLLOWS")
 EVENT_KINDS = (
     "done", "skipped", "undone", "planned_today", "extra", "acknowledged", "achieved", "reopened", "replaced",
     "delivered", "proposed", "proposal_confirmed", "proposal_rejected", "changed", "reflection", "low_capacity", "guide_edited",
 )  # fmt: skip
 
 FORMAT = "intendora-grid/1"
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 RELATE_DB_VERSION = "1.5.0"  # the database library this program is built for
 DEFAULT_DAY_START = "04:00"
 

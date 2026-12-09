@@ -673,8 +673,12 @@ def test_a_waiting_node_takes_no_events(mon, store):
 
 def test_a_waiting_step_successor_with_no_link_takes_no_events(mon, store):
     made = store.query(
-        "CREATE (n:Node:Step {id:'s-successor', title:'Successor step', important:false, urgent:false, owner:'person',"
-        " predecessor_id:'s-placed'}) RETURN count(n) AS n"
+        "CREATE (n:Node:Step {id:'s-successor', title:'Successor step', important:false, urgent:false, owner:'person'"
+        "}) RETURN count(n) AS n"
+    )
+    store.query(
+        "MATCH (a:Node {id:'s-successor'}), (b:Node {id:'s-placed'}) CREATE (a)-[:FOLLOWS {id:'l-follow-s', after_id:'s-placed', "
+        "follower_id:'s-successor', reason:'It comes next.', reason_source:'person'}]->(b)"
     )
     assert made[0]["n"] == 1 and "s-successor" not in nodes_of(day_body(store))  # guard: no link, so no square
     before = counts(store)

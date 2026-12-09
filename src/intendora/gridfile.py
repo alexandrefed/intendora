@@ -443,7 +443,7 @@ def _links(c, links, index):  # noqa: C901 - one top-to-bottom sequence of check
             c.add(path, "a_link_is_an_object", "Each link must be an object.")
             continue
         typ = link.get("type")
-        if typ not in m.LINK_TYPES:
+        if typ not in m.LINK_KEYS:
             c.add(f"{path}.type", "a_link_type_is_known", "A link is SUPPORTS, REQUIRES, BLOCKS or STEP_OF.")
             continue
         c.keys(link, m.LINK_KEYS[typ], path)

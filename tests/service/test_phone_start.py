@@ -336,7 +336,7 @@ def test_5_after_a_whole_sign_in_only_the_store_and_the_sign_in_folder_exist_and
     run(home, "phones", timeout=CEILING)
     assert r.interrupt(CEILING) == 0
     after = set(os.listdir(home))
-    assert after - before == {"signin-store"}, f"new under the home: {sorted(after - before)}"
+    assert after - before == {"signin-store", "signin-codes.log"}, f"new under the home: {sorted(after - before)}"
     assert before - after == set(), "something that was there is gone"
     secrets_ = {
         "the phone token": token,
@@ -354,6 +354,8 @@ def test_5_after_a_whole_sign_in_only_the_store_and_the_sign_in_folder_exist_and
         data = path.read_bytes()
         names = str(path.relative_to(home)).encode()
         for what, value in secrets_.items():
+            if path.name == "signin-codes.log" and what.startswith("the code"):
+                continue  # the one file that holds the code, for the owner alone
             assert value.encode() not in data and value.encode() not in names, f"{what} is in {path.relative_to(home)}"
     assert walked > 3, "the walk found nothing to read"
     assert list((home / "signin-store").rglob("*")), "the sign-in folder holds the digest of the phone"

@@ -213,7 +213,11 @@ def add_goal_heir(store):
     """A Goal named as the successor of the Milestone m-spare: a Goal can never support a Milestone, so it cannot take its place."""
     store.query(
         "CREATE (n:Node:Goal {id:'g-heir', title:'g-heir', important:false, urgent:false, owner:'person', role:'pillar', test_of_done:'x', "
-        "predecessor_id:'m-spare', placement_reason:'It follows.', placement_reason_source:'person'}) RETURN n.id AS id"
+        "placement_reason:'It follows.', placement_reason_source:'person'}) RETURN n.id AS id"
+    )
+    store.query(
+        "MATCH (a:Node {id:'g-heir'}), (b:Node {id:'m-spare'}) CREATE (a)-[:FOLLOWS {id:'l-follow-heir', after_id:'m-spare', "
+        "follower_id:'g-heir', reason:'It follows.', reason_source:'person'}]->(b)"
     )
 
 

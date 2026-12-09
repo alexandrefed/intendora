@@ -161,6 +161,14 @@ def make_achieved(c, node_id):
     good(door(c, "confirm_achieved", {"node_id": node_id, "outcome": "yes"}))
 
 
+def predecessor(store, node_id):
+    """The id the node follows, read from its live FOLLOWS link (None when it follows nothing)."""
+    rows = store.query(
+        "MATCH (:Node {id:$id})-[r:FOLLOWS]->(p:Node) WHERE r.ended_at IS NULL RETURN p.id AS id", {"id": node_id}
+    )
+    return rows[0]["id"] if rows else None
+
+
 def archived(store, node_id):
     return node_props(store, node_id).get("archived_at") is not None
 
@@ -304,7 +312,7 @@ def test_a_milestone_follow_up_waits_at_the_end_of_the_chain_with_no_link_and_no
     new = made(body)
     assert body["result"]["after_id"] == SECOND  # behind the last node that already waited
     props = node_props(store, new)
-    assert props["title"] == "Dinner for eight" and props["predecessor_id"] == SECOND
+    assert props["title"] == "Dinner for eight" and predecessor(store, new) == SECOND
     assert (props["placement_reason"], props["placement_reason_source"]) == (REASON, "person")
     assert (
         props["test_of_done"] == MILESTONE["test_of_done"]
@@ -323,29 +331,23 @@ def test_a_milestone_follow_up_waits_at_the_end_of_the_chain_with_no_link_and_no
 def test_adding_after_the_second_also_appends_at_the_end_of_the_same_chain(mon, store):
     first = made(good(add(mon, FIRST, title="Dinner for eight", fields=MILESTONE)))
     second = made(good(add(mon, SECOND, title="Dinner for ten", fields=MILESTONE, reason="Ten is a party.")))
-    assert (
-        node_props(store, second)["predecessor_id"] == first
-    )  # behind the node made first, not behind m-dinner-party-2
+    assert predecessor(store, second) == first  # behind the node made first, not behind m-dinner-party-2
     assert chain_ids(mon, FIRST) == [SECOND, first, second]
 
 
 def test_a_node_with_nothing_waiting_gets_its_follow_up_behind_itself(mon, store):
     body = good(add(mon, "m-cook-three", title="Four suppers", fields=MILESTONE))
-    assert (
-        body["result"]["after_id"] == "m-cook-three"
-        and node_props(store, made(body))["predecessor_id"] == "m-cook-three"
-    )
+    assert body["result"]["after_id"] == "m-cook-three" and predecessor(store, made(body)) == "m-cook-three"
 
 
 def test_a_goal_after_g_pantry_waits_behind_it_and_a_milestone_after_it_is_accepted_too(mon, store):
     new = made(good(add(mon, "g-pantry", title="A kitchen for guests", fields=GOAL)))  # the default type: a Goal
-    props = node_props(store, new)
-    assert props["predecessor_id"] == "g-pantry" and live_links_of(store, new) == 0
+    assert predecessor(store, new) == "g-pantry" and live_links_of(store, new) == 0
     assert chain_ids(mon, "g-pantry") == [new] and node_read(mon, "g-pantry")["chain"][0]["type"] == "Goal"
     again = made(
         good(add(mon, "g-pantry", title="A dinner for the street", type="Milestone", fields=MILESTONE))
     )  # a Milestone may sit under the centre
-    assert node_props(store, again)["predecessor_id"] == new
+    assert predecessor(store, again) == new
     assert [e["type"] for e in node_read(mon, "g-pantry")["chain"]] == ["Goal", "Milestone"]
 
 
@@ -373,7 +375,7 @@ def test_after_confirm_the_successor_takes_the_place_and_the_added_one_still_wai
     assert [h["id"] for h in held] == [SECOND], held
     assert held[0]["reason"] == "A second dinner shows the first one was not luck."  # its own placement reason
     assert chain_ids(mon, SECOND) == [new]
-    assert node_props(store, new)["predecessor_id"] == SECOND and live_links_of(store, new) == 0
+    assert predecessor(store, new) == SECOND and live_links_of(store, new) == 0
 
 
 # ---------------------------------------------------------------- change_successor: refusals first, each beside its allowed twin
@@ -471,8 +473,8 @@ def test_removing_a_middle_follow_up_closes_the_chain_up(mon, store):
     a, b = chain_of_three(mon)
     body = good(change(mon, a, remove=True))
     gone = node_props(store, a)
-    assert gone.get("archived_at") is not None and gone.get("predecessor_id") is None
-    assert node_props(store, b)["predecessor_id"] == SECOND  # the last now waits behind the one before the removed
+    assert gone.get("archived_at") is not None and predecessor(store, a) is None
+    assert predecessor(store, b) == SECOND  # the last now waits behind the one before the removed
     assert chain_ids(mon, FIRST) == [SECOND, b]
     events = store.query("MATCH (e:Event {op:'change_successor'}) RETURN e.before_json AS b, e.after_json AS a")
     assert len(events) == 1 and len(body["events"]) == 1
@@ -485,7 +487,7 @@ def test_removing_the_last_follow_up_re_points_nothing(mon, store):
     a, b = chain_of_three(mon)
     good(change(mon, b, remove=True))
     assert archived(store, b) and not archived(store, a)
-    assert node_props(store, a)["predecessor_id"] == SECOND
+    assert predecessor(store, a) == SECOND
     assert chain_ids(mon, FIRST) == [SECOND, a]
     ev = store.query("MATCH (e:Event {op:'change_successor'}) RETURN e.before_json AS b, e.after_json AS a")[0]
     assert parsed(ev["b"])["id"] == b and parsed(ev["b"])["predecessor_id"] == a
@@ -497,7 +499,7 @@ def test_reversing_an_add_archives_the_node_and_the_chain_is_as_before(mon, stor
     new = made(added := good(add(mon, FIRST, fields=MILESTONE)))
     good(reverse(mon, event_of(added)))
     assert archived(store, new) and chain_ids(mon, FIRST) == [SECOND]
-    assert node_props(store, SECOND)["predecessor_id"] == FIRST  # the rest of the chain is untouched
+    assert predecessor(store, SECOND) == FIRST  # the rest of the chain is untouched
 
 
 def test_an_add_cannot_be_reversed_once_something_was_added_behind_it_and_the_later_one_can(mon, store):
@@ -534,7 +536,7 @@ def test_reversing_a_removal_puts_the_node_back_between_its_two_neighbours(mon, 
     assert chain_ids(mon, FIRST) == [SECOND, b]
     good(reverse(mon, event_of(removed)))
     assert not archived(store, a)
-    assert node_props(store, a)["predecessor_id"] == SECOND and node_props(store, b)["predecessor_id"] == a
+    assert predecessor(store, a) == SECOND and predecessor(store, b) == a
     assert chain_ids(mon, FIRST) == [SECOND, a, b]
 
 
@@ -576,21 +578,21 @@ def test_archiving_a_waiting_follow_up_with_nothing_behind_it_closes_the_chain_l
     good(door(mon, "archive_node", {"node_id": SECOND}))  # twin: the waiting node with nothing behind it
     gone = node_props(store, SECOND)
     assert (
-        gone.get("archived_at") is not None and gone.get("predecessor_id") is None
+        gone.get("archived_at") is not None and predecessor(store, SECOND) is None
     )  # it no longer holds its place in the chain
     assert chain_ids(mon, FIRST) == []
     new = made(
         good(add(mon, FIRST, title="Dinner for eight", fields=MILESTONE))
     )  # the place behind m-dinner-party is free again
-    assert node_props(store, new)["predecessor_id"] == FIRST
+    assert predecessor(store, new) == FIRST
 
 
 def test_archiving_a_middle_follow_up_closes_the_chain_up_like_a_removal(mon, store):
     a, b = chain_of_three(mon)
     good(door(mon, "archive_node", {"node_id": a}))
     gone = node_props(store, a)
-    assert gone.get("archived_at") is not None and gone.get("predecessor_id") is None
-    assert node_props(store, b)["predecessor_id"] == SECOND  # the node behind it now waits behind its predecessor
+    assert gone.get("archived_at") is not None and predecessor(store, a) is None
+    assert predecessor(store, b) == SECOND  # the node behind it now waits behind its predecessor
     assert chain_ids(mon, FIRST) == [SECOND, b]
     good(
         add(mon, FIRST, title="Dinner for twelve", fields=MILESTONE, reason="Twelve is a feast.")
@@ -607,15 +609,15 @@ def test_the_guard_is_for_a_placed_square_and_archiving_waiting_follow_ups_is_th
     good(
         door(mon, "archive_node", {"node_id": a})
     )  # a waiting follow-up with something behind it: never refused by the guard
-    assert node_props(store, b)["predecessor_id"] == SECOND and chain_ids(mon, FIRST) == [SECOND, b]
+    assert predecessor(store, b) == SECOND and chain_ids(mon, FIRST) == [SECOND, b]
     good(door(mon, "archive_node", {"node_id": b}))  # the last one
-    assert chain_ids(mon, FIRST) == [SECOND] and node_props(store, b).get("predecessor_id") is None
+    assert chain_ids(mon, FIRST) == [SECOND] and predecessor(store, b) is None
     good(door(mon, "archive_node", {"node_id": SECOND}))  # and the first waiting one, now the last
     assert chain_ids(mon, FIRST) == []
     new = made(
         good(add(mon, FIRST, title="Dinner for eight", fields=MILESTONE))
     )  # the place behind the placed square is free again
-    assert node_props(store, new)["predecessor_id"] == FIRST
+    assert predecessor(store, new) == FIRST
 
 
 # ---------------------------------------------------------------- read_node's new fields

@@ -184,7 +184,7 @@ def test_a_version_1_store_is_migrated_before_uvicorn_is_called(spy, tmp_path, d
     assert serve("--store", s) == 0
     assert "transaction" in spy.order[: spy.order.index("run")], spy.order  # the migration ran, before listening
     assert spy.answers[0][0] == 200
-    assert version_of(s) == mod("model").SCHEMA_VERSION == 6
+    assert version_of(s) == mod("model").SCHEMA_VERSION == 7
     reopened = mod("store").open_store(str(s))
     try:
         row = one(reopened, "MATCH (n:Node {id:$id}) RETURN n.placement_reason_source AS s", id=SUCCESSOR)

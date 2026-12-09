@@ -42,7 +42,7 @@ from conftest import DEMO, mod
 UTC = UTC
 GIB = 1024**3
 ORIGIN = "http://testserver"
-FOUR = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF")
+FOUR = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF", "FOLLOWS")  # every link type the store holds; GR52 added FOLLOWS
 CHECK_FILE = "restore-check.json"
 
 

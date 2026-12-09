@@ -5,7 +5,7 @@ The label, the key and the link type come from these fixed tables only, never fr
 """
 
 _records = (("Node", "id"), ("Event", "id"), ("Meta", "key"), ("Settings", "key"))
-_links = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF")
+_links = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF", "FOLLOWS")
 
 DEMO_RECORDS = {label: f"MATCH (n:{label}) RETURN n.{key} AS k, properties(n) AS p" for label, key in _records}
 DEMO_MOVE_RECORD = {

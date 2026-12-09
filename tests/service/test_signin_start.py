@@ -385,7 +385,7 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
     )
 
     assert r.interrupt(CEILING) == 0
-    assert snapshot(tmp_path, skip=("store", "signin-store")) == before, (
+    assert snapshot(tmp_path, skip=("store", "signin-store", "signin-codes.log")) == before, (
         "something outside the store and signin-store changed"
     )
     assert (tmp_path / "signin-store").is_dir()
@@ -399,6 +399,8 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
         if path.is_file():
             blob = path.read_bytes()
             for needle in needles:
+                if path.name == "signin-codes.log" and needle in needles[:2]:
+                    continue  # the one file that holds the code, for the owner alone
                 assert needle not in blob, f"a secret of {len(needle)} characters is in {path.relative_to(tmp_path)}"
     assert not any(code in line and not SHOWN.match(line) for line in r.lines), (
         "the code was printed anywhere but its own line"

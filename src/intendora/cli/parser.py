@@ -210,11 +210,19 @@ def build_parser():
     )
     p.add_argument("--list", action="store_true", help="name the known apps")
     p.add_argument(
+        "--check",
+        action="store_true",
+        help="print what Intendora detects on this computer (apps, Node, Tailscale, ngrok, proxy, service) and change nothing",
+    )
+    p.add_argument(
         "--to",
         metavar="ADDRESS",
         help="the https address of an Intendora that runs on another machine (run this on your own computer)",
     )
     p.add_argument("--yes", action="store_true", help="answer yes to the question before a write (for a script)")
+    p.add_argument(
+        "--remove", action="store_true", help="take Intendora's entry out of the app's settings (after a backup)"
+    )
     share_mod.add_flags(p)
     p.add_argument(
         "--port", type=int, default=DEFAULT_PORT, help=f"the port the service listens on (default {DEFAULT_PORT})"

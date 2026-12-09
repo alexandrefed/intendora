@@ -36,3 +36,6 @@ class OwnSignin:
     show: Callable[[str], None] = print_line
     redirect_hosts: tuple[str, ...] = DEFAULT_REDIRECT_HOSTS
     clock: Callable[[], float] = field(default=time.time)
+    code_log: Path | None = (
+        None  # the owner-only file that also gets each sign-in code line; when None, no file is written
+    )

@@ -155,10 +155,15 @@ def _private_log(folder):
     log.chmod(PRIVATE_MODE)
 
 
+def linger_on(user):
+    """True or False for the user's Linger, None when loginctl does not say."""
+    _, shown, _ = _run(["loginctl", "show-user", user, "-p", "Linger"])
+    return {"yes": True, "no": False}.get(shown.strip().split("=")[-1])
+
+
 def _linger(user, say):
     """Make the unit start at boot before anyone logs in: only when Linger is off, never with sudo; a refusal says what an administrator runs."""
-    _, shown, _ = _run(["loginctl", "show-user", user, "-p", "Linger"])
-    if shown.strip().split("=")[-1] == "yes":
+    if linger_on(user):
         return
     if _run(["loginctl", "enable-linger"])[0] != 0:
         say(words.LINGER_REFUSED.format(user=user))

@@ -91,6 +91,16 @@ def node_props(store, node_id):
     return one(store, "MATCH (n:Node {id:$id}) RETURN properties(n) AS p, keys(n) AS k", id=node_id)
 
 
+def live_predecessor(store, node_id):
+    """The id the node follows, read from its live FOLLOWS link (None when it follows nothing)."""
+    rows = q(
+        store,
+        "MATCH (:Node {id:$id})-[r:FOLLOWS]->(p:Node) WHERE r.ended_at IS NULL RETURN p.id AS id",
+        id=node_id,
+    )
+    return rows[0]["id"] if rows else None
+
+
 def link_props(store, frm, to, type_="SUPPORTS"):
     return one(
         store,
@@ -187,7 +197,7 @@ def test_every_link_with_a_reason_has_its_own_id(loaded):
 
 
 def test_a_waiting_successor_is_stored_with_its_predecessor_and_no_supports_link(loaded):
-    assert node_props(loaded, "m-dinner-party-2")["p"]["predecessor_id"] == "m-dinner-party"
+    assert live_predecessor(loaded, "m-dinner-party-2") == "m-dinner-party"
     assert count(loaded, "(n:Node {id:'m-dinner-party-2'})-[r:SUPPORTS]->()") == 0
 
 
@@ -258,7 +268,7 @@ def test_day_start_defaults_to_0400_when_the_file_omits_it(store, demo):
 
 def test_meta_holds_the_current_schema_version(loaded):
     assert count(loaded, "(m:Meta {key:'schema'})") == 1
-    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 6
+    assert one(loaded, "MATCH (m:Meta {key:'schema'}) RETURN m.version AS v")["v"] == 7
 
 
 def test_the_top_level_note_is_not_stored_anywhere(store, demo):
@@ -471,11 +481,15 @@ def test_the_database_refuses_two_steps_at_one_place_in_a_quest_and_allows_a_fre
 
 
 def test_the_database_refuses_a_second_successor_of_one_node_and_allows_a_new_one(loaded):
-    node = "CREATE (:Node:Milestone {id:'m-next', title:'t', test_of_done:'x', target_date:date('2027-01-01'), predecessor_id:'%s'})"
-    refuses(loaded, "one_successor_per_node", node % "m-dinner-party")
-    before = count(loaded, "(n:Node)")
-    q(loaded, node % "m-cook-three")
-    assert count(loaded, "(n:Node)") == before + 1
+    q(loaded, "CREATE (:Node:Milestone {id:'m-next', title:'t', test_of_done:'x', target_date:date('2027-01-01')})")
+    follows = (
+        "MATCH (a:Node {id:'m-next'}), (b:Node {id:'%s'}) "
+        "CREATE (a)-[:FOLLOWS {id:'l-next', after_id:'%s', follower_id:'m-next', reason:'r', reason_source:'person'}]->(b)"
+    )
+    refuses(loaded, "a_node_has_one_successor", follows % ("m-dinner-party", "m-dinner-party"))
+    before = count(loaded, "()-[r:FOLLOWS]->()")
+    q(loaded, follows % ("m-cook-three", "m-cook-three"))
+    assert count(loaded, "()-[r:FOLLOWS]->()") == before + 1
 
 
 # ---------------------------------------------------------------- the command line against a real store
@@ -496,7 +510,7 @@ def test_load_writes_the_store_and_a_new_process_sees_it(cli, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     snap, metas, version = stored(tmp_path / "s")
     assert snap["nodes"] == 19 and snap["links"] == 19 and snap["events"] == 36
-    assert (metas, version) == (1, 6)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
+    assert (metas, version) == (1, 7)  # schema version 2 (model.SCHEMA_VERSION), slice 2a
 
 
 def test_loading_the_same_file_twice_from_the_command_line_changes_nothing(cli, tmp_path):
@@ -555,7 +569,7 @@ def test_the_project_build_grid_loads_and_its_centre_is_the_flagged_node(store, 
     assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == ["g-released"]
     assert node_props(store, "h-weekly")["p"]["role"] == "weekly_review"
     assert node_props(store, "h-monthly")["p"]["role"] == "monthly_revision"
-    assert node_props(store, "m-arch")["p"]["predecessor_id"] == "m-ux"
+    assert live_predecessor(store, "m-arch") == "m-ux"
     assert node_props(store, "m-arch")["p"]["owner"] == "agent:builder"
     assert "position" not in link_props(store, "h-weekly", "g-released")["k"]
     assert (

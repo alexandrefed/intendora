@@ -622,6 +622,41 @@ def _to_app_file(args, address, npx, place, interactive, changes):
     return _write_app_file(conn, path, args.yes, interactive, changes)
 
 
+def _remove_claude_code():
+    exe = shutil.which("claude")
+    if exe is None:
+        print(words.REMOVE_NOT_THERE.format(where="Claude Code (`claude` was not found)"))
+        return 0
+    if _claude(exe, "mcp", "get", "intendora")[0] != 0:
+        print(words.REMOVE_NOT_THERE.format(where="Claude Code"))
+        return 0
+    code, reason = _claude(exe, "mcp", "remove", "intendora", "--scope", "user")
+    if code != 0:
+        print(words.REMOVE_FAILED.format(reason=reason or f"exit {code}"), file=sys.stderr)
+        return 1
+    print(words.REMOVE_DONE_CLAUDE_CODE)
+    return 0
+
+
+def _connect_remove(args):
+    """`connect <app> --remove`: only Intendora's own entry goes, from the file the app reads, after a copy beside it."""
+    if args.app == "claude-code":
+        return _remove_claude_code()
+    path = _app_file(args.app, _app_snippet(args.app, "", "")[1])
+    if path is None:
+        print(words.REMOVE_NOT_THERE.format(where="VS Code's settings, which Intendora never writes"))
+        return 0
+    try:
+        backup = appconfig.remove(path)
+    except appconfig.NotPlainJson as e:
+        return _refuse(f"{e}. Nothing was changed.")
+    if backup is None:
+        print(words.REMOVE_NOT_THERE.format(where=path))
+    else:
+        print(words.REMOVE_DONE.format(path=path, backup=backup))
+    return 0
+
+
 def _refuse(text):
     print(text, file=sys.stderr)
     return EXIT_REFUSED
@@ -634,6 +669,10 @@ def connect_command(args):
     """
     from intendora import share as share_mod
 
+    if args.check:
+        from intendora.cli.check import check_command
+
+        return check_command()
     if args.reset:
         return share_mod.connect_web(args)
     if args.to:
@@ -653,6 +692,8 @@ def connect_command(args):
     if args.app not in ALL_APPS:
         print(f"Unknown app '{args.app}'. Known apps: {', '.join(ALL_APPS)}.", file=sys.stderr)
         return 2
+    if args.remove:
+        return _refuse("--remove is for an app on this computer.") if args.app in WEB_APPS else _connect_remove(args)
     if args.app in WEB_APPS:
         return share_mod.connect_web(args)
     return _connect_local(args)

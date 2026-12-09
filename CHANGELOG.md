@@ -2,6 +2,23 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.9] - 2026-12-09
+
+### Changed
+- What comes next is now a link in the graph: the Milestone or pillar that takes a reached one's square points to it with a FOLLOWS link carrying the person's reason, so the chain is one hop in Relate and shows in the deep dive and the export. The store moves from schema 6 to 7 at start, after its automatic backup; this is one-way, and 0.3.8 cannot open a store that 0.3.9 has opened. The order of a Milestone's own steps is unchanged (their place on the link up to it).
+
+### Added
+- `intendora connect --check` prints what Intendora detects on this computer (AI apps, Node and npx, Tailscale, ngrok, reverse proxy, service manager, the remembered connection) and changes nothing.
+- `intendora connect <app> --remove` removes only Intendora's entry from that app's settings, after a backup.
+- `intendora --help` lists the exit codes.
+- The sign-in code also goes to `signin-codes.log` in the data folder, readable by its owner only; the README names it.
+- After installing, `install.sh` says the `intendora` command works in a new terminal; the README says curl must be installed first.
+- Without systemd, the guide says the app stops with the session and shows how to keep it running (tmux, nohup).
+
+### Fixed
+- A wrong storage key stops the start with one sentence naming the setting, instead of clients quietly vanishing.
+- Sign-in deletes expired access and refresh records, and grants that ended 30 days ago.
+
 ## [0.3.8] - 2026-12-08
 
 ### Changed

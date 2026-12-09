@@ -1,6 +1,6 @@
 """What comes next after a Goal or a Milestone: adding it, removing it, undoing each, and what the page may offer.
 
-A follow-up is a node that waits (`predecessor_id` = the node it comes after, `placement_reason` and its source = why), with no link of any kind and no square.
+A follow-up is a node that waits (its FOLLOWS link points at the node it comes after; `placement_reason` and its source = why), with no link of any kind and no square.
 Several wait in a chain, each behind the one before it; the first of them takes the freed position when the node is confirmed. The rules live once, in the
 `why_not_*` functions: the operations raise what they return, and `read_node` turns them into the `offers_*` the page reads.
 """
@@ -9,7 +9,7 @@ import json
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Invalid, Refused, history, nodes, record, run
+from intendora.ops import Invalid, Refused, follows, history, nodes, record, run
 from intendora.ops.events import append_event
 from intendora.ops.links import source_for
 
@@ -61,7 +61,7 @@ def why_not_change(query, node_id, props):
     """The `Refused` that changing or removing this follow-up would meet, or None: only a node that waits behind another, with no link of any kind."""
     if props.get("archived_at") is not None:
         return Refused("that_node_is_already_archived", "This node is already archived.", "node_id")
-    if props.get("predecessor_id") is None or is_placed(query, node_id):
+    if follows.predecessor_of(query, node_id) is None or is_placed(query, node_id):
         return Refused(
             "only_what_waits_to_come_next_is_changed_here",
             "Only something that waits to come next is changed here. A square on the grid is edited from its details.",
@@ -143,12 +143,11 @@ def add_successor(store, body, *, actor, via, now=None, connection=None, centre=
         wanted = nodes.clean_fields(new_type, fields)
         last = chain_end(tx.query, node_id)
         source = source_for(ctx.actor, reason, None, None, None, "reason")
-        new_id, made, event = nodes.make_node(
+        new_id, _made, event = nodes.make_node(
             tx, ctx, new_type, title,
             {**wanted, "predecessor_id": last, "placement_reason": reason, "placement_reason_source": source},
             op="add_successor", key=key, after={"command": command, "after_id": last},
         )  # fmt: skip
-        nodes._check_successor_chain(tx, {"id": new_id, "predecessor_id": last})
         return {"replayed": False, "node_id": new_id, "after_id": last}, [event]
 
     out = run.write(
@@ -172,21 +171,22 @@ def _without(props, *names):
     return {k: v for k, v in props.items() if k not in names}
 
 
-def leave_chain(tx, node_id, props, *, archived_at=None):
+def leave_chain(tx, ctx, node_id, props, *, archived_at=None):
     """The node lets go of its predecessor (archived too when `archived_at` is given) and the node behind it, if any, waits behind that
     predecessor instead: the chain closes up. The removed node lets go first, so `one_successor_per_node` holds at every statement.
     Returns `(predecessor id, {"id", "predecessor_id"} of the node that moved up or None)`."""
-    predecessor = props["predecessor_id"]
+    predecessor = follows.predecessor_of(tx.query, node_id)
     behind = [r for r in tx.query(q.SUCCESSORS_OF, {"id": node_id}) if _is_node(r["labels"])]
-    kept = _without(props, "predecessor_id")
-    tx.query(
-        q.UPDATE_NODE,
-        {"id": node_id, "props": {**kept, "archived_at": archived_at} if archived_at is not None else kept},
-    )
+    follows.end(tx, ctx, node_id)
+    if archived_at is not None:
+        tx.query(q.UPDATE_NODE, {"id": node_id, "props": {**props, "archived_at": archived_at}})
     moved = None
     if behind:
         moved = {"id": behind[0]["id"], "predecessor_id": predecessor}
-        tx.query(q.UPDATE_NODE, {"id": moved["id"], "props": {**behind[0]["props"], "predecessor_id": predecessor}})
+        old = follows.end(tx, ctx, moved["id"]) or {}
+        follows.put(
+            tx, ctx, moved["id"], predecessor, reason=old.get("reason") or None, source=old.get("reason_source")
+        )
     return predecessor, moved
 
 
@@ -196,7 +196,7 @@ def remove_in_tx(tx, ctx, node_id, props, *, key=None, command=None):
     The one way a follow-up leaves its chain: `change_successor`'s remove and `archive_node` on a waiting node both come here. One event
     (`op` `change_successor`): before names the removed node and the one it waited behind, after the node that moved up (null when none did)."""
     at = ctx.clock()
-    predecessor, moved = leave_chain(tx, node_id, props, archived_at=at)
+    predecessor, moved = leave_chain(tx, ctx, node_id, props, archived_at=at)
     return append_event(
         tx, ctx, "change_successor", node_id=node_id, idempotency_key=key,
         before={"id": node_id, "predecessor_id": predecessor, "remove": True, "archived_at": at, "command": command},
@@ -204,7 +204,7 @@ def remove_in_tx(tx, ctx, node_id, props, *, key=None, command=None):
     )  # fmt: skip
 
 
-def _changes(typ, props, fields, reason, actor):
+def _changes(typ, props, fields, reason, actor, predecessor):
     """The node as it would be stored after this change, and the names that change (judged by the type's own rules)."""
     allowed = CHANGE_FIELDS[typ]
     wanted = {}
@@ -221,7 +221,7 @@ def _changes(typ, props, fields, reason, actor):
     for name, value in wanted.items():
         if value is None:
             desired.pop(name, None)
-    nodes._edit_rules(typ, desired, wanted, props["id"])
+    nodes._edit_rules(typ, {**desired, "predecessor_id": predecessor}, wanted, props["id"])
     if reason is not None:
         desired["placement_reason"] = reason
         desired["placement_reason_source"] = source_for(actor, reason, None, None, None, "reason")
@@ -259,10 +259,16 @@ def change_successor(store, body, *, actor, via, now=None, connection=None, cent
         if remove:
             event = remove_in_tx(tx, ctx, node_id, props, key=key, command=command)
             return {"replayed": False, "node_id": node_id, "changed": True}, [event]
-        desired, names = _changes(typ, props, fields or {}, reason, ctx.actor)
+        predecessor = follows.predecessor_of(tx.query, node_id)
+        desired, names = _changes(typ, props, fields or {}, reason, ctx.actor, predecessor)
         if not names:
             return {"replayed": False, "node_id": node_id, "changed": False}, []
         tx.query(q.UPDATE_NODE, {"id": node_id, "props": desired})
+        if reason is not None:
+            follows.put(
+                tx, ctx, node_id, predecessor,
+                reason=desired["placement_reason"], source=desired["placement_reason_source"],
+            )  # fmt: skip
         event = append_event(
             tx, ctx, "change_successor", node_id=node_id, idempotency_key=key,
             before={"id": node_id, **{k: props.get(k) for k in names}, "command": command},
@@ -314,7 +320,7 @@ def check_reverse(tx, found):
         if (
             props is None
             or props.get("archived_at") is not None
-            or props.get("predecessor_id") != (after or {}).get("after_id")
+            or follows.predecessor_of(tx.query, node_id) != (after or {}).get("after_id")
         ):
             raise _again()
         if chain_after(tx.query, node_id) or _changed_since(
@@ -323,7 +329,7 @@ def check_reverse(tx, found):
             raise _again()
         return "add", before, after, props
     if before.get("remove"):
-        if props is None or props.get("archived_at") is None or props.get("predecessor_id") is not None:
+        if props is None or props.get("archived_at") is None or follows.predecessor_of(tx.query, node_id) is not None:
             raise _again()
         predecessor, moved = before.get("predecessor_id"), (after or {}).get("id")
         pred = tx.query(q.NODE_BY_ID, {"id": predecessor})
@@ -346,17 +352,14 @@ def reverse(tx, ctx, event_id, key):
     kind, before, after, props = check_reverse(tx, found)
     node_id = found["node_id"]
     if kind == "add":  # nothing waits behind it (checked): archived and out of the chain, with this one event only
-        tx.query(
-            q.UPDATE_NODE, {"id": node_id, "props": {**_without(props, "predecessor_id"), "archived_at": ctx.clock()}}
-        )
+        tx.query(q.UPDATE_NODE, {"id": node_id, "props": {**props, "archived_at": ctx.clock()}})
+        follows.end(tx, ctx, node_id)
     elif kind == "remove":
         predecessor, moved = before["predecessor_id"], (after or {}).get("id")
         if moved:  # the one that moved up goes back behind the node first, so the predecessor never has two successors
-            moved_props = tx.query(q.NODE_BY_ID, {"id": moved})[0]["props"]
-            tx.query(q.UPDATE_NODE, {"id": moved, "props": {**moved_props, "predecessor_id": node_id}})
-        tx.query(
-            q.UPDATE_NODE, {"id": node_id, "props": {**_without(props, "archived_at"), "predecessor_id": predecessor}}
-        )
+            follows.put(tx, ctx, moved, node_id)
+        tx.query(q.UPDATE_NODE, {"id": node_id, "props": _without(props, "archived_at")})
+        follows.put(tx, ctx, node_id, predecessor)
     else:
         typ = record._node(tx, node_id)[0]
         restored = {**props}
