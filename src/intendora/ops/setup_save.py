@@ -82,6 +82,10 @@ def _finish(tx, ctx):
     write left it (the question to ask next), or None when there is none to hand on: the setup was already done, or this save finished it."""
     if _is_done(tx):
         return None
+    stored = (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0][
+        "props"
+    ]  # the settings as this save left them, not as they were before it
+    ctx = dataclasses.replace(ctx, settings={**ctx.settings, **stored})
     state = setup_needs.read_state(tx.query, ctx)
     if state["finished"]:
         tx.query(
@@ -949,7 +953,7 @@ def _with_next(store, out, actor, via, connection, now=None):
     return {"ok": True, "result": {**out["result"], "next": needs["next"], **({"start": closing} if closing else {})}}
 
 
-def _remove_work(tx, body, ai):
+def _remove_work(tx, ctx, body, ai):
     node = _find(tx, body.get("id"))
     if node is None:
         raise _not_found(tx, body.get("id"), "id", NODE_TYPES)
@@ -970,6 +974,7 @@ def _remove_work(tx, body, ai):
         "MATCH (s:Settings {key: 'settings'}) WHERE s.start_goal = $id REMOVE s.start_goal RETURN s.key AS key",
         {"id": node["id"]},
     )  # the goal the person starts with is gone: nothing points at it
+    _finish(tx, ctx)  # the remove that leaves nothing required missing finishes the setup
     return {"removed": node["title"], "node": {"id": node["id"], "type": node["type"], "title": node["title"]}}, []
 
 
@@ -978,6 +983,6 @@ def remove(store, body, *, actor, via, now=None, connection=None, centre=None):
     key = body.get("idempotency_key") or ids.idempotency_key("remove")
     out = run.write(
         store, actor=actor, via=via, op="remove", idempotency_key=key, command={"id": body.get("id")},
-        work=lambda tx, _ctx, _before: _remove_work(tx, body, via.startswith("ai:")), now=now, connection=connection, centre=centre,
+        work=lambda tx, ctx, _before: _remove_work(tx, ctx, body, via.startswith("ai:")), now=now, connection=connection, centre=centre,
     )  # fmt: skip
     return _with_next(store, out, actor, via, connection, now)

@@ -248,15 +248,24 @@ def test_the_header_says_what_mattered_is_done_and_its_line_comes_once_a_day(mon
     def header():
         return day_body(store, now=clock.now)["header"]["what_mattered_done"]
 
+    def first_square():
+        marked = [i for i, n in nodes_of(day_body(store, day=clock.now.date(), now=clock.now)).items() if n.get("suggested_next")]
+        assert len(marked) == 1, marked
+        return marked[0]
+
     assert header() is False
     done(mon, "h-b")
     assert header() is False, "a Done that does not matter made it true"
-    first = done(mon, "h-a")["reward"]["day_line"]
+    first_id = first_square()
+    assert first_id == "h-a", "the setup of this test has no first square that matters"
+    other = done(mon, "h-m")["reward"]  # another square that matters, not the day's first one
+    assert other["day_line"] is None, "the day's line came on a Done that was not on the day's first square"
+    first = done(mon, first_id)["reward"]["day_line"]
     assert first == LINE and header() is True
-    assert done(mon, "h-a")["reward"]["day_line"] is None
+    assert done(mon, first_id)["reward"]["day_line"] is None
     clock.now = at(8)
     assert header() is False, "a new day starts without it"
-    assert done(mon, "h-a")["reward"]["day_line"] == LINE
+    assert done(mon, first_square())["reward"]["day_line"] == LINE
 
 
 def test_an_undone_done_that_mattered_does_not_make_the_header_true(mon, store, clock):

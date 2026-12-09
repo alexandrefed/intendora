@@ -9,7 +9,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$IntendoraRelease = "0.3.9"
+$IntendoraRelease = "0.3.10"
 
 $arch = $env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $arch = $env:PROCESSOR_ARCHITEW6432 }

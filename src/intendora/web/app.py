@@ -304,7 +304,7 @@ def serve(
             person_devices=tuple(devices),
             connector_devices=tuple(connectors),
             public_hosts=tuple(names),
-            local_peers=("127.0.0.1", "::1"),
+            local_peers=("127.0.0.1", "::1", host),  # this computer reaching its own page on the address it serves on
             **({"demo": demo, "demo_var": demo_var} if demo else {}),
             **(
                 {"own_signin": own_signin, "public_port": public_port, "phones": bool(phones)}

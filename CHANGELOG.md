@@ -2,6 +2,18 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.10] - 2026-12-09
+
+### Changed
+- The end of the setup hands over what is live, what waits and until when, and where to start, in the person's own language. Before it finishes, it offers to break down another pillar now and asks when the grid will be looked at tomorrow; the page shows those words.
+- The page drops its "Not set up yet" line as soon as the setup finishes, without a reload. Whether the setup is finished is judged from the saved settings, so the two never disagree.
+- The day's first square follows the order the person picked during the setup ("Which of these will you start this week"), not the order the steps were written in. A Step with a real date goes before one without, and the square says why it comes first.
+- A resting Habit says on which days it is scheduled, in plain words.
+- The day's closing sentence comes only on the Done of the day's first square, whatever that square's place among its siblings.
+
+### Fixed
+- A server that listens on one address (a private network address) now treats that address as its own computer, so its own page opens there instead of being refused.
+
 ## [0.3.9] - 2026-12-09
 
 ### Changed

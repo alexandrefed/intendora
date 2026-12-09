@@ -2,7 +2,7 @@
 
 What matters: on a low-capacity day, a Habit of the worst-day list; otherwise a square on a live goal marked important; and with
 nothing marked important anywhere, the first-ranked thing under each live goal. A Done that matters may carry a friendly line, the
-Milestone it moves forward and the day's closing sentence. The Milestone and the sentence come once a day.
+Milestone it moves forward and the day's closing sentence, which comes only on the Done of the day's first square. The Milestone and the sentence come once a day.
 
 The line: the first Done that matters each day always gets one; after it a draw below the file's
 `base_probability_after_first` does; never more than `daily_max` a day. The special moments (the first Done ever, a low-capacity day,
@@ -202,9 +202,11 @@ def choose(tx, ctx, *, today, first_ever, low_day, tagged=False):
 
 def reward_for(tx, ctx, seen, node_id):
     """`{line, line_id, milestone, day_line}` for a Done of `node_id` about to be written, or None when it does not matter."""
-    if not matters(tx, ctx, seen, node_id):
-        return None
     today = _stored(tx.query(q.REWARD_TODAY, {"day": ctx.today()}))
+    first = any(n.get("suggested_next") and n["node_id"] == node_id for n in seen.get("nodes") or [])
+    day_line = first and not any(r.get("day_line") for r in today)
+    if not (matters(tx, ctx, seen, node_id) or (day_line and seen.get("inputs"))):
+        return None  # the day's first square counts until the day line is given: it lands on it, whatever its rank
     first_ever = not tx.query(q.REWARD_PREVIOUS)
     low_day = ctx.today().isoformat() in {str(d)[:10] for d in seen["inputs"]["low_days"]}
     tagged = _came_from_an_ai(tx, node_id)
@@ -214,5 +216,5 @@ def reward_for(tx, ctx, seen, node_id):
         "line": entry["text"] if entry else None,
         "line_id": entry["id"] if entry else None,
         "milestone": None if named else _nearest_milestone(tx, node_id),
-        "day_line": None if today else DAY_LINE,
+        "day_line": DAY_LINE if day_line else None,
     }

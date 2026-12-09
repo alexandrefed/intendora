@@ -41,13 +41,20 @@ WAITING_PROPOSALS = (
     "{n} things were proposed earlier and wait in Proposals, where neither the setup nor the grid shows them. "
     "Read the waiting proposals, offer each back once in its words, and save with save what the person says yes to, with the reason they give. This is said once."
 )
-CLOSING_LINE = 'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} on your phone and add it to your home screen. If your phone ever cannot reach it, run intendora again on your computer."'
+LANGUAGE_LINE = (
+    "Speak the person's language from the first question: when they write in another language, say every question and every line "
+    "handed to you in their language, translated faithfully with nothing added or left out, and save their words exactly as they typed them."
+)
+CLOSING_LINE = 'The setup is finished. Say this, in these words: "Your setup is saved. {handover}Open {address} on your phone and add it to your home screen. If your phone ever cannot reach it, run intendora again on your computer."'
 NO_ADDRESS_LINE = (
     "The setup is finished. Say that your setup is saved, and plainly that Intendora does not know its own address yet, "
     "so you cannot give a link to open on the phone; never make one up."
 )
+WAITING_WORDS = (
+    "Waiting: {titles}, until {when}; to break one down sooner, open it in Intendora and press Break this goal down."
+)
 LOCAL_CLOSING_LINE = (
-    'The setup is finished. Say this, in these words: "Your setup is saved. Open {address} in a browser on this computer; '
+    'The setup is finished. Say this, in these words: "Your setup is saved. {handover}Open {address} in a browser on this computer; '
     "that address opens only on this computer, not on a phone. For your phone, Intendora needs a public address, which intendora connect gives "
     'when you choose Claude on the web. If your phone or this page ever cannot reach Intendora, run intendora again on this computer."'
 )
@@ -520,6 +527,39 @@ def _empty(rows, nodes, g):
 
 
 # ---------------------------------------------------------------- the pick
+def _end_of_sitting(g, index, parts):
+    """The question the first sitting still ends on, once nothing required is left: the offer to break down another pillar (4.11) while one has nothing
+    under it and the person has not chosen their grid, then when and where the grid is looked at tomorrow (8.5) unless answered or said not yet known.
+    `(next, question id, part id)`, or None: an older guide without these questions, or nothing left to ask."""
+    if any(k not in index for k in ("4.11", "8.5")) or any(k not in parts for k in ("another-goal", "first-day")):
+        return None
+    empty = _empty_pillars(g)
+    if empty and not g.settings.get("grid_chosen_on"):
+        q = index["4.11"]
+        keys = [
+            {"say": f"Break down {p['title']}", "save": {"id": "settings", "fields": {"start_goal": p["id"]}}}
+            for p in empty
+        ]
+        keys.append({"say": "Go to my grid", "save": {"id": "settings", "fields": {"grid_chosen_on": g.today}}})
+        offer = {
+            "say": f"{q['why']} {q['text']} Not broken down yet: {_words_list([p['title'] for p in empty])}.",
+            "good_enough": parts["another-goal"].get("good_enough"),
+            "save": {"id": "settings", "field": "grid_chosen_on"},
+            "kind": "text",
+            "choices": [k["say"] for k in keys],
+            "not_yet_known": False,
+            "alternatives": keys,
+            **({"ai_note": q["ai_note"]} if q.get("ai_note") else {}),
+        }
+        return offer, "4.11", "another-goal"
+    if not g.settings.get("grid_time_and_place") and "grid_time_and_place" not in (
+        g.settings.get("not_yet_known") or ()
+    ):
+        found = (index["8.5"], g.settings, "grid_time_and_place", False, parts["first-day"], None)
+        return _next(found, g, []), "8.5", "first-day"
+    return None
+
+
 def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-bottom pick of the next question; splitting it would scatter the order the rules run in
     """`focus` is a Goal id: `next` is then that goal's own breakdown (its block and routine questions), the key `Break this goal down`."""
     index = {
@@ -542,6 +582,12 @@ def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-
                 read[goal_id] = [r for r in rows_for(None) if r["scope"] != "live_goal"] + about
         return read[goal_id]
 
+    ends_it = (  # the first sitting ends on its own two questions (`_end_of_sitting`): 8.5 is not asked as an optional question before them
+        not settings.get("setup_complete_on")
+        and all(k in index for k in ("4.11", "8.5"))
+        and "first-day" in parts
+        and "another-goal" in parts
+    )
     short = (  # GR39: the starting pillar's nearest milestone needs its few-minute steps (5.6) before the setup finishes
         None if focus or settings.get("setup_complete_on") or "5.6" not in index else _nearest_milestone_short(g)
     )
@@ -558,6 +604,8 @@ def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-
                 and _steps_not_known(g, (goal or {}).get("id") or given["first"])
             ):
                 continue  # GR39: the person said their steps are not yet known
+            if ends_it and r["question"] == "8.5":
+                continue
             if r["part"] == part["id"] and (r["target"], r["field"]) not in seen:
                 seen.add((r["target"], r["field"]))
                 asked_steps = asked_steps or (r["question"] == "5.6" and r["target"] is None)
@@ -636,9 +684,16 @@ def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-
     if waiting:
         priority = _item_reason(*waiting, g)
     required = required or (settings.get("setup_complete_on") is None and lacking is not None)
-    g.asked = found[0]["id"] if found and not priority else None  # the question `next` poses, for the server only
-    g.asked_part = found[4]["id"] if found and not priority else None
-    g.asked_unknown = (  # GR34: a question that takes `not yet known` and is open until its goal says it was asked: a Note saved now answers it so
+    end = (
+        None
+        if focus or settings.get("setup_complete_on") or required or priority or not g.centre
+        else _end_of_sitting(g, index, parts)
+    )  # the last two questions: break down another pillar now, and when the grid is looked at tomorrow
+    g.asked = (
+        end[1] if end else found[0]["id"] if found and not priority else None
+    )  # the question `next` poses, for the server only
+    g.asked_part = end[2] if end else found[4]["id"] if found and not priority else None
+    g.asked_unknown = None if end else (  # GR34: a question that takes `not yet known` and is open until its goal says it was asked: a Note saved now answers it so
         {"id": found[5]["id"], "field": found[0]["when_field"], "question": found[0]["id"]}
         if found and not priority and found[5] and found[0].get("accepts_not_yet_known") and found[0].get("when_field")
         and found[0].get("when_value") == ""
@@ -649,7 +704,9 @@ def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-
         else None
     )  # fmt: skip
     nxt = (
-        _next(found, g, guide["paths"])
+        end[0]
+        if end
+        else _next(found, g, guide["paths"])
         if found
         else _lacking(lacking, *next(iter(empty[lacking["id"]].items())))
         if lacking and not settings.get("setup_complete_on") and not focus
@@ -662,7 +719,7 @@ def _state(query, g, guide, settings, today, focus):  # noqa: C901 - one top-to-
         "also_open": [t for t in opened if t != found[4]["title"]] if found else [],
         "nodes": [_node_out(v, g, list(empty[v["id"]].values())) for v in nodes],
         "left": left,  # plain words for what the first sitting still lacks; empty once there is nothing
-        "finished": not required and g.centre is not None and priority is None,
+        "finished": not required and g.centre is not None and priority is None and end is None,
     }
 
 
@@ -932,12 +989,54 @@ def heard_by_answer(query, ctx, body, ai=True):
     return said if said and _answers_the_question(out["next"], body, g.asked_unknown) else {}
 
 
-def _closing_lines(out, settings, today, address, said):
+def _words_list(titles):
+    """`A`, `A and B`, `A, B and C`."""
+    return titles[0] if len(titles) == 1 else ", ".join(titles[:-1]) + " and " + titles[-1]
+
+
+def _empty_pillars(g):
+    """The pillars with nothing under them yet (no view under one, no item waiting for one), in the ring's order."""
+    held = {v["under"] for v in g.views.values()} | {v.get("waits_for_id") for v in g.views.values()}
+    return [p for p in g.ring if p["id"] not in held]
+
+
+def first_review_on(habit, start):
+    """The first day on or after `start` that is the weekly review Habit's first weekday; None without a Habit or a weekday."""
+    weekdays = (habit or {}).get("schedule_weekdays") or []
+    if not weekdays or weekdays[0] not in m.WEEKDAYS:
+        return None
+    return start + datetime.timedelta(days=(m.WEEKDAYS.index(weekdays[0]) - start.weekday()) % 7)
+
+
+def _handover(query, ctx, g):
+    """What is live, what waits and until when, where to start and that notes are kept: the sentences that follow "Your setup is saved."."""
+    from intendora.ops import day  # a top-level import is a cycle: day imports header, header imports setup_needs
+
+    empty = _empty_pillars(g)
+    waiting_ids = {p["id"] for p in empty}
+    live = [p["title"] for p in g.ring if p["id"] not in waiting_ids]
+    out = []
+    if live:
+        out.append(f"Live now: {_words_list(live)}.")
+    if empty:
+        habit = next(iter(g.of("Habit", role="weekly_review")), None)
+        due = first_review_on(habit, ctx.today() + datetime.timedelta(days=DAYS_ON["first_weekly_review"]))
+        when = f"your weekly review on {due:%A} {due.day} {due:%B}" if due else "your first weekly review"
+        out.append(WAITING_WORDS.format(titles=_words_list([p["title"] for p in empty]), when=when))
+    first = next((n for n in day.project(query, ctx, ctx.today())["nodes"] if n.get("suggested_next")), None)
+    if first:
+        out.append(f"Start here: {first['title']}, the first key under Today; press Done when it is done.")
+    if any(v["type"] == "Note" and not v.get("let_go_at") for v in g.views.values()):
+        out.append("Everything else you said is kept in your notes, in your words.")
+    return " ".join(out)
+
+
+def _closing_lines(out, settings, today, address, said, handover=""):
     """GR33: when the setup is finished, the app's address and, once, that other agents can connect. `said` collects the Settings property to record."""
-    return _closing(settings, today, address, said) if out["finished"] else []
+    return _closing(settings, today, address, said, handover) if out["finished"] else []
 
 
-def _closing(settings, today, address, said):
+def _closing(settings, today, address, said, handover=""):
     """The closing words as a list of one line: the app's address (or that it is not known) and the other-agents sentence. None once said on an earlier day."""
     given = settings.get("closing_said_on")
     if given is not None and str(given)[:10] != today:
@@ -949,7 +1048,11 @@ def _closing(settings, today, address, said):
         "127.0.0.1",
         "::1",
     )  # a local address opens on this computer only
-    line = (LOCAL_CLOSING_LINE if local else CLOSING_LINE).format(address=address) if address else NO_ADDRESS_LINE
+    spoken = f"{handover} " if handover else ""
+    if address:
+        line = (LOCAL_CLOSING_LINE if local else CLOSING_LINE).format(address=address, handover=spoken)
+    else:
+        line = NO_ADDRESS_LINE + (f' Then say, in these words: "{handover}"' if handover else "")
     return [line + AGENTS_LINE]
 
 
@@ -960,10 +1063,12 @@ def closing_after_save(store, caller, *, now=None):
     said = {}
 
     def work(query, ctx):
-        _nodes, _links, _g, out = _compute(query, ctx, None)
+        _nodes, _links, g, out = _compute(query, ctx, None)
         if not out["finished"] or out["next"] is not None:
             return None
-        return " ".join(_closing(ctx.settings, ctx.today().isoformat(), found.get("app"), said))
+        return " ".join(
+            _closing(ctx.settings, ctx.today().isoformat(), found.get("app"), said, _handover(query, ctx, g))
+        )
 
     words = run.read(
         store, actor=caller["actor"], via=caller["via"], connection=caller.get("connection"), work=work, now=now
@@ -996,10 +1101,18 @@ def read_state(query, ctx, goal=None, offered=None, address=None):
         out = {**out, "next": {**out["next"], "say": " ".join([*lines, out["next"]["say"]])}}
     asked = (out["next"] or {}).get("say")
     spoken = _closing_lines(
-        out, ctx.settings, ctx.today().isoformat(), address, offered if offered is not None else {}
+        out,
+        ctx.settings,
+        ctx.today().isoformat(),
+        address,
+        offered if offered is not None else {},
+        _handover(query, ctx, g) if out["finished"] else "",
     )  # the page shows the same words
     start = " ".join(  # the one document opens with what is left and the words to say, for the page and the AI alike
         [
+            *(
+                [LANGUAGE_LINE] if (asked and not out["finished"]) or spoken else []
+            ),  # an optional question after the finish is not the setup
             *(
                 [
                     f"Not finished yet. Still to do: {', '.join(out['left'])}. Ask the next question now; do not end or pause the setup unless the person asks to stop.",

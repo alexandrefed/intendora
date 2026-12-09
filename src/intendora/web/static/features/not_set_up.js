@@ -16,4 +16,5 @@ export function mount(app) {
   line.className = "not-set-up";
   line.textContent = SAY + (setup.ai_connected ? WITH_AI : NO_AI);
   band.prepend(line);
+  document.addEventListener("intendora:setup-finished", () => line.remove(), { once: true });
 }

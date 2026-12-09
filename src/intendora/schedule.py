@@ -29,6 +29,26 @@ def scheduled_on(habit, day):
     return False
 
 
+_ORDINALS = {1: "first", 2: "second", 3: "third", 4: "fourth", -1: "last"}
+
+
+def days_words(habit):
+    """The days a Habit is scheduled, in plain words ("Monday and Thursday"); None when no schedule is set."""
+    kind = habit.get("schedule_kind")
+    if kind == "daily":
+        return "every day"
+    if kind == "weekdays":
+        names = [d.capitalize() for d in WEEKDAYS if d in (habit.get("schedule_weekdays") or [])]
+        if not names:
+            return None
+        return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+    if kind == "monthly":
+        ordinal = _ORDINALS.get(habit.get("schedule_nth", 1))
+        weekday = habit.get("schedule_weekday", "monday")
+        return f"the {ordinal} {weekday.capitalize()} of the month" if ordinal else None
+    return None
+
+
 def slots_on(habit, day):
     """The time slots that count on `day`: the Habit's own when it is a time-slots Habit scheduled that day, else none."""
     if habit.get("mode") == "time_slots" and scheduled_on(habit, day):

@@ -365,7 +365,17 @@ def test_read_setup_opens_with_what_is_left_and_the_words_to_ask(store):
     who = {"actor": "agent:chatgpt", "via": f"ai:{made['connection']['id']}", "connection": made["connection"]["id"]}
     out = setup_tools.read_setup(store, who)
     assert next(iter(out)) == "start"
-    assert out["start"].startswith(("Not finished yet. Still to do: ", "Ask this next, in these words: "))
+    language = (
+        "Speak the person's language from the first question: when they write in another language, say every question and every line "
+        "handed to you in their language, translated faithfully with nothing added or left out, and save their words exactly as they typed them."
+    )
+    assert out["start"].startswith(language)
+    assert (
+        out["start"]
+        .removeprefix(language)
+        .lstrip()
+        .startswith(("Not finished yet. Still to do: ", "Ask this next, in these words: "))
+    )
     assert out["next"]["say"] in out["start"]
 
 

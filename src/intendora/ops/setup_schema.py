@@ -18,7 +18,10 @@ EXTRA_FIELDS = {
         m.Field("lasting", "bool", "whether a pillar is kept up for good (a lasting pillar) or has a finish line (a finishing pillar)", not_yet_known=False),
     ),
     "Milestone": (m.Field("daily_target", "number", "how many of its steps the person does each day, 1 or more"),),
-    "Settings": (m.Field("path_kept_on", "date", "the day the person kept the path the setup took, or chose another", not_yet_known=False),),
+    "Settings": (
+        m.Field("path_kept_on", "date", "the day the person kept the path the setup took, or chose another", not_yet_known=False),
+        m.Field("grid_chosen_on", "text", "the day the person chose to go to their grid rather than break down another pillar", not_yet_known=False),
+    ),
 }  # fmt: skip
 _FORMS = {
     "date": " Write a day as 2027-08-31 or a month as 2027-08.",

@@ -72,7 +72,7 @@ POOL = [
     "PLACEHOLDER line one: the real words wait for the owner's strike list."
 ]  # the length the walk saw: it wraps over several lines on a phone
 DAY_LINE = "That was what mattered today. The rest is extra."
-TWO_LINES = f"Recorded. Moves The boat floats forward. {POOL[0]} Undo {DAY_LINE}"
+TWO_LINES = f"Recorded. Moves The boat floats forward. {POOL[0]} Undo {DAY_LINE}"  # the Done of the day's first square, h-m (see notice_grid)
 
 SETTLED = """() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect
     && a.effect.getComputedTiming().iterations !== Infinity).length === 0 && !document.querySelector('[aria-busy="true"]')"""
@@ -90,10 +90,7 @@ def settle(page, seconds=4.0):
 def notice_grid():
     data = copy.deepcopy(mini_grid())
     base = {"important": False, "urgent": False, "owner": "person"}
-    for n in data["nodes"]:
-        if n["id"] == "h-a":
-            n["important"] = True
-    data["nodes"] += [
+    data["nodes"] += [  # h-a is not important here: h-m, the Step that serves the Milestone, is the day's first square
         {"id": "m-sail", "type": "Milestone", "title": "The boat floats", "test_of_done": "She floats.", "target_date": "2027-03-01", **base},
         {"id": "h-m", "type": "Step", "title": "Sand the hull", **{**base, "important": True}},  # GR24: a Habit never hangs under a Milestone
         {"id": "h-b2", "type": "Habit", "title": "Oil the winch", "minimum": "One drop.", "daily_target": 1, "mode": "count",

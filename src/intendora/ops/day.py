@@ -127,7 +127,10 @@ def project(query, ctx, day, dones=None):
         )  # fmt: skip
         if has_work:
             open_ids.add(node_id)
-    _mark_next(states, open_ids, placements)
+    owned = {
+        s["node_id"] for m in placed if types[m] == "Milestone" for s in steps_of.get(m, [])
+    }  # a Milestone's own Steps keep their planned order
+    _mark_next(states, open_ids, placements, props, owned)
     _mark_not_broken_down(query, states)
     for node_id, state in states.items():  # `Even just: [minimum]` on the square that is next, when it has a minimum
         if state.get("suggested_next") and props[node_id].get("minimum"):
@@ -523,6 +526,8 @@ def _state(
         ai_name=ai_name, undo_event_id=undo_event_id, ack_event_id=ack_event_id, seq=max((e["seq"] for e in events), default=0),
         icon=props.get("icon") or _ICON[typ],
     )  # fmt: skip
+    if typ == "Habit" and state == "resting" and not schedule.scheduled_on(props, day) and schedule.days_words(props):
+        out["rest_days"] = schedule.days_words(props)  # the days it is scheduled, in words
     return out, state == "active" and target > done + skipped  # and whether it still has work left
 
 
@@ -606,14 +611,30 @@ def _base_actions(typ, state, target, slot_mode, waiting, done, open_slot=True):
     return ["done", "skip", *tail]
 
 
-def _mark_next(states, open_ids, placements):
-    """Exactly one square is next: the open square of the highest priority, then rank, then position, then id."""
+def _mark_next(states, open_ids, placements, props, owned=frozenset()):
+    """Exactly one square is next: the open square of the highest priority, then a Step the person picked first, then a Step dated ahead of one undated (the earlier date first), then rank, position and id."""
     best = {}
     for _cell, node_id, rank, position in placements:
         best[node_id] = min(best.get(node_id, (LATE, LATE)), (rank, position))
-    if open_ids:
-        pick = min(open_ids, key=lambda i: (PRIORITY_ORDER[states[i]["priority"]], *best[i], i))
-        states[pick]["suggested_next"] = True
+    if not open_ids:
+        return
+    due = {i: None if i in owned else _due_text(states[i], props[i]) for i in open_ids}
+    picked = {i: None if i in owned or states[i]["type"] != "step" else props[i].get("picked") for i in open_ids}
+    pick = min(
+        open_ids,
+        key=lambda i: (PRIORITY_ORDER[states[i]["priority"]], picked[i] or LATE, due[i] or "9999-12-31", *best[i], i),
+    )
+    states[pick]["suggested_next"] = True
+    if picked[pick]:  # why this one is first, said only when true
+        states[pick]["first_because"] = {"why": "picked", "order": picked[pick]}
+    elif due[pick]:
+        states[pick]["first_because"] = {"why": "due", "date": due[pick]}
+
+
+def _due_text(state, props):
+    """A placed Step's real due date as YYYY-MM-DD text; None for any other square or an undated Step."""
+    value = props.get("due_date") if state["type"] == "step" else None
+    return str(value)[:10] if value else None
 
 
 __all__ = ["Ctx", "check_centre", "node_state_of", "project", "project_around", "read_day"]

@@ -94,7 +94,7 @@ function question(next, send, state, saveNode) {
   const card = el("div", null, { class: "sq-box" });
   const text = el("p", next.say, { class: "stext", "data-say": "" });
   const choosing = next.save.field === "goals_chosen_on"; // 4.5 and 4.9: each goal is ring or later, then the day is recorded on the centre
-  const pathLines = next.save.field === "path" || next.save.field === "path_kept_on"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
+  const pathLines = next.save.field === "path" || next.save.field === "path_kept_on" || next.save.field === "grid_chosen_on"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
   const input = choosing ? goalRoles(state, saveNode) : pathLines ? { node: document.createDocumentFragment(), value: () => null } : inputFor(next);
   const message = el("p", null, { class: "sstatus", role: "status" });
   const keys = el("div", null, { class: "skeys" });
@@ -248,10 +248,16 @@ export function mountSetup({ host, back = false, goal = null, compact = false, i
       card.append(el("p", out.message, { class: "swords", role: "alert" }));
     } else {
       const state = out.answer;
+      if (state.finished) document.dispatchEvent(new CustomEvent("intendora:setup-finished")); // the page's "Not set up yet" line leaves
       if (state.finished && finished === false && !compact && !localStorage.getItem("intendora:first-day-seen")) {
         // the last save finished the setup: its last part is the first day, which opens on a fresh grid
         sessionStorage.setItem("intendora:first-day", "1");
         localStorage.setItem("intendora:first-day-seen", "1"); // once: a later save afterwards does not open it again
+        return location.reload();
+      }
+      if (state.finished && finished === false && !state.next && !compact) {
+        // finished by the save just made: the grid, not a card that says it is done
+        if (back) return root.replaceWith(host);
         return location.reload();
       }
       finished = state.finished;

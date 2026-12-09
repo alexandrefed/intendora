@@ -215,6 +215,8 @@ function lastQuestion(app) {
     clearTimeout(timer);
     timer = setTimeout(flush, PAUSE);
   });
+  const saved = app.day?.header?.setup?.tomorrow; // 8.5 was answered before the setup finished: its words, nothing asked again, nothing saved by showing them
+  if (typeof saved === "string" && saved.trim() !== "") field.value = saved;
   offer();
   return box;
 }

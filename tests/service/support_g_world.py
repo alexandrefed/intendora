@@ -460,3 +460,23 @@ def run_to_finished(world, rng, person, max_calls=300):
     from support_g_walker import Walk
 
     return Walk.around(world, rng, person).finish(max_calls)
+
+
+def answer_the_end(world):
+    """0.3.9: the setup's two last questions. While `next` is the offer to break down another pillar, go to the grid; while it is the first-day question, answer `Not yet known`.
+
+    Returns the number answered (zero when the setup has no such question next, as in a store before they existed or one that asks them
+    earlier or never). Used by a test that only needs the setup finished, not the two questions themselves.
+    """
+    answered = 0
+    for _ in range(4):
+        nxt = world.needs("ai")["next"]
+        field_name = ((nxt or {}).get("save") or {}).get("field")
+        if field_name == "grid_chosen_on":
+            world.ai({"id": "settings", "fields": {"grid_chosen_on": world.clock.date().isoformat()}})
+        elif field_name == "grid_time_and_place":
+            world.ai({"id": "settings", "fields": {"grid_time_and_place": NOT_YET_KNOWN}})
+        else:
+            break
+        answered += 1
+    return answered

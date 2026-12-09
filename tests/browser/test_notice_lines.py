@@ -31,7 +31,8 @@ pytestmark = browser_only
 VIEWPORTS = [pytest.param("phone", id="390"), pytest.param("desktop", id="1280")]
 POOL = ["Placeholder line one.", "Placeholder line two."]
 DAY_LINE = "That was what mattered today. The rest is extra."
-FIRST = f"Recorded. Moves The boat floats forward. {POOL[0]} Undo {DAY_LINE}"
+FIRST = f"Recorded. Moves The boat floats forward. {POOL[0]} Undo"  # a Done on a square that matters but is not the day's first: no day sentence
+FIRST_SQUARE = f"Recorded. Undo {DAY_LINE}"  # the Done of the day's first square (h-a), after the Milestone was named
 
 
 def grid():
@@ -164,6 +165,9 @@ def test_the_first_done_that_matters_says_the_milestone_the_friendly_line_and_th
     try:
         assert press_done(page, "h-m", phone) == FIRST
         assert page.locator('#notice button[data-action="undo"]').count() == 1, "the notice lost its Undo key"
+        assert press_done(page, "h-a", phone) == FIRST_SQUARE, (
+            "the day's sentence did not come on the Done of the day's first square"
+        )
     finally:
         context.close()
 
@@ -177,7 +181,7 @@ def test_a_later_done_that_matters_the_same_day_says_only_recorded_undo(
     try:
         assert press_done(page, "h-m", phone) == FIRST
         assert press_done(page, "h-m2", phone) == "Recorded. Undo"
-        assert press_done(page, "h-a", phone) == "Recorded. Undo"
+        assert press_done(page, "h-a", phone) == FIRST_SQUARE  # the day's first square: the sentence comes once, here
     finally:
         context.close()
 
@@ -212,7 +216,7 @@ def test_the_words_come_from_the_pool_file_and_not_from_the_page(browser, tmp_pa
         try:
             assert (
                 press_done(page, "h-m", True)
-                == f"Recorded. Moves The boat floats forward. Another placeholder, only in the file. Undo {DAY_LINE}"
+                == "Recorded. Moves The boat floats forward. Another placeholder, only in the file. Undo"
             )
         finally:
             context.close()

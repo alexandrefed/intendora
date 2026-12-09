@@ -1,4 +1,4 @@
-"""What a later answer does beyond filling a field: the three cases where a field is not enough.
+"""What a later answer does beyond filling a field: the four cases where a field is not enough.
 
 `setup_save.save` calls `after_save` once, inside its transaction, after the node is written. `node` is the node as stored (its properties), plus
 `type` and `obstacles` when this save gave the plans; `before` is the node as it was, or None for a new one.
@@ -19,12 +19,15 @@ ASKING = "MATCH (g:Goal {habits_choice: 'start_with_fewer'}) WHERE g.habits_aske
 SET_ASKED = "MATCH (g:Goal {id: $id}) SET g.habits_asked_on = $day RETURN g.id AS id"
 CENTRE = "MATCH (g:Node:Goal {role: 'centre'}) RETURN g.id AS id"
 CREATE_HABIT = "CREATE (n:Habit:Node) SET n = $props RETURN n.id AS id"
+MAX_PICKED = "MATCH (s:Step) WHERE s.picked IS NOT NULL RETURN max(s.picked) AS n"
+SET_PICKED = "MATCH (s:Step {id: $id}) WHERE s.picked IS NULL SET s.picked = $n RETURN s.id AS id"
 CREATE_LINK = "MATCH (a:Habit {id: $from_id}), (b:Goal {id: $to_id}) CREATE (a)-[r:SUPPORTS]->(b) SET r = $props RETURN count(r) AS n"
 
 
 def after_save(tx, ctx, node, before):
     """Write the obstacle plans a Goal's save gave; make or move the two review Habits when the settings door gets the review day; and mark the
-    Habits re-asked when a Habit is saved after the person chose `start_with_fewer`."""
+    Habits re-asked when a Habit is saved after the person chose `start_with_fewer`; and number a Step in the order it first gets a real date
+    during the setup (`picked`, 1 first)."""
     if node.get("type") == "Goal" and node.get("obstacles") is not None:
         obstacles.put_plans(tx, node["id"], node["obstacles"])  # the plans are nodes, not a property
     if node.get("type") == "Settings" and node.get(
@@ -35,6 +38,15 @@ def after_save(tx, ctx, node, before):
     if node.get("type") == "Habit" and before is not None:  # going over a Habit answers the choice to start with fewer
         for goal in tx.query(ASKING):
             tx.query(SET_ASKED, {"id": goal["id"], "day": ctx.today().isoformat()})
+
+    if (
+        node.get("type") == "Step"
+        and node.get("due_date")
+        and not (before or {}).get("due_date")
+        and not (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"].get("setup_complete_on")
+    ):  # during the setup, a Step's first real date takes the next place in the order picked
+        highest = tx.query(MAX_PICKED)[0]["n"] or 0
+        tx.query(SET_PICKED, {"id": node["id"], "n": highest + 1})
 
 
 def _reviews(tx, ctx, centre, weekday):
