@@ -1,7 +1,7 @@
 """N6: nobody types their own goal into the demo believing it is kept, and every demo page names the one command for a grid of one's own.
 
-On the entry screen the third card says its copy is not kept and that `intendora` gives a grid of one's own. After Doug's grid and after the empty copy are opened, the top bar's mark says
-`not kept` and `run intendora`, at 390 and 1280 wide, with no sideways scroll at 390 (derived).
+On Doug's grid the top line says the copy is not kept and carries the key "Start your own" (it shows `uvx intendora`); on the build grid the mark says `not kept` and `run intendora`,
+at 390 and 1280 wide, with no sideways scroll at 390 (derived).
 """
 
 import os
@@ -30,13 +30,13 @@ def browser():
         b.close()
 
 
-@pytest.fixture(scope="module", params=["doug", "blank"])
+@pytest.fixture(scope="module", params=["doug", "build"])
 def chosen(request, browser, tmp_path_factory):
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "service"))
     from support_onecmd import Running
 
     tmp = tmp_path_factory.mktemp(f"notkept-{request.param}")
-    r = Running(tmp / "home", "demo", "--no-browser", INTENDORA_DEMO_VAR=str(tmp / "var"))
+    r = Running(tmp / "home", "demo", "--no-browser", "--grid", request.param, INTENDORA_DEMO_VAR=str(tmp / "var"))
     port = r.wait_for_page()
     yield request.param, f"http://127.0.0.1:{port}"
     r.kill()
@@ -49,29 +49,20 @@ def new_page(browser, viewport):
 
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_third_card_says_the_copy_is_not_kept_and_names_the_command(browser, chosen, viewport):
-    _, base = chosen
-    context, page = new_page(browser, viewport)
-    try:
-        page.goto(base + "/demo", wait_until="load")
-        inner = page.locator('[data-id="blank"]').first.inner_text()
-        assert "not kept" in inner and "intendora" in inner, inner
-    finally:
-        context.close()
-
-
-@pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_the_mark_says_not_kept_and_the_command_after_the_choice(browser, chosen, viewport):
+def test_the_mark_says_not_kept_and_names_the_command(browser, chosen, viewport):
     grid, base = chosen
     context, page = new_page(browser, viewport)
     try:
-        page.goto(base + "/demo", wait_until="load")
-        page.locator(f'[data-id="{grid}"] button').first.click()
-        mark = page.locator(".demo-mark")  # the empty copy has no squares to wait for: wait for the mark itself
+        page.goto(base + "/", wait_until="load")
+        mark = page.locator(".demo-mark")
         mark.first.wait_for(timeout=8000)
         assert mark.count() == 1 and mark.first.is_visible()
         text = " ".join(mark.first.inner_text().split())
-        assert "Demo data" in text and "not kept" in text and "run intendora" in text, text
+        assert "Demo data" in text and "not kept" in text, text
+        if grid == "build":
+            assert "run intendora" in text, text
+        else:  # Doug's line carries the key that shows the command instead
+            assert page.get_by_role("button", name="Start your own").is_visible()
         if viewport == "phone":
             sideways = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert not sideways, f"{grid}: the page scrolls sideways at 390 wide"

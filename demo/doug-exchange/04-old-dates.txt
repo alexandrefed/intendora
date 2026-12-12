@@ -1,0 +1,33 @@
+four days later (14 Dec): Live and paid
+
+## 141 me
+Switch checkout out of test mode. Refund my own test charge after. Check the money actually hits my bank. Fridays, open the site and make sure the buy button works. That's all I can think of.
+
+## 142 ai
+Added under **Checkout works live**: **Turn off test mode**, **Refund my test charge** and **Check money hits my bank**. **Test the buy button** is on Fridays, under Live and paid. That's both done, with nothing added beyond what you listed.
+
+The three older checkout steps were dated Dec 8, 9 and 11, which have passed. **Have you done any of them: pasting the checkout link, the test charge, or sending the live link?**
+saved: step | turn-off-test-mode | Turn off test mode | 4 | checkout-works-on-the | 
+saved: step | refund-my-test-charge | Refund my test charge | 5 | checkout-works-on-the | 
+saved: step | check-money-hits-my | Check money hits my bank | 6 | checkout-works-on-the | 
+saved: habit | test-the-buy-button | Test the buy button | 2 | live-and-taking-payments | 
+
+## 143 me
+Pasted the link last Thursday, I marked it. Haven't done the test charge or sent the live link.
+
+## 144 ai
+Yes, it's marked done on Thursday the 10th.
+
+That leaves the test charge and sending the link, with **Checkout works live** due Monday the 21st. Since your test of done is a real card on the live site, I'd do **Turn off test mode** first, then the charge, then send the link.
+
+**What day will you run the test charge?**
+
+## 145 me
+Thursday, I guess. Not tonight.
+
+## 146 ai
+**Run one test charge** is set for Thursday the 17th. **Turn off test mode** needs to happen before it, and it has no date yet.
+
+**Send the live link** still shows Dec 11. We can re-date it after the charge clears.
+
+Finish first and Live and paid now hold what you listed, so this is a fine place to stop. It's all saved.

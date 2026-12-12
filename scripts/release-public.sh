@@ -122,7 +122,8 @@ git -C "$pub" add -A
 if git -C "$pub" rev-parse -q --verify HEAD >/dev/null && git -C "$pub" diff --cached --quiet; then
   fail "the export of $tag is identical to the public main; there is nothing to release."
 fi
-git -C "$pub" -c commit.gpgsign=false commit -q -m "Intendora $version"
+# The public commit carries the account's no-reply address, never a personal one.
+git -C "$pub" -c commit.gpgsign=false -c user.name="${INTENDORA_PUBLIC_AUTHOR_NAME:-alexandrefed}" -c user.email="${INTENDORA_PUBLIC_AUTHOR_EMAIL:-15311826+alexandrefed@users.noreply.github.com}" commit -q -m "Intendora $version"
 
 say "Commit to push:"
 git -C "$pub" log -1 --format='%h %s' main

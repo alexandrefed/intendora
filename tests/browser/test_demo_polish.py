@@ -19,14 +19,10 @@ What is pinned (the story gives no exact wording, so the review's own wording an
      `level` 0.5): a middle level shows.
   2. The mark (review finding 6). The text of the `.demo-mark` on /app keeps `Demo data` and holds the word `synthetic` on both
      grids; on Doug's it also holds `invented` (`Demo data · synthetic events` on build and
-     `Demo data · an invented person, synthetic events` on Doug; only the words `Demo data`, `synthetic`, `invented`
+     `Demo data · Doug is an invented claims adjuster ... Synthetic events, not kept.` on Doug; only the words `Demo data`, `synthetic`, `invented`
      are pinned, not the separators). A person's store, served by `intendora start`, carries no mark at all, and nothing on the
      page says `synthetic` or `illustrative` in a mark.
-  3. Previews (review finding 9, the mock-up). Each of the three cards on /demo holds exactly one preview: an `img` with a
-     non-empty `alt`, or an element with `role="img"` and a non-empty `aria-label`, visible and at least 24 px wide and tall.
-     The two demo cards' previews differ (their names differ and so does what is drawn), so one generic picture cannot pass.
-     The preview is not a key of its own (the card holds exactly one button or link) and the card's key stays 44 by 44 px or more
-     at 390 and at 1280 wide.
+  (The entry previews, finding 9, went with the entry screen: the demo opens straight on Doug's grid.)
 """
 
 import os
@@ -95,16 +91,6 @@ def person(tmp_path_factory):
     )
     assert done.returncode == 0, done.stdout + done.stderr
     r = fix8.Clocked(tmp / "home", FAKE["build"], "start", "--no-browser")
-    port = r.wait_for_page()
-    yield f"http://127.0.0.1:{port}"
-    r.kill()
-
-
-@pytest.fixture(scope="module")
-def entry(tmp_path_factory):
-    _, onecmd = _support()
-    tmp = tmp_path_factory.mktemp("demo8b-entry")
-    r = onecmd.Running(tmp / "home", "demo", "--no-browser", INTENDORA_DEMO_VAR=str(tmp / "var"))
     port = r.wait_for_page()
     yield f"http://127.0.0.1:{port}"
     r.kill()
@@ -183,44 +169,3 @@ def test_the_demo_data_mark_says_the_events_are_synthetic(browser, served, viewp
 def test_a_store_that_is_not_a_demo_carries_no_mark(browser, person):
     texts, _ = mark_text(browser, person, "phone")
     assert texts == [], f"a person's own grid carries a demo mark: {texts}"
-
-
-# ------------------------------------------------------------------------------------------------ 3. the entry previews
-
-
-@pytest.mark.parametrize("viewport", VIEWPORTS)
-def test_each_entry_card_carries_a_named_preview_that_is_not_a_key_and_the_key_stays_44_px(browser, entry, viewport):
-    w, h = VIEWPORTS[viewport]
-    context = browser.new_context(viewport={"width": w, "height": h}, has_touch=viewport == "phone")
-    page = context.new_page()
-    try:
-        page.goto(entry + "/demo", wait_until="load")
-        page.locator("[data-id]").first.wait_for(timeout=5000)
-        seen = {}
-        for key in ("build", "doug", "blank"):
-            card = page.locator(f'[data-id="{key}"]').first
-            previews = card.locator(PREVIEW)
-            assert previews.count() == 1, f"{key}: {previews.count()} previews on the card, exactly one was wanted"
-            preview = previews.first
-            assert preview.is_visible(), f"{key}: the preview is not visible"
-            name = (preview.get_attribute("aria-label") or preview.get_attribute("alt") or "").strip()
-            assert name, f"{key}: the preview has no accessible name"
-            box = preview.bounding_box()
-            assert box["width"] >= 24 and box["height"] >= 24, (
-                f"{key}: the preview is {box['width']}x{box['height']} px"
-            )
-            seen[key] = (name, preview.evaluate("e => e.outerHTML"))
-            keys = card.locator("button, a[href]")
-            own = page.locator(f'button[data-id="{key}"], a[data-id="{key}"]')
-            assert keys.count() + own.count() == 1, (
-                f"{key}: the card holds {keys.count() + own.count()} keys, one was wanted"
-            )
-            target = own.first if own.count() else keys.first
-            kb = target.bounding_box()
-            assert kb["width"] >= 44 and kb["height"] >= 44, f"{key}: the key is {kb['width']}x{kb['height']} px"
-        # must-refuse: one generic picture on every card
-        assert seen["build"][0] != seen["doug"][0], f"both demo previews are named {seen['build'][0]!r}"
-        assert seen["build"][1] != seen["doug"][1], "both demo previews draw the same thing"
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    finally:
-        context.close()

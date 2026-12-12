@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-register="instrument">
+<head>
+<meta charset="utf-8">
+<title>How Intendora uses Relate</title>
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+  /* System font stack close to the kit's Geist: the page makes no outside request. */
+  :root { --font-body: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  @media screen { .ve-proc .ve-svg { min-width: 760px; } }
+  .ve-proc .ve-n text { text-anchor: start; }
+  .ve-proc .ve-n .code { fill: var(--text); font: 500 14px var(--font-mono); }
+  .why { fill: var(--text); font: 500 14px var(--font-body); }
+  .why.end { text-anchor: end; }
+  .why .k { fill: var(--accent); font: 600 14px var(--font-mono); }
+  .ring { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+  .ve-cap q { color: var(--text); quotes: "\201C" "\201D"; }
+</style>
+</head>
+<body><main>
+
+  <header>
+    <p class="eyebrow">How it uses Relate</p>
+    <h1>The grid is a <span class="num">graph</span>, kept in a Relate store, with a reason on every link</h1>
+    <p class="lead">Relate holds your plan, every change you make and the setup's script in one place, a folder on your computer that the app opens itself.</p>
+    <p class="meta">A small real piece of Doug's grid, an invented person · his history is synthetic · step through it with Previous and Next</p>
+  </header>
+
+  <figure class="ve-steps ve-proc">
+    <div class="frame">
+      <svg class="ve-svg" viewBox="0 0 820 690" role="img" aria-label="A piece of Doug's grid inside a Relate store, a folder on disk. The main goal, 10 paying users, has two pillars around it, Live and paid and Sane hours, each linked to it with Doug's own reason. Under Live and paid sit the Milestone Checkout works live and the Step Paste checkout link. Under Sane hours sits the Habit Laptop shut at 7 pm. Each link says supports and holds its reason. One Done on the Habit writes one event, by the person, with its date and time. The day view asks the store for today's events that nothing reversed, with the main goal, its pillars and what hangs under them, and gets back today's squares.">
+
+        <!-- The store, the links and their words. data-s="0 …" would keep a part drawn from the start; here each part arrives at its step. -->
+        <path class="ve-e" data-s="3 6" d="M135 150V130H350V82"/>
+        <path class="ve-e" data-s="3 6" d="M685 150V130H470V82"/>
+        <path class="ve-e" data-s="4 6" d="M135 280V212"/>
+        <path class="ve-e" data-s="4 6" d="M135 410V342"/>
+        <path class="ve-e" data-s="5 6" d="M685 280V212"/>
+        <path class="ve-e" data-s="7" d="M685 390V342"/>
+        <text class="ve-el r" data-s="7" x="699" y="372">on</text>
+        <path class="ve-e" data-s="8" d="M250 575V518"/>
+        <text class="ve-el r" data-s="8" x="264" y="552">asks</text>
+        <path class="ve-e" data-s="9" d="M560 518V575"/>
+        <text class="ve-el r" data-s="9" x="574" y="552">today's squares</text>
+
+        <!-- The reasons, each beside its link. -->
+        <text class="why" data-s="6" x="20" y="82"><tspan class="k">supports</tspan> · “Nobody can become user</text>
+        <text class="why" data-s="6" x="20" y="98">number one if the app only lives</text>
+        <text class="why" data-s="6" x="20" y="114">on my laptop.”</text>
+        <text class="why" data-s="6" x="535" y="82"><tspan class="k">supports</tspan> · “Every side project I quit</text>
+        <text class="why" data-s="6" x="535" y="98">died after a burnout weekend, not</text>
+        <text class="why" data-s="6" x="535" y="114">because it was hard.”</text>
+        <text class="why" data-s="6" x="150" y="232"><tspan class="k">supports</tspan> · “Until money can actually</text>
+        <text class="why" data-s="6" x="150" y="248">go through, it isn't a live version,</text>
+        <text class="why" data-s="6" x="150" y="264">it's a demo.”</text>
+        <text class="why end" data-s="6" x="670" y="232"><tspan class="k">supports</tspan> · “Fourteen-hour</text>
+        <text class="why end" data-s="6" x="670" y="248">Saturdays are how the last five</text>
+        <text class="why end" data-s="6" x="670" y="264">projects died.”</text>
+        <text class="why" data-s="6" x="150" y="362"><tspan class="k">supports</tspan> · “Nobody can pay if the</text>
+        <text class="why" data-s="6" x="150" y="378">button still points to a placeholder.”</text>
+
+        <!-- The store, drawn as a boundary; a ring lights it on step 1. -->
+        <rect class="ve-bnd" x="8" y="6" width="804" height="512" rx="8"/>
+        <text class="ve-bnd-t" x="22" y="504">A Relate store · a folder on disk</text>
+        <rect class="ve-at ring" data-s="1" x="4" y="2" width="812" height="520" rx="10"/>
+
+        <!-- The nodes. -->
+        <g class="ve-n" data-s="2" transform="translate(295 20)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">main goal</text><text x="16" y="44">10 paying users</text></g>
+        <g class="ve-n" data-s="3" transform="translate(20 150)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">pillar</text><text x="16" y="44">Live and paid</text></g>
+        <g class="ve-n" data-s="3" transform="translate(570 150)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">pillar</text><text x="16" y="44">Sane hours</text></g>
+        <g class="ve-n" data-s="4" transform="translate(20 280)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">milestone</text><text x="16" y="44">Checkout works live</text></g>
+        <g class="ve-n" data-s="4" transform="translate(20 410)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">step</text><text x="16" y="44">Paste checkout link</text></g>
+        <g class="ve-n" data-s="5" transform="translate(570 280)"><rect class="sh" width="230" height="62" rx="6"/>
+          <text class="ve-kind" x="16" y="20">habit</text><text x="16" y="44">Laptop shut at 7 pm</text></g>
+        <g class="ve-n" data-s="7" transform="translate(570 390)"><rect class="sh" width="230" height="100" rx="6"/>
+          <text class="ve-kind" x="16" y="20">event</text><text x="16" y="44">Done</text>
+          <text class="sub" x="16" y="68">by you</text><text class="sub" x="16" y="88">16 Nov 2026, 08:07</text></g>
+
+        <!-- The day view's question, as the app writes it. -->
+        <g class="ve-n" data-s="8 9" transform="translate(20 575)"><rect class="sh" width="780" height="100" rx="6"/>
+          <text class="ve-kind" x="16" y="20">the day view asks the graph</text>
+          <text class="code" x="16" y="46">MATCH (e:Event)-[:ON]->(x:Node)</text>
+          <text class="code" x="16" y="66">WHERE e.day = $day AND NOT EXISTS { MATCH (e)&lt;-[:REVERSES]-(:Event) }</text>
+          <text class="sub" x="16" y="88">and, in the same read, the main goal, its pillars and what hangs under each</text></g>
+      </svg>
+    </div>
+    <div class="ve-player">
+      <ol class="ve-cap">
+        <li data-n="1/9">Relate is where the grid lives. It is kept as a folder on disk and opened by the same process that serves the page, so there is no database server to install or run.</li>
+        <li data-n="2/9">The main goal sits in the centre, as a node. Here it is Doug's: <q>10 paying users</q>.</li>
+        <li data-n="3/9">Around it, the pillars that serve it. Each is a node, linked to the main goal.</li>
+        <li data-n="4/9">Under a pillar, a Milestone, and under the Milestone a Step of a few minutes.</li>
+        <li data-n="5/9">A Habit hangs under its own pillar, because a Habit goes on after any Milestone it helps reach is done.</li>
+        <li data-n="6/9">Every link says <q>supports</q>, this helps that goal, and holds the person's own reason, in their words.</li>
+        <li data-n="7/9">One Done writes one event: who did it (the person, or an AI), when, and which square. Nothing else changes; a square's state is read from its events, which is how History can undo a change and keep an AI's work apart from yours. This one is from Doug's synthetic history.</li>
+        <li data-n="8/9">To draw today, the day view asks the graph. This is the app's own question: the day's events that nothing reversed.</li>
+        <li data-n="9/9">Back come today's squares. The 9x9 grid is drawn from the links and never stored.</li>
+      </ol>
+      <button data-go="-1" aria-label="Previous step">←</button>
+      <button data-play>Play</button>
+      <input type="range" min="0" value="0" aria-label="Step">
+      <button data-go="1" aria-label="Next step">→</button>
+    </div>
+    <figcaption><span class="fig-n">Fig. 1</span>A piece of Doug's grid in its Relate store. The same boxes stay in place; the highlight moves one step at a time.</figcaption>
+  </figure>
+
+  <section id="mode">
+    <div class="sec-head"><p class="ve-label caps">Mode</p><h2>Directory: the grid is a folder on disk</h2></div>
+    <p>It is opened by the same Python process that serves the page (embedded: there is no database server). It is not an in-memory store, and not a single file.</p>
+    <p>A person's goals have to survive a restart, a power cut and a backup, so the store must live on disk. A folder lets one copy command back it up while it stays open, and lets a judge open a committed store with no setup. Embedded means nothing to install or run beside the app.</p>
+  </section>
+
+  <section class="sources" aria-label="Sources">
+    <p class="ve-label caps">Where the words come from</p>
+    <p>The titles and reasons are Doug's, as the demo store <code>demo/store-doug</code> holds them. The question is the app's own, from <code>src/intendora/queries/__init__.py</code>. The README's “How it uses Relate” section has the rest.</p>
+  </section>
+
+</main>
+<script>
+/* Page script: Left and Right arrow keys step the figure (the kit has no key handler); on a narrow screen the drawing scrolls sideways inside its frame; keep the lit parts in view at each step. No network. */
+(() => {
+  const f = document.querySelector(".ve-proc .frame");
+  if (!f) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => {
+    const lit = [...f.querySelectorAll(".now")];
+    if (!lit.length || f.scrollWidth <= f.clientWidth) return;
+    const rs = lit.map((n) => n.getBoundingClientRect()), fr = f.getBoundingClientRect();
+    const mid = (Math.min(...rs.map((r) => r.left)) + Math.max(...rs.map((r) => r.right))) / 2;
+    f.scrollTo({ left: f.scrollLeft + mid - (fr.left + fr.width / 2), behavior: calm ? "auto" : "smooth" });
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input, textarea, select")) return;
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const b = d && document.querySelector(`.ve-player [data-go="${d}"]`);
+    if (b) { e.preventDefault(); b.click(); }
+  });
+  new MutationObserver(go).observe(f, { subtree: true, attributes: true, attributeFilter: ["class"] });
+})();
+</script>
+</body>
+</html>

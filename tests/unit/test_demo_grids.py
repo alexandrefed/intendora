@@ -115,15 +115,15 @@ def test_doug_centre_goal_is_ten_paying_users_with_eight_pillars_under_it():
     assert len(centres) == 1 and centres[0]["type"] == "Goal"
     assert centres[0]["title"] == "10 paying users"
     pillars = [n for n in data["nodes"] if n.get("role") == "pillar"]
-    assert len(pillars) == 8 and len(data["nodes"]) == 16
+    assert len(pillars) == 8 and len(data["nodes"]) == 52
 
 
 def test_doug_links_carry_the_source_the_setup_saved_and_a_reason_each():
     data = load(DOUG_FILE)
     reasoned = [link for link in data["links"] if link["type"] in REASONED]
-    assert len(reasoned) == 15 and all(link["reason"].strip() for link in reasoned)
+    assert len(reasoned) == 51 and all(link["reason"].strip() for link in reasoned)
     sources = sorted(link["reason_source"] for link in reasoned)
-    assert sources == ["person"] * 13 + ["suggested:system"] * 2
+    assert sources == ["not_yet_known"] * 25 + ["person"] * 24 + ["suggested:system"] * 2
 
 
 def test_doug_grid_file_and_the_committed_doug_store_that_start_demo_serves_hold_the_same_grid():

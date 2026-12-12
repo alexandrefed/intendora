@@ -1,18 +1,9 @@
 ---
 title: "The Intendora method guide"
 version: "2.2.1"
-not-a-duplicate-of: "method-guide-v1.md — v1 (1.1) is the guide served today and is checked byte for byte against the app's guide.md by a check in the build; this is version 2.0, served together with setup script 2.0 once both are packaged, after which v1 is retired"
 change_note: "2.2.1 (11 Dec 2026): the key on a pillar is Break this pillar down. 2.2 (10 Dec 2026): the one line that said never to write a why now excepts the reasons below a pillar read back and confirmed together. 2.1 (night of 10 Dec 2026): an agent may write the reasons below a pillar from the person's words and have them confirmed together; the person chooses how long each sitting lasts. 2.0 (25 Nov 2026): follows setup script 2.0. The setup is a first sitting of six parts ending on a first Done, the other parts at their moment, none locked to a day; any number of goals can be broken down; no cap on live goals; new section 6, Breaking a goal down: milestones and first steps, which an AI follows when it proposes; the cue of a habit names a physical thing; the reworded price and setback questions (decisions 0011 and 0012). 1.1 removed the source name from the opening paragraph."
 date: 2026-11-25
-status: "version 2, with setup script 2.0, accepted by the owner on 25 Nov 2026 (decision 0012); realises PRD FR-54 and answers PRD open question 2"
 served_by: "the connector's read-the-guide tool returns this text; the setup flow follows it"
-sources:
-  - docs/research/2026-11-23-goal-setting-methods-for-onboarding.md
-  - docs/research/2026-11-26-setting-the-right-goals.md
-  - decision 0012, the first sitting: centre, ring, one block
-  - the setup script 2.0
-  - the experience design of 23 Nov 2026 (00 to 05)
-  - the product requirements of 22 Nov 2026 (Glossary, FR-6 to FR-11, FR-42, FR-53, section 4.7a)
 ---
 
 # The Intendora method guide
@@ -117,7 +108,6 @@ This section is for you, the AI, when you help a person break one goal down. The
 - Never a full plan: candidates for the question in hand only.
 - End by asking which they keep, change or drop. What they keep is saved at once, with their own reason.
 
-<!-- Sources, by rule. O = docs/research/2026-11-23-goal-setting-methods-for-onboarding.md, S = docs/research/2026-11-26-setting-the-right-goals.md, line numbers. Milestone: O:101, :168, :188, :237; nearest only: O:96, :113, PRD FR-42; depends on the person: O:102, :180; spread dates: O:208. First step: O:104, :107, :176. Split signs: O:106, :109; "and" and "not today" are the planner's judgement. Research step: O:106, PRD FR-34. Habit and minimum: O:100, :120, :184; S:148. Proposing: O:17; decision 0012, change 1; three to five is the planner's judgement. -->
 
 ## 7. Splitting a live goal, step by step
 

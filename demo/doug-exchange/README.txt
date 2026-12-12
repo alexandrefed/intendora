@@ -1,0 +1,3 @@
+Doug Pruitt is an invented person, a claims adjuster shipping his first paid app. These files are exchanges between a simulated Doug and an AI connected to Intendora 1.0.0 through its connector.
+Both sides were played by an AI, not by a person; a test harness ran them. One file is one sitting: the turns of the two speakers as spoken (turn numbers are the run's), and under each AI turn the squares it saved.
+plan.json says which turns the replay shows and what is cut for length, by whole paragraph or sentence; scripts/build_doug_replay.py builds demo/doug-replay.json from these files and nothing else.

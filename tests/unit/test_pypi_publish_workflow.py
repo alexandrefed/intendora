@@ -108,8 +108,8 @@ def condition_problems(wf):
         problems.append(f"permissions must grant id-token: write, found {perms!r}")
     elif perms.get("contents") != "read":
         problems.append(f"permissions must grant contents: read, found {perms!r}")
-    elif {k for k, v in perms.items() if v == "write"} != {"id-token"}:
-        problems.append(f"only id-token may be write, found {perms!r}")
+    elif {k for k, v in perms.items() if v == "write"} not in ({"id-token"}, {"id-token", "attestations"}):
+        problems.append(f"only id-token and attestations (the build provenance) may be write, found {perms!r}")
     cond = " ".join(str(job.get("if", "")).replace("${{", "").replace("}}", "").split())
     parts = [p.strip(" ()") for p in cond.split("&&")]
     for needed in ("github.server_url == 'https://github.com'", "github.repository == 'alexandrefed/intendora'"):

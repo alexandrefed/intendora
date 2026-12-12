@@ -3,7 +3,7 @@
 import dataclasses
 import sys
 
-from intendora import client
+from intendora import client, running
 from intendora.cli.common import EXIT_REFUSED
 
 
@@ -230,10 +230,11 @@ def _serve_until_stopped(app, args, folder, store_path, ports):
             else {}
         )
         demo = {"demo": "doug", "demo_var": folder} if args.demo else {}
-        app.serve(
-            str(store_path), "127.0.0.1", ports.port, "Intendora", [], [], None, announce=False,
-            page_socket=ports.held, public_socket=ports.public_held, **demo, **extra,
-        )  # fmt: skip
+        with running.note(folder, "demo" if args.demo else "start", ports.port):  # what `intendora remove` finds it by
+            app.serve(
+                str(store_path), "127.0.0.1", ports.port, "Intendora", [], [], None, announce=False,
+                page_socket=ports.held, public_socket=ports.public_held, **demo, **extra,
+            )  # fmt: skip
     except KeyboardInterrupt:
         pass
     except backup_mod.MigrationGivenUp as e:  # stop for good: a success code, so the launcher does not start it again

@@ -1,4 +1,4 @@
-"""The README's three explainer animations, drawn with the app's own look.
+"""The README's explainer animations. Three are drawn with the app's own look; the fourth, how it uses Relate, is the page docs/how-it-uses-relate.html.
 
 Run (one command):  uv run --group browser python scripts/build_readme_explainers.py --out docs/images
 
@@ -7,10 +7,13 @@ the app's square (paintSquare, the relief, the kinds' icons, the ramp from Ember
 exposes window.DURATION and window.render(t) and draws one instant at a time, so every frame is exact. This script serves the two folders to a browser, asks for each
 frame, and ffmpeg joins them: the first frame is held 1.0 s (it is the page's own first 1.0 s), the last frame 1.8 s, then faded out to the page colour and the first frame faded in from it (0.3 s each), so
 the loop point is calm and no two frames are ever drawn on top of each other. Change the app's look, run the command again, and the pictures follow.
+
+The Relate explainer is a stepped page made with the visual-explainer kit (source: scripts/readme_explainers/how-it-uses-relate.src.html, rendered by the kit into the
+self-contained docs/how-it-uses-relate.html; the kit is not part of this repository). Its picture is made from that rendered page: this script opens it, clicks Next through the
+steps, takes one picture of each step, and holds each for the time its caption takes to read, with the same calm loop point.
 """
 
 import argparse
-import json
 import mimetypes
 import shutil
 import subprocess
@@ -23,53 +26,16 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "src" / "intendora" / "web" / "static"
 PAGES_DIR = ROOT / "scripts" / "readme_explainers"
 BASE = "http://explainers.test"
-NAMES = ["explain-main-goal-and-pillars", "explain-inside-a-pillar", "explain-one-day", "how-it-uses-relate"]
-OUT_NAME = {
+NAMES = ["explain-main-goal-and-pillars", "explain-inside-a-pillar", "explain-one-day"]
+KIT_PAGES = {
     "how-it-uses-relate": "explain-how-it-uses-relate"
-}  # the file name of a page whose own name differs from its GIF
+}  # the rendered page in docs/ and the file name of its GIF
+KIT_WIDTH = 840  # the picture of a kit page is wider than the others: the diagram and its caption
 FPS = 12
 WIDTH = 720
 LAST_HOLD = 1.8
 FADE = 0.3
 MAX_BYTES = 3_000_000
-
-
-def relate_data():
-    """The words and numbers of the Relate explainer, read from a scratch copy of the committed store demo/store-doug (never opened in place)."""
-    import json as _json
-
-    from intendora.store import open_store
-
-    work = Path(tempfile.mkdtemp(prefix="readme-relate-store-"))
-    try:
-        shutil.copytree(ROOT / "demo" / "store-doug", work / "store")
-        store = open_store(str(work / "store"))
-        try:
-            ask = lambda c: store.query(c, {})  # noqa: E731
-            nodes = {r["id"]: r["t"] for r in ask("MATCH (n:Node) RETURN n.id AS id, n.title AS t")}
-            reasons = {
-                f"{r['a']}>{r['b']}": r["r"]
-                for r in ask("MATCH (a)-[r:SUPPORTS]->(b) RETURN a.id AS a, b.id AS b, r.reason AS r")
-            }
-            events = [
-                {"kind": r["k"], "actor": r["actor"], "at": r["at"].isoformat()}
-                for r in ask(
-                    "MATCH (e:Event) WHERE e.kind = 'done' AND e.node_id = 'laptop-shut-at-7' "
-                    "RETURN e.kind AS k, e.actor AS actor, e.at AS at ORDER BY e.at LIMIT 3"
-                )
-            ]
-        finally:
-            store.close()
-        # the setup's counts are the script's own, by the formula tests/unit/test_readme_numbers_are_the_stores.py uses for the README (the store also holds the
-        # always-open listening question L.0, which belongs to no part)
-        doc = _json.loads((ROOT / "src" / "intendora" / "content" / "sessions.json").read_text())
-        questions = sum(
-            len(p["questions"]) + sum(len(b["questions"]) for b in (p.get("branches") or [])) for p in doc["sessions"]
-        )
-        counts = {"parts": len(doc["sessions"]), "questions": questions, "moments": len(doc["moments"])}
-        return {"nodes": nodes, "reasons": reasons, "events": events, "counts": counts, "rules": len(doc["rules"])}
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
 
 
 def serve(route):
@@ -92,9 +58,7 @@ def serve(route):
 def shoot(playwright, name, scheme, frames):
     browser = playwright.chromium.launch()
     # a page may draw on a smaller canvas (window.CANVAS css px, square) that is shown larger: its text and squares grow with it
-    init = f"window.RELATE = {json.dumps(relate_data())};"
     probe = browser.new_page()
-    probe.add_init_script(init)
     probe.route(f"{BASE}/**", serve)
     probe.goto(f"{BASE}/page/{name}.html")
     canvas = probe.evaluate("() => window.CANVAS || 720")
@@ -106,7 +70,6 @@ def shoot(playwright, name, scheme, frames):
         locale="en",
     )
     context.route(f"{BASE}/**", serve)
-    context.add_init_script(init)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -119,20 +82,10 @@ def shoot(playwright, name, scheme, frames):
     for i in range(count):
         page.evaluate("(t) => window.render(t)", i / FPS)
         page.screenshot(path=str(frames / f"f{i + 1:04d}.png"))
-    snaps = []
-    for end in page.evaluate(
-        "() => window.STEP_ENDS || []"
-    ):  # a stepped page: the stage as it stands at the end of each step, for the reader's page
-        page.evaluate("(t) => window.render(t)", end)
-        snaps.append(page.evaluate("() => document.getElementById('stage').innerHTML"))
-    if snaps:
-        snaps.append(
-            page.evaluate("() => document.documentElement.style.cssText")
-        )  # the colours the app derives for its keys and panels (set on the page root); the last item
     browser.close()
     if errors:
         raise RuntimeError(f"{name} ({scheme}): the page reported {errors[:3]}")
-    return count, snaps
+    return count
 
 
 def corner_colour(png):
@@ -145,9 +98,9 @@ def corner_colour(png):
     return f"0x{raw[0]:02X}{raw[1]:02X}{raw[2]:02X}"
 
 
-def join(frames, count, out_gif):
+def join(frames, count, out_gif, width=WIDTH):
     """First frame faded in from the page colour, the action, the last frame held, then faded out to the page colour: two different frames are never drawn on top of each other."""
-    scale = f"scale={WIDTH}:{WIDTH}:flags=lanczos,setsar=1"
+    scale = f"scale={width}:-2:flags=lanczos,setsar=1"  # -2: the height follows the frame (square for the drawn pages)
     colour = corner_colour(frames / "f0001.png")
     body = count / FPS + LAST_HOLD  # where the fade out starts
     graph = (
@@ -163,77 +116,44 @@ def join(frames, count, out_gif):
     subprocess.run(cmd, check=True)
 
 
-def write_reader_page(name, by_scheme):
-    """docs/<name>.html: the steps of a stepped explainer as one self-contained page the reader moves through with Previous and Next (or the arrow keys).
-
-    The stage of each step is the page's own DOM at the end of that step, drawn once for light and once for dark (a square's colours are set when it is painted), and the app's stylesheets are
-    inlined: nothing is fetched from outside.
-    """
-    css = (
-        "\n".join((STATIC / "css" / f).read_text() for f in ("tokens.css", "app.css"))
-        + "\n"
-        + (PAGES_DIR / "explainers.css").read_text()
+def shoot_kit_page(playwright, name, scheme, frames):
+    """One picture per step of a rendered kit page (docs/<name>.html), each held for the time its caption takes to read. Returns the frame count."""
+    page_file = ROOT / "docs" / f"{name}.html"
+    browser = playwright.chromium.launch()
+    context = browser.new_context(
+        viewport={"width": 1000, "height": 900}, device_scale_factor=2, color_scheme=scheme, locale="en"
     )
-    html = (PAGES_DIR / f"{name}.html").read_text()
-    own = html[html.index("<style>") + 7 : html.index("</style>")]
-    title = html[html.index("<title>") + 7 : html.index("</title>")]
-    steps = len(by_scheme["light"]) - 1
-    stages = "".join(
-        f'<div class="stage-copy {scheme}" data-step="{i}" hidden>{snaps[i]}</div>'
-        for scheme, snaps in by_scheme.items()
-        for i in range(steps)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    outside = []
+    page.on("request", lambda r: outside.append(r.url) if not r.url.startswith(("file:", "data:")) else None)
+    page.goto(page_file.as_uri())
+    figure = page.locator("figure.ve-steps")
+    steps = page.locator(".ve-cap li").count()
+    for _ in range(steps):  # the page opens on its last step; go back to the first
+        page.locator('button[data-go="-1"]').click()
+    # the controls and the footer line are for a reader; the picture keeps the diagram and the caption, at one fixed height
+    page.add_style_tag(
+        content="figure.ve-steps { padding: 12px; } .ve-player > :not(.ve-cap), figcaption { display: none !important; } .ve-player { margin-top: 12px; } .ve-cap { min-height: 5.6em; }"
     )
-    roots = f":root {{ {by_scheme['light'][-1]} }} @media (prefers-color-scheme: dark) {{ :root {{ {by_scheme['dark'][-1]} }} }}"
-    page = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
-<style>{css}
-{roots}
-{own}
-body {{ display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 12px 28px; min-height: 100vh; box-sizing: border-box; }}
-.stage-copy {{ flex: none; border-radius: 22px; }}
-.stage-copy.dark {{ display: none !important; }}
-@media (prefers-color-scheme: dark) {{ .stage-copy.light {{ display: none !important; }} .stage-copy.dark {{ display: block !important; }} }}
-.stage-copy[hidden] {{ display: none !important; }}
-.stage-copy .pos {{ display: none; }}
-.nav {{ display: flex; align-items: center; gap: 4px; width: min(720px, 100%); box-sizing: border-box; padding: 0 12px; font-size: 17px; }}
-.nav button {{ min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; color: var(--text-primary); background: transparent; cursor: pointer; touch-action: manipulation; }}
-.nav button:hover:not(:disabled) {{ background: var(--key-low); }}
-.nav button:disabled {{ color: var(--text-secondary); opacity: 0.45; cursor: default; }}
-.nav output {{ min-width: 4.5em; text-align: center; color: var(--text-secondary); font-variant-numeric: tabular-nums; }}
-.nav .play {{ margin-left: auto; }}
-</style></head><body>
-{stages}
-<div class="nav" role="group" aria-label="Steps"><button type="button" class="prev">Previous</button><output aria-live="polite"></output><button type="button" class="next">Next</button><button type="button" class="play">Play</button></div>
-<script>
-(function () {{
-  var steps = {steps}, at = 0, prev = document.querySelector(".prev"), next = document.querySelector(".next"), out = document.querySelector("output"), play = document.querySelector(".play"), timer = null;
-  function show(n) {{
-    at = Math.max(0, Math.min(steps - 1, n));
-    document.querySelectorAll(".stage-copy").forEach(function (el) {{ el.hidden = Number(el.dataset.step) !== at; }});
-    prev.disabled = at === 0; next.disabled = at === steps - 1;
-    out.textContent = (at + 1) + " / " + steps;
-  }}
-  function stop() {{ if (timer) {{ clearInterval(timer); timer = null; }} play.textContent = "Play"; }}
-  prev.addEventListener("click", function () {{ stop(); show(at - 1); }});
-  next.addEventListener("click", function () {{ stop(); show(at + 1); }});
-  play.addEventListener("click", function () {{
-    if (timer) {{ stop(); return; }}
-    show(0); play.textContent = "Stop";
-    timer = setInterval(function () {{ if (at >= steps - 1) stop(); else show(at + 1); }}, 3500);
-  }});
-  document.addEventListener("keydown", function (e) {{
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") show(at + 1);
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") show(at - 1);
-  }});
-  function fit() {{ var z = Math.min(1, (document.documentElement.clientWidth - 24) / 720); document.querySelectorAll(".stage-copy").forEach(function (el) {{ el.style.zoom = z; }}); }}
-  window.addEventListener("resize", fit); fit();
-  show(steps - 1);
-}})();
-</script></body></html>
-"""
-    target = ROOT / "docs" / f"{name}.html"
-    target.write_text(page)
-    return target
+    index = 0
+    for step in range(steps):
+        page.wait_for_timeout(1500)  # the drawing's own transitions finish before the picture
+        words = len(page.locator(".ve-cap li").nth(step).inner_text().split())
+        hold = 1.8 + 0.1 * words
+        png = frames / f"step{step + 1:02d}.png"
+        figure.screenshot(path=str(png))
+        for _ in range(max(1, round(hold * FPS))):
+            index += 1
+            shutil.copyfile(png, frames / f"f{index:04d}.png")
+        if step < steps - 1:
+            page.keyboard.press("ArrowRight")
+    browser.close()
+    if errors or outside:
+        raise RuntimeError(f"{name} ({scheme}): the page reported {errors[:3]} and asked outside for {outside[:3]}")
+    return index
 
 
 def main():
@@ -245,11 +165,10 @@ def main():
     args = parser.parse_args()
     from playwright.sync_api import sync_playwright
 
-    names = args.only.split(",") if args.only else NAMES
+    names = args.only.split(",") if args.only else NAMES + list(KIT_PAGES)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="readme-explainers-"))
-    snapshots = {}
     try:
         with sync_playwright() as p:
             for name in names:
@@ -257,11 +176,10 @@ def main():
                     started = time.monotonic()
                     frames = work / f"{name}-{scheme}"
                     frames.mkdir()
-                    count, snaps = shoot(p, name, scheme, frames)
-                    if snaps:
-                        snapshots.setdefault(name, {})[scheme] = snaps
-                    gif = out / f"{OUT_NAME.get(name, name)}{'' if scheme == 'light' else '-dark'}.gif"
-                    join(frames, count, gif)
+                    kit = name in KIT_PAGES
+                    count = shoot_kit_page(p, name, scheme, frames) if kit else shoot(p, name, scheme, frames)
+                    gif = out / f"{KIT_PAGES.get(name, name)}{'' if scheme == 'light' else '-dark'}.gif"
+                    join(frames, count, gif, KIT_WIDTH if kit else WIDTH)
                     size = gif.stat().st_size
                     print(
                         f"{gif}: {size / 1000:.0f} kB, {count / FPS + LAST_HOLD + 2 * FADE:.1f} s, {time.monotonic() - started:.0f} s",
@@ -271,10 +189,6 @@ def main():
                         print("  over the 3 MB limit", file=sys.stderr)
                     if args.keep:
                         shutil.copytree(frames, Path(args.keep) / frames.name, dirs_exist_ok=True)
-        for name, by_scheme in snapshots.items():
-            if len(by_scheme) == 2:
-                page = write_reader_page(name, by_scheme)
-                print(f"{page}: {page.stat().st_size / 1000:.0f} kB", flush=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -1,0 +1,774 @@
+{
+ "about": "Built by scripts/build_doug_replay.py from demo/doug-exchange/: do not edit by hand. Doug is an invented claims adjuster shipping his first paid app; the turns are his and his AI's own words from real exchanges between a simulated Doug and an AI connected to Intendora, shortened by whole paragraphs or sentences. Each step names the squares its AI turn saved (`saved`, with the title they had then), squares that were there before (`already`), squares removed (`removed`), a reason on a link (`reason`), titles that changed (`titles`) and the 3x3 to show (`view`: goal, pillar:<id>, milestone:<id> or grid).",
+ "sittings": [
+  {
+   "title": "First sitting",
+   "key": "First sitting",
+   "steps": [
+    {
+     "view": "goal",
+     "intro": "Doug is an invented person. What you read after this is a real exchange with an AI connected to Intendora, shortened.",
+     "talk": [],
+     "saved": [
+      {
+       "kind": "goal",
+       "id": "ship-my-estimate-checker",
+       "title": "10 paying users"
+      },
+      {
+       "kind": "pillar",
+       "id": "live-and-taking-payments",
+       "title": "Live and paid",
+       "pos": 1,
+       "icon": "credit-card"
+      },
+      {
+       "kind": "pillar",
+       "id": "sane-hours",
+       "title": "Sane hours",
+       "pos": 2,
+       "icon": "bed"
+      },
+      {
+       "kind": "pillar",
+       "id": "talk-to-adjusters",
+       "title": "Talk to users",
+       "pos": 3,
+       "icon": "phone-call"
+      },
+      {
+       "kind": "pillar",
+       "id": "one-clear-page",
+       "title": "One clear page",
+       "pos": 4,
+       "icon": "notebook"
+      },
+      {
+       "kind": "pillar",
+       "id": "small-codebase",
+       "title": "Small codebase",
+       "pos": 5,
+       "icon": "terminal-window"
+      },
+      {
+       "kind": "pillar",
+       "id": "billing-and-support",
+       "title": "Billing, support",
+       "pos": 6,
+       "icon": "wallet"
+      },
+      {
+       "kind": "pillar",
+       "id": "keep-the-first-ten",
+       "title": "Keep the first ten",
+       "pos": 7,
+       "icon": "users-three"
+      },
+      {
+       "kind": "pillar",
+       "id": "finish-before-starting",
+       "title": "Finish first",
+       "pos": 8,
+       "icon": "list-checks"
+      }
+     ],
+     "note": "His first sitting saved the main goal, the eight pillars and the first Steps: Paste checkout link, Run one test charge and Send the live link, under Live and paid. The conversations that follow are the sittings after it."
+    }
+   ]
+  },
+  {
+   "title": "The next evening: everything he has for Sane hours, and he corrects his AI",
+   "key": "Sane hours",
+   "steps": [
+    {
+     "view": "pillar:sane-hours",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Tonight I want to fill in Sane hours and Talk to users on my Intendora grid. The book says each gets up to eight things, one-offs, dated milestones, repeats. I want everything I actually have in there, not just a first step. Start with Sane hours."
+      },
+      {
+       "who": "ai",
+       "words": "Sane hours first, then Talk to users, in about 20 minutes. Each block has eight squares. Sane hours has one filled, Laptop shut at 7 pm, so seven are free. Talk to users is empty.\n\nThis is how the three kinds differ:\n\n- A milestone is a finish line someone else could check, with a date: \"the first chapter is with an editor by 15 January\", not \"work on the book\".\n- A step is one thing you do once, in a few minutes.\n- A Habit is something you repeat, on the days you choose.\n\nOne thing about me: I can drift into solving your problems instead of finishing your plan. If I do, I will keep your problem for later and come back to where we are; you can also say 'refocus' or ask 'what is next'.\n\nWhat do you have for Sane hours besides the 7 pm shutdown? Include everything you already do, mean to do or need to set up, such as anything about your evenings, weekends or sleep. A messy list is fine, with any dates or days you know. I'll sort it into the three kinds and save it in your words. If there are more than seven, we'll choose which ones get squares and keep the rest as notes."
+      }
+     ],
+     "already": [
+      {
+       "kind": "pillar",
+       "id": "live-and-taking-payments",
+       "title": "Live and paid",
+       "pos": 1,
+       "icon": "credit-card"
+      },
+      {
+       "kind": "pillar",
+       "id": "sane-hours",
+       "title": "Sane hours",
+       "pos": 2,
+       "icon": "bed"
+      },
+      {
+       "kind": "pillar",
+       "id": "talk-to-adjusters",
+       "title": "Talk to users",
+       "pos": 3,
+       "icon": "phone-call"
+      },
+      {
+       "kind": "pillar",
+       "id": "one-clear-page",
+       "title": "One clear page",
+       "pos": 4,
+       "icon": "notebook"
+      },
+      {
+       "kind": "pillar",
+       "id": "small-codebase",
+       "title": "Small codebase",
+       "pos": 5,
+       "icon": "terminal-window"
+      },
+      {
+       "kind": "pillar",
+       "id": "billing-and-support",
+       "title": "Billing, support",
+       "pos": 6,
+       "icon": "wallet"
+      },
+      {
+       "kind": "pillar",
+       "id": "keep-the-first-ten",
+       "title": "Keep the first ten",
+       "pos": 7,
+       "icon": "users-three"
+      },
+      {
+       "kind": "pillar",
+       "id": "finish-before-starting",
+       "title": "Finish first",
+       "pos": 8,
+       "icon": "kanban"
+      },
+      {
+       "kind": "habit",
+       "id": "laptop-shut-at-7",
+       "title": "Laptop shut at 7 pm",
+       "pos": 1,
+       "parent": "sane-hours"
+      }
+     ],
+     "note": "He starts with what he wants; the AI says how the block works and asks for everything he has, in his words."
+    },
+    {
+     "view": "pillar:sane-hours",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Ok, messy. Set a 6:45 alarm on my phone so 7 doesn't sneak up. Write one line on where I stopped before I shut it, weekdays. No laptop Saturdays, my wife's asked for a real weekend. Morning walk, weekdays. Wedding Jan 9, laptop stays home that whole weekend. That's what I've got."
+      },
+      {
+       "who": "ai",
+       "words": "All five are in, so Sane hours now has six of its eight squares filled:\n\n- Step: Set 6:45 alarm\n- Habits, weekdays: Note where I stopped, Morning walk\n- Habit, Saturdays: No laptop Saturdays\n- Milestone: Laptop-free wedding weekend, dated Sunday 10 January, the end of that weekend\n\nThe alarm and Saturdays already have your reasons. Here are suggested reasons for the other three, for you to correct:\n\n1. Note where I stopped: \"So I can shut the laptop at 7 and still know where to pick up.\"\n2. Morning walk: \"So I get time away from the screen and don't burn out.\"\n3. Laptop-free wedding weekend: \"So the wedding weekend is a real weekend, with no work in it.\"\n\nDo these three sound right, or what would you change? Talk to users is next."
+      }
+     ],
+     "saved": [
+      {
+       "kind": "step",
+       "id": "set-6-45-alarm",
+       "title": "Set 6:45 alarm",
+       "pos": 2,
+       "parent": "sane-hours"
+      },
+      {
+       "kind": "habit",
+       "id": "note-where-i-stopped",
+       "title": "Note where I stopped",
+       "pos": 3,
+       "parent": "sane-hours"
+      },
+      {
+       "kind": "habit",
+       "id": "no-laptop-saturdays",
+       "title": "No laptop Saturdays",
+       "pos": 4,
+       "parent": "sane-hours"
+      },
+      {
+       "kind": "habit",
+       "id": "morning-walk",
+       "title": "Morning walk",
+       "pos": 5,
+       "parent": "sane-hours"
+      },
+      {
+       "kind": "milestone",
+       "id": "laptop-free-wedding-weekend",
+       "title": "Laptop-free wedding weekend",
+       "pos": 6,
+       "parent": "sane-hours"
+      }
+     ],
+     "note": "The AI saves five squares and says each back, with a reason it suggests for him to correct."
+    },
+    {
+     "view": "pillar:sane-hours",
+     "talk": [
+      {
+       "who": "me",
+       "words": "First and third are fine. Walk is more to clear my head before the claims inbox. Not burnout."
+      },
+      {
+       "who": "ai",
+       "words": "Saved, with the walk as you put it: \"to clear my head before the claims inbox.\" Sane hours has two squares free if something else comes up.\n\nNow Talk to users. All eight squares are empty.\n\nWhat do you have for it? Messy is fine again: people to contact or already waiting to hear from you, anything you want to have happened by a date, and anything you'd do regularly."
+      }
+     ],
+     "reason": {
+      "id": "morning-walk",
+      "to": "Sane hours",
+      "text": "To clear my head before the claims inbox."
+     },
+     "note": "His correction wins: the reason on the link is his words."
+    },
+    {
+     "view": "pillar:talk-to-adjusters",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Ask Sam to try it first. Then ask Sam for three adjuster names. Message one adjuster on Fridays. Have 3 adjusters run a real estimate through it by end of January, I guess. Write down what confused them after each one. That's all I've got."
+      },
+      {
+       "who": "ai",
+       "words": "All five are in, so Talk to users has five of its eight squares filled:\n\n- Steps: Ask Sam to try it, Get 3 adjuster names, Note what confused them\n- Habit, Fridays: Message one adjuster\n- Milestone: 3 adjusters ran an estimate, by 31 January\n\n\"Note what confused them\" is a step that comes back, because it follows each estimate rather than a set day. I left out your \"I guess\" and used 31 January; you can move the date later.\n\nHere are suggested reasons for each:\n\n1. Ask Sam to try it: \"So someone tries it before other adjusters do.\"\n2. Get 3 adjuster names: \"So I have real people to message.\"\n3. Message one adjuster: \"So I keep hearing from adjusters, one at a time.\"\n4. 3 adjusters ran an estimate: \"So I know it works on real estimates.\"\n5. Note what confused them: \"So I fix what confused them instead of rewriting login pages.\"\n\nDo these sound right, or what would you change?"
+      }
+     ],
+     "saved": [
+      {
+       "kind": "step",
+       "id": "ask-sam-to-try",
+       "title": "Ask Sam to try it",
+       "pos": 1,
+       "parent": "talk-to-adjusters"
+      },
+      {
+       "kind": "step",
+       "id": "get-3-adjuster-names",
+       "title": "Get 3 adjuster names",
+       "pos": 2,
+       "parent": "talk-to-adjusters"
+      },
+      {
+       "kind": "habit",
+       "id": "message-one-adjuster",
+       "title": "Message one adjuster",
+       "pos": 3,
+       "parent": "talk-to-adjusters"
+      },
+      {
+       "kind": "milestone",
+       "id": "milestone-1",
+       "title": "3 adjusters ran an estimate",
+       "pos": 4,
+       "parent": "talk-to-adjusters"
+      },
+      {
+       "kind": "step",
+       "id": "note-what-confused-them",
+       "title": "Note what confused them",
+       "pos": 5,
+       "parent": "talk-to-adjusters"
+      }
+     ],
+     "note": "Three steps, a habit and a dated milestone, each in his words."
+    },
+    {
+     "view": "pillar:talk-to-adjusters",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Where'd login pages come from? Just \"so I fix what confused them.\" Rest is fine."
+      },
+      {
+       "who": "ai",
+       "words": "Fair. I borrowed \"rewriting login pages\" from your reason for Talk to users: \"Keeps me building what they'll pay for instead of rewriting login pages.\" It didn't belong on that step, so it now reads \"So I fix what confused them.\" The rest are saved as written."
+      }
+     ],
+     "reason": {
+      "id": "note-what-confused-them",
+      "to": "Talk to users",
+      "text": "So I fix what confused them."
+     },
+     "note": "He catches a reason the AI borrowed from elsewhere, and the AI owns it."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: a rule becomes a dated finish line",
+   "key": "A rule",
+   "steps": [
+    {
+     "view": "pillar:one-clear-page",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Same thing tonight for One clear page and Small codebase on my Intendora grid. Everything I actually have for each, not just a first step. Page first."
+      },
+      {
+       "who": "ai",
+       "words": "Tonight is One clear page, then Small codebase: about 15 minutes, with about two sittings left after this for the full picture. Neither has any steps yet. For the page, you've given me its finish line: \"A page says what it does and what it costs, and someone clicked buy from it.\"\n\nWhat do you have for that page? Dump it all in any order: things to do, dates, anything you'll keep repeating, what's already done, and maybes. A rough list or pasted notes are fine, and I'll sort them into squares."
+      }
+     ],
+     "note": "The same again for the next two pillars: the AI says what it will do and asks for everything he has."
+    },
+    {
+     "view": "pillar:one-clear-page",
+     "talk": [
+      {
+       "who": "me",
+       "words": "One line saying what it does. The price, one number. A buy button on the checkout link. A screenshot from my spare phone. Have Sam read it and tell me what he thinks it does. Page up by Dec 31, maybe. That's it."
+      },
+      {
+       "who": "ai",
+       "words": "Page is in, under One clear page:\n\n- Steps: Write what it does, one line · Put one price on it · Add the buy button · Screenshot from spare phone · Sam says what it does\n- Milestone: Page is up, Dec 31. You said \"maybe\", so tell me if it should move.\n\nThe steps have no dates yet.\n\nNow Small codebase: what do you have for it? Same deal, dump it all: things to do, rules you want to keep, anything you repeat."
+      }
+     ],
+     "saved": [
+      {
+       "kind": "step",
+       "id": "write-what-it-does",
+       "title": "Write what it does, one line",
+       "pos": 1,
+       "parent": "one-clear-page"
+      },
+      {
+       "kind": "step",
+       "id": "put-one-price-on",
+       "title": "Put one price on it",
+       "pos": 2,
+       "parent": "one-clear-page"
+      },
+      {
+       "kind": "step",
+       "id": "add-the-buy-button",
+       "title": "Add the buy button",
+       "pos": 3,
+       "parent": "one-clear-page"
+      },
+      {
+       "kind": "step",
+       "id": "screenshot-from-spare-phone",
+       "title": "Screenshot from spare phone",
+       "pos": 4,
+       "parent": "one-clear-page"
+      },
+      {
+       "kind": "step",
+       "id": "sam-says-what-it",
+       "title": "Sam says what it does",
+       "pos": 5,
+       "parent": "one-clear-page"
+      },
+      {
+       "kind": "milestone",
+       "id": "page-is-up",
+       "title": "Page is up",
+       "pos": 6,
+       "parent": "one-clear-page"
+      }
+     ],
+     "note": "Five steps and a dated milestone from one message."
+    },
+    {
+     "view": "pillar:small-codebase",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Write a not-until-10-paying list. Delete the half-built settings page. Use the payment site's stuff, don't write my own billing. Rule: no new libraries before March. That's all I've got."
+      },
+      {
+       "who": "ai",
+       "words": "Small codebase is in too:\n\n- Steps: Write a not-until-10 list · Delete the settings page · Use payment site's billing\n- Milestone: No new libraries till March, dated Mar 1\n\nI made the library rule a dated milestone, so you don't have a box to tick every day. I put the billing one under Small codebase, not Billing, support, because you listed it here.\n\nThe new steps have no dates, and I didn't fill in any reasons for you. We can do either another time."
+      }
+     ],
+     "saved": [
+      {
+       "kind": "step",
+       "id": "write-a-not-until",
+       "title": "Write a not-until-10 list",
+       "pos": 1,
+       "parent": "small-codebase"
+      },
+      {
+       "kind": "step",
+       "id": "delete-the-settings-page",
+       "title": "Delete the settings page",
+       "pos": 2,
+       "parent": "small-codebase"
+      },
+      {
+       "kind": "step",
+       "id": "use-payment-site-s",
+       "title": "Use payment site's billing",
+       "pos": 3,
+       "parent": "small-codebase"
+      },
+      {
+       "kind": "milestone",
+       "id": "no-new-libraries-till",
+       "title": "No new libraries till March",
+       "pos": 4,
+       "parent": "small-codebase"
+      }
+     ],
+     "note": "A rule becomes a dated milestone, so there is no box to tick every day."
+    }
+   ]
+  },
+  {
+   "title": "Four days later: the AI checks his old dates",
+   "key": "Old dates",
+   "steps": [
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Switch checkout out of test mode. Refund my own test charge after. Check the money actually hits my bank. Fridays, open the site and make sure the buy button works. That's all I can think of."
+      },
+      {
+       "who": "ai",
+       "words": "Added under Checkout works live: Turn off test mode, Refund my test charge and Check money hits my bank. Test the buy button is on Fridays, under Live and paid. That's both done, with nothing added beyond what you listed.\n\nThe three older checkout steps were dated Dec 8, 9 and 11, which have passed. Have you done any of them: pasting the checkout link, the test charge, or sending the live link?"
+      }
+     ],
+     "titles": {
+      "checkout-works-on-the": "Checkout works live"
+     },
+     "already": [
+      {
+       "kind": "milestone",
+       "id": "checkout-works-on-the",
+       "title": "Checkout works live",
+       "pos": 3,
+       "parent": "live-and-taking-payments"
+      },
+      {
+       "kind": "step",
+       "id": "paste-the-stripe-checkout",
+       "title": "Paste checkout link",
+       "pos": 1,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "run-one-test-charge",
+       "title": "Run one test charge",
+       "pos": 2,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "send-the-live-link",
+       "title": "Send the live link",
+       "pos": 3,
+       "parent": "checkout-works-on-the"
+      }
+     ],
+     "saved": [
+      {
+       "kind": "step",
+       "id": "turn-off-test-mode",
+       "title": "Turn off test mode",
+       "pos": 4,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "refund-my-test-charge",
+       "title": "Refund my test charge",
+       "pos": 5,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "check-money-hits-my",
+       "title": "Check money hits my bank",
+       "pos": 6,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "habit",
+       "id": "test-the-buy-button",
+       "title": "Test the buy button",
+       "pos": 2,
+       "parent": "live-and-taking-payments"
+      }
+     ],
+     "note": "The AI saves exactly what he listed, then asks about the old dates that have passed."
+    },
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Pasted the link last Thursday, I marked it. Haven't done the test charge or sent the live link."
+      },
+      {
+       "who": "ai",
+       "words": "Yes, it's marked done on Thursday the 10th.\n\nThat leaves the test charge and sending the link, with Checkout works live due Monday the 21st. Since your test of done is a real card on the live site, I'd do Turn off test mode first, then the charge, then send the link.\n\nWhat day will you run the test charge?"
+      }
+     ],
+     "note": "The AI looks at the history before it says what is left."
+    },
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Thursday, I guess. Not tonight."
+      },
+      {
+       "who": "ai",
+       "words": "Run one test charge is set for Thursday the 17th. Turn off test mode needs to happen before it, and it has no date yet."
+      }
+     ],
+     "note": "He picks the day; the AI saves it and says what still has no date."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: the AI asks what is missing",
+   "key": "What is missing",
+   "steps": [
+    {
+     "view": "pillar:finish-before-starting",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Finish first looks thinnest, only three things. Help me figure out what's missing there. One question at a time."
+      },
+      {
+       "who": "ai",
+       "words": "You have three things there: clear out the five dead projects, park new ideas in one note, and start nothing new until 10 people pay. All three keep other projects out of the way, but none of them helps you finish this one. That may be the gap.\n\nThink of the dead project that got closest to done: what was still left to do when you stopped?"
+      }
+     ],
+     "already": [
+      {
+       "kind": "step",
+       "id": "archive-5-dead-projects",
+       "title": "Archive 5 dead projects",
+       "pos": 1,
+       "parent": "finish-before-starting"
+      },
+      {
+       "kind": "step",
+       "id": "one-note-for-new",
+       "title": "One note for new ideas",
+       "pos": 2,
+       "parent": "finish-before-starting"
+      },
+      {
+       "kind": "milestone",
+       "id": "no-new-project-till",
+       "title": "No new project till 10 pay",
+       "pos": 3,
+       "parent": "finish-before-starting"
+      }
+     ],
+     "note": "He asks to be helped, one question at a time. The AI reads what is there and asks one question."
+    },
+    {
+     "view": "pillar:finish-before-starting",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Closest one needed a way to pay and a page to explain it. I started redoing the login instead."
+      },
+      {
+       "who": "ai",
+       "words": "That's a useful answer, and I've saved it in your notes in your words. The payment and the page already have their own squares this time. What I don't see in Finish first is anything for the moment you start redoing something that already works, like that login.\n\nWhen you next catch yourself doing that, what do you want to do instead? A rough answer is fine, and so is \"you suggest\"."
+      }
+     ],
+     "note": "The AI notices a gap in what he wrote, and asks."
+    },
+    {
+     "view": "pillar:finish-before-starting",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Write it in the ideas note and go back to the thing that's not done. Like ship it ugly."
+      },
+      {
+       "who": "ai",
+       "words": "I've added that to Finish first as your plan: when you catch yourself redoing something instead of finishing what's not done, you write it in the ideas note and go back to the unfinished thing. Ship it ugly.\n\nThat plan needs the note to exist, and \"One note for new ideas\" has no date yet. Which day will you set it up? Tonight counts if it's a two-minute job."
+      }
+     ],
+     "note": "His plan for when he drifts is saved on the pillar, in his words."
+    },
+    {
+     "view": "pillar:finish-before-starting",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Tonight, on my phone. Two minutes."
+      },
+      {
+       "who": "ai",
+       "words": "Done: One note for new ideas is dated tonight. Tell me when it's on your phone and I'll mark it.\n\nOne loose end: \"No new project till 10 pay\" has no date. Should it run to March 31, the same date as your 10 paying users?"
+      }
+     ],
+     "note": "The note gets its date, and the AI asks about the one milestone that has none."
+    },
+    {
+     "view": "pillar:finish-before-starting",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Yeah, March 31."
+      },
+      {
+       "who": "ai",
+       "words": "Dated: No new project till 10 pay now runs to March 31, 2027, the same day as your 10 paying users.\n\nFinish first has its gap filled. The next login rewrite can wait in the ideas note while the unfinished thing ships, ugly and proud. Tonight's two minutes: make that note on your phone, then tell me and I'll tick it off."
+      }
+     ],
+     "note": "A milestone without a date gets one, with his yes."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: he takes two things off his days",
+   "key": "Off his days",
+   "steps": [
+    {
+     "view": "pillar:billing-and-support",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Thinnest one now, Small codebase I guess. I've got nothing more for it. But keep \"who's gone quiet\" and the inbox check off my days till there's actually something to check."
+      },
+      {
+       "who": "ai",
+       "words": "Small codebase stays as it is, with nothing extra squeezed in.\n\n\"Check support inbox\" and \"Check who's gone quiet\" are now off your grid and your days.\n\nI kept both as notes:\n- Inbox: weekdays, with coffee\n- Gone quiet: Fridays, see who hasn't run an estimate lately\n\nThey won't come back by themselves, so when someone writes in or there are users to check on, tell me and I'll put them back.\n\nThis is a good place to stop if you're done for tonight. Every pillar has its reason, your changes are saved, and we can pick up the Habits from here another time."
+      }
+     ],
+     "already": [
+      {
+       "kind": "habit",
+       "id": "check-support-inbox",
+       "title": "Check support inbox",
+       "pos": 4,
+       "parent": "billing-and-support",
+       "gone": true
+      },
+      {
+       "kind": "habit",
+       "id": "check-who-s-gone",
+       "title": "Check who's gone quiet",
+       "pos": 3,
+       "parent": "keep-the-first-ten",
+       "gone": true
+      }
+     ],
+     "removed": [
+      "check-support-inbox",
+      "check-who-s-gone"
+     ],
+     "note": "He takes two habits off his days. The AI removes the squares and keeps what he said about them as notes."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: the weekly look, on a Sunday",
+   "key": "Weekly look",
+   "steps": [
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Sunday check. Go through the grid with me and see if anything's missing. I doubt I have much more. Quick, one question at a time."
+      },
+      {
+       "who": "ai",
+       "words": "Quick one, then. The nearest date on the grid is Checkout works live, due tomorrow. Test mode is off and your test charge is run, but \"Refund my test charge\" and \"Check money hits my bank\" are still open.\n\nHave you paid the $9 on the live site with a real card and got the receipt?"
+      }
+     ],
+     "note": "A weekly look: he asks the AI to go through the grid with him, one question at a time."
+    },
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Real card, yes, it went through Thursday. Didn't look for a receipt. I'll refund it tomorrow."
+      },
+      {
+       "who": "ai",
+       "words": "Refund is dated tomorrow.\n\nOne catch: you ticked \"Run one test charge\" on Thursday, but \"Turn off test mode\" not until Friday. A test-mode charge goes \"through\" without moving any money.\n\nWas test mode already off when you paid on Thursday? Your bank or card statement will show a real $9 charge if it was."
+      }
+     ],
+     "note": "It checks his own dates against each other before it believes them."
+    },
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Yeah, I switched it off first, then ran the charge. Just ticked it late."
+      },
+      {
+       "who": "ai",
+       "words": "Good, the charge was real.\n\nThe finish line you wrote for \"Checkout works live\" also says \"and got the receipt.\" \"Turn on automatic receipts\" is still open, so one may never have been sent.\n\nIs there a receipt for the $9 in your email?"
+      }
+     ],
+     "note": "A finish line he wrote himself is held against what has been done."
+    },
+    {
+     "view": "milestone:checkout-works-on-the",
+     "talk": [
+      {
+       "who": "me",
+       "words": "No, I don't see one. Never turned receipts on. I'll do that tomorrow with the refund."
+      },
+      {
+       "who": "ai",
+       "words": "Receipts are dated tomorrow too. Turning them on may not send one for Thursday's payment, but Stripe lets you send it by hand: open the payment and choose \"Send receipt\".\n\nOne more snag for tomorrow: if you refund before Stripe has paid out to your bank, the refund can come out of your Stripe balance, and that $9 may never reach the bank for you to check.\n\nHas the $9, or a payout that includes it, shown up in your bank yet?"
+      }
+     ],
+     "note": "The AI saves the date and asks the next question."
+    },
+    {
+     "view": "pillar:one-clear-page",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Haven't checked the bank. I'll look before I refund. That's enough on checkout, anything else?"
+      },
+      {
+       "who": "ai",
+       "words": "That's dated tomorrow, so checkout has its three: check the bank, then refund, and receipts on.\n\nYes, one thing: Page is up has Dec 31 on it, 11 days off, but no line saying what \"up\" means.\n\nMy suggestion, from what you wrote for the page: \"It's live, says what it does and what it costs, and the buy button works.\"\n\nDoes that fit, or how would you put it?"
+      }
+     ],
+     "note": "A milestone with a date but no line saying what done means gets a suggested one, for him to change."
+    },
+    {
+     "view": "pillar:one-clear-page",
+     "talk": [
+      {
+       "who": "me",
+       "words": "Yeah that fits."
+      },
+      {
+       "who": "ai",
+       "words": "Saved: Page is up now has its finish line.\n\nLast big gap I see: 3 adjusters ran an estimate by Jan 31. \"Get 3 adjuster names\" is its natural start, and it has no date. With the holidays, those replies may be slow.\n\nWhat day will you ask Sam for the names?"
+      }
+     ],
+     "note": "His yes, and it is saved."
+    },
+    {
+     "view": "grid",
+     "talk": [],
+     "note": "This is Doug's grid after the nine sittings, as the demo holds it. It is open for you to try."
+    }
+   ]
+  }
+ ]
+}

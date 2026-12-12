@@ -99,6 +99,7 @@ from intendora.cli.keys import (
     phones_command,
 )
 from intendora.cli.parser import build_parser
+from intendora.cli.remove import remove_command
 from intendora.cli.start import (
     DEFAULT_PORT,
     PORT_TRIES,
@@ -200,6 +201,7 @@ __all__ = [
     "notes_command",
     "phones_command",
     "reflect_command",
+    "remove_command",
     "restore_command",
     "serve",
     "service_command",

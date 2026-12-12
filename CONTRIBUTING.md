@@ -14,7 +14,7 @@ It opens in your browser. `uv run intendora demo` opens a finished example grid 
 
 ## Run the checks
 
-These are the checks the pull-request workflow (`.github/workflows/checks.yml`) runs:
+The pull-request workflow (`.github/workflows/checks.yml`) runs the linters, the unit tests, twenty named service tests and ten browser tests, on three Python versions. The whole suite is larger and runs on the maintainers' own machines, so run it before you push; these are the commands:
 
 ```
 uv run ruff check .
@@ -43,6 +43,10 @@ Read these, do not look for them restated here:
 - [docs/adr/](docs/adr/): the decisions behind the bigger rules.
 
 A change that touches how something looks or behaves comes with a test that would fail without it.
+
+## What happens to an accepted pull request
+
+This repository's files are published from a private source, one release at a time, and each release replaces the whole tree. A maintainer therefore carries an accepted pull request into the source by hand, and it appears here with the next release. The changelog names the author by their GitHub name, so you are credited even though the release commit does not carry your name.
 
 ## Where things are
 

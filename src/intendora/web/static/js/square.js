@@ -354,8 +354,16 @@ export function paintSquare(el, node, theme, isCentre, plain = false) {
   const own = node.state === "resting" ? "moon" : node.type === "goal" && isCentre ? "target" : node.type === "goal" ? goalIcon(node) : TYPE_ICON[node.type] || TYPE_ICON.goal;
   // A Goal is a not-pressed button to a screen reader; `aria-pressed` is not allowed on a gridcell, so the button sits inside it.
   // Its events bubble to the gridcell's own handlers. It is never a tab stop: the gridcell keeps the one.
-  const goalButton = node.type === "goal" && !plain ? `<button type="button" class="goal-btn" tabindex="-1" aria-pressed="false" aria-label="${nameOf(node).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"></button>` : "";
-  el.innerHTML = marksOf(node) + goalButton;
+  el.innerHTML = marksOf(node);
+  if (node.type === "goal" && !plain) {
+    const goalButton = document.createElement("button");
+    goalButton.type = "button";
+    goalButton.className = "goal-btn";
+    goalButton.tabIndex = -1;
+    goalButton.setAttribute("aria-pressed", "false");
+    goalButton.setAttribute("aria-label", nameOf(node));
+    el.append(goalButton);
+  }
   el.__draw = { node, own, colour };
   putInside(el, el.__draw);
   if (node.state === "parked") {

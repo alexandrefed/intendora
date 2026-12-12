@@ -80,10 +80,10 @@ def counts_of(path):
         store.close()
 
 
-def test_the_store_was_written_by_1_3_0_and_this_environment_is_1_5_0(old_store):
+def test_the_store_was_written_by_1_3_0_and_this_environment_is_1_6_0(old_store):
     import importlib.metadata
 
-    assert importlib.metadata.version("relate-db") == "1.5.0"
+    assert importlib.metadata.version("relate-db") == "1.6.0"
     assert (old_store / ".cypherlite.lock").exists()  # must-match: the old library's own marker
 
 

@@ -23,7 +23,6 @@ import hashlib
 import json
 import pathlib
 import re
-import shutil
 
 import httpx2 as httpx
 import pytest
@@ -182,12 +181,9 @@ def test_the_committed_store_is_unchanged_and_the_moved_history_is_exactly_the_o
     assert len(events) == len(base_events) + len(mine)  # must-allow: nothing else was added or taken away
 
 
-def test_choosing_a_grid_on_the_entry_screen_gives_the_same_morning_dones(runs, tmp_path):
+def test_the_demo_opens_on_dougs_grid_with_the_same_morning_dones(runs, tmp_path):
     fake = "2030-03-15T20:00:00+00:00"
-    r, port = clocked_demo(runs, tmp_path, fake, "--grid", "build")
-    base = f"http://127.0.0.1:{port}"
-    res = httpx.post(f"{base}/demo/choose", data={"grid": "doug"}, headers={"Origin": base}, follow_redirects=False)
-    assert res.status_code == 303
+    r, port = clocked_demo(runs, tmp_path, fake)  # no --grid: Doug's grid
     assert any(n["level"] > 0 for n in api_day(port)["nodes"])
     r.interrupt()
     events, nodes, _l = read(tmp_path / "var" / "demo-store")
@@ -195,7 +191,7 @@ def test_choosing_a_grid_on_the_entry_screen_gives_the_same_morning_dones(runs, 
     assert morning_dones(events, datetime.date(2030, 3, 15))
 
 
-def test_a_blank_start_a_plain_load_and_a_persons_store_never_get_them(runs, tmp_path):
+def test_a_plain_load_and_a_persons_store_never_get_them(runs, tmp_path):
     from intendora import loader, schema
     from intendora.store import open_store
 
@@ -209,14 +205,6 @@ def test_a_blank_start_a_plain_load_and_a_persons_store_never_get_them(runs, tmp
     events, _n, _l = read(tmp_path / "plain")
     assert [e for e in events if e.get("via") == "demo_generator"] == []
     assert [e for e in events if e["kind"] == "done"] == []
-    # must-refuse: a blank start through the entry screen holds no event at all
-    r, port = clocked_demo(runs, tmp_path, "2030-03-15T15:00:00+01:00", "--grid", "build")
-    base = f"http://127.0.0.1:{port}"
-    res = httpx.post(f"{base}/demo/choose", data={"grid": "blank"}, headers={"Origin": base}, follow_redirects=False)
-    assert res.status_code == 303
-    r.interrupt()
-    blank, nodes, _l = read(tmp_path / "var" / "demo-store")
-    assert nodes == {} and [e for e in blank if e["kind"] == "done"] == []
     # must-refuse: a person's own `intendora start` store gets no synthetic Done (a fresh one has no event of that kind)
     home = tmp_path / "persons"
     p = Running(home, "start", "--no-browser")
@@ -284,7 +272,9 @@ def test_start_demo_serves_the_same_doug_grid_as_the_demo_file_with_history_move
     r = Clocked(tmp_path / "home", fake, "start", "--demo", "--no-browser")
     runs.append(r)
     port = r.wait_for_page()
-    assert httpx.get(f"http://127.0.0.1:{port}/demo").status_code == 200  # the demo flag (the entry exists only then)
+    assert (
+        httpx.get(f"http://127.0.0.1:{port}/demo").status_code == 303
+    )  # the demo flag (the old address answers only then)
     r.interrupt()
     store_path = re.search(r"in (\S+demo-store)", r.text).group(1)
     events, nodes, links = read(store_path)
@@ -323,17 +313,19 @@ def test_where_a_packaged_doug_grid_still_exists_it_is_the_very_same_content_as_
 
 
 # ---------------------------------------------------------------- (4) the Doug dates are spread
-def test_doug_milestone_is_dated_before_the_centre_and_the_file_holds_no_events():
+def test_doug_milestones_are_dated_no_later_than_the_centre_and_the_file_holds_no_events():
     grid = json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
     nodes = {n["id"]: n for n in grid["nodes"]}
     milestones = [n for n in grid["nodes"] if n["type"] == "Milestone"]
-    assert [m["target_date"] for m in milestones] == ["2026-12-21"]
+    assert sorted(m["target_date"] for m in milestones) == [
+        "2026-12-21", "2027-01-10", "2027-01-15", "2027-01-31", "2027-01-31", "2027-03-01", "2027-03-31",
+    ]  # fmt: skip
     centre = nodes["ship-my-estimate-checker"]
     assert centre.get("target_date"), "the centre Goal has no date"
-    assert datetime.date.fromisoformat(milestones[0]["target_date"]) < datetime.date.fromisoformat(
-        centre["target_date"]
-    )
-    # must-allow: it is still data only, the grid file holds no events
+    assert all(
+        datetime.date.fromisoformat(m["target_date"]) <= datetime.date.fromisoformat(centre["target_date"])
+        for m in milestones
+    )  # must-allow: it is still data only, the grid file holds no events
     assert "events" not in grid
 
 
@@ -359,20 +351,12 @@ def test_the_committed_doug_store_carries_the_same_dates_as_the_grid_file_and_al
     assert any(n.get("target_date") for n in grid["nodes"] if n["id"] == "ship-my-estimate-checker")
 
 
-# ---------------------------------------------------------------- (8) the entry screen's address first
-def test_the_command_prints_the_entry_address_first_when_no_grid_is_named_and_the_page_when_one_is(runs, tmp_path):
-    url = re.compile(r"http://127\.0\.0\.1:\d+/\S*")
+# ---------------------------------------------------------------- (8) the demo opens on Doug's grid, at the page
+def test_the_command_prints_the_page_first_and_serves_dougs_grid_without_a_grid_named(runs, tmp_path):
     a = Running(tmp_path / "home", "demo", "--no-browser", INTENDORA_DEMO_VAR=str(tmp_path / "var"))
     runs.append(a)
-    a.wait_for_page()
-    first = url.search(a.text).group(0)
-    assert first.endswith("/demo"), f"the first address printed is {first}"
-    assert re.search(r"http://127\.0\.0\.1:\d+/(?=\s|$)", a.text)  # must-allow: the page address is still printed
+    port = a.wait_for_page()
+    assert "Choose how to start" not in a.text
+    assert re.search(r"http://127\.0\.0\.1:\d+/(?=\s|$)", a.text)
+    assert "ship-my-estimate-checker" in httpx.get(f"http://127.0.0.1:{port}/api/day").text
     a.interrupt()
-    b = Running(tmp_path / "home2", "demo", "--no-browser", "--grid", "doug", INTENDORA_DEMO_VAR=str(tmp_path / "var2"))
-    runs.append(b)
-    b.wait_for_page()
-    first_b = url.search(b.text).group(0)
-    assert not first_b.endswith("/demo"), f"with --grid the choice is made, the first address is the page: {first_b}"
-    b.interrupt()
-    shutil.rmtree(tmp_path / "var2", ignore_errors=True)

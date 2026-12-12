@@ -128,7 +128,12 @@ def _the_person_decides(ai, node, fields, tx, parent_id, existing_parent):
             f"Keep the main goal as it is. Save the new goal as a new Goal with role later, its words as the title and its date (ask for the date if they gave none: a goal for later without one is kept only as a Note, and a Note has no button). Then tell them to tap {m.MAIN_GOAL_KEY} on it in Intendora. A date or a test of done may still be corrected on the main goal.",
         )
     if existing_parent and parent_id and parent_id != existing_parent:
-        raise Refused("a_things_goal_changes_in_the_app", _where_it_sits_words(node), "under")
+        raise Refused(
+            "a_things_goal_changes_in_the_app",
+            _where_it_sits_words(node),
+            "under",
+            _where_it_sits_fix(node, _is_done(tx)),
+        )
 
 
 def _where_it_sits_words(node):
@@ -138,6 +143,26 @@ def _where_it_sits_words(node):
     if (node or {}).get("type") == "Goal":
         return "A pillar sits under the main goal, with the person's reason: save its reason and leave `under` out."
     return "Intendora has no key that changes what a Milestone or Step sits under: it stays where it is."
+
+
+def _where_it_sits_fix(node, setup_done):
+    """What an AI can really do today when it asks for a thing to sit under another: nothing moves it, so it says the nearest honest way."""
+    kind = (node or {}).get("type")
+    if kind == "Habit":
+        return f"Leave `under` out of this save, and tell the person to tap {m.MOVE_KEY} on the Habit's card."
+    if kind == "Goal":
+        return "Leave `under` out of this save: a pillar already sits under the main goal."
+    if setup_done:
+        return (
+            f"Leave `under` out of this save. After the setup an AI can move nothing and remove nothing: call `save` for a new {kind} "
+            "with the same fields and `under` set to the new parent's id, and tell the person to archive the old one in Intendora. "
+            "The old one's history does not carry over."
+        )
+    return (
+        f"While the setup goes on: call `save` for a new {kind} with the same fields and `under` set to the new parent's id, "
+        "then call `remove` with the old id, which works only when nothing sits under it (remove what sits under it first). "
+        "The old one's history does not carry over."
+    )
 
 
 def _plain(words):
@@ -345,6 +370,7 @@ def _not_found(tx, node_id, path, types):
         "no_such_thing_in_the_setup",
         f"There is no thing '{node_id}'.",
         path,
+        "Call `read_setup` for the ids of what is saved, or use an id from `candidates`, then send the call again.",
         detail={"candidates": _candidates(tx, types)},
     )
 
@@ -488,6 +514,13 @@ def _check_body(body):
         raise Invalid("fields_are_a_set_of_answers", "`fields` is a set of answers, named by field.", "fields")
 
 
+ITEM_FIX = (
+    "Send each thing as its own item in `items`, one goal, Milestone, step, Habit or note per item, for example "
+    '{"type": "Step", "fields": {"title": "Book the exam centre"}, "under": "<the id of what it sits under>"}. '
+    "The settings are not an item: leave them out of `items`."
+)
+
+
 def _check_items(body):
     """A batch holds `items` and its key, nothing else; each item is a save body of its own, one to twelve of them, none a batch."""
     other = sorted(set(body) - {"items", "idempotency_key"})
@@ -507,7 +540,7 @@ def _check_items(body):
             or item.get("id") == "settings"
             or item.get("type") == "Settings"
         ):
-            raise Invalid("an_item_is_one_thing_to_save", f"Item {n}: an item is one goal, Milestone, step, Habit or note to save, not a batch and not the settings.", f"items[{n - 1}]")  # fmt: skip
+            raise Invalid("an_item_is_one_thing_to_save", f"Item {n}: an item is one goal, Milestone, step, Habit or note to save, not a batch and not the settings.", f"items[{n - 1}]", ITEM_FIX)  # fmt: skip
 
 
 def _batch_work(tx, ctx, body, ai, key):
@@ -704,7 +737,12 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
     _refuse_a_list_at_the_breakdown(typ, node, raw, ai, asked_part)
     _refuse_a_kept_reason_as_a_note(tx, typ, raw)
     if typ == "Note" and body.get("under"):
-        raise Refused("a_note_sits_under_nothing", "A note is kept as said and sits under nothing.", "under")
+        raise Refused(
+            "a_note_sits_under_nothing",
+            "A note is kept as said and sits under nothing.",
+            "under",
+            "Save the note again with `under` left out.",
+        )
     fields, problems = schema.parse(typ, raw, tx.query(gq.GUIDE_PATHS))
     unknown = fields.pop("not_yet_known", [])
     _keep_their_words(fields)
@@ -1197,17 +1235,35 @@ def _remove_work(tx, ctx, body, ai):
     if node is None:
         raise _not_found(tx, body.get("id"), "id", NODE_TYPES)
     if ai and node.get("role") == "centre":
-        raise Refused("the_main_goal_changes_in_the_app", "The main goal changes in Intendora, by the person.", "id")
+        raise Refused(
+            "the_main_goal_changes_in_the_app",
+            "The main goal changes in Intendora, by the person.",
+            "id",
+            "Leave the main goal as it is: only the person changes it, in Intendora.",
+        )
     if node["type"] == "Note" and ai:
-        raise Refused("a_note_is_never_erased_by_an_ai", "A note is kept. Only the person lets it go.", "id")
+        raise Refused(
+            "a_note_is_never_erased_by_an_ai",
+            "A note is kept. Only the person lets it go.",
+            "id",
+            "Leave the note where it is: only the person lets it go, in Intendora.",
+        )
     if _is_done(tx):
         raise Refused(
-            "a_thing_is_archived_in_the_app", "After the setup a thing is archived in Intendora, by the person.", "id"
+            "a_thing_is_archived_in_the_app",
+            "After the setup a thing is archived in Intendora, by the person.",
+            "id",
+            "Leave it: the person archives it in Intendora. Tell them which thing, in their words.",
         )
     if tx.query(CHILDREN_OF, {"id": node["id"]}) or tx.query(
         "MATCH (n {waits_for_id: $id}) RETURN n.id AS id", {"id": node["id"]}
     ):  # GR39: an item waiting for its reason sits under it too
-        raise Refused("something_sits_under_it", "Remove what sits under it first.", "id")
+        raise Refused(
+            "something_sits_under_it",
+            "Remove what sits under it first.",
+            "id",
+            "Call `remove` on each thing that sits under it (read_setup lists them), then on this one.",
+        )
     tx.query(f"MATCH (n:{node['type']} {{id: $id}}) DETACH DELETE n RETURN count(n) AS n", {"id": node["id"]})
     tx.query(
         "MATCH (s:Settings {key: 'settings'}) WHERE s.start_goal = $id REMOVE s.start_goal RETURN s.key AS key",

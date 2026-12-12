@@ -374,6 +374,7 @@ Start here:
   intendora connect    connect an AI app (or another one), or start the questions again
   intendora demo       look at a finished example first
   intendora service --remove    stop the service the questions installed
+  intendora remove     take Intendora and everything it made off this computer
 
 Every day:
   intendora start      start without questions: the page and the AI connector

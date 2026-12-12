@@ -27,7 +27,7 @@ body:
     attributes:
       label: Intendora version
       description: Run `uv tool list` and copy the line that starts with `intendora`.
-      placeholder: intendora v0.2.1
+      placeholder: intendora v1.0.1
     validations:
       required: true
   - type: input

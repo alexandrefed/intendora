@@ -141,7 +141,7 @@ function question(next, send, state, saveNode) {
   const pathLines = next.save.field === "path" || next.save.field === "path_kept_on" || next.save.field === "grid_chosen_on" || next.save.field === "reviews_offered"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
   const input = choosing ? goalRoles(state, saveNode) : pathLines ? { node: document.createDocumentFragment(), value: () => null } : inputFor(next);
   const message = el("p", null, { class: "sstatus", role: "status" });
-  const keys = el("div", null, { class: "skeys" });
+  const keys = el("div", null, { class: pathLines ? "skeys in-flow" : "skeys" }); // the path screen's only key follows the last path in the layout: sticking to the bottom, it printed over the paths
   if (pathLines) for (const other of next.alternatives || []) input.node.append(...(other.line ? [el("p", other.line, { class: "sremind", "data-path-line": "" })] : []), key(other.say, () => saveNode(other.save), "low", { "data-alternative": "" }));
   else keys.append(key(WORDS.next, () => {
     const value = input.value();

@@ -14,6 +14,9 @@ import shutil
 import sys
 import threading
 
+from intendora import home as home_mod
+from intendora import running
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 # The demo grids and committed stores: `demo/` in a checkout, `intendora/demo_data` in an installed wheel (same files).
 _CHECKOUT = ROOT / "demo"
@@ -39,6 +42,9 @@ def today_from(environ=None):
         raise ValueError(f"INTENDORA_TODAY is '{text}'. Write it as YYYY-MM-DD, such as 2030-03-15.") from None
 
 
+DEMO_KEPT = "The demo copy stays in {path} until the next demo; `intendora remove` takes it, and anything else Intendora put on this computer, away."
+PLAY_PREFIX = "intendora-play-"
+PLAY_DELETED = "The copy is deleted; `intendora remove` takes away anything else Intendora put on this computer."
 VIA = "demo_generator"  # how every synthetic event is marked (scripts/make_demo_events.py writes the history the same way)
 NOTE = "Synthetic demo history"
 
@@ -112,6 +118,14 @@ def _shift_json(text, days):
     return json.dumps(walk(data), sort_keys=True, ensure_ascii=False)
 
 
+def _mark_home(var):
+    """When `var` is the data folder or inside it, leave the marker that says the folder is Intendora's (what `intendora remove` checks first)."""
+    data = pathlib.Path(home_mod.data_home()).resolve()
+    here = pathlib.Path(var).resolve()
+    if here == data or data in here.parents:
+        home_mod.private_data_folder(data)
+
+
 def make_copy(grid, today, var):
     """Copy `demo/store-<grid>` to `<var>/demo-store`, replacing any earlier copy, and move its dates to `today`.
 
@@ -124,6 +138,7 @@ def make_copy(grid, today, var):
     if not source.is_dir():
         raise FileNotFoundError(f"The demo store {source} is not here. Run this from a checkout of the repository.")
     target = var / "demo-store"
+    _mark_home(var)
     var.mkdir(parents=True, exist_ok=True)
     if target.exists():
         shutil.rmtree(target)
@@ -206,6 +221,7 @@ def make_empty(var):
     from intendora.store import open_store
 
     target = var / "demo-store"
+    _mark_home(var)
     var.mkdir(parents=True, exist_ok=True)
     if target.exists():
         shutil.rmtree(target)
@@ -288,7 +304,11 @@ def _play(args, grid):
     from intendora.ops import Invalid
     from intendora.web import app
 
-    home = pathlib.Path(tempfile.mkdtemp(prefix="intendora-play-"))
+    notes = (
+        var_folder()
+    )  # where `intendora remove` looks for a running demo: read before INTENDORA_HOME is pointed at the copy
+    _mark_home(notes)
+    home = pathlib.Path(tempfile.mkdtemp(prefix=PLAY_PREFIX))
     os.environ["INTENDORA_HOME"] = str(home)  # the copy, its connections and its port note live here and nowhere else
     try:
         store_path = make_copy(grid, today_for(grid), home)
@@ -321,19 +341,22 @@ def _play(args, grid):
         if not args.no_browser:
             threading.Timer(1.5, lambda: __import__("webbrowser").open(url)).start()
         try:
-            app.serve(
-                str(store_path),
-                "127.0.0.1",
-                port,
-                "Intendora",
-                [],
-                [],
-                None,
-                announce=False,
-                page_socket=held,
-                demo=grid,
-                demo_var=home,
-            )
+            with running.note(
+                notes, "play", port, folder=str(home)
+            ):  # the folder is named so it can go if the process is stopped from outside
+                app.serve(
+                    str(store_path),
+                    "127.0.0.1",
+                    port,
+                    "Intendora",
+                    [],
+                    [],
+                    None,
+                    announce=False,
+                    page_socket=held,
+                    demo=grid,
+                    demo_var=home,
+                )
         except KeyboardInterrupt:
             pass
         except Invalid as e:
@@ -341,6 +364,7 @@ def _play(args, grid):
             return cli.EXIT_REFUSED
         finally:
             held.close()
+        print(PLAY_DELETED, flush=True)
         return 0
     finally:
         shutil.rmtree(home, ignore_errors=True)
@@ -357,7 +381,7 @@ def demo_command(args):
     from intendora.ops import Invalid
     from intendora.web import app
 
-    grid = args.grid or "build"
+    grid = args.grid or "doug"
     try:
         today = today_for(grid)
     except ValueError as e:
@@ -375,30 +399,27 @@ def demo_command(args):
     for busy in skipped:
         print(f"Port {busy} is busy, so Intendora uses port {port}.", flush=True)
     url = f"http://127.0.0.1:{port}/"
-    chosen = args.grid is not None  # the command line made the choice
     print(f"Intendora starts the demo '{grid}' as of {today.isoformat()}, a fresh copy in {store_path}", flush=True)
-    if not chosen:
-        print(f"Choose how to start: {url}demo", flush=True)
     print(f"Page: {url}", flush=True)
     print("This is an example on a copy that is not kept. For a grid of your own, run: intendora", flush=True)
     print("Press Control-C to stop (the Control key, also on a Mac).", flush=True)
     if not args.no_browser:
-        opened = url if chosen else f"{url}demo"
-        threading.Timer(1.0, lambda: webbrowser.open(opened)).start()
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     try:
-        app.serve(
-            str(store_path),
-            "127.0.0.1",
-            port,
-            "Intendora",
-            [],
-            [],
-            None,
-            announce=False,
-            page_socket=held,
-            demo=grid,
-            demo_var=var_folder(),
-        )
+        with running.note(var_folder(), "demo", port):  # what `intendora remove` finds it by
+            app.serve(
+                str(store_path),
+                "127.0.0.1",
+                port,
+                "Intendora",
+                [],
+                [],
+                None,
+                announce=False,
+                page_socket=held,
+                demo=grid,
+                demo_var=var_folder(),
+            )
     except KeyboardInterrupt:
         pass
     except Invalid as e:
@@ -406,4 +427,5 @@ def demo_command(args):
         return cli.EXIT_REFUSED
     finally:
         held.close()
+    print(DEMO_KEPT.format(path=store_path), flush=True)
     return 0

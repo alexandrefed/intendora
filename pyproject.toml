@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "1.0.0"
+version = "1.0.1"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 readme = "README.md"
 license = "Apache-2.0"
@@ -8,18 +8,20 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13"
 keywords = ["goals", "goal-setting", "harada", "9x9", "habits", "mcp", "ai", "relate"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Web Environment",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Office/Business :: Scheduling",
 ]
 dependencies = [
     "fastmcp==4.2.7",
-    "relate-db==1.5.0",
+    "relate-db==1.6.0",
     "starlette==1.10.0",
     "uvicorn==0.55.0",
 ]
@@ -61,7 +63,7 @@ browser = [
 pythonpath = [".", "src"]
 testpaths = ["tests"]
 # One test that hangs (an offline service-worker test froze a gate worker for 50 minutes) fails with a Timeout naming itself after 120 s, in place of freezing the run.
-# Measured on the box (service, unit and browser suites): the slowest passing test takes 21 s (a browser test), the slowest service one 10 s; 120 s is five times the former. `thread` works with xdist and Playwright.
+# Measured on the maintainers' machine (service, unit and browser suites): the slowest passing test takes 21 s (a browser test), the slowest service one 10 s; 120 s is five times the former. `thread` works with xdist and Playwright.
 timeout = 120
 timeout_method = "thread"
 

@@ -4,7 +4,7 @@ Interface fixed by these checks (derived from the plan, written by the tester):
 
     intendora demo [--grid build|doug] [--port N] [--no-browser]
 
-    Copies the committed store `demo/store-<grid>` (default grid: build) to `<var>/demo-store`, replacing any earlier
+    Copies the committed store `demo/store-<grid>` (default grid: doug) to `<var>/demo-store`, replacing any earlier
     copy, then moves every date by (today - the store's `Meta.demo_anchor_day`) days and serves the copy on 127.0.0.1.
     The committed store is never written. `<var>` is the folder `var` at the repository root, or the folder named by
     INTENDORA_DEMO_VAR. "Today" is the machine's date, or the date in INTENDORA_TODAY (YYYY-MM-DD) when set.
@@ -165,7 +165,7 @@ def test_the_copy_folder_is_ignored_by_git_and_the_committed_stores_are_not():
 
 
 # ---------------------------------------------------------------- running it
-def test_it_serves_the_build_copy_on_loopback_by_default_and_the_health_answers(started, tmp_path):
+def test_it_serves_dougs_copy_on_loopback_by_default_and_the_health_answers(started, tmp_path):
     r = started(demo(tmp_path, "--no-browser"))
     port = r.wait_for_page()
     assert httpx.get(f"http://127.0.0.1:{port}/api/health").json()["ok"] is True
@@ -175,7 +175,7 @@ def test_it_serves_the_build_copy_on_loopback_by_default_and_the_health_answers(
         with pytest.raises(httpx.HTTPError):
             httpx.get(f"http://{host}:{port}/api/health", timeout=2)
     assert r.interrupt() == 0
-    assert set(dump(tmp_path / "var" / "demo-store")["nodes"]) == set(dump(committed("build"))["nodes"])
+    assert set(dump(tmp_path / "var" / "demo-store")["nodes"]) == set(dump(committed("doug"))["nodes"])
 
 
 def test_port_and_grid_options_are_honoured_and_a_wrong_grid_is_refused(started, tmp_path):
@@ -284,7 +284,7 @@ def test_the_copys_today_is_the_grids_own_day_at_each_pinned_moment(monkeypatch,
 
 def test_when_today_is_the_anchor_nothing_moves(started, tmp_path):
     base = dump(committed("build"))
-    serve_and_stop(started, tmp_path, today=base["anchor"])
+    serve_and_stop(started, tmp_path, "--grid", "build", today=base["anchor"])
     copy = dump(tmp_path / "var" / "demo-store")
     assert copy["nodes"] == base["nodes"]
     # CHANGED (step 8 fix): the copy may add its own morning Dones on its day; nothing else differs from the committed store
@@ -296,14 +296,14 @@ def test_a_second_run_starts_from_a_fresh_copy_not_from_the_first_moved_one(star
     from intendora.store import open_store
 
     base = dump(committed("build"))
-    serve_and_stop(started, tmp_path)
+    serve_and_stop(started, tmp_path, "--grid", "build")
     s = open_store(str(tmp_path / "var" / "demo-store"))
     try:
         s.query("CREATE (:Node {id: 'left-over-from-run-one', title: 'left over from run one'})")
     finally:
         s.close()
     later = TODAY + datetime.timedelta(days=9)
-    serve_and_stop(started, tmp_path, today=later)
+    serve_and_stop(started, tmp_path, "--grid", "build", today=later)
     copy = dump(tmp_path / "var" / "demo-store")
     assert "left-over-from-run-one" not in copy["nodes"]
     days = (later - base["anchor"]).days  # from the committed anchor, not added to the first move

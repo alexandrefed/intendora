@@ -1,1 +1,97 @@
-.top .demo-mark { grid-column: 1; margin: 2px 0 0; font-size: var(--typography-small-font-size); font-weight: 600; color: var(--notice); }
+.top .demo-mark { grid-column: 1; margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--typography-small-font-size); font-weight: 600; color: var(--notice); }
+.top .demo-mark .demo-who { flex: 1 1 260px; min-width: 0; }
+.top .demo-mark .demo-keys { display: flex; flex: none; gap: 8px; }
+.top .demo-mark .low { font-size: 15px; font-weight: 600; padding: 0 12px; }
+
+/* "Start your own": a sheet in the app's material, the command in a pit with a Copy key. */
+.own-scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); }
+.own-sheet { position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; color: var(--text-primary);
+  background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b)); box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -7px 0 var(--sheet-side), 0 -22px 34px -18px var(--sheet-glow); }
+.own-grab { position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 2px; background: var(--border); opacity: 0.7; }
+.own-sheet h2 { margin: 0 56px 8px 0; font-size: 20px; line-height: 1.15; font-weight: 680; letter-spacing: -0.02em; }
+.own-sheet p { margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
+.own-close { position: absolute; top: 10px; right: 12px; }
+.own-pit { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; padding: 6px 6px 6px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.035); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .own-pit { background: rgba(0, 0, 0, 0.2); } }
+:root[data-theme="dark"] .own-pit { background: rgba(0, 0, 0, 0.2); }
+.own-pit code { flex: 1; min-width: 0; font: 600 18px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; overflow-wrap: anywhere; }
+.own-said { display: block; min-height: 1.3em; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+@media (min-width: 700px) { .own-sheet { left: 50%; right: auto; bottom: auto; top: 50%; width: 440px; transform: translate(-50%, -50%); border-radius: 18px; box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 5px 0 var(--sheet-side), 0 28px 44px -14px var(--sheet-glow); } }
+
+/* The replay: the whole screen. A computer: the chat and the 3x3 side by side, centred; a phone: the chat above, the 3x3 below, one step per screen. */
+body.replay-open { overflow: hidden; }
+.replay { position: fixed; inset: 0; z-index: 60; display: grid; background: var(--surface-page); color: var(--text-primary); overscroll-behavior: contain;
+  grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "sit" "body" "foot"; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.replay-head { grid-area: head; display: flex; align-items: center; gap: 12px; padding: 10px 14px 6px; }
+.replay-title { flex: 1; min-width: 0; }
+.replay-head h2 { margin: 0; font-size: 17px; line-height: 1.15; font-weight: 680; letter-spacing: -0.02em; }
+.replay-sub { display: block; font-size: 14px; color: var(--text-secondary); }
+.replay-pos { font-weight: 640; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.replay-sittings { grid-area: sit; display: flex; gap: 8px; padding: 2px 14px 6px; overflow-x: auto; }
+.replay-sittings[hidden] { display: none; }
+.replay-sittings .low { flex: none; white-space: nowrap; font-size: 15px; }
+.replay-sittings .low[aria-pressed="true"] { background: var(--key-green); color: var(--key-text); font-weight: 700; }
+.replay-body { grid-area: body; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.replay-body > * { flex: none; }
+.replay-chat { grid-area: chat; padding: 4px 14px 8px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.replay-chat > * { flex: none; }
+.replay-chat > :first-child { margin-top: auto; }
+.replay .turn { display: flex; flex-direction: column; gap: 6px; }
+.replay .turn:not(.now) { opacity: 0.6; }
+.replay .spk { display: flex; flex-direction: column; gap: 3px; max-width: min(92%, 34em); }
+.replay .spk.ai { align-self: flex-start; }
+.replay .spk.me { align-self: flex-end; align-items: flex-end; }
+.replay .spk-name { margin-left: 6px; font-size: 13px; font-weight: 640; color: var(--text-secondary); }
+.replay .bubble { white-space: pre-line; margin: 0; padding: 10px 14px; border-radius: 16px; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; }
+.replay .ai .bubble { border-top-left-radius: 5px; background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b)); box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 3px 0 var(--sheet-side); }
+.replay .me .bubble { border-top-right-radius: 5px; background: var(--key-green); color: var(--key-text); box-shadow: 0 3px 0 var(--key-green-side); font-weight: 600; }
+/* what the app saved: a card of its own, not a chat bubble, pointing at the 3x3 it belongs to */
+.replay-saved { grid-area: saved; padding: 8px 14px 10px; }
+.replay .tile.leaving { opacity: 0.4; transition: opacity 600ms ease-out; }
+.replay-saved[hidden] { display: none; }
+.replay .saved { position: relative; margin: 0; padding: 10px 14px 10px 16px; border-radius: 6px 14px 14px 6px; background: var(--surface-panel); box-shadow: inset 4px 0 0 var(--key-green), 0 0 0 1px var(--border); font-size: 15px; line-height: 1.4; }
+.replay .saved::before { content: "Saved in the grid"; display: block; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.replay .saved::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--surface-panel); }
+.replay-intro { margin: 0 0 4px; font-size: 14px; color: var(--text-secondary); }
+.replay-note { margin: 4px 0 0; color: var(--text-secondary); font-size: 15px; line-height: 1.4; }
+.replay-grid { grid-area: grid; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px 6px; min-height: 0; }
+.replay-where { display: flex; align-items: center; gap: 10px; width: var(--side, min(100%, 300px)); }
+.replay-where[hidden] { display: none; }
+.replay-crumbs { flex: 1; min-width: 0; margin: 0; font-size: 14px; color: var(--text-secondary); }
+.replay-crumbs b { color: var(--text-primary); }
+.replay .minimap { width: 34px; height: 34px; gap: 2px; }
+.replay .minimap[hidden] { display: none; }
+.replay-label { margin: 0; font-size: 15px; font-weight: 640; min-height: 1.4em; text-align: center; }
+.replay-board { --side: min(100%, 300px); width: var(--side); container-type: inline-size; }
+.replay-board .block { --tile-h: calc((100cqw - 36px) / 3); }
+.replay .tile.empty > svg, .replay .tile.empty .add { display: none; }
+.replay .tile.arriving { opacity: 0; transform: scale(0.7); }
+.replay .tile.arrived { opacity: 1; transform: none; transition: opacity 260ms ease-out, transform 360ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.replay .tile.newest { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.replay-board.nine { aspect-ratio: 1; border-radius: 18px; padding: 8px 12px 14px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  background: linear-gradient(150deg, var(--board-wash-start), var(--board-wash-mid) 50%, var(--board-wash-end)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05); }
+.rblock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; min-width: 0; }
+.rcell { position: relative; aspect-ratio: 1; min-width: 0; }
+.rcell > [role="gridcell"] { position: absolute; inset: 0; }
+.rcell .empty svg { display: none; }
+.replay-foot { grid-area: foot; display: flex; gap: 10px; padding: 8px 14px 12px; }
+.replay-foot .low { flex: 1; min-height: 56px; }
+.replay-next { flex: 2; min-height: 56px; border: 0; border-radius: var(--rounded-key-primary); font: inherit; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--key-text); cursor: pointer;
+  background-color: var(--key-green); background-image: linear-gradient(135deg, var(--lit-top), rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0.8px 1px 0 var(--key-green-side), 1.6px 2px 0 var(--key-green-side), 2.4px 3px 0 var(--key-green-side), 3.2px 4px 0 var(--key-green-side);
+  transform: translate(-3.2px, -4px); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.replay-next:active { transform: none; box-shadow: none; }
+.replay button:focus-visible, .own-sheet button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 900px) {
+  .replay { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px) minmax(0, 560px) minmax(0, 1fr); column-gap: 48px;
+    grid-template-areas: ". head head ." ". sit sit ." ". chat grid ." ". saved grid ." ". foot grid ."; }
+  .replay-saved { padding: 8px 12px 10px 0; }
+  .replay-body { display: contents; }
+  .replay-chat { overflow: auto; overscroll-behavior: contain; min-height: 0; flex: initial; }
+  .replay-head { padding: 20px 0 8px; } .replay-sittings { padding: 2px 0 8px; } .replay-chat { padding: 8px 12px 8px 0; } .replay-foot { padding: 12px 0 24px; }
+  .replay-grid { justify-content: center; padding: 8px 0 24px; } .replay-board { --side: min(100%, 62vh, 560px); } .replay-where { --side: min(100%, 62vh, 560px); }
+  .replay .saved::after { left: auto; right: -8px; bottom: auto; top: 50%; margin: -8px 0 0; border: 8px solid transparent; border-right: 0; border-left-color: var(--surface-panel); }
+}
+@media (max-width: 899px) { .replay-head h2 { display: none; } .replay-sub { font-size: 16px; font-weight: 680; color: var(--text-primary); line-height: 1.2; } .replay .turn:not(.now) { display: none; } .replay .tile.sq .name { --nl: 3; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .replay .tile.arrived { transition: none; } }

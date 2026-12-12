@@ -1,4 +1,4 @@
-"""The README's fold "What it does for each AI app": what a person does for each kind of AI app, without the word `share`.
+"""The README's toggles under "Pick where your AI runs": what a person does for each kind of AI app, without the word `share`.
 
 Plan 7 and decision 0017 point 2: the guided first run replaces `intendora share`, so the README never names it. The fold keeps the
 cloud steps (as what the questions do for a web AI) and gains one short paragraph per place: a server, and another computer.
@@ -12,11 +12,16 @@ README = (pathlib.Path(__file__).resolve().parent.parent.parent / "README.md").r
 
 
 def fold():
-    """The body of the <details> block whose summary is "What it does for each AI app"."""
-    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", README, re.S):
-        if "what it does for each ai app" in m.group(1).lower():
-            return m.group(2)
-    raise AssertionError('the README has no <details> fold whose summary is "What it does for each AI app"')
+    """What the README says for each place an AI runs: the toggles under "Pick where your AI runs", to the end of that section.
+
+    REWRITTEN (the owner's layout of 12 Dec): the one fold "What it does for each AI app" became one toggle per place.
+    """
+    start = README.find("Pick where your AI runs")
+    assert start >= 0, 'the README has no "Pick where your AI runs" line above its toggles'
+    end = README.find("\n## ", start)
+    body = README[start : end if end >= 0 else len(README)]
+    assert body.count("<details>") >= 4, "the places an AI runs are no longer toggles"
+    return body
 
 
 def test_the_word_share_is_gone_from_the_whole_readme_and_the_fold_is_not():

@@ -37,7 +37,11 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement by opening an issue at https://github.com/alexandrefed/intendora/issues (for a private report, use the **Report a vulnerability** form on the Security tab of this repository; no email address is given). All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement privately: open the **Security** tab of this repository, choose **Report a vulnerability**, and say that it is a conduct report. Only the maintainers can see it. No email address is given. For something that is fine to say in public, open an issue at https://github.com/alexandrefed/intendora/issues.
+
+<!-- OWNER: this is the private route until you pick a contact address (a forwarding alias is enough); write it in here, then delete this comment. -->
+
+All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

@@ -59,6 +59,17 @@ def test_an_unsized_step_costs_fifteen():
     assert all("minutes" not in s for s in states.values())
 
 
+def test_a_step_dated_after_today_spends_none_of_todays_minutes():
+    states = {"a": step_state("a", 1), "b": step_state("b", 2), "c": step_state("c", 3)}
+    states["a"]["later"] = True
+    mod("ops.rhythm").mark_minutes_and_fits(no_query, states, {"a": {}, "b": {}, "c": {}}, 30)
+    assert [states[i]["fits"] for i in "abc"] == [
+        True,
+        True,
+        True,
+    ]  # a is dated later and costs nothing, so b and c still fit (15 each)
+
+
 def test_with_no_minutes_the_sizes_show_and_nothing_fits_or_not():
     states, props = made_states()
     mod("ops.rhythm").mark_minutes_and_fits(no_query, states, props, None)

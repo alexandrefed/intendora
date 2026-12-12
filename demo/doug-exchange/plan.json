@@ -1,0 +1,480 @@
+{
+ "sittings": [
+  {
+   "title": "First sitting",
+   "key": "First sitting",
+   "steps": [
+    {
+     "turns": [],
+     "view": "goal",
+     "intro": "Doug is an invented person. What you read after this is a real exchange with an AI connected to Intendora, shortened.",
+     "saved": [
+      {
+       "kind": "goal",
+       "id": "ship-my-estimate-checker",
+       "title": "10 paying users"
+      },
+      {
+       "kind": "pillar",
+       "id": "live-and-taking-payments",
+       "title": "Live and paid",
+       "pos": 1,
+       "icon": "credit-card"
+      },
+      {
+       "kind": "pillar",
+       "id": "sane-hours",
+       "title": "Sane hours",
+       "pos": 2,
+       "icon": "bed"
+      },
+      {
+       "kind": "pillar",
+       "id": "talk-to-adjusters",
+       "title": "Talk to users",
+       "pos": 3,
+       "icon": "phone-call"
+      },
+      {
+       "kind": "pillar",
+       "id": "one-clear-page",
+       "title": "One clear page",
+       "pos": 4,
+       "icon": "notebook"
+      },
+      {
+       "kind": "pillar",
+       "id": "small-codebase",
+       "title": "Small codebase",
+       "pos": 5,
+       "icon": "terminal-window"
+      },
+      {
+       "kind": "pillar",
+       "id": "billing-and-support",
+       "title": "Billing, support",
+       "pos": 6,
+       "icon": "wallet"
+      },
+      {
+       "kind": "pillar",
+       "id": "keep-the-first-ten",
+       "title": "Keep the first ten",
+       "pos": 7,
+       "icon": "users-three"
+      },
+      {
+       "kind": "pillar",
+       "id": "finish-before-starting",
+       "title": "Finish first",
+       "pos": 8,
+       "icon": "list-checks"
+      }
+     ],
+     "note": "His first sitting saved the main goal, the eight pillars and the first Steps: Paste checkout link, Run one test charge and Send the live link, under Live and paid. The conversations that follow are the sittings after it."
+    }
+   ]
+  },
+  {
+   "title": "The next evening: everything he has for Sane hours, and he corrects his AI",
+   "key": "Sane hours",
+   "file": "02-next-evening.txt",
+   "steps": [
+    {
+     "turns": [
+      12,
+      13
+     ],
+     "already": [
+      {
+       "kind": "pillar",
+       "id": "live-and-taking-payments",
+       "title": "Live and paid",
+       "pos": 1,
+       "icon": "credit-card"
+      },
+      {
+       "kind": "pillar",
+       "id": "sane-hours",
+       "title": "Sane hours",
+       "pos": 2,
+       "icon": "bed"
+      },
+      {
+       "kind": "pillar",
+       "id": "talk-to-adjusters",
+       "title": "Talk to users",
+       "pos": 3,
+       "icon": "phone-call"
+      },
+      {
+       "kind": "pillar",
+       "id": "one-clear-page",
+       "title": "One clear page",
+       "pos": 4,
+       "icon": "notebook"
+      },
+      {
+       "kind": "pillar",
+       "id": "small-codebase",
+       "title": "Small codebase",
+       "pos": 5,
+       "icon": "terminal-window"
+      },
+      {
+       "kind": "pillar",
+       "id": "billing-and-support",
+       "title": "Billing, support",
+       "pos": 6,
+       "icon": "wallet"
+      },
+      {
+       "kind": "pillar",
+       "id": "keep-the-first-ten",
+       "title": "Keep the first ten",
+       "pos": 7,
+       "icon": "users-three"
+      },
+      {
+       "kind": "pillar",
+       "id": "finish-before-starting",
+       "title": "Finish first",
+       "pos": 8,
+       "icon": "kanban"
+      },
+      {
+       "kind": "habit",
+       "id": "laptop-shut-at-7",
+       "title": "Laptop shut at 7 pm",
+       "pos": 1,
+       "parent": "sane-hours"
+      }
+     ],
+     "view": "pillar:sane-hours",
+     "note": "He starts with what he wants; the AI says how the block works and asks for everything he has, in his words."
+    },
+    {
+     "turns": [
+      14,
+      15
+     ],
+     "view": "pillar:sane-hours",
+     "note": "The AI saves five squares and says each back, with a reason it suggests for him to correct."
+    },
+    {
+     "turns": [
+      16,
+      17
+     ],
+     "view": "pillar:sane-hours",
+     "note": "His correction wins: the reason on the link is his words."
+    },
+    {
+     "turns": [
+      18,
+      19
+     ],
+     "view": "pillar:talk-to-adjusters",
+     "note": "Three steps, a habit and a dated milestone, each in his words."
+    },
+    {
+     "turns": [
+      20,
+      21
+     ],
+     "keep": {
+      "21": [
+       0
+      ]
+     },
+     "view": "pillar:talk-to-adjusters",
+     "note": "He catches a reason the AI borrowed from elsewhere, and the AI owns it."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: a rule becomes a dated finish line",
+   "key": "A rule",
+   "file": "03-a-rule-becomes-a-date.txt",
+   "steps": [
+    {
+     "turns": [
+      63,
+      64
+     ],
+     "view": "pillar:one-clear-page",
+     "note": "The same again for the next two pillars: the AI says what it will do and asks for everything he has."
+    },
+    {
+     "turns": [
+      65,
+      66
+     ],
+     "cut": {
+      "66": [
+       "You can see them here: https://doug-doug-full-asked.walk-intendora.example/#open=one-clear-page"
+      ]
+     },
+     "view": "pillar:one-clear-page",
+     "note": "Five steps and a dated milestone from one message."
+    },
+    {
+     "turns": [
+      67,
+      68
+     ],
+     "cut": {
+      "68": [
+       "Both pages now hold everything you listed: https://doug-doug-full-asked.walk-intendora.example/#open=small-codebase"
+      ]
+     },
+     "view": "pillar:small-codebase",
+     "note": "A rule becomes a dated milestone, so there is no box to tick every day."
+    }
+   ]
+  },
+  {
+   "title": "Four days later: the AI checks his old dates",
+   "key": "Old dates",
+   "file": "04-old-dates.txt",
+   "steps": [
+    {
+     "turns": [
+      141,
+      142
+     ],
+     "titles": {
+      "checkout-works-on-the": "Checkout works live"
+     },
+     "already": [
+      {
+       "kind": "milestone",
+       "id": "checkout-works-on-the",
+       "title": "Checkout works live",
+       "pos": 3,
+       "parent": "live-and-taking-payments"
+      },
+      {
+       "kind": "step",
+       "id": "paste-the-stripe-checkout",
+       "title": "Paste checkout link",
+       "pos": 1,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "run-one-test-charge",
+       "title": "Run one test charge",
+       "pos": 2,
+       "parent": "checkout-works-on-the"
+      },
+      {
+       "kind": "step",
+       "id": "send-the-live-link",
+       "title": "Send the live link",
+       "pos": 3,
+       "parent": "checkout-works-on-the"
+      }
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "The AI saves exactly what he listed, then asks about the old dates that have passed."
+    },
+    {
+     "turns": [
+      143,
+      144
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "The AI looks at the history before it says what is left."
+    },
+    {
+     "turns": [
+      145,
+      146
+     ],
+     "keep": {
+      "146": [
+       0
+      ]
+     },
+     "view": "milestone:checkout-works-on-the",
+     "note": "He picks the day; the AI saves it and says what still has no date."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: the AI asks what is missing",
+   "key": "What is missing",
+   "file": "05-what-is-missing.txt",
+   "steps": [
+    {
+     "turns": [
+      180,
+      181
+     ],
+     "already": [
+      {
+       "kind": "step",
+       "id": "archive-5-dead-projects",
+       "title": "Archive 5 dead projects",
+       "pos": 1,
+       "parent": "finish-before-starting"
+      },
+      {
+       "kind": "step",
+       "id": "one-note-for-new",
+       "title": "One note for new ideas",
+       "pos": 2,
+       "parent": "finish-before-starting"
+      },
+      {
+       "kind": "milestone",
+       "id": "no-new-project-till",
+       "title": "No new project till 10 pay",
+       "pos": 3,
+       "parent": "finish-before-starting"
+      }
+     ],
+     "view": "pillar:finish-before-starting",
+     "note": "He asks to be helped, one question at a time. The AI reads what is there and asks one question."
+    },
+    {
+     "turns": [
+      182,
+      183
+     ],
+     "view": "pillar:finish-before-starting",
+     "note": "The AI notices a gap in what he wrote, and asks."
+    },
+    {
+     "turns": [
+      184,
+      185
+     ],
+     "view": "pillar:finish-before-starting",
+     "note": "His plan for when he drifts is saved on the pillar, in his words."
+    },
+    {
+     "turns": [
+      186,
+      187
+     ],
+     "keep": {
+      "187": [
+       0,
+       2
+      ]
+     },
+     "view": "pillar:finish-before-starting",
+     "note": "The note gets its date, and the AI asks about the one milestone that has none."
+    },
+    {
+     "turns": [
+      188,
+      189
+     ],
+     "view": "pillar:finish-before-starting",
+     "note": "A milestone without a date gets one, with his yes."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: he takes two things off his days",
+   "key": "Off his days",
+   "file": "06-off-his-days.txt",
+   "steps": [
+    {
+     "turns": [
+      231,
+      232
+     ],
+     "cut": {
+      "232": [
+       "The inbox can enjoy its silence unsupervised. 📭"
+      ]
+     },
+     "already": [
+      {
+       "kind": "habit",
+       "id": "check-support-inbox",
+       "title": "Check support inbox",
+       "pos": 4,
+       "parent": "billing-and-support",
+       "gone": true
+      },
+      {
+       "kind": "habit",
+       "id": "check-who-s-gone",
+       "title": "Check who's gone quiet",
+       "pos": 3,
+       "parent": "keep-the-first-ten",
+       "gone": true
+      }
+     ],
+     "view": "pillar:billing-and-support",
+     "note": "He takes two habits off his days. The AI removes the squares and keeps what he said about them as notes."
+    }
+   ]
+  },
+  {
+   "title": "Two days later: the weekly look, on a Sunday",
+   "key": "Weekly look",
+   "file": "07-weekly-look.txt",
+   "steps": [
+    {
+     "turns": [
+      260,
+      261
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "A weekly look: he asks the AI to go through the grid with him, one question at a time."
+    },
+    {
+     "turns": [
+      262,
+      263
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "It checks his own dates against each other before it believes them."
+    },
+    {
+     "turns": [
+      264,
+      265
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "A finish line he wrote himself is held against what has been done."
+    },
+    {
+     "turns": [
+      266,
+      267
+     ],
+     "view": "milestone:checkout-works-on-the",
+     "note": "The AI saves the date and asks the next question."
+    },
+    {
+     "turns": [
+      268,
+      269
+     ],
+     "view": "pillar:one-clear-page",
+     "note": "A milestone with a date but no line saying what done means gets a suggested one, for him to change."
+    },
+    {
+     "turns": [
+      270,
+      271
+     ],
+     "view": "pillar:one-clear-page",
+     "note": "His yes, and it is saved."
+    },
+    {
+     "turns": [],
+     "view": "grid",
+     "note": "This is Doug's grid after the nine sittings, as the demo holds it. It is open for you to try."
+    }
+   ]
+  }
+ ]
+}

@@ -13,6 +13,7 @@ Short notes of technical decisions that are hard to reverse, so that an agent or
 | [0007](0007-relate-store-format-is-one-way.md) | The store moved to relate-db 1.5.0's format; going back means restoring the backup made before | Accepted 1 Dec 2026 |
 | [0008](0008-json-text-only-for-records-and-obstacles-are-nodes.md) | JSON text is only for records; the obstacle plans become nodes | Accepted 3 Dec 2026 |
 | [0009](0009-what-comes-next-is-a-follows-link.md) | What comes next is a FOLLOWS link in the graph, with the person's reason, and not a node property | Accepted 9 Dec 2026 |
+| [0010](0010-relate-1-6-0-is-another-one-way-door.md) | Relate 1.6.0 rewrites a store once on its first writable open, and 1.5.0 cannot open it after; going back means restoring the backup made before | Proposed 12 Dec 2026 |
 
 ## When to add one
 

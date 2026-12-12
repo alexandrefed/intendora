@@ -17,7 +17,7 @@ EVENT_KINDS = (
 
 FORMAT = "intendora-grid/1"
 SCHEMA_VERSION = 7
-RELATE_DB_VERSION = "1.5.0"  # the database library this program is built for
+RELATE_DB_VERSION = "1.6.0"  # the database library this program is built for
 DEFAULT_DAY_START = "04:00"
 
 ID_FORM = re.compile(r"^[a-z][a-z0-9-]{1,63}$")

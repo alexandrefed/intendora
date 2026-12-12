@@ -294,7 +294,9 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
     r = started(tmp_path, "start", "--no-browser", "--public-url", URL)
     public = wait_for_lines(r)
     r.wait_for_page(CEILING)
-    before = snapshot(tmp_path, skip=("store", "signin-store"))
+    before = snapshot(
+        tmp_path, skip=("store", "signin-store", "running", ".intendora-home")
+    )  # the marks `intendora remove` reads, written by the start itself
     resource = f"{URL}/mcp"
     origin = {"Origin": URL}
 
@@ -385,9 +387,9 @@ def test_a_full_sign_in_through_the_public_port_ends_in_a_connector_that_lists_t
     )
 
     assert r.interrupt(CEILING) == 0
-    assert snapshot(tmp_path, skip=("store", "signin-store", "signin-codes.log")) == before, (
-        "something outside the store and signin-store changed"
-    )
+    assert (
+        snapshot(tmp_path, skip=("store", "signin-store", "signin-codes.log", "running", ".intendora-home")) == before
+    ), "something outside the store and signin-store changed"
     assert (tmp_path / "signin-store").is_dir()
     needles = [
         code.encode(),

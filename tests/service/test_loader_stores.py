@@ -100,7 +100,7 @@ def read(path):
 FILES = [
     (DEMO, 19, 19, 36),
     (BUILD, 27, 22, 47),
-    (DOUG, 16, 15, 32),
+    (DOUG, 52, 51, 104),
 ]  # nodes, links, events: recounted from the files
 
 
@@ -125,8 +125,8 @@ def test_the_command_loads_each_grid_and_a_second_load_changes_nothing(cli, tmp_
 def test_doug_grid_is_stored_as_the_file_says(store, doug):
     load(store, doug)
     labels = {t: count(store, f"(n:{t})") for t in ("Goal", "Milestone", "Quest", "Step", "Habit")}
-    assert labels == {"Goal": 9, "Milestone": 1, "Quest": 0, "Step": 3, "Habit": 3}
-    assert count(store, "()-[r:SUPPORTS]->()") == 15
+    assert labels == {"Goal": 9, "Milestone": 7, "Quest": 0, "Step": 28, "Habit": 8}
+    assert count(store, "()-[r:SUPPORTS]->()") == 51
     assert [r["id"] for r in q(store, "MATCH (n:Goal {role:'centre'}) RETURN n.id AS id")] == [
         "ship-my-estimate-checker"
     ]
@@ -224,12 +224,9 @@ def test_every_supports_link_stores_waiting_false_and_reason_source_person(store
     load(store, read(path))
     rows = q(store, "MATCH ()-[r:SUPPORTS]->() RETURN r.id AS id, r.waiting AS w, r.reason_source AS s")
     assert rows and all(r["w"] is False for r in rows), rows
-    system = sum(
-        1 for link in read(path)["links"] if link.get("reason_source") == "suggested:system"
-    )  # Doug's two review Habits
-    assert sorted(r["s"] for r in rows) == sorted(["suggested:system"] * system + ["person"] * (len(rows) - system)), (
-        rows
-    )
+    # what each link says in the file: "person" by default, "suggested:system" on Doug's two review Habits, "not_yet_known" where Doug's AI saved a square without asking why
+    said = [link.get("reason_source", "person") for link in read(path)["links"] if link["type"] == "SUPPORTS"]
+    assert sorted(r["s"] for r in rows) == sorted(said), rows
 
 
 def test_requires_and_blocks_links_carry_reason_source_person_too(store, demo):

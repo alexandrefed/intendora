@@ -17,7 +17,7 @@ def day_minutes(settings):
 def mark_minutes_and_fits(query, states, props, minutes):
     """Gives each Step square its stored size (a Milestone or Quest square its next Step's), then, when the person's `minutes` are known, says `fits`.
 
-    Walks the squares in `day_order`, leaving out any put off for the day (`not_today`: it never fits and costs nothing): a Habit costs nothing, a Step with no size 15; the first always fits; a later one fits when what is
+    Walks the squares in `day_order`, leaving out any put off for the day (`not_today`: it never fits and costs nothing), and a Step dated after today (`later`) costs nothing of today's minutes: a Habit costs nothing, a Step with no size 15; the first always fits; a later one fits when what is
     used plus its cost is within `minutes`, and only a square that fits is used up.
     """
     sizes = {i: props[i].get("minutes") for i, s in states.items() if s["type"] == "step"}
@@ -44,7 +44,8 @@ def mark_minutes_and_fits(query, states, props, minutes):
         (s for s in states.values() if "day_order" in s and not s.get("not_today")), key=lambda s: s["day_order"]
     )
     for n, state in enumerate(ordered):
-        cost = 0 if state["type"] == "habit" else state.get("minutes", DEFAULT_STEP_MINUTES)
+        waits = state.get("later")  # dated after today: it waits under Coming up and spends none of today's minutes
+        cost = 0 if state["type"] == "habit" or waits else state.get("minutes", DEFAULT_STEP_MINUTES)
         state["fits"] = n == 0 or used + cost <= minutes
         if state["fits"]:
             used += cost

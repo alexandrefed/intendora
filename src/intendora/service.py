@@ -220,6 +220,34 @@ def _ours_plist(path):
         return False
 
 
+def find():
+    """(kind, the file, ours, the data folder it was written for) of the unit or plist at its place, or None when there is none (or on another system)."""
+    mac = sys.platform == "darwin"
+    if not mac and sys.platform != "linux":
+        return None
+    path, ours = (plist_path(), _ours_plist) if mac else (unit_path(), _ours_unit)
+    if not path.is_file():
+        return None
+    if not ours(path):
+        return (LAUNCHD if mac else SYSTEMD), path, False, None
+    return (LAUNCHD if mac else SYSTEMD), path, True, _written_for(path, mac)
+
+
+def _written_for(path, mac):
+    """The data folder a unit or plist of ours runs for: INTENDORA_HOME when it carries one, else the platform's default."""
+    try:
+        if mac:
+            named = plistlib.loads(path.read_bytes()).get("EnvironmentVariables", {}).get("INTENDORA_HOME")
+        else:
+            prefix = "Environment=INTENDORA_HOME="
+            named = next(
+                (line[len(prefix) :] for line in path.read_text("utf-8").splitlines() if line.startswith(prefix)), None
+            )
+    except (OSError, ValueError, AttributeError, plistlib.InvalidFileException):
+        named = None
+    return pathlib.Path(named) if named else home_mod.default_data_home()
+
+
 def remove(say):
     """`service --remove`: stop and delete the unit or plist that Intendora wrote, nothing else. Returns REMOVED, NONE or NOT_OURS."""
     mac = sys.platform == "darwin"

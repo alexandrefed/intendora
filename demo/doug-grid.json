@@ -1,214 +1,606 @@
 {
   "format": "intendora-grid/1",
-  "note": "Doug Pruitt, an invented person (39, claims adjuster shipping his first paid app). His grid as the real setup on release 0.3.3 saved it on 7 December 2026: every title and reason is word for word what the setup stored. No events in this file: any history shown in the demo is synthetic.",
+  "note": "Doug Pruitt, an invented person (39, claims adjuster shipping his first paid app). His first sitting, the main goal, the eight pillars and the first squares of Live and paid, is what the real setup saved on 7 December 2026. The rest was made in nine further sittings between an invented person (Claude Sonnet playing a written card of Doug) and an AI (Claude Sonnet connected to Intendora with only the connector's tools, not ChatGPT), run by a test harness on a moved clock between 8 and 27 December 2026. 34 of the 64 squares are filled, because that is what he honestly had: the grid is not padded. In that run Doug reached the Milestone Checkout works live on 22 December by pressing Done on the page; this file keeps it as it stood before. Where the AI saved a square without asking why, the reason reads Not yet known. The events in the demo store are synthetic.",
   "settings": {
-    "time_zone": "UTC",
+    "daily_time": "01:00",
     "day_start": "04:00",
     "start_goal": "live-and-taking-payments",
-    "daily_time": "01:00"
+    "time_zone": "UTC"
   },
   "nodes": [
     {
       "id": "ship-my-estimate-checker",
       "type": "Goal",
-      "title": "10 paying users",
       "important": false,
-      "urgent": false,
       "owner": "person",
-      "centre": true,
-      "told_as": "Ship my estimate-checker app and get 10 paying users.",
+      "target_date": "2027-03-31",
       "test_of_done": "Ten people who aren't friends or family have paid for a month.",
-      "target_date": "2027-03-31"
+      "title": "10 paying users",
+      "told_as": "Ship my estimate-checker app and get 10 paying users.",
+      "urgent": false,
+      "centre": true
     },
     {
       "id": "live-and-taking-payments",
       "type": "Goal",
-      "title": "Live and paid",
+      "icon": "credit-card",
       "important": false,
-      "urgent": false,
+      "lasting": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": false,
       "test_of_done": "The live site has taken a payment from someone I don't know.",
+      "title": "Live and paid",
       "title_original": "Live and taking payments",
-      "icon": "credit-card"
+      "urgent": false
     },
     {
       "id": "sane-hours",
       "type": "Goal",
-      "title": "Sane hours",
+      "icon": "bed",
       "important": false,
-      "urgent": false,
+      "lasting": true,
       "owner": "person",
       "role": "pillar",
-      "lasting": true,
-      "icon": "bed"
+      "title": "Sane hours",
+      "urgent": false
     },
     {
       "id": "talk-to-adjusters",
       "type": "Goal",
-      "title": "Talk to users",
+      "icon": "phone-call",
       "important": false,
-      "urgent": false,
+      "lasting": true,
       "owner": "person",
       "role": "pillar",
-      "lasting": true,
-      "icon": "phone-call",
-      "title_original": "Talk to adjusters"
+      "title": "Talk to users",
+      "title_original": "Talk to adjusters",
+      "urgent": false
     },
     {
       "id": "one-clear-page",
       "type": "Goal",
-      "title": "One clear page",
+      "icon": "notebook",
       "important": false,
-      "urgent": false,
+      "lasting": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": false,
       "test_of_done": "A page says what it does and what it costs, and someone clicked buy from it.",
-      "icon": "notebook"
+      "title": "One clear page",
+      "urgent": false
     },
     {
       "id": "small-codebase",
       "type": "Goal",
-      "title": "Small codebase",
+      "icon": "terminal-window",
       "important": false,
-      "urgent": false,
+      "lasting": true,
       "owner": "person",
       "role": "pillar",
-      "lasting": true,
-      "icon": "terminal-window"
+      "title": "Small codebase",
+      "urgent": false
     },
     {
       "id": "billing-and-support",
       "type": "Goal",
-      "title": "Billing, support",
+      "icon": "wallet",
       "important": false,
-      "urgent": false,
+      "lasting": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": false,
       "test_of_done": "A receipt goes out by itself and I've answered a support email without panicking.",
+      "title": "Billing, support",
       "title_original": "Billing and support",
-      "icon": "wallet"
+      "urgent": false
     },
     {
       "id": "keep-the-first-ten",
       "type": "Goal",
-      "title": "Keep the first ten",
+      "icon": "users-three",
       "important": false,
-      "urgent": false,
+      "lasting": true,
       "owner": "person",
       "role": "pillar",
-      "lasting": true,
-      "icon": "users-three"
+      "title": "Keep the first ten",
+      "urgent": false
     },
     {
       "id": "finish-before-starting",
       "type": "Goal",
-      "title": "Finish first",
+      "icon": "list-checks",
       "important": false,
-      "urgent": false,
+      "lasting": true,
       "owner": "person",
       "role": "pillar",
-      "lasting": true,
+      "title": "Finish first",
       "title_original": "Finish before starting",
-      "icon": "list-checks"
+      "urgent": false
     },
     {
       "id": "checkout-works-on-the",
       "type": "Milestone",
-      "title": "Checkout works live",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
-      "test_of_done": "I paid $9 on the live site with a real card and got the receipt.",
-      "target_date": "2026-12-21",
       "daily_target": 3,
-      "title_original": "Checkout works on the live site"
+      "important": false,
+      "owner": "person",
+      "target_date": "2026-12-21",
+      "test_of_done": "I paid $9 on the live site with a real card and got the receipt.",
+      "title": "Checkout works live",
+      "title_original": "Checkout works on the live site",
+      "urgent": false
     },
     {
       "id": "paste-the-stripe-checkout",
       "type": "Step",
-      "title": "Paste checkout link",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
       "due_date": "2026-12-08",
-      "title_original": "Paste the Stripe checkout link into the upgrade button"
+      "important": false,
+      "owner": "person",
+      "title": "Paste checkout link",
+      "title_original": "Paste the Stripe checkout link into the upgrade button",
+      "urgent": false
     },
     {
       "id": "run-one-test-charge",
       "type": "Step",
-      "title": "Run one test charge",
+      "due_date": "2026-12-17",
       "important": false,
-      "urgent": false,
       "owner": "person",
-      "due_date": "2026-12-09",
-      "title_original": "Run one test charge on my own card"
+      "title": "Run one test charge",
+      "title_original": "Run one test charge on my own card",
+      "urgent": false
     },
     {
       "id": "send-the-live-link",
       "type": "Step",
-      "title": "Send the live link",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
       "due_date": "2026-12-11",
-      "title_original": "Send the live link to Sam and two coworkers"
+      "important": false,
+      "owner": "person",
+      "title": "Send the live link",
+      "title_original": "Send the live link to Sam and two coworkers",
+      "urgent": false
     },
     {
       "id": "laptop-shut-at-7",
       "type": "Habit",
-      "title": "Laptop shut at 7 pm",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
-      "minimum": "Close the lid, even mid-task.",
       "daily_target": 1,
+      "important": false,
+      "minimum": "Close the lid, even mid-task.",
       "mode": "count",
+      "owner": "person",
       "time_slots": [],
+      "title": "Laptop shut at 7 pm",
+      "urgent": false,
+      "when_where": "Every evening at 7, at my desk. Cue: a 6:45 alarm on my phone.",
       "schedule": {
         "kind": "daily"
-      },
-      "when_where": "Every evening at 7, at my desk. Cue: a 6:45 alarm on my phone."
+      }
     },
     {
       "id": "weekly-review",
       "type": "Habit",
-      "title": "Weekly review",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
-      "minimum": "Look at one live goal and say keep, change or park.",
       "daily_target": 1,
+      "important": false,
+      "minimum": "Look at one live goal and say keep, change or park.",
       "mode": "count",
+      "owner": "person",
+      "role": "weekly_review",
       "time_slots": [],
+      "title": "Weekly review",
+      "urgent": false,
       "schedule": {
         "kind": "weekdays",
         "weekdays": [
           "sunday"
         ]
-      },
-      "role": "weekly_review"
+      }
     },
     {
       "id": "monthly-revision",
       "type": "Habit",
-      "title": "Monthly revision",
-      "important": false,
-      "urgent": false,
-      "owner": "person",
-      "minimum": "Reread the goal and its why.",
       "daily_target": 1,
+      "important": false,
+      "minimum": "Reread the goal and its why.",
       "mode": "count",
+      "owner": "person",
+      "role": "monthly_revision",
       "time_slots": [],
+      "title": "Monthly revision",
+      "urgent": false,
       "schedule": {
         "kind": "monthly",
         "nth": 1,
         "weekday": "monday"
+      }
+    },
+    {
+      "id": "add-the-buy-button",
+      "type": "Step",
+      "important": false,
+      "title": "Add the buy button",
+      "title_original": "A buy button on the checkout link",
+      "urgent": false
+    },
+    {
+      "id": "archive-5-dead-projects",
+      "type": "Step",
+      "important": false,
+      "title": "Archive 5 dead projects",
+      "title_original": "Archive the five dead project folders.",
+      "urgent": false
+    },
+    {
+      "id": "ask-sam-to-try",
+      "type": "Step",
+      "important": false,
+      "title": "Ask Sam to try it",
+      "title_original": "Ask Sam to try it first",
+      "urgent": false
+    },
+    {
+      "id": "ask-what-s-annoying",
+      "type": "Step",
+      "comes_back": true,
+      "important": false,
+      "title": "Ask what's annoying",
+      "title_original": "Ask them after a week what's annoying.",
+      "urgent": false
+    },
+    {
+      "id": "check-money-hits-my",
+      "type": "Step",
+      "due_date": "2026-12-21",
+      "important": false,
+      "picked": 5,
+      "title": "Check money hits my bank",
+      "title_original": "Check the money actually hits my bank.",
+      "urgent": false
+    },
+    {
+      "id": "delete-the-settings-page",
+      "type": "Step",
+      "important": false,
+      "title": "Delete the settings page",
+      "title_original": "Delete the half-built settings page",
+      "urgent": false
+    },
+    {
+      "id": "draft-the-two-lines",
+      "type": "Step",
+      "due_date": "2026-12-28",
+      "important": false,
+      "picked": 7,
+      "title": "Draft the two lines",
+      "title_original": "The two lines, I guess.",
+      "urgent": false
+    },
+    {
+      "id": "first-stranger-pays",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-01-31",
+      "test_of_done": "Someone I don't know has paid on the live site.",
+      "title": "First stranger pays",
+      "urgent": false
+    },
+    {
+      "id": "get-3-adjuster-names",
+      "type": "Step",
+      "due_date": "2026-12-30",
+      "important": false,
+      "picked": 6,
+      "title": "Get 3 adjuster names",
+      "title_original": "Then ask Sam for three adjuster names",
+      "urgent": false
+    },
+    {
+      "id": "laptop-free-wedding-weekend",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-01-10",
+      "test_of_done": "The laptop stayed home that whole wedding weekend.",
+      "title": "Laptop-free wedding weekend",
+      "title_original": "Wedding Jan 9, laptop stays home that whole weekend",
+      "urgent": false
+    },
+    {
+      "id": "make-a-support-email",
+      "type": "Step",
+      "important": false,
+      "title": "Make a support email",
+      "urgent": false
+    },
+    {
+      "id": "message-one-adjuster",
+      "type": "Habit",
+      "daily_target": 1,
+      "days_said": "on Fridays",
+      "important": false,
+      "mode": "count",
+      "owner": "person",
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "friday"
+        ]
       },
-      "role": "monthly_revision"
+      "time_slots": [],
+      "title": "Message one adjuster",
+      "title_original": "Message one adjuster on Fridays",
+      "urgent": false,
+      "minimum": "Message one adjuster on Fridays"
+    },
+    {
+      "id": "milestone-1",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-01-31",
+      "test_of_done": "3 adjusters have run a real estimate through it.",
+      "title": "3 adjusters ran an estimate",
+      "title_original": "Have 3 adjusters run a real estimate through it by end of January",
+      "urgent": false
+    },
+    {
+      "id": "morning-walk",
+      "type": "Habit",
+      "daily_target": 1,
+      "days_said": "weekdays",
+      "important": false,
+      "mode": "count",
+      "owner": "person",
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday"
+        ]
+      },
+      "time_slots": [],
+      "title": "Morning walk",
+      "title_original": "Morning walk, weekdays",
+      "urgent": false,
+      "minimum": "Morning walk, weekdays"
+    },
+    {
+      "id": "no-laptop-saturdays",
+      "type": "Habit",
+      "daily_target": 1,
+      "days_said": "Saturdays",
+      "important": false,
+      "mode": "count",
+      "owner": "person",
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "saturday"
+        ]
+      },
+      "time_slots": [],
+      "title": "No laptop Saturdays",
+      "urgent": false,
+      "minimum": "No laptop Saturdays"
+    },
+    {
+      "id": "no-new-libraries-till",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-03-01",
+      "test_of_done": "No new libraries before March.",
+      "title": "No new libraries till March",
+      "title_original": "Rule: no new libraries before March",
+      "urgent": false
+    },
+    {
+      "id": "no-new-project-till",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-03-31",
+      "test_of_done": "No new project started before 10 people pay.",
+      "title": "No new project till 10 pay",
+      "title_original": "No new project till 10 people pay.",
+      "urgent": false
+    },
+    {
+      "id": "note-what-confused-them",
+      "type": "Step",
+      "comes_back": true,
+      "important": false,
+      "title": "Note what confused them",
+      "title_original": "Write down what confused them after each one",
+      "urgent": false
+    },
+    {
+      "id": "note-where-i-stopped",
+      "type": "Habit",
+      "daily_target": 1,
+      "days_said": "weekdays",
+      "evening": true,
+      "important": false,
+      "mode": "count",
+      "owner": "person",
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday"
+        ]
+      },
+      "time_slots": [],
+      "title": "Note where I stopped",
+      "title_original": "Write one line on where I stopped before I shut it, weekdays",
+      "urgent": false,
+      "when_where": "Before I shut the laptop.",
+      "minimum": "Write one line on where I stopped before I shut it, weekdays"
+    },
+    {
+      "id": "note-why-they-cancel",
+      "type": "Step",
+      "comes_back": true,
+      "important": false,
+      "title": "Note why they cancel",
+      "title_original": "Write down why if somebody cancels.",
+      "urgent": false
+    },
+    {
+      "id": "one-note-for-new",
+      "type": "Step",
+      "due_date": "2026-12-16",
+      "important": false,
+      "minutes": 5,
+      "picked": 2,
+      "title": "One note for new ideas",
+      "title_original": "Keep one note for new ideas, they go there and nowhere else.",
+      "urgent": false
+    },
+    {
+      "id": "page-is-up",
+      "type": "Milestone",
+      "important": false,
+      "owner": "person",
+      "target_date": "2027-01-15",
+      "test_of_done": "It's live, says what it does and what it costs, and the buy button works.",
+      "title": "Page is up",
+      "title_original": "Page up by Dec 31, maybe",
+      "urgent": false
+    },
+    {
+      "id": "pull-tax-payment-records",
+      "type": "Step",
+      "due_date": "2027-04-15",
+      "important": false,
+      "picked": 1,
+      "title": "Pull tax payment records",
+      "title_original": "Pull payment records for taxes by April 15.",
+      "urgent": false
+    },
+    {
+      "id": "put-one-price-on",
+      "type": "Step",
+      "important": false,
+      "title": "Put one price on it",
+      "title_original": "The price, one number",
+      "urgent": false
+    },
+    {
+      "id": "refund-my-test-charge",
+      "type": "Step",
+      "due_date": "2026-12-21",
+      "important": false,
+      "picked": 3,
+      "title": "Refund my test charge",
+      "title_original": "Refund my own test charge after.",
+      "urgent": false
+    },
+    {
+      "id": "sam-says-what-it",
+      "type": "Step",
+      "important": false,
+      "title": "Sam says what it does",
+      "title_original": "Have Sam read it and tell me what he thinks it does",
+      "urgent": false
+    },
+    {
+      "id": "screenshot-from-spare-phone",
+      "type": "Step",
+      "important": false,
+      "title": "Screenshot from spare phone",
+      "title_original": "A screenshot from my spare phone",
+      "urgent": false
+    },
+    {
+      "id": "set-6-45-alarm",
+      "type": "Step",
+      "important": false,
+      "title": "Set 6:45 alarm",
+      "title_original": "Set a 6:45 alarm on my phone so 7 doesn't sneak up",
+      "urgent": false
+    },
+    {
+      "id": "test-the-buy-button",
+      "type": "Habit",
+      "daily_target": 1,
+      "days_said": "Fridays",
+      "important": false,
+      "mode": "count",
+      "owner": "person",
+      "schedule": {
+        "kind": "weekdays",
+        "weekdays": [
+          "friday"
+        ]
+      },
+      "time_slots": [],
+      "title": "Test the buy button",
+      "title_original": "Fridays, open the site and make sure the buy button works.",
+      "urgent": false,
+      "minimum": "Fridays, open the site and make sure the buy button works."
+    },
+    {
+      "id": "thank-each-new-payer",
+      "type": "Step",
+      "comes_back": true,
+      "important": false,
+      "title": "Thank each new payer",
+      "title_original": "Thank-you note to each one who pays, from me.",
+      "urgent": false
+    },
+    {
+      "id": "turn-off-test-mode",
+      "type": "Step",
+      "important": false,
+      "title": "Turn off test mode",
+      "title_original": "Switch checkout out of test mode.",
+      "urgent": false
+    },
+    {
+      "id": "turn-on-automatic-receipts",
+      "type": "Step",
+      "due_date": "2026-12-21",
+      "important": false,
+      "picked": 4,
+      "title": "Turn on automatic receipts",
+      "title_original": "Turn on automatic receipts on the payment site.",
+      "urgent": false
+    },
+    {
+      "id": "use-payment-site-s",
+      "type": "Step",
+      "important": false,
+      "title": "Use payment site's billing",
+      "title_original": "Use the payment site's stuff, don't write my own billing",
+      "urgent": false
+    },
+    {
+      "id": "write-a-not-until",
+      "type": "Step",
+      "important": false,
+      "title": "Write a not-until-10 list",
+      "title_original": "Write a not-until-10-paying list",
+      "urgent": false
+    },
+    {
+      "id": "write-a-refund-answer",
+      "type": "Step",
+      "important": false,
+      "title": "Write a refund answer",
+      "title_original": "Write a short refund answer ahead of time.",
+      "urgent": false
+    },
+    {
+      "id": "write-what-it-does",
+      "type": "Step",
+      "important": false,
+      "title": "Write what it does, one line",
+      "title_original": "One line saying what it does",
+      "urgent": false
     }
   ],
   "links": [
@@ -289,35 +681,44 @@
       "from": "checkout-works-on-the",
       "to": "live-and-taking-payments",
       "reason": "Until money can actually go through, it isn't a live version, it's a demo.",
-      "position": 1,
       "rank": 1,
-      "reason_source": "person"
+      "reason_source": "person",
+      "position": 3
     },
     {
       "type": "SUPPORTS",
       "from": "paste-the-stripe-checkout",
       "to": "checkout-works-on-the",
       "reason": "Nobody can pay if the button still points to a placeholder.",
-      "position": 1,
       "rank": 1,
-      "reason_source": "person"
+      "reason_source": "person",
+      "position": 1
     },
     {
       "type": "SUPPORTS",
       "from": "run-one-test-charge",
       "to": "checkout-works-on-the",
       "reason": "Working on localhost isn't the same as a real payment clearing.",
-      "position": 2,
       "rank": 2,
-      "reason_source": "person"
+      "reason_source": "person",
+      "position": 2
     },
     {
       "type": "SUPPORTS",
       "from": "send-the-live-link",
       "to": "checkout-works-on-the",
       "reason": "Need real eyes on checkout before calling it done.",
-      "position": 3,
       "rank": 3,
+      "reason_source": "person",
+      "position": 3
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "laptop-shut-at-7",
+      "to": "sane-hours",
+      "reason": "Fourteen-hour Saturdays are how the last five projects died.",
+      "position": 1,
+      "rank": 1,
       "reason_source": "person"
     },
     {
@@ -338,12 +739,329 @@
     },
     {
       "type": "SUPPORTS",
-      "from": "laptop-shut-at-7",
+      "from": "set-6-45-alarm",
       "to": "sane-hours",
-      "reason": "Fourteen-hour Saturdays are how the last five projects died.",
+      "reason": "So 7 doesn't sneak up.",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "note-where-i-stopped",
+      "to": "sane-hours",
+      "reason": "So I can shut the laptop at 7 and still know where to pick up.",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "no-laptop-saturdays",
+      "to": "sane-hours",
+      "reason": "My wife's asked for a real weekend.",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "morning-walk",
+      "to": "sane-hours",
+      "reason": "To clear my head before the claims inbox.",
+      "position": 5,
+      "rank": 5,
+      "reason_source": "person",
+      "reason_words": "Walk is more to clear my head before the claims inbox."
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "laptop-free-wedding-weekend",
+      "to": "sane-hours",
+      "reason": "So the wedding weekend is a real weekend, with no work in it.",
+      "position": 6,
+      "rank": 6,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "ask-sam-to-try",
+      "to": "talk-to-adjusters",
+      "reason": "So someone tries it before other adjusters do.",
+      "rank": 1,
+      "reason_source": "person",
+      "position": 1
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "get-3-adjuster-names",
+      "to": "talk-to-adjusters",
+      "reason": "So I have real people to message.",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "message-one-adjuster",
+      "to": "talk-to-adjusters",
+      "reason": "So I keep hearing from adjusters, one at a time.",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "milestone-1",
+      "to": "talk-to-adjusters",
+      "reason": "So I know it works on real estimates.",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "note-what-confused-them",
+      "to": "talk-to-adjusters",
+      "reason": "So I fix what confused them.",
+      "position": 5,
+      "rank": 5,
+      "reason_source": "person",
+      "reason_words": "so I fix what confused them"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "write-what-it-does",
+      "to": "one-clear-page",
       "position": 1,
       "rank": 1,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "put-one-price-on",
+      "to": "one-clear-page",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "add-the-buy-button",
+      "to": "one-clear-page",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "screenshot-from-spare-phone",
+      "to": "one-clear-page",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "sam-says-what-it",
+      "to": "one-clear-page",
+      "position": 5,
+      "rank": 5,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "page-is-up",
+      "to": "one-clear-page",
+      "position": 6,
+      "rank": 6,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "write-a-not-until",
+      "to": "small-codebase",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "delete-the-settings-page",
+      "to": "small-codebase",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "use-payment-site-s",
+      "to": "small-codebase",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "no-new-libraries-till",
+      "to": "small-codebase",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "turn-on-automatic-receipts",
+      "to": "billing-and-support",
+      "rank": 1,
+      "reason_source": "not_yet_known",
+      "position": 1,
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "make-a-support-email",
+      "to": "billing-and-support",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "write-a-refund-answer",
+      "to": "billing-and-support",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "pull-tax-payment-records",
+      "to": "billing-and-support",
+      "position": 5,
+      "rank": 5,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "thank-each-new-payer",
+      "to": "keep-the-first-ten",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "ask-what-s-annoying",
+      "to": "keep-the-first-ten",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "note-why-they-cancel",
+      "to": "keep-the-first-ten",
+      "position": 4,
+      "rank": 4,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "archive-5-dead-projects",
+      "to": "finish-before-starting",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "one-note-for-new",
+      "to": "finish-before-starting",
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "position": 2,
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "no-new-project-till",
+      "to": "finish-before-starting",
+      "position": 3,
+      "rank": 3,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "turn-off-test-mode",
+      "to": "checkout-works-on-the",
+      "rank": 3,
+      "reason_source": "not_yet_known",
+      "position": 4,
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "refund-my-test-charge",
+      "to": "checkout-works-on-the",
+      "rank": 4,
+      "reason_source": "not_yet_known",
+      "position": 5,
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "check-money-hits-my",
+      "to": "checkout-works-on-the",
+      "rank": 5,
+      "reason_source": "not_yet_known",
+      "position": 6,
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "test-the-buy-button",
+      "to": "live-and-taking-payments",
+      "position": 2,
+      "rank": 2,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "first-stranger-pays",
+      "to": "live-and-taking-payments",
+      "reason": "My own payment doesn't show that anyone else will pay.",
+      "position": 1,
+      "rank": 2,
       "reason_source": "person"
+    },
+    {
+      "type": "SUPPORTS",
+      "from": "draft-the-two-lines",
+      "to": "first-stranger-pays",
+      "position": 1,
+      "rank": 1,
+      "reason_source": "not_yet_known",
+      "reason": "Not yet known"
     }
   ]
 }

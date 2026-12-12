@@ -319,20 +319,66 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
   // No tile shows "..." while it has room. The title is set at the size its tile's width gives it and takes every line it needs (up to five); where the tile is full its size steps down toward 15 px, then the
   // next step takes the lines that remain, and only when the tile is truly full is the last line cut, at a word boundary, by the browser's own "...".
   const FLOOR = 15;
+  // A compound word ("Laptop-free", "not-until-10") is kept on one line while it fits the box: a hyphen is a place to break only for a word wider than the box.
+  function holdCompounds(name) {
+    if (!name.querySelector(".nb")) {
+      const text = name.textContent;
+      if (!/[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(text)) return;
+      name.textContent = "";
+      for (const part of text.split(/(\s+)/)) {
+        if (/[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(part)) {
+          const span = document.createElement("span");
+          span.className = "nb";
+          span.textContent = part;
+          name.append(span);
+        } else name.append(part);
+      }
+    }
+  }
+  function releaseWide(name) {
+    for (const span of name.querySelectorAll(".nb")) {
+      span.classList.remove("brk");
+      if (span.getBoundingClientRect().width > name.clientWidth - 0.5) span.classList.add("brk");
+    }
+  }
+  // A single word wider than the title's box ("Screenshot" in a 78 px box) gets a soft hyphen where its first part and a hyphen still fit the line: some words have no break point in the browser's own hyphenation, and then the word would be cut with no hyphen at all.
+  function hyphenateWide(name) {
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;hyphens:manual";
+    name.append(probe);
+    const room = name.clientWidth - 1;
+    for (const node of [...name.childNodes]) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      node.textContent = node.textContent.replace(/\u00ad/g, "").split(/(\s+)/).map((word) => {
+        if (word.length < 6 || /\s/.test(word) || word.includes("-")) return word;
+        probe.textContent = word;
+        if (probe.getBoundingClientRect().width <= room) return word;
+        for (let k = word.length - 2; k >= 3; k--) {
+          probe.textContent = `${word.slice(0, k)}-`;
+          if (probe.getBoundingClientRect().width <= room) return `${word.slice(0, k)}\u00ad${word.slice(k)}`;
+        }
+        return word;
+      }).join("");
+    }
+    probe.remove();
+  }
   function fitText(tile) {
     const name = tile.querySelector(":scope > .name");
     if (!name || !tile.isConnected || !tile.clientHeight) return;
     const next = tile.querySelector(":scope .inside > .next");
     const fits = () => tile.scrollHeight <= tile.clientHeight + 0.5;
+    holdCompounds(name);
     for (const v of ["--tf", "--nl", "--nx"]) name.style.removeProperty(v);
     next?.style.removeProperty("--nx");
     name.style.setProperty("--nl", "5");
     next?.style.setProperty("--nx", "1");
     const start = parseFloat(getComputedStyle(name).fontSize);
     let size = start;
+    releaseWide(name);
     while (!fits() && size > FLOOR) {
       size = Math.max(FLOOR, size - 1);
       name.style.setProperty("--tf", `${size}px`);
+      releaseWide(name);
     }
     if (!fits()) for (let n = 4; n >= 1 && !fits(); n--) name.style.setProperty("--nl", String(n)); // still full at 15 px: the title ends in a "..." at a word boundary
     if (next) {
@@ -344,15 +390,27 @@ export function createViews({ board, day, nodeOf, theme, perform, openPanel, clo
           else break;
         }
         next.style.setProperty("--nx", String(lines));
+        return lines;
       };
-      linesThatFit();
+      const startLines = linesThatFit();
+      const startSize = size;
+      let lines = startLines;
       // the next step is cut at a word only when the tile is full: while the title can still give a point, it gives it, so the step is read whole
       while (next.scrollHeight > next.clientHeight + 1 && size > FLOOR) {
         size = Math.max(FLOOR, size - 1);
         name.style.setProperty("--tf", `${size}px`);
+        releaseWide(name);
+        lines = linesThatFit();
+      }
+      // a smaller title that bought the step no extra line gave its size for nothing: the title keeps the size it had
+      if (size !== startSize && lines <= startLines) {
+        size = startSize;
+        name.style.setProperty("--tf", `${size}px`);
+        releaseWide(name);
         linesThatFit();
       }
     }
+    hyphenateWide(name);
     placeArt(tile);
   }
   // The drawing sits in the free area between the words and the bottom row, sized to it; under 40 px of free area it is left out (the count and the contour carry the progress).

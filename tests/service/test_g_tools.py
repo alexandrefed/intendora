@@ -110,9 +110,8 @@ def test_the_save_tool_lists_every_schema_field_with_its_words():
 
 def test_the_connector_text_is_short_facts():
     text = (ROOT / "src" / "intendora" / "content" / "connector.md").read_text()
-    assert 0 < len(text.split()) < 200, (
-        f"connector.md is {len(text.split())} words; the stance stays under 200"
-    )  # 2.2.0: was 512 characters
+    # 2.2.0: was 512 characters. The cap went from 199 to 205 words on 12 Dec: one sentence was added on the owner's word (adapt how you ask; the grid's own rules still hold).
+    assert 0 < len(text.split()) <= 205, f"connector.md is {len(text.split())} words; the stance stays at 205 or fewer"
 
 
 def test_the_setup_prompt_names_read_setup_and_no_old_tool():

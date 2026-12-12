@@ -1,9 +1,9 @@
-"""Build the two standalone pages for a reader with a browser and no server: the setup replay and the graph underneath.
+"""Build the standalone page for a reader with a browser and no server: the graph underneath.
 
-    uv run python scripts/build_judge_pages.py            writes docs/setup-replay.html and docs/graph-underneath.html
-    uv run python scripts/build_judge_pages.py --check    fails when either file differs from what this build would write
+    uv run python scripts/build_judge_pages.py            writes docs/graph-underneath.html
+    uv run python scripts/build_judge_pages.py --check    fails when the file differs from what this build would write
 
-Both pages are generated, never edited by hand. One invented person, Doug (`demo/doug-grid.json`), answers the setup's questions; each answer is made as a real call through the app's own operations on an
+The page is generated, never edited by hand. One invented person, Doug (`demo/doug-grid.json`), answers the setup's questions; each answer is made as a real call through the app's own operations on an
 empty scratch store, and the pages show what the store gave back. The questions are read from the packaged script (`src/intendora/content/sessions.json`), and every number (what the store holds,
 how many rules the script has) is counted, so a change to the script or the schema changes the pages the next time this runs, and `--check` (and a test) says so.
 """
@@ -25,7 +25,7 @@ from intendora.store import open_store
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 7, 10, 0, tzinfo=ZoneInfo("Europe/Paris"))
 TEMPLATES = ROOT / "scripts" / "judge_pages"
-OUT = {"replay": ROOT / "docs" / "setup-replay.html", "graph": ROOT / "docs" / "graph-underneath.html"}
+OUT = {"graph": ROOT / "docs" / "graph-underneath.html"}
 KINDS = ("Goal", "Milestone", "Step", "Habit", "Note", "Quest")
 # The named constraints that guard what a kind of change writes. Each name is checked against the schema below, so a renamed constraint fails the build.
 RULES_NODE = ["a_node_needs_a_unique_id", "a_node_needs_a_title"]
@@ -112,12 +112,17 @@ class Doug:
             if self.nodes[link["from"]]["type"] == "Step"
         )
         self.steps_under_milestone = len(by_from[self.milestone["id"]])
-        habit_links = [
-            (self.nodes[link["from"]], link["to"])
-            for pid in (p[0]["id"] for p in self.pillars)
-            for link in by_from.get(pid, [])
-            if self.nodes[link["from"]]["type"] == "Habit"
-        ]
+        pillar_ids = {p[0]["id"] for p in self.pillars}
+        position = {n["id"]: i for i, n in enumerate(grid["nodes"])}
+        habit_links = sorted(  # in the grid file's order: the setup's own Habit comes before the ones saved later
+            (
+                (self.nodes[link["from"]], link["to"])
+                for pid in pillar_ids
+                for link in by_from.get(pid, [])
+                if self.nodes[link["from"]]["type"] == "Habit"
+            ),
+            key=lambda pair: position[pair[0]["id"]],
+        )
         self.habit, self.habit_pillar = habit_links[
             0
         ]  # the first Habit one of the three pillars holds, under the pillar the grid puts it under
@@ -697,56 +702,18 @@ def graph_page(graph, names):
     return {"steps": tidy(out, names)}
 
 
-def icons_for(doug):
-    src = (ROOT / "src" / "intendora" / "web" / "static" / "js" / "icons.js").read_text(encoding="utf-8")
-    wanted = {"target", "flag-pennant", "arrow-fat-line-right", "repeat", "check"} | {
-        p[0]["icon"] for p in doug.pillars
-    }
-    found = {}
-    for name in sorted(wanted):
-        m = re.search(rf"^\s*'{re.escape(name)}': '(.*)',?$", src, re.M)
-        if not m:
-            raise SystemExit(f"icon {name} is not in icons.js")
-        found[name] = m.group(1).replace("\\'", "'")
-    return found
-
-
 def build():
     tmp = Path(tempfile.mkdtemp(prefix="judge-pages-"))
     try:
-        doug, replay_steps, graph_data, final, names = run_setup(tmp)
+        doug, _steps, graph_data, final, names = run_setup(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    script = json.loads((ROOT / "src" / "intendora" / "content" / "sessions.json").read_text(encoding="utf-8"))
-    ids = {n["id"]: n for n in [doug.main, *[p[0] for p in doug.pillars], doug.milestone, doug.step, doug.habit]}
-    titles = {i: title_of(n) for i, n in ids.items()}
-    tile = {}
-    for i, n in ids.items():
-        entry = {"t": n["title"]}
-        if n["type"] == "Milestone":
-            entry["by"] = datetime.fromisoformat(n["target_date"]).strftime("By %-d %b")
-            entry["ct"] = f"0/{doug.steps_under_milestone}"
-        if n["type"] == "Habit":
-            entry["ct"] = "0/1"
-        tile[i] = entry
 
     def j(value):
         return json.dumps(value, ensure_ascii=False)
 
-    replay = (TEMPLATES / "replay.html.tpl").read_text(encoding="utf-8")
-    for token, value in (
-        ("@@DATA@@", j({"steps": replay_steps})),
-        ("@@TITLES@@", j(titles)),
-        ("@@PILLAR_ICON@@", j({p[0]["id"]: p[0]["icon"] for p in doug.pillars})),
-        ("@@TILE@@", j(tile)),
-        ("@@ICONS@@", j(icons_for(doug))),
-        ("@@P1@@", j(doug.pillars[0][0]["id"])),
-        ("@@M1@@", j(doug.milestone["id"])),
-        ("@@VERSION@@", str(script["version"])),
-    ):
-        replay = replay.replace(token, value)
     graph = (TEMPLATES / "graph.html.tpl").read_text(encoding="utf-8").replace("@@DATA@@", j(graph_data))
-    return {"replay": replay, "graph": graph}
+    return {"graph": graph}
 
 
 def main(argv=None):

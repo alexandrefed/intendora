@@ -64,7 +64,7 @@ def lbp(d, tail=""):
 
 # ---------------------------------------------------------------- the real fixtures
 def test_doug_grid_has_no_problems(doug):
-    assert len(doug["nodes"]) == 16 and len(doug["links"]) == 15  # recounted from the file
+    assert len(doug["nodes"]) == 52 and len(doug["links"]) == 51  # recounted from the file
     allowed(doug)
 
 

@@ -1,0 +1,61 @@
+two days later (20 Dec): the weekly look
+
+## 260 me
+Sunday check. Go through the grid with me and see if anything's missing. I doubt I have much more. Quick, one question at a time.
+
+## 261 ai
+Quick one, then. The nearest date on the grid is **Checkout works live**, due tomorrow. Test mode is off and your test charge is run, but "Refund my test charge" and "Check money hits my bank" are still open.
+
+**Have you paid the $9 on the live site with a real card and got the receipt?**
+
+## 262 me
+Real card, yes, it went through Thursday. Didn't look for a receipt. I'll refund it tomorrow.
+
+## 263 ai
+Refund is dated tomorrow.
+
+One catch: you ticked "Run one test charge" on Thursday, but "Turn off test mode" not until Friday. A test-mode charge goes "through" without moving any money.
+
+**Was test mode already off when you paid on Thursday?** Your bank or card statement will show a real $9 charge if it was.
+
+## 264 me
+Yeah, I switched it off first, then ran the charge. Just ticked it late.
+
+## 265 ai
+Good, the charge was real.
+
+The finish line you wrote for "Checkout works live" also says **"and got the receipt."** "Turn on automatic receipts" is still open, so one may never have been sent.
+
+**Is there a receipt for the $9 in your email?**
+
+## 266 me
+No, I don't see one. Never turned receipts on. I'll do that tomorrow with the refund.
+
+## 267 ai
+Receipts are dated tomorrow too. Turning them on may not send one for Thursday's payment, but Stripe lets you send it by hand: open the payment and choose "Send receipt".
+
+One more snag for tomorrow: if you refund before Stripe has paid out to your bank, the refund can come out of your Stripe balance, and that $9 may never reach the bank for you to check.
+
+**Has the $9, or a payout that includes it, shown up in your bank yet?**
+
+## 268 me
+Haven't checked the bank. I'll look before I refund. That's enough on checkout, anything else?
+
+## 269 ai
+That's dated tomorrow, so checkout has its three: check the bank, then refund, and receipts on.
+
+Yes, one thing: **Page is up** has Dec 31 on it, 11 days off, but no line saying what "up" means.
+
+My suggestion, from what you wrote for the page: *"It's live, says what it does and what it costs, and the buy button works."*
+
+**Does that fit, or how would you put it?**
+
+## 270 me
+Yeah that fits.
+
+## 271 ai
+Saved: **Page is up** now has its finish line.
+
+Last big gap I see: **3 adjusters ran an estimate** by Jan 31. "Get 3 adjuster names" is its natural start, and it has no date. With the holidays, those replies may be slow.
+
+**What day will you ask Sam for the names?**

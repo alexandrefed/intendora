@@ -126,12 +126,21 @@ def write(path, snippet, now=None):
     return made
 
 
-def remove(path, now=None):
-    """Take Intendora's own entry out of the file at `path`, after a backup beside it; returns the backup's path, or None when there was no entry (nothing is touched then)."""
+def entry(path):
+    """Intendora's own entry in the file at `path` (a dict), or None when there is no file or no entry. NotPlainJson when it cannot be read safely."""
+    doc = _read(resolve(path))
+    return next((v[NAME] for v in doc.values() if isinstance(v, dict) and NAME in v and _is_servers_key(doc, v)), None)
+
+
+def remove(path, now=None, only_if=None):
+    """Take Intendora's own entry out of the file at `path`, after a backup beside it; returns the backup's path, or None when there was no entry (nothing is touched then).
+
+    `only_if(entry)` may refuse an entry that is not recognised as Intendora's: nothing is touched then either.
+    """
     real = resolve(path)
     doc = _read(real)
     servers = next((v for v in doc.values() if isinstance(v, dict) and NAME in v and _is_servers_key(doc, v)), None)
-    if servers is None:
+    if servers is None or (only_if is not None and not only_if(servers[NAME])):
         return None
     mode = stat.S_IMODE(real.stat().st_mode) & PRIVATE_MODE
     backup = make_backup(real, now)

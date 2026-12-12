@@ -35,7 +35,9 @@ def test_with_systemd_the_guide_does_not_say_it(tmp_path):
 
 def test_the_readme_server_section_names_the_systemd_condition_and_the_fallback():
     text = README.read_text()
-    line = next(x for x in text.splitlines() if x.startswith("**On a server**"))
+    # The owner's layout of 12 Dec: the server paragraph sits in its own toggle, "Intendora on a server".
+    head = text.index("<b>Intendora on a server</b>")
+    line = text[head : text.index("</details>", head)]
     assert re.search(r"When systemd is there, they also offer to install Intendora as a service", line)
     assert "Without systemd" in line
     assert "tmux" in line and "nohup" in line

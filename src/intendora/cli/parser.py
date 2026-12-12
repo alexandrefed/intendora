@@ -13,6 +13,7 @@ from intendora.cli.backup import (
 from intendora.cli.connect import connect_command
 from intendora.cli.grid import check, done, guide_command, load, reflect_command, tasks_check, today, undo
 from intendora.cli.keys import connect_ai_command, phones_command
+from intendora.cli.remove import remove_command
 from intendora.cli.start import DEFAULT_PORT, demo_command, serve, service_command, start_entry
 
 
@@ -196,7 +197,7 @@ def build_parser():
         "--grid",
         choices=("build", "doug"),
         default=None,
-        help="the grid to show, build or doug; without it the browser opens the entry screen, which starts on build",
+        help="the grid to show: doug (the default) or build",
     )
     p.add_argument(
         "--port",
@@ -211,6 +212,17 @@ def build_parser():
         help="play Doug with your own AI: serves a copy of Doug's grid in a temporary folder with the AI connector, prints the line that connects your AI, and deletes the copy when you stop",
     )
     p.set_defaults(run=demo_command)
+    p = sub.add_parser(
+        "remove",
+        description="take Intendora and everything it put on this computer away: it says what it found first, and asks",
+    )
+    p.add_argument(
+        "--yes",
+        action="store_true",
+        help="skip the question when only a demo's copy is there (a grid of your own always needs the word remove)",
+    )
+    p.add_argument("--dry-run", action="store_true", help="say what would be removed and change nothing")
+    p.set_defaults(run=remove_command)
     from intendora import share as share_mod
 
     share_mod.add_parser(sub)

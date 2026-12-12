@@ -117,9 +117,9 @@ Your AI asks the questions the goal practices align on, so you do not spend hour
 
 **Why this mode.** A person's goals have to survive a restart, a power cut and a backup, so the store must live on disk. A folder lets one copy command back it up while it stays open, and lets a judge open a committed store with no setup. Embedded means nothing to install or run beside the app, which matters for someone who is not an engineer.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/explain-how-it-uses-relate-dark.gif"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/explain-how-it-uses-relate.gif" width="480" alt="Four steps drawn from the example store. The plan is a chain from one main goal down to a Step. Each link keeps the person's reason. Every change is an event, with who did it and when. The page and your AI read and write one Relate store, which holds the plan and the setup's script."></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/explain-how-it-uses-relate-dark.gif"><img src="https://raw.githubusercontent.com/alexandrefed/intendora/main/docs/images/explain-how-it-uses-relate.gif" width="720" alt="A piece of Doug's grid inside its Relate store, a folder on disk, shown in nine steps. The main goal, two pillars, a Milestone with a Step, and a Habit are nodes. Each link says supports and holds Doug's own reason. One Done writes one event on the Habit. The day view asks the store for the day's events that nothing reversed and gets back today's squares."></picture></p>
 
-<p align="center"><em>The same four steps, at your own pace: <a href="docs/how-it-uses-relate.html"><code>docs/how-it-uses-relate.html</code></a> (open the file in a browser).</em></p>
+<p align="center"><em>The same nine steps, at your own pace, with Previous and Next: <a href="docs/how-it-uses-relate.html"><code>docs/how-it-uses-relate.html</code></a> (open the file in a browser).</em></p>
 
 **What the graph models.** A goal tool is a graph by nature, so the graph is the product, not a store behind it.
 
@@ -203,7 +203,7 @@ sequenceDiagram
 
 **What Relate does for it.** The store declares 41 named constraints (`src/intendora/schema.py`), so a rule holds whoever writes, the page or an AI. Examples: `one_node_per_position_under_a_parent` (one square per place), `a_link_needs_a_reason` (every link says why), `a_node_has_one_successor` (one thing comes next) and `a_command_is_recorded_once` (a repeated request is answered, not done twice). A write that breaks a rule is refused with the rule's name and nothing is kept. Every write goes through one thread, inside one transaction, so writes never interleave; a second program that tries to open the store while it is held is refused as locked. Backups copy the folder while the store stays open, then prove the copy opens with every node and constraint (`intendora backup`). Your AI reads and writes through the same operations as the page, under the same constraints, and through a privacy filter you control in Settings. Any AI connected to the grid can also ask what a piece of work is for: the chain up to the main goal, with the reason on each link (`goal_chain`), so an AI that does the next thing well does not lose what it is for.
 
-**See a real store.** The two demo grids are committed as Relate stores, `demo/store-build` (38 nodes: the plan for building Intendora) and `demo/store-doug` (16 nodes: Doug's grid, with three weeks of synthetic history), made from `demo/build-grid.json` and `demo/doug-grid.json`, each under 200 KB. [Try it](#try-it) shows how to open one.
+**See a real store.** The two demo grids are committed as Relate stores, `demo/store-build` (38 nodes: the plan for building Intendora) and `demo/store-doug` (52 nodes: Doug's grid, with three weeks of synthetic history), made from `demo/build-grid.json` and `demo/doug-grid.json`, each under 200 KB. [Try it](#try-it) shows how to open one.
 
 ## Setup and run
 
@@ -215,7 +215,7 @@ From a clone of this repository, with [uv](https://docs.astral.sh/uv/) installed
 
 `uv run intendora demo`
 
-It opens an entry screen in your browser: the plan for building Intendora, Doug's grid, or a blank start, each a fresh copy with its dates moved to today, synthetic and marked as such, never touching a grid of your own (see [Where the data lives](#where-the-data-lives)). Add `--grid doug` (or `--grid build`) to skip the entry screen, `--port <n>` to choose a port, `--no-browser` to skip opening the page. Stop it with Control-C. Without a clone, `uvx intendora demo` does the same from the published release. `intendora start --demo` opens Doug's grid with the AI connector too, in a store kept apart from yours. [Try it](#try-it), below, says what to look at, and how to play Doug with your own AI (`uv run intendora demo --play`).
+It opens Doug's grid in your browser, a fresh copy with its dates moved to today, synthetic and marked as such, never touching a grid of your own (see [Where the data lives](#where-the-data-lives)). A line at the top says who Doug is and has two keys: *See how his AI built it* steps through the turns of his first sitting, with the squares each turn saved appearing in the grid, and *Start your own* shows the one command, `uvx intendora`. Add `--grid build` to open the plan for building Intendora instead, `--port <n>` to choose a port, `--no-browser` to skip opening the page. Stop it with Control-C. Without a clone, `uvx intendora demo` does the same from the published release. `intendora start --demo` opens Doug's grid with the AI connector too, in a store kept apart from yours. [Try it](#try-it), below, says what to look at, and how to play Doug with your own AI (`uv run intendora demo --play`).
 
 ### Connect your own AI
 
@@ -270,7 +270,7 @@ Run Intendora on a computer only you use: the page on 127.0.0.1 trusts every pro
 
 <details><summary>Like to read the script first, or do it by hand?</summary>
 
-Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v1.0.0.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
+Open the script's address in a browser to read it first. The script is short: it installs uv (Astral's tool that runs Python apps, pinned to one version), then Intendora, and it never asks for administrator rights. To install it by hand instead, install uv (on macOS or Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`, on Windows `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`), open a new terminal, then run `uv tool install "intendora @ https://github.com/alexandrefed/intendora/archive/refs/tags/v1.0.1.tar.gz"` and `intendora start`. From a copy of this repository, `uv run intendora` works too.
 
 </details>
 
@@ -359,9 +359,9 @@ For judges, and for anyone who wants to look first. Intendora is made for weeks 
 git clone https://github.com/alexandrefed/intendora && cd intendora && uv run intendora demo
 ```
 
-Choose Doug's grid: an invented person, a claims adjuster shipping his first paid app who aims at ten paying users by the end of March, his grid saved by the real setup, with three weeks of synthetic history. Press a Square to read its card and its why up to the main goal, press Done and then Undo, and open a pillar's 3x3. Intendora itself never calls an AI model, so there is no key to supply.
+Doug's grid opens first: an invented person, a claims adjuster shipping his first paid app who aims at ten paying users by the end of March, his first sitting saved by the real setup on 7 December and the rest made in nine further sittings between an invented person and an AI connected to Intendora, 34 of 64 squares because that is what he honestly had, with three weeks of synthetic history. Press a Square to read its card and its why up to the main goal, press Done and then Undo, and open a pillar's 3x3. Intendora itself never calls an AI model, so there is no key to supply.
 
-**Watch a setup, one step at a time.** [`docs/setup-replay.html`](docs/setup-replay.html) replays Doug's setup with Previous and Next: each question, his answer, what the AI sent the store, what the store answered and the grid filling in, including one refusal. [`docs/graph-underneath.html`](docs/graph-underneath.html) shows the graph under the same setup, one change at a time: the new node, its link and reason, the counts and the named rules Relate checked. Both are single files: open them in a browser from the clone, with no server and no outside request. They are generated from the setup's script and a real run on an empty store (`uv run python scripts/build_judge_pages.py`), not drawn by hand. It is a simplified setup: an AI that already knows you, your work and your history is likely to give a better setup than a blank one, and yours will be much richer.
+**Watch a setup, one step at a time.** In the demo, "See how his AI built it" steps through Doug's sittings with his AI: his words, the AI's, and the squares each turn saved appearing in the grid. The turns are a real exchange between a simulated Doug and an AI connected to Intendora (`demo/doug-exchange/`), and the replay is built from them (`uv run python scripts/build_doug_replay.py`), not written by hand. [`docs/graph-underneath.html`](docs/graph-underneath.html) shows the graph under a setup, one change at a time: the new node, its link and reason, the counts and the named rules Relate checked. It is a single file: open it in a browser from the clone, with no server and no outside request. It is generated from the setup's script and a real run on an empty store (`uv run python scripts/build_judge_pages.py`), not drawn by hand. It is a simplified setup: an AI that already knows you, your work and your history is likely to give a better setup than a blank one, and yours will be much richer.
 
 **Play Doug for a few turns, with your own AI.** This needs an AI app that takes a connector (Claude Code does, with no paid plan beyond your own). Run:
 
@@ -373,7 +373,7 @@ It puts a copy of Doug's grid in a temporary folder, serves it with the AI conne
 
 One tip. If your AI starts solving today's problem, say "refocus". It keeps the problem for later, comes back to the setup, and brings it back when you build the pillars. To solve it now, open a separate conversation.
 
-**Open the committed Relate store.** Relate is `relate-db==1.5.0`, pinned in `pyproject.toml`. From the clone, this opens `demo/store-build` read-only, changes no file, and prints three titles from the plan; `demo/store-doug` opens the same way.
+**Open the committed Relate store.** Relate is `relate-db==1.6.0`, pinned in `pyproject.toml`. From the clone, this opens `demo/store-build` read-only, changes no file, and prints three titles from the plan; `demo/store-doug` opens the same way.
 
 ```
 uv run python -c "from intendora.store import open_store; s = open_store('demo/store-build', read_only=True); print([r['title'] for r in s.query('MATCH (n:Node) RETURN n.title AS title LIMIT 3')]); s.close()"
@@ -389,15 +389,30 @@ cp -R demo/store-build script-store && uv run intendora guide export --store scr
 
 Want your own grid instead? That route connects your own AI app: see [Connect your own AI](#connect-your-own-ai).
 
+## Remove it from your computer
+
+If you tried Intendora and want your computer as it was before, run `intendora remove` (from a clone of the source, `uv run intendora remove`). It starts by saying what it found, and changes nothing until you answer:
+
+- the Intendora that is running, found through the notes Intendora keeps of itself and never by its name, which it stops;
+- the background service the questions may have installed, which it stops and takes away;
+- Intendora's own entry in the settings of your AI apps (Claude Code, Claude Desktop, Cursor, Gemini CLI): every other line of each file stays, and a copy of the file is kept beside it until the end;
+- the data folder and the demo's copy (see [Where the data lives](#where-the-data-lives)), with the size of each.
+
+If only a demo's copy is there, it asks one question, `y/N`, and `--yes` answers it. If the data folder holds a grid of your own, it says so, suggests `intendora export --out-dir "<a folder of yours>"` first (the `exports` folder inside the data folder goes with the rest), and wants you to type the word `remove`; `--yes` does not skip that. `--dry-run` prints what it found and changes nothing.
+
+It takes away only what Intendora made: it refuses a data folder that is your home folder, a root or not Intendora's, and a file in the data folder that is not Intendora's stays where it is.
+
+The last line it prints is the one thing it cannot do while it runs, drop the downloaded program, and it prints only the line for how you ran it: `uv cache clean intendora` after `uvx intendora`, `uv tool uninstall intendora` after the one-line install, `pipx uninstall intendora`, `python -m pip uninstall intendora`, or, from a clone, removing that folder. It leaves uv itself, uv's cache and the Python versions uv downloaded, a `.vscode/mcp.json` you pasted into a folder of yours, what your browser saved for the address 127.0.0.1, and anything of your own in an AI app's settings or in ngrok or Tailscale; it names each of these when it ends. If something still answers that it has no record of (a start from before this command existed), it keeps your folders and says how to stop it.
+
 ## Built with AI, and when
 
-Intendora was built with AI tools: Claude Code, with Claude models (mostly Sonnet and Opus) writing code and tests, and its author deciding what to build and reviewing the results. Commits made with them say so in their messages. The repository's first commit is dated 22 November 2026, inside the contest window that opened on 11 November 2026, and all the code here was written after it. Each release builds on the one before it, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each.
+Intendora was built with AI tools: Claude Code, with Claude models (mostly Sonnet and Opus) writing code and tests, and its author deciding what to build and reviewing the results. Work started on 22 November 2026, inside the contest window that opened on 11 November 2026, and all the code here was written after it. This public repository receives one commit per release, named after its version, so its history starts with Intendora 0.1.0 on 27 November 2026; the day-by-day history is kept in the author's private repository. Each release builds on the one before it, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each.
 
 **What it uses, in one place.**
 
 | | What Intendora uses |
 |---|---|
-| Data | Relate (`relate-db` 1.5.0), directory mode: the only place anything is kept |
+| Data | Relate (`relate-db` 1.6.0), directory mode: the only place anything is kept |
 | Relate features | Property graph with labels and typed links · Cypher queries · constraints that refuse a write that breaks a rule |
 | AI connector | FastMCP |
 | Page | Starlette and Uvicorn · Phosphor icons |
@@ -414,6 +429,7 @@ uv run intendora demo [--grid build|doug]          # a fresh copy of a demo grid
 uv run intendora demo --play                      # Doug's copy with the AI connector in a temporary folder: one line connects your AI; thrown away at Control-C
 uv run intendora start [--demo] [--port <n>] [--no-browser]   # everything: the store, the page and the AI connector (the default command)
 uv run intendora connect <app> | --list              # connect an AI app (a private key, shown once)
+uv run intendora remove [--dry-run] [--yes]        # take Intendora and everything it made off this computer; says what it found first and asks
 uv run intendora phones [--demo] [--sign-out <id> | --sign-out-all]   # the phones signed in to your grid, or sign them out
 uv run intendora tasks-check --adapter obsidian --path <folder>   # the tasks in a notes folder that point at an archived or missing goal
 uv run intendora check <file.json>                 # is the file valid? exit 0, or 2 with each problem's path and rule

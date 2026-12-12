@@ -2,7 +2,30 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-12
+
+Intendora 1.0.1 opens the demo on a finished grid with a replay of how it was built, adds a command that takes Intendora off a computer, fixes four places where two things were drawn on top of each other, and moves the database library to Relate 1.6.0.
+
+### Added
+- `intendora remove`: takes Intendora and everything it put on a computer away, for someone who only tried it. It says first what it found (the running Intendora, found through the notes it keeps of itself and never by name; the service; its own entry in the settings of Claude Code, Claude Desktop, Cursor and Gemini CLI; the data folder and the demo's copy, with sizes), asks one question (the word `remove` when a grid of your own is there), does it in an order that leaves nothing half running, says what it could not remove with the line that finishes it, and ends with the one line that drops the downloaded program. `--dry-run` changes nothing; `--yes` skips the question only for a demo's copy. `intendora demo --play` is stopped and its temporary copy and its Claude Code entry are taken away too. The data folder now carries a marker file (an installed demo writes it as well), and a running start or demo keeps a note of its process in a `running` folder.
+- `intendora demo` now opens straight on Doug's grid; the start page that offered the plan for building Intendora, Doug's grid or the questions is gone (`--grid build` still opens the plan). A line at the top says who Doug is and has two keys: "See how his AI built it", a replay of the turns of his first sitting stepped with Previous, Next and the arrow keys beside the grid they fill, and "Start your own", which shows `uvx intendora`.
+- Doug's grid, the demo's example, is now filled by a conversation: nine sittings between an invented Doug and an AI connected to Intendora, replayed step by step beside the grid they build, and a square's title uses all the room it has before it is cut.
+
+### Changed
+- `intendora demo` ends with one sentence that says where its copy stays and names `intendora remove` for the rest; `intendora demo --play` says its copy is deleted and names it too.
+- The README's picture of how Intendora uses Relate is one diagram you step through, drawn in Intendora's colours.
+- The database library is Relate 1.6.0 (was 1.5.0): faster graph matching, full-text search and store open, stricter checks in its query language, and no change to any word or screen a person sees. A store opened by 1.6.0 for the first time is rewritten once, by itself, in 1.6.0's format (every node, link, event and constraint stays; a backup and its restore check pass), and 1.5.0 cannot open it afterwards: going back means restoring the backup made before the move. The start-up check now names 1.6.0 and refuses 1.5.0 and every other version. A recorded decision: `docs/adr/0010-relate-1-6-0-is-another-one-way-door.md`.
+
+### Fixed
+- On a phone, the line "Tap a square to see what it is and why it is there" no longer shows over the keys of a sheet opened from Settings (Time zone, Drawings in the squares and the others): it stays under the sheet.
+- In the setup, on the question that shows the paths, the "Not yet known" key now comes after the last path instead of sticking to the bottom of the screen and printing over the paths.
+
+### For people who read the repository
+- Public commits carry GitHub's no-reply address, and the README says what the public history shows: one commit per release.
+- The Goal button on a square is built without inner HTML, so a square's name never passes through it.
+- The checks run on Python 3.13, 3.14 and 3.15; the publish workflow refuses a tag that is not on main, publishes only for x.y.z tags and attests the build's provenance; Dependabot watches the dependencies and the actions every week.
+- The code of conduct sends a conduct report through the private form first; CONTRIBUTING says what the workflow runs and what becomes of an accepted pull request.
+- The method guide's and the setup script's headers no longer name internal sources and decisions (the questions and rules are unchanged); the changelog's compare links, the Production/Stable classifier and a few small metadata slips are fixed.
 
 ## [1.0.0] - 2026-12-11
 
@@ -321,6 +344,19 @@ Intendora 1.0.0 is the first version meant to be read, tried and judged as a who
 - A server your AI app can connect to, so it can propose goals and steps and you confirm each one.
 - Installers for macOS, Linux and Windows.
 
+[1.0.1]: https://github.com/alexandrefed/intendora/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/alexandrefed/intendora/compare/v0.3.10...v1.0.0
+[0.3.10]: https://github.com/alexandrefed/intendora/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/alexandrefed/intendora/compare/v0.3.8...v0.3.9
+[0.3.8]: https://github.com/alexandrefed/intendora/compare/v0.3.7...v0.3.8
+[0.3.7]: https://github.com/alexandrefed/intendora/compare/v0.3.6...v0.3.7
+[0.3.6]: https://github.com/alexandrefed/intendora/compare/v0.3.5...v0.3.6
+[0.3.5]: https://github.com/alexandrefed/intendora/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/alexandrefed/intendora/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/alexandrefed/intendora/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/alexandrefed/intendora/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/alexandrefed/intendora/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/alexandrefed/intendora/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/alexandrefed/intendora/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/alexandrefed/intendora/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/alexandrefed/intendora/compare/v0.1.2...v0.2.0

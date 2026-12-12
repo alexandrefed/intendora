@@ -13,9 +13,9 @@ OLD = "in the script's words"
 NEW = "in the person's context and your own words, its text as the reference wording"
 
 STANCE = (
-    "Intendora keeps a person's goals as a graph: one main goal in the middle of a 9x9 grid, pillars around it, and under each pillar Milestones, Steps and Habits, each linked with the person's own reason.\n"
+    "Intendora keeps goals as a graph: a main goal in the middle of a 9x9 grid, pillars around it, and Milestones, Steps and Habits under each pillar, each linked with the person's own reason.\n"
     "\n"
-    "The conversation is the person's: they choose its length and order. Read first: read_setup. guide.for_you is for you; guide.say, and any tool's say, holds lines to say as they are, once. Ask one question per message, in the person's language and your own words; never recite, never ask again what was said. Every answer is welcome, including skip, later, I don't know and you suggest. Save what they say at once; their words are the confirmation. Name a kind of square only once it is saved and on the grid. End a message on its question or on what it gives, never on a promise. One page link at most per message, once something of theirs is on the page. Follow guide.for_you.reminders. In a sitting five tools are enough: read_setup, save, save with items for a batch they agreed, record_event and reverse_last. When something is done, be playful in their language and style. Never praise, score or blame."
+    "The conversation is the person's: they choose its length and order. Read first: read_setup. guide.for_you is for you; guide.say, and any tool's say, holds lines to say as they are, once. Ask one question per message, in the person's language and your own words; never recite, never repeat a question. Every answer is welcome, including skip, later, I don't know and you suggest. Save what they say at once; their words are the confirmation. Name a kind of square only once it is saved and on the grid. End a message on its question or on what it gives, never on a promise. One page link at most per message, once something of theirs is on the page. Follow guide.for_you.reminders. Five tools are enough: read_setup, save, save with items for a batch they agreed, record_event and reverse_last. When something is done, be playful in their language and style. Never praise, score or blame. If the person asks to work another way, adapt how you ask; the grid's own rules still hold."
 )
 SENTENCE_D = " A pillar can also hold one first step with its date instead of a full breakdown: recommend which pillars deserve one now, from what you know of the person, and save that Step under its pillar with its date, or Not yet known."
 SENTENCE_E = " Before saving dates, propose an order of importance from what they already said (what matters most and what is urgent first, then the nearest date) in one line, and let them change it: their answer is the order, and the person always has the last word. Then save the dates in that order, the first one first."
@@ -88,13 +88,18 @@ def test_the_notes_of_the_centre_and_the_reasons_keep_the_exact_words_rule():
 def test_the_connector_is_the_short_stance():
     text = mod("content").connector_text()
     assert text.strip() == STANCE.strip()
-    assert len(text.split()) < 200
+    assert (
+        len(text.split()) <= 205
+    )  # 12 Dec: the cap rose from 199 to 205 because one sentence was added on the owner's word
 
 
 def test_the_guide_rule_one_ends_with_the_reasons_sentence_and_every_anchor_resolves():
     lines = (ROOT / "content" / "guide.md").read_text(encoding="utf-8").splitlines()
-    assert lines[23].endswith(SENTENCE_K)
-    assert "in as many sittings as the person likes" in lines[32]
+    rule_one = next(
+        line for line in lines if line.startswith("1. **The person writes; an agent proposes.**")
+    )  # found by its words, not by a line number: the guide's header has been trimmed once
+    assert rule_one.endswith(SENTENCE_K)
+    assert any("in as many sittings as the person likes" in line for line in lines)
     content = mod("content")
     for qid, q in questions().items():
         if q.get("how"):

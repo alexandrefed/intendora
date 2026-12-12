@@ -186,7 +186,9 @@ def test_guard_doug_demo_day_keeps_its_first_square_and_no_reason(opened, doug):
     store = opened(doug, "doug")
     for day in (7, 9):
         states = day_of(store, datetime.datetime(2026, 12, day, 10, 0, tzinfo=ZoneInfo("UTC")))
-        assert next_of(states) == "laptop-shut-at-7"
+        assert (
+            next_of(states) == "archive-5-dead-projects"
+        )  # follows demo/doug-grid.json: the first open square of the demo grid on these days
         assert because_of(states) == {}, (
             "Doug's dated steps sit under a Milestone, not on a square: none of them is judged"
         )

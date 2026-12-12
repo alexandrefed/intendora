@@ -34,6 +34,7 @@ def _fields(body, allowed):
             "a_command_needs_an_idempotency_key",
             "Send an idempotency_key: a new one for each command, the same one when you retry it.",
             "idempotency_key",
+            "Send the call again with `idempotency_key` set to a new string; reuse it only when you retry this same change.",
         )
     return key
 
@@ -55,7 +56,12 @@ def _required_text(body, name):
 def _node(tx, node_id):
     rows = tx.query(q.NODE_BY_ID, {"id": node_id})
     if not rows:
-        raise NotFound("no_such_node", f"There is no node '{node_id}'.", "node_id")
+        raise NotFound(
+            "no_such_node",
+            f"There is no node '{node_id}'.",
+            "node_id",
+            "Call `read_grid` to find the id of the square, then send the call again with it.",
+        )
     typ = next((t for t in m.NODE_TYPES if t in rows[0]["labels"]), None)
     return typ, rows[0]["props"]
 
@@ -92,11 +98,17 @@ def _record_command(body):
             "a_kind_is_done_skipped_planned_today_or_extra",
             "Record a Done, a skip, a plan for today or an extra.",
             "kind",
+            "Send `kind` as one of: done, skipped, planned_today, extra, not_today.",
         )
     node_id = _required_text(body, "node_id")
     slot, note, evidence = _text(body, "time_slot"), _text(body, "note"), _text(body, "evidence")
     if slot is not None and kind not in ("done", "skipped"):
-        raise Invalid("a_time_slot_goes_with_done_or_skipped", "A time slot is for a Done or a skip.", "time_slot")
+        raise Invalid(
+            "a_time_slot_goes_with_done_or_skipped",
+            "A time slot is for a Done or a skip.",
+            "time_slot",
+            "Leave `time_slot` out, or send kind `done` or `skipped`.",
+        )
     command = {"node_id": node_id, "kind": kind, "time_slot": slot, "done_yesterday": late}
     return key, command, note, evidence
 
@@ -104,12 +116,18 @@ def _record_command(body):
 def _yesterday_view(tx, ctx, kind):
     """For a Done yesterday: the day the rules look at and that day's targets; refuse what cannot be recorded for it."""
     if kind != "done":
-        raise Invalid("done_yesterday_is_only_for_done", "Only a Done can be recorded for yesterday.", "kind")
+        raise Invalid(
+            "done_yesterday_is_only_for_done",
+            "Only a Done can be recorded for yesterday.",
+            "kind",
+            "Leave `done_yesterday` out, or send kind `done`.",
+        )
     if (ctx.via or "").startswith("ai:"):
         raise Refused(
             "nothing_is_recorded_for_an_earlier_day_through_an_ai",
             "Nothing is recorded for an earlier day through an AI. Use the app or the command line.",
             "done_yesterday",
+            "Do not retry: tell the person to record it for yesterday in Intendora.",
         )
     from intendora.ops import day as day_mod
 
@@ -125,6 +143,7 @@ def _eventful_node(tx, node_id):
             "events_are_for_quests_steps_and_habits",
             "Only a Quest, a Step, a Habit or a Milestone takes Done, skip, plan for today or extra.",
             "node_id",
+            "Send the id of a Quest, Step, Habit or Milestone as `node_id`; `read_grid` shows the squares and their ids.",
         )
     if props.get("archived_at") is not None:
         raise _parked()
@@ -149,6 +168,9 @@ def _check_step_in_order(kind, state, explicit_step):
             "a_quest_takes_its_steps_in_order",
             "Take this Quest's Steps in order: finish the first open Step first.",
             "node_id",
+            f"Send the Done for the Quest's first open Step, {state['next_step']['node_id']}."
+            if state.get("next_step")
+            else "Read the Quest with `read_node` and send the Done for its first open Step.",
         )
 
 
@@ -161,29 +183,42 @@ def _check_milestone(typ, kind, state):
             "a_milestone_takes_a_done_through_its_next_step",
             "A Milestone takes a Done, which counts its next Step.",
             "kind",
+            "Send kind `done` (or `not_today`) for this Milestone.",
         )
     if kind == "done" and state["next_step"] is None:
         raise Refused(
             "a_milestone_has_no_step_left",
             "Every Step of this Milestone is already resolved: confirm it reached.",
             "node_id",
+            "Tell the person every Step is resolved: they confirm the Milestone reached in Intendora.",
         )
 
 
 def _check_slot(typ, kind, slot, state):
     if typ == "Habit" and kind == "skipped" and slot is None:
         raise Invalid(
-            "a_habit_skips_a_time_slot", "A Habit is skipped one time slot at a time. Name the slot.", "time_slot"
+            "a_habit_skips_a_time_slot",
+            "A Habit is skipped one time slot at a time. Name the slot.",
+            "time_slot",
+            f"Send `time_slot` as one of: {', '.join(s['name'] for s in state['time_slots'])}.",
         )
     if slot is not None and slot not in [s["name"] for s in state["time_slots"]]:
         raise Refused(
             "that_time_slot_is_not_scheduled_today",
             f"'{slot}' is not one of this square's time slots today.",
             "time_slot",
+            f"Send `time_slot` as one of: {', '.join(s['name'] for s in state['time_slots'])}.",
         )
 
 
-def _check_target(kind, late, state):
+RESTING_FIX = (
+    "To plan it for today, call record_event with this node_id and kind `planned_today`, then send the Done again. "
+    "To do it anyway, call record_event with this node_id and kind `extra` instead of the Done."
+)
+RESTING_MILESTONE_FIX = "An AI call cannot plan a Milestone for today or record an extra on it. Tell the person it is resting today and leave it."
+
+
+def _check_target(kind, late, state, typ=None):
     if late and state["target"] == 0:
         raise Refused(
             "done_yesterday_needs_a_target_yesterday",
@@ -192,7 +227,12 @@ def _check_target(kind, late, state):
         )
     if kind == "planned_today":
         if state["target"] > 0:
-            raise Refused("it_is_already_planned_today", "This square is already planned for today.", "kind")
+            raise Refused(
+                "it_is_already_planned_today",
+                "This square is already planned for today.",
+                "kind",
+                "Nothing to send: it is planned. Send kind `done` when it is done.",
+            )
     elif kind == "not_today" and state.get("not_today"):
         raise Refused("it_is_already_off_today", "This square is already off today.", "kind")
     elif kind in ("done", "skipped") and state["target"] == 0:
@@ -200,6 +240,7 @@ def _check_target(kind, late, state):
             "a_resting_square_needs_plan_for_today_or_do_it_anyway",
             "This square is resting today. Plan it for today, or do it anyway.",
             "kind",
+            RESTING_MILESTONE_FIX if typ == "Milestone" else RESTING_FIX,
         )
 
 
@@ -207,7 +248,12 @@ def _landing_node(tx, typ, kind, state, rules_id):
     """The node the event is written on: a Done sent for a Quest lands on its next Step."""
     on = rules_id
     if typ == "Step" and kind == "done" and state["done_today"] >= 1:
-        raise Refused("a_step_is_done_once", "This Step is already done. Undo the last Done to change it.", "node_id")
+        raise Refused(
+            "a_step_is_done_once",
+            "This Step is already done. Undo the last Done to change it.",
+            "node_id",
+            "Nothing more to send: it is done. To change it, call `reverse_last` if that Done was yours, or ask the person to undo it in History.",
+        )
     if typ in ("Quest", "Milestone") and kind in ("done", "skipped"):
         if state["next_step"] is None:
             raise Refused("a_quest_has_no_step_left", "Every Step of this Quest is already resolved.", "node_id")
@@ -221,6 +267,7 @@ def _landing_node(tx, typ, kind, state, rules_id):
             "this_step_already_has_work_waiting_for_acknowledgement",
             "An agent's Done on this Step is waiting for your harvest. Harvest or reopen it first.",
             "node_id",
+            "Leave it: the person harvests or reopens it in Intendora, then it takes another Done.",
         )
     return on
 
@@ -256,7 +303,7 @@ def record_event(store, body, *, actor, via, now=None, connection=None, centre=N
         if state["state"] == "parked":
             raise _parked()
         _check_slot(typ, kind, slot, state)
-        _check_target(kind, late, state)
+        _check_target(kind, late, state, typ)
         on = _landing_node(tx, typ, kind, state, rules_id)
         earned = _reward_earned(tx, ctx, before, rules_id, kind, late)
         event = events.append_event(

@@ -347,10 +347,12 @@ def _claude_code_line(url, token, scoped=False):
     return f'claude mcp add --transport http{scope} intendora {url}/mcp --header "Authorization: Bearer {token}"'
 
 
-def _claude(exe, *args):
+def _claude(exe, *args, cwd=None):
     """Run `claude <args>` as an argument list (no shell, no terminal input: Claude Code fails on a tty as stdin); (exit code, first line of stderr)."""
     try:
-        done = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        done = subprocess.run(
+            [exe, *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60, cwd=cwd
+        )
     except (OSError, subprocess.TimeoutExpired) as e:
         return 1, str(e)
     first = done.stderr.strip().splitlines()

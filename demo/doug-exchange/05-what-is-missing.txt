@@ -1,0 +1,43 @@
+two days later (16 Dec): Finish first
+
+## 180 me
+Finish first looks thinnest, only three things. Help me figure out what's missing there. One question at a time.
+
+## 181 ai
+You have three things there: clear out the five dead projects, park new ideas in one note, and start nothing new until 10 people pay. All three keep other projects out of the way, but none of them helps you finish this one. That may be the gap.
+
+Think of the dead project that got closest to done: **what was still left to do when you stopped?**
+
+## 182 me
+Closest one needed a way to pay and a page to explain it. I started redoing the login instead.
+
+## 183 ai
+That's a useful answer, and I've saved it in your notes in your words. The payment and the page already have their own squares this time. What I don't see in Finish first is anything for the moment you start redoing something that already works, like that login.
+
+**When you next catch yourself doing that, what do you want to do instead?** A rough answer is fine, and so is "you suggest".
+
+## 184 me
+Write it in the ideas note and go back to the thing that's not done. Like ship it ugly.
+
+## 185 ai
+I've added that to Finish first as your plan: **when you catch yourself redoing something instead of finishing what's not done, you write it in the ideas note and go back to the unfinished thing.** Ship it ugly.
+
+That plan needs the note to exist, and "One note for new ideas" has no date yet. **Which day will you set it up?** Tonight counts if it's a two-minute job.
+
+## 186 me
+Tonight, on my phone. Two minutes.
+
+## 187 ai
+Done: **One note for new ideas** is dated tonight. Tell me when it's on your phone and I'll mark it.
+
+Finish first now has the cleanup, the note, the no-new-project rule, and a plan for when you drift back to something like the login.
+
+One loose end: "No new project till 10 pay" has no date. **Should it run to March 31, the same date as your 10 paying users?**
+
+## 188 me
+Yeah, March 31.
+
+## 189 ai
+Dated: **No new project till 10 pay** now runs to March 31, 2027, the same day as your 10 paying users.
+
+Finish first has its gap filled. The next login rewrite can wait in the ideas note while the unfinished thing ships, ugly and proud. Tonight's two minutes: make that note on your phone, then tell me and I'll tick it off.

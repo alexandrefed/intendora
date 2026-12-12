@@ -15,6 +15,10 @@ jobs:
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13", "3.14", "3.15"] # the lowest the package supports, the one between, and the newest
     env:
       INTENDORA_TAILSCALE_APP_BINARY: /nonexistent/tailscale
       PYTHONPATH: tests/service:tests/browser:tests
@@ -22,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.15" # the newest CPython every group (runtime, dev, browser) has wheels for; the floor, 3.13, is what the maintainers' machines run
+          python-version: ${{ matrix.python-version }}
       - name: Lint (the repository's pinned ruff, and Biome for the page)
         run: |
           uv run ruff check .

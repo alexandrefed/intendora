@@ -1,0 +1,47 @@
+two days later (10 Dec): One clear page and Small codebase
+
+## 63 me
+Same thing tonight for One clear page and Small codebase on my Intendora grid. Everything I actually have for each, not just a first step. Page first.
+
+## 64 ai
+Tonight is One clear page, then Small codebase: about 15 minutes, with about two sittings left after this for the full picture. Neither has any steps yet. For the page, you've given me its finish line: "A page says what it does and what it costs, and someone clicked buy from it."
+
+**What do you have for that page?** Dump it all in any order: things to do, dates, anything you'll keep repeating, what's already done, and maybes. A rough list or pasted notes are fine, and I'll sort them into squares.
+
+## 65 me
+One line saying what it does. The price, one number. A buy button on the checkout link. A screenshot from my spare phone. Have Sam read it and tell me what he thinks it does. Page up by Dec 31, maybe. That's it.
+
+## 66 ai
+Page is in, under One clear page:
+
+- **Steps:** Write what it does, one line · Put one price on it · Add the buy button · Screenshot from spare phone · Sam says what it does
+- **Milestone:** Page is up, Dec 31. You said "maybe", so tell me if it should move.
+
+The steps have no dates yet. You can see them here: https://doug-doug-full-asked.walk-intendora.example/#open=one-clear-page
+
+**Now Small codebase: what do you have for it?** Same deal, dump it all: things to do, rules you want to keep, anything you repeat.
+saved: step | write-what-it-does | Write what it does, one line | 1 | one-clear-page | 
+saved: step | put-one-price-on | Put one price on it | 2 | one-clear-page | 
+saved: step | add-the-buy-button | Add the buy button | 3 | one-clear-page | 
+saved: step | screenshot-from-spare-phone | Screenshot from spare phone | 4 | one-clear-page | 
+saved: step | sam-says-what-it | Sam says what it does | 5 | one-clear-page | 
+saved: milestone | page-is-up | Page is up | 6 | one-clear-page | 
+
+## 67 me
+Write a not-until-10-paying list. Delete the half-built settings page. Use the payment site's stuff, don't write my own billing. Rule: no new libraries before March. That's all I've got.
+
+## 68 ai
+Small codebase is in too:
+
+- **Steps:** Write a not-until-10 list · Delete the settings page · Use payment site's billing
+- **Milestone:** No new libraries till March, dated Mar 1
+
+I made the library rule a dated milestone, so you don't have a box to tick every day. I put the billing one under Small codebase, not Billing, support, because you listed it here.
+
+Both pages now hold everything you listed: https://doug-doug-full-asked.walk-intendora.example/#open=small-codebase
+
+The new steps have no dates, and I didn't fill in any reasons for you. We can do either another time.
+saved: step | write-a-not-until | Write a not-until-10 list | 1 | small-codebase | 
+saved: step | delete-the-settings-page | Delete the settings page | 2 | small-codebase | 
+saved: step | use-payment-site-s | Use payment site's billing | 3 | small-codebase | 
+saved: milestone | no-new-libraries-till | No new libraries till March | 4 | small-codebase |

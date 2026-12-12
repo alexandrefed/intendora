@@ -1,31 +1,17 @@
-"""The judge chooses how to start: the demo entry screen, served by the demo command only (story 6.1, step 8a, second slice).
+"""The demo opens straight on Doug's grid: no chooser, the old address, and the replay's turns (day/demo-path).
 
-Interface fixed by these checks (derived from the story and the 8a1 command; written by the tester, the builder never edits tests/):
-
-  How the entry is reached
-    * `intendora demo` with NO `--grid` serves the build copy as before (the `Page:` line and `/` are unchanged), prints one more
-      address `http://127.0.0.1:<port>/demo`, and, unless `--no-browser`, opens THAT address in the browser: the entry first.
-    * `intendora demo --grid build|doug` is the command line making the choice: the browser opens `/` (never `/demo`).
-    * In every demo run, `GET /demo` answers the entry screen (200 text/html, no inline script, no outside address).
-    * Choosing is `POST /demo/choose` with a form body `grid=build` or `grid=doug` and an allowed `Origin`: the served copy
-      becomes a fresh, date-moved copy of that grid (the same `make_copy` as the command line) and the answer is 303 to `/`.
-      Any other `grid` value is refused with a 4xx and changes nothing; a GET of `/demo/choose` changes nothing; a POST that names
-      no door (no Origin) is refused 403.
-    * The normal service (`create_app` without demo mode, `intendora start`) never serves `/demo` or `/demo/choose`: 404.
-  The route module is a sibling in `intendora.web.routes` (any file name) whose ROUTES hold `/demo`; it declares PHONE_ROUTES and
-  PHONE_OPERATIONS (each a list, tuple, set or dict; empty is allowed).
-  Wording (story 6.1 and the requirement UX-DR26, as the app-face mock-up shows it): `Choose how to start`, `Blank start`,
-  `Open this demo`, `Demo data`, `Building Intendora` before `Doug’s grid` (typographic apostrophe).
+* `intendora demo` with no `--grid` serves Doug's grid; `--grid build` still serves the plan for building Intendora.
+* `GET /demo` answers 303 to `/` (older links and printed addresses keep working); `POST /demo/choose` no longer exists.
+* `GET /demo/replay.json` answers `demo/doug-replay.json`, valid, with the replay's steps; the normal service answers 404 to both.
+* The browser opens the page `/` (never `/demo`), and nothing printed says `Choose how to start`.
 """
 
-import hashlib
 import importlib
 import json
 import pathlib
 import pkgutil
-import re
-import stat
-import time
+import subprocess
+import sys
 
 import httpx2 as httpx
 import pytest
@@ -35,24 +21,7 @@ from conftest import mod
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 DEMO = ROOT / "demo"
-CENTRE = {"build": "g-released", "doug": "ship-my-estimate-checker"}
-APP_FACE = {  # app-face.html, view "Demo entry": the words of the three choices
-    "heading": "Choose how to start",
-    "blank": "Try the questions",
-    "build": "Building Intendora",
-    "doug": "Doug’s grid",
-    "act": "Open this demo",
-    "tag": "Demo data",
-}
-
-
-def tree_hash(folder):
-    h = hashlib.sha256()
-    for p in sorted(pathlib.Path(folder).rglob("*")):
-        if p.is_file():
-            h.update(str(p.relative_to(folder)).encode())
-            h.update(p.read_bytes())
-    return h.hexdigest()
+REPLAY = ROOT / "demo" / "doug-replay.json"
 
 
 @pytest.fixture
@@ -78,13 +47,6 @@ def centre_of(port):
     return next(c["node_id"] for c in day["cells"] if c["cell"] == "5-5")
 
 
-def choose(port, grid, origin=True):
-    headers = {"Origin": f"http://127.0.0.1:{port}"} if origin else {}
-    return httpx.post(
-        f"http://127.0.0.1:{port}/demo/choose", data={"grid": grid}, headers=headers, follow_redirects=False, timeout=20
-    )
-
-
 def entry_module():
     package = importlib.import_module("intendora.web.routes")
     for info in pkgutil.iter_modules(package.__path__):
@@ -96,19 +58,18 @@ def entry_module():
     return None
 
 
-# ---------------------------------------------------------------- the module and the normal service
-def test_a_route_module_serves_the_demo_entry_and_declares_both_phone_names():
+def test_a_route_module_serves_the_old_address_and_the_replay_and_declares_both_phone_names():
     module = entry_module()
     assert module is not None, "no module of intendora.web.routes has a ROUTES entry for /demo"
+    assert {r.path for r in module.ROUTES} == {"/demo", "/demo/replay.json"}  # the chooser's POST route is gone
     for name in ("PHONE_ROUTES", "PHONE_OPERATIONS"):
-        assert hasattr(module, name), name
         assert isinstance(getattr(module, name), (list, tuple, set, frozenset, dict)), name
     routes = importlib.import_module("intendora.web.routes")
-    gathered, operations, _ = routes.gather()  # must-allow: it gathers beside every sibling with no clash
+    gathered, operations, _ = routes.gather()
     assert isinstance(gathered, list) and isinstance(operations, dict)
 
 
-def test_the_normal_service_never_serves_the_entry(tmp_path):
+def test_the_normal_service_never_serves_either_address(tmp_path):
     from starlette.testclient import TestClient
 
     store = mod("store").open_store(str(tmp_path / "store"))
@@ -117,133 +78,84 @@ def test_the_normal_service_never_serves_the_entry(tmp_path):
         app = mod("web.app").create_app(store, allowed_origins=[origin])
         with TestClient(app, base_url=origin) as client:
             assert client.get("/demo").status_code == 404
-            assert client.post("/demo/choose", data={"grid": "build"}, headers={"Origin": origin}).status_code == 404
+            assert client.get("/demo/replay.json").status_code == 404
             assert client.get("/app").status_code == 200  # must-allow: the same service still serves its own pages
     finally:
         store.close()
 
 
-# ---------------------------------------------------------------- the entry in a running demo
-@pytest.mark.parametrize("args", [(), ("--grid", "doug")])
-def test_a_demo_run_serves_the_entry_screen_with_the_story_wording(started, tmp_path, args):
+def as_list(x):
+    return x if isinstance(x, list) else [x] if x else []
+
+
+def test_the_replay_is_what_the_build_makes_from_the_exchange():
+    """One test for every line: demo/doug-replay.json is rebuilt from demo/doug-exchange/ and must be identical, so a hand edit, or a line that is not in the exchange, cannot exist. The build itself refuses talk that does not alternate."""
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "build_doug_replay.py"), "--check"], capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+
+
+def test_every_square_the_replay_names_is_in_the_grid_it_ends_on():
+    grid = json.loads((DEMO / "doug-grid.json").read_text("utf-8"))
+    if len(grid["nodes"]) < 40:
+        pytest.skip("the grid is still the short one: run this against the full grid (day/doug-full-grid)")
+    nodes = {n["id"]: n for n in grid["nodes"]}
+    parent = {link["from"]: link["to"] for link in grid["links"] if link["type"] == "SUPPORTS"}
+    kind_of = {"goal": "Goal", "pillar": "Goal", "milestone": "Milestone", "step": "Step", "habit": "Habit"}
+    problems = []
+    sittings = json.loads(REPLAY.read_text("utf-8"))["sittings"]
+    assert not any("own_squares" in t for t in sittings), "no sitting is exempt from the grid"
+    real = [s for t in sittings for s in t["steps"]]
+    for s in real:
+        for x in as_list(s.get("saved")) + (s.get("already") or []):
+            if x["kind"] == "done" or x.get("gone"):
+                continue  # a done is an event, and a square the replay takes away is not in the finished grid
+            n = nodes.get(x["id"])
+            if n is None:
+                problems.append(f"{x['id']} is not in the grid")
+                continue
+            if n["type"] != kind_of[x["kind"]]:
+                problems.append(f"{x['id']} is a {x['kind']} in the replay and a {n['type']} in the grid")
+            if x.get("parent") and parent.get(x["id"]) != x["parent"]:
+                problems.append(f"{x['id']} sits under {parent.get(x['id'])} in the grid, not {x['parent']}")
+            names = {n["title"], n.get("title_original"), *(s.get("titles") or {}).values()}
+            if x["title"] not in names:
+                problems.append(f"{x['id']} is called {x['title']!r} in the replay and {n['title']!r} in the grid")
+    assert problems == []
+
+
+@pytest.mark.parametrize("args,grid", [((), "doug"), (("--grid", "doug"), "doug"), (("--grid", "build"), "build")])
+def test_a_demo_run_opens_on_the_grid_it_names_with_no_chooser(started, tmp_path, args, grid):
     r = started(demo(tmp_path, "--no-browser", *args))
     port = r.wait_for_page()
-    got = httpx.get(f"http://127.0.0.1:{port}/demo", timeout=10)
-    assert got.status_code == 200 and got.headers["content-type"].startswith("text/html")
-    text = got.text
-    for key in ("heading", "blank", "build", "doug"):
-        assert APP_FACE[key] in text, key
-    assert text.count(APP_FACE["act"]) == 2, "each of the two demos offers Open this demo, the blank start does not"
-    assert text.count(APP_FACE["tag"]) == 2, "each of the two demos is marked Demo data, the blank start is not"
-    assert text.index(APP_FACE["build"]) < text.index(APP_FACE["doug"]), "the build grid comes first"
-    scripts = re.findall(r"<script\b([^>]*)>", text)
-    assert all("src=" in s or "application/json" in s for s in scripts), "the CSP forbids an inline script"
-    assert "<style" not in text.lower()
-    assert not re.search(
-        r"https?://(?!www\.w3\.org/)", re.sub(r"<script[^>]*application/json[^>]*>.*?</script>", "", text, flags=re.S)
-    )
-    assert r.interrupt() == 0
+    base = f"http://127.0.0.1:{port}"
+    assert centre_of(port) == {"build": "g-released", "doug": "ship-my-estimate-checker"}[grid]
+    old = httpx.get(f"{base}/demo", follow_redirects=False)
+    assert old.status_code == 303 and old.headers["location"] == "/"
+    assert httpx.post(f"{base}/demo/choose", data={"grid": "build"}, headers={"Origin": base}).status_code in (404, 405)
+    replay = httpx.get(f"{base}/demo/replay.json")
+    assert replay.status_code == 200 and replay.json()["sittings"]
+    assert "Choose how to start" not in r.text and f"{base}/demo" not in r.text
 
 
-def test_without_a_grid_the_entry_address_is_printed_and_the_page_line_is_unchanged(started, tmp_path):
-    r = started(demo(tmp_path, "--no-browser"))
+def test_the_browser_is_sent_to_the_page_and_never_the_old_address(started, tmp_path):
+    record = tmp_path / "opened.txt"
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    for name in ("open", "xdg-open"):
+        f = shim / name
+        f.write_text(f'#!/bin/sh\necho "$@" >> {record}\n')
+        f.chmod(0o755)
+    import os
+
+    r = started(demo(tmp_path, BROWSER=str(shim / "open"), PATH=f"{shim}:{os.environ['PATH']}"))
     port = r.wait_for_page()
-    assert f"http://127.0.0.1:{port}/demo" in r.text
-    assert re.search(rf"http://127\.0\.0\.1:{port}/(?=\s|$)", r.text), "the Page: line keeps its address"
-    assert centre_of(port) == CENTRE["build"], "must-allow: with no choice made the build copy is what is served"
-    r.interrupt()
+    for _ in range(80):
+        if record.exists() and record.read_text().strip():
+            break
+        import time
 
-
-def recorder(tmp_path):
-    """A browser command that records the address it is given in `opened.txt` instead of opening anything."""
-    log = tmp_path / "opened.txt"
-    script = tmp_path / "record-open.sh"
-    script.write_text(f'#!/bin/sh\necho "$1" >> "{log}"\n')
-    script.chmod(script.stat().st_mode | stat.S_IXUSR)
-    return log, f"{script} %s"
-
-
-def wait_for(path, seconds=8):
-    end = time.time() + seconds
-    while time.time() < end:
-        if path.exists() and path.read_text().strip():
-            return path.read_text().split()
         time.sleep(0.1)
-    return []
-
-
-def test_without_a_grid_the_browser_opens_the_entry(started, tmp_path):
-    log, browser = recorder(tmp_path)
-    r = started(demo(tmp_path, BROWSER=browser))
-    port = r.wait_for_page()
-    assert wait_for(log) == [f"http://127.0.0.1:{port}/demo"]
-    r.interrupt()
-
-
-def test_with_a_grid_the_command_line_has_chosen_and_the_browser_skips_the_entry(started, tmp_path):
-    log, browser = recorder(tmp_path)
-    r = started(demo(tmp_path, "--grid", "doug", BROWSER=browser))
-    port = r.wait_for_page()
-    assert wait_for(log) == [f"http://127.0.0.1:{port}/"]
-    assert (
-        httpx.get(f"http://127.0.0.1:{port}/demo", timeout=10).status_code == 200
-    )  # must-allow: the entry is still there
-    assert centre_of(port) == CENTRE["doug"]
-    r.interrupt()
-
-
-# ---------------------------------------------------------------- choosing
-def test_choosing_switches_the_served_copy_and_leaves_the_committed_stores_untouched(started, tmp_path):
-    before = {g: tree_hash(DEMO / f"store-{g}") for g in CENTRE}
-    r = started(demo(tmp_path, "--no-browser"))
-    port = r.wait_for_page()
-    assert centre_of(port) == CENTRE["build"]
-    for grid in ("doug", "build", "doug"):
-        got = choose(port, grid)
-        assert got.status_code == 303 and got.headers["location"] == "/", (
-            grid,
-            got.status_code,
-            got.headers,
-        )
-        assert centre_of(port) == CENTRE[grid], grid
-        shell = httpx.get(f"http://127.0.0.1:{port}/app", timeout=10).text
-        assert f'data-node="{CENTRE[grid]}"' in shell or CENTRE[grid] in shell
-    assert r.interrupt() == 0
-    assert {g: tree_hash(DEMO / f"store-{g}") for g in CENTRE} == before
-
-
-def test_a_wrong_grid_a_get_and_a_post_with_no_door_change_nothing(started, tmp_path):
-    r = started(demo(tmp_path, "--no-browser"))
-    port = r.wait_for_page()
-    for bad in ("nope", "", "../store-doug", "doug;build"):
-        assert choose(port, bad).status_code in (400, 422), bad  # refused by name, not merely not found
-    got = httpx.get(f"http://127.0.0.1:{port}/demo/choose", params={"grid": "doug"}, follow_redirects=False, timeout=10)
-    assert got.status_code in (404, 405)
-    assert choose(port, "doug", origin=False).status_code == 403
-    foreign = httpx.post(
-        f"http://127.0.0.1:{port}/demo/choose",
-        data={"grid": "doug"},
-        headers={"Origin": "http://evil.example"},
-        follow_redirects=False,
-    )
-    assert foreign.status_code == 403
-    assert centre_of(port) == CENTRE["build"], "nothing a refused request sent reached the served copy"
-    assert choose(port, "doug").status_code == 303  # must-allow: the same door opens for the real request
-    assert centre_of(port) == CENTRE["doug"]
-    r.interrupt()
-
-
-def test_a_choice_serves_a_fresh_copy_whose_anchor_is_today(started, tmp_path):
-    r = started(demo(tmp_path, "--no-browser", INTENDORA_TODAY="2030-03-15"))
-    port = r.wait_for_page()
-    assert choose(port, "doug").status_code == 303
-    r.interrupt()
-    store = mod("store").open_store(str(tmp_path / "var" / "demo-store"), read_only=True)
-    try:
-        anchor = store.query("MATCH (m:Meta {key: 'schema'}) RETURN m.demo_anchor_day AS a")[0]["a"]
-        ids = {row["i"] for row in store.query("MATCH (n:Node) RETURN n.id AS i")}
-    finally:
-        store.close()
-    assert str(anchor) == "2030-03-15"
-    doug = {n["id"] for n in json.loads((DEMO / "doug-grid.json").read_text("utf-8"))["nodes"]}
-    assert ids == doug, "the copy on disk is the chosen grid"
+    opened = record.read_text() if record.exists() else ""
+    assert f"127.0.0.1:{port}" in opened and "/demo" not in opened, opened

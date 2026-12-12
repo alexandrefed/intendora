@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 tmp/
 var/
-# a cypherlite store's lock and writer marks are made at run time, never kept
-.cypherlite.lock
-.cypherlite.writer
+# a store's lock and writer marks are made at run time, never kept (the committed demo stores keep their lock files)
+.relate.lock
+.relate.writer
+!/demo/**/.relate.lock

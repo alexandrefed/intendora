@@ -2,7 +2,7 @@
 
 Names the tests expect the builder to implement (also listed in the tester's report):
 
-    intendora.model.RELATE_DB_VERSION == "1.5.0"
+    intendora.model.RELATE_DB_VERSION == "1.6.0"
     intendora.entry.run()                      the console entry point; checks `importlib.metadata.version("relate-db")` FIRST,
                                                then `from intendora import cli` and `cli.run()` (so `cli.main` is what runs)
     pyproject.toml [project.scripts] intendora = "intendora.entry:run"   (and the installed script, after `uv sync`)
@@ -39,11 +39,11 @@ from conftest import ROOT, mod
 
 LABEL = "before-migration-1-to-7"
 NEWER = "This store was made by a newer Intendora. Update the app."
-NOT_INSTALLED = "relate_db_1_5_0_is_needed: relate-db 1.5.0 is needed and is not installed. Run uv sync."
+NOT_INSTALLED = "relate_db_1_6_0_is_needed: relate-db 1.6.0 is needed and is not installed. Run uv sync."
 
 
 def other_version(v):
-    return f"relate_db_1_5_0_is_needed: relate-db 1.5.0 is needed; this environment has {v}. Run uv sync."
+    return f"relate_db_1_6_0_is_needed: relate-db 1.6.0 is needed; this environment has {v}. Run uv sync."
 
 
 def meta_version(path, read_only=False):
@@ -378,9 +378,9 @@ def run_entry(entry, capsys):
 
 
 def test_the_model_names_the_library_version_it_is_built_for():
-    assert mod("model").RELATE_DB_VERSION == "1.5.0"
+    assert mod("model").RELATE_DB_VERSION == "1.6.0"
     pinned = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]
-    assert "relate-db==1.5.0" in pinned
+    assert "relate-db==1.6.0" in pinned
     assert (
         importlib.metadata.version("relate-db") == mod("model").RELATE_DB_VERSION
     )  # this environment is the right one
@@ -400,20 +400,20 @@ def test_a_missing_library_is_said_plainly_and_cli_is_not_imported(capsys):
     assert seen["calls"], "the library's version was never read"
 
 
-@pytest.mark.parametrize("found", ["1.3.0", "1.4.0", "1.5.1", "2.0.0"])
+@pytest.mark.parametrize("found", ["1.3.0", "1.5.0", "1.5.1", "1.6.1", "2.0.0"])
 def test_another_version_is_refused_and_both_versions_are_named(capsys, found):
     with entry_with(found) as (entry, _):
         code, text = run_entry(entry, capsys)
     assert code == 2 and other_version(found) in text, (code, text)
-    assert "1.5.0" in text and found in text
+    assert "1.6.0" in text and found in text
 
 
 def test_the_right_version_goes_on_to_the_command_line(capsys, monkeypatch):  # the twin of the refusals
     called = []
-    with entry_with("1.5.0", poison_cli=False) as (entry, seen):
+    with entry_with("1.6.0", poison_cli=False) as (entry, seen):
         monkeypatch.setattr(mod("cli"), "main", lambda argv=None: called.append(argv) or 0)
         code, text = run_entry(entry, capsys)
-    assert code == 0 and len(called) == 1 and "relate_db_1_5_0_is_needed" not in text
+    assert code == 0 and len(called) == 1 and "relate_db_1_6_0_is_needed" not in text
     assert seen["calls"]  # it did read the library's version
 
 

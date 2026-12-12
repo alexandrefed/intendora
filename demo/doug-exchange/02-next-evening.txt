@@ -1,0 +1,92 @@
+the next evening (8 Dec): everything he has for Sane hours and Talk to users
+
+## 12 me
+Tonight I want to fill in Sane hours and Talk to users on my Intendora grid. The book says each gets up to eight things, one-offs, dated milestones, repeats. I want everything I actually have in there, not just a first step. Start with Sane hours.
+
+## 13 ai
+Sane hours first, then Talk to users, in about 20 minutes. Each block has eight squares. Sane hours has one filled, **Laptop shut at 7 pm**, so seven are free. Talk to users is empty.
+
+This is how the three kinds differ:
+
+- A milestone is a finish line someone else could check, with a date: "the first chapter is with an editor by 15 January", not "work on the book".
+- A step is one thing you do once, in a few minutes.
+- A Habit is something you repeat, on the days you choose.
+
+One thing about me: I can drift into solving your problems instead of finishing your plan. If I do, I will keep your problem for later and come back to where we are; you can also say 'refocus' or ask 'what is next'.
+
+**What do you have for Sane hours besides the 7 pm shutdown?** Include everything you already do, mean to do or need to set up, such as anything about your evenings, weekends or sleep. A messy list is fine, with any dates or days you know. I'll sort it into the three kinds and save it in your words. If there are more than seven, we'll choose which ones get squares and keep the rest as notes.
+
+## 14 me
+Ok, messy. Set a 6:45 alarm on my phone so 7 doesn't sneak up. Write one line on where I stopped before I shut it, weekdays. No laptop Saturdays, my wife's asked for a real weekend. Morning walk, weekdays. Wedding Jan 9, laptop stays home that whole weekend. That's what I've got.
+
+## 15 ai
+All five are in, so [Sane hours](https://doug-doug-full-asked.walk-intendora.example/#open=sane-hours) now has six of its eight squares filled:
+
+- **Step:** Set 6:45 alarm
+- **Habits, weekdays:** Note where I stopped, Morning walk
+- **Habit, Saturdays:** No laptop Saturdays
+- **Milestone:** Laptop-free wedding weekend, dated Sunday 10 January, the end of that weekend
+
+The alarm and Saturdays already have your reasons. Here are suggested reasons for the other three, for you to correct:
+
+1. **Note where I stopped:** "So I can shut the laptop at 7 and still know where to pick up."
+2. **Morning walk:** "So I get time away from the screen and don't burn out."
+3. **Laptop-free wedding weekend:** "So the wedding weekend is a real weekend, with no work in it."
+
+**Do these three sound right, or what would you change?** Talk to users is next.
+saved: step | set-6-45-alarm | Set 6:45 alarm | 2 | sane-hours | 
+saved: habit | note-where-i-stopped | Note where I stopped | 3 | sane-hours | 
+saved: habit | no-laptop-saturdays | No laptop Saturdays | 4 | sane-hours | 
+saved: habit | morning-walk | Morning walk | 5 | sane-hours | 
+saved: milestone | laptop-free-wedding-weekend | Laptop-free wedding weekend | 6 | sane-hours | 
+
+## 16 me
+First and third are fine. Walk is more to clear my head before the claims inbox. Not burnout.
+
+## 17 ai
+Saved, with the walk as you put it: "to clear my head before the claims inbox." Sane hours has two squares free if something else comes up.
+
+Now **Talk to users**. All eight squares are empty.
+
+**What do you have for it?** Messy is fine again: people to contact or already waiting to hear from you, anything you want to have happened by a date, and anything you'd do regularly.
+reason: morning-walk | To clear my head before the claims inbox.
+
+## 18 me
+Ask Sam to try it first. Then ask Sam for three adjuster names. Message one adjuster on Fridays. Have 3 adjusters run a real estimate through it by end of January, I guess. Write down what confused them after each one. That's all I've got.
+
+## 19 ai
+All five are in, so **Talk to users** has five of its eight squares filled:
+
+- **Steps:** Ask Sam to try it, Get 3 adjuster names, Note what confused them
+- **Habit, Fridays:** Message one adjuster
+- **Milestone:** 3 adjusters ran an estimate, by 31 January
+
+"Note what confused them" is a step that comes back, because it follows each estimate rather than a set day. I left out your "I guess" and used 31 January; you can move the date later.
+
+Here are suggested reasons for each:
+
+1. **Ask Sam to try it:** "So someone tries it before other adjusters do."
+2. **Get 3 adjuster names:** "So I have real people to message."
+3. **Message one adjuster:** "So I keep hearing from adjusters, one at a time."
+4. **3 adjusters ran an estimate:** "So I know it works on real estimates."
+5. **Note what confused them:** "So I fix what confused them instead of rewriting login pages."
+
+**Do these sound right, or what would you change?**
+saved: step | ask-sam-to-try | Ask Sam to try it | 1 | talk-to-adjusters | 
+saved: step | get-3-adjuster-names | Get 3 adjuster names | 2 | talk-to-adjusters | 
+saved: habit | message-one-adjuster | Message one adjuster | 3 | talk-to-adjusters | 
+saved: milestone | milestone-1 | 3 adjusters ran an estimate | 4 | talk-to-adjusters | 
+saved: step | note-what-confused-them | Note what confused them | 5 | talk-to-adjusters | 
+
+## 20 me
+Where'd login pages come from? Just "so I fix what confused them." Rest is fine.
+
+## 21 ai
+Fair. I borrowed "rewriting login pages" from your reason for Talk to users: "Keeps me building what they'll pay for instead of rewriting login pages." It didn't belong on that step, so it now reads "So I fix what confused them." The rest are saved as written.
+
+Both blocks now hold everything you listed, and the adjusters have officially got a square to themselves (five, actually). You can [see your grid here](https://doug-doug-full-asked.walk-intendora.example/); open Sane hours and Talk to users.
+
+One possible double: your checkout block already has **Send the live link** to Sam and two coworkers, dated this Friday, 11 December. I've kept it separate from **Ask Sam to try it**.
+
+Still open are first steps for your other five areas and a short list of habits to keep on a bad day. **Do you want to carry on with those now, or stop here for tonight?** Everything so far is saved.
+reason: note-what-confused-them | So I fix what confused them.

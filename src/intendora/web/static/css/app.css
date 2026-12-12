@@ -217,7 +217,7 @@ body {
   background: linear-gradient(225deg, var(--fold-ground) 0 calc(50% - 0.75px), var(--edge, currentColor) calc(50% - 0.75px) calc(50% + 0.75px), var(--fold-flap, currentColor) calc(50% + 0.75px));
 }
 /* A tile of an opened 3x3 holds no marks (views.js rebuilds its inside), so its Milestone draws the same fold on ::before, at most 22 px so a title still fits beside it. */
-.tile.sq.milestone .name { padding-right: 0; overflow-wrap: normal; } /* the first line only clears the folded corner: a floated gap, one line tall; a word that does not fit beside it moves below it whole */
+.tile.sq.milestone .name { padding-right: 0; overflow-wrap: normal; text-wrap: wrap; } /* the first line only clears the folded corner: a floated gap, one line tall; a word that does not fit beside it moves below it whole (text-wrap: balance would ignore the float, so a Milestone's title wraps plainly) */
 .tile.sq.milestone .name::before { content: ""; float: right; width: 20px; height: 1.15em; }
 .tile.sq.milestone::before {
   content: "";
@@ -274,14 +274,18 @@ html:is([data-drawings="illustrated"], [data-drawings="dots"], [data-drawings="b
 /* A square drawn under 40 px (the panel's head, the chain in "Why it matters") shows its face and contour only: no progress drawing. */
 .mini.sq > .pf, .mini.sq > .pd, .mini.sq > svg.kg, .wc-sq.sq > .pf, .wc-sq.sq > .pd, .wc-sq.sq > svg.kg { display: none; }
 
+/* A compound word (letters joined by a hyphen) that fits a line is kept whole; views.js lets it break again when it is wider than the box. */
+.tile .name .nb { white-space: nowrap; }
+.tile .name .nb.brk { white-space: normal; }
 /* A 3x3 tile: the progress drawing lives in the tile's free area, between its words and its bottom row (views.js, fitText, sizes and places it, or leaves it out when the area is under 40 px): never under a key, never across a line of text. It is drawn in the tint opposite to the words so it cannot lower their contrast. */
 .tile.sq > .pd, .tile.sq > svg.kg { position: absolute; display: none; left: 50%; top: 0; width: 40px; height: 40px; transform: translateX(-50%); opacity: 0.55; z-index: 0; pointer-events: none; }
 .tile.sq > .pd > svg { width: 100%; height: 100%; }
 .tile.sq > :is(.pd, svg.kg) ~ :not(.pd):not(.kg) { position: relative; z-index: 1; } /* the words and keys stand above the drawing (a tile without one is left as it was) */
-/* A tile of about 90 px: the title (two lines), then the count beside a Done key that leaves it room. No date, no next step, no drawing. */
+/* A tile of about 90 px: the title (as many lines as its room gives, at least two when it has them), the next step when there is one, then the count beside a Done key that leaves it room. No date, no drawing. */
 @container tile (max-width: 80px) {
-  .tile.sq:not(.empty) .by, .tile.sq:not(.empty) .inside { display: none; }
-  .tile.sq:not(.empty) .name { -webkit-line-clamp: 2; line-clamp: 2; }
+  .tile.sq:not(.empty) .by { display: none; }
+  .tile.sq:not(.empty) :is(.name, .next) { hyphenate-limit-chars: 9 4 3; } /* a ten-letter word wider than the line is hyphenated, not cut without a hyphen */
+  .tile.sq:not(.empty) .name { margin-inline: -3px; max-width: none; } /* three pixels more for the words (the tile's padding is 10): a hyphen at a line's end still has its room */
   .tile.sq:not(.empty) .top { gap: 4px; }
   .tile.sq:not(.empty) .count { font-size: 14px; }
   .tile.sq:not(.empty) .done { min-width: 36px; padding: 0 3px; font-size: 13px; }
@@ -360,7 +364,7 @@ html.sheet-open { overflow: hidden; }
 .cardlayer { position: fixed; inset: 0; z-index: 60; }
 .cardlayer[inert] { pointer-events: none; }
 .cardlayer .scrim { position: absolute; inset: 0; background: var(--scrim); }
-html.sheet-open .notices, html.sheet-open .notices:has(.notice:not(:empty)) { z-index: 70; } /* the notice and its Undo stay above the dimmed board */
+html.sheet-open .notices:has(.notice:not(:empty)) { z-index: 70; } /* a notice and its Undo stay above the dimmed board; the empty band, which holds only the tap hint, stays under the sheet */
 .walk {
   position: absolute;
   inset: 0;
@@ -1077,7 +1081,7 @@ html.sheet-open .notices, html.sheet-open .notices:has(.notice:not(:empty)) { z-
 .tile .next { font-size: clamp(12px, 13.1cqw, 16.5px); line-height: 1.25; opacity: 1; } /* full strength: a faded line on a coloured face fell under 4.5:1 */
 .tile .next .label { font-weight: 700; }
 .tile .by, .panel .by { font-size: 12px; line-height: 1.2; opacity: 1; font-variant-numeric: tabular-nums; }
-.tile .by { grid-area: by; align-self: start; white-space: nowrap; font-size: clamp(12px, 13.1cqw, 16.5px); }
+.tile .by { grid-area: by; align-self: start; white-space: nowrap; font-size: clamp(12px, 13.1cqw, 16.5px); margin-right: -6px; } /* a date with its year ("By 13 Jan 2027") is 90 px at 12 px: it may run into the tile's right padding (10 px), never past it */
 .panel .by, .who:not(.band) .by { opacity: 1; color: var(--text-secondary); } /* on the slab the date is the secondary colour itself, not a faded copy of it */
 .panel .by, .who .by { margin-left: 8px; }
 .tile .done {
@@ -1313,7 +1317,7 @@ div.stext > p:last-child { margin-bottom: 0; }
 .slist { display: flex; flex-direction: column; gap: var(--spacing-3); }
 .skeys { display: flex; flex-direction: column; gap: var(--spacing-key-gap); margin-top: auto; }
 /* A question's own keys stay in reach on a long question: a ground of the slab with a short fade above it, so what scrolls under it is covered, never printed over. */
-.sq-box > .skeys { position: sticky; bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); padding-top: 14px; background: linear-gradient(to bottom, transparent, var(--sheet-b) 14px); }
+.sq-box > .skeys:not(.in-flow) { position: sticky; bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); padding-top: 14px; background: linear-gradient(to bottom, transparent, var(--sheet-b) 14px); }
 .skeyrow { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); }
 .skeyrow .skey { flex: 1 1 0; }
 .stiles { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); }

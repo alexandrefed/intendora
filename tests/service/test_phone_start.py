@@ -336,7 +336,10 @@ def test_5_after_a_whole_sign_in_only_the_store_and_the_sign_in_folder_exist_and
     run(home, "phones", timeout=CEILING)
     assert r.interrupt(CEILING) == 0
     after = set(os.listdir(home))
-    assert after - before == {"signin-store", "signin-codes.log"}, f"new under the home: {sorted(after - before)}"
+    # `.intendora-home` and `running` are the marks `intendora remove` reads (what the folder is, and the process that ran): no secret in either, the walk below reads them too
+    assert after - before == {"signin-store", "signin-codes.log", "running", ".intendora-home"}, (
+        f"new under the home: {sorted(after - before)}"
+    )
     assert before - after == set(), "something that was there is gone"
     secrets_ = {
         "the phone token": token,

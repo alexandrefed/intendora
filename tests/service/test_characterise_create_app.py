@@ -2015,7 +2015,7 @@ EXPECTED = {
                 "rule": "no_such_node",
                 "message": "There is no node 'h-nowhere'.",
                 "field": "node_id",
-                "fix": "",
+                "fix": "Call `read_grid` to find the id of the square, then send the call again with it.",
                 "nothing_written": True,
             },
         },
