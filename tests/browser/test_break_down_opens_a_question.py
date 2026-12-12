@@ -1,5 +1,5 @@
 # ruff: noqa: F811  (a pytest fixture is used by naming it as a test argument)
-"""The panel's `Break this goal down` on a goal of a finished setup leads to a question about that goal, never to an empty screen. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
+"""The panel's `Break this pillar down` on a goal of a finished setup leads to a question about that goal, never to an empty screen. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
 
 The key sends the page's own signal `intendora:break-down` with the goal's id; the setup screen then reads `/api/setup/state?goal=<id>` and shows its `next`.
 

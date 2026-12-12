@@ -14,7 +14,6 @@ What the tests pin (page-fix brief item 1, item 3, step 7 review finding 9; the 
 
 import pytest
 from support_grid_pages import (
-    Finger,
     browser_only,
     chromium,
     dialogs,
@@ -23,12 +22,9 @@ from support_grid_pages import (
 )
 from support_panel_and_notice_pages import (
     Writes,
-    handle_centre,
     open_panel,
-    open_panel_of,
     press_key,
     serve_fix,
-    settle,
     state_of,
     wait_for_notice,
 )
@@ -37,11 +33,11 @@ pytestmark = browser_only
 
 SCREEN_H = 844
 OVER = '[data-view="overview"]'
-KEYS = '[role="dialog"] button:not(.grab)'
+KEYS = '[role="dialog"] button:not(.x)'
 TY = """() => { const d = document.querySelector('[role="dialog"]'); const t = getComputedStyle(d).transform;
   return t && t !== 'none' ? new DOMMatrix(t).m42 : 0; }"""
 RECTS = """() => { const d = document.querySelector('[role="dialog"]').getBoundingClientRect();
-  return {dialog: [d.top, d.bottom], keys: [...document.querySelectorAll('[role="dialog"] button:not(.grab)')].map((e) => {
+  return {dialog: [d.top, d.bottom], keys: [...document.querySelectorAll('[role="dialog"] button:not(.x)')].map((e) => {
     const r = e.getBoundingClientRect(); return [e.dataset.action, r.top, r.bottom, r.height]; })}; }"""
 
 
@@ -61,47 +57,6 @@ def square(node_id):
     return f'{OVER} [data-node="{node_id}"]'
 
 
-def unreachable(page):
-    """The keys that are not wholly inside the screen and inside the sheet."""
-    r = page.evaluate(RECTS)
-    top, bottom = r["dialog"]
-    return [
-        (action, round(t), round(b))
-        for action, t, b, _h in r["keys"]
-        if t < -0.5 or b > SCREEN_H + 0.5 or t < top - 0.5 or b > bottom + 0.5
-    ]
-
-
-def assert_reachable(context, page, label):
-    assert page.locator(KEYS).count() >= 1
-    hidden = unreachable(page)
-    if not hidden:
-        return
-    before = page.evaluate(TY)
-    x, y = handle_centre(page)
-    finger = Finger(context, page)
-    finger.swipe(x, y, 0, -500, steps=12, gap=0.03)
-    settle(page)
-    after = page.evaluate(TY)
-    assert after < before - 10, (
-        f"{label}: keys {hidden} are below the screen and the handle did not move the sheet ({before} to {after})"
-    )
-    still = unreachable(page)
-    assert not still, f"{label}: after one drag up these keys are still not inside the screen: {still}"
-
-
-@pytest.mark.parametrize("node_id", ["s-clean-out", "h-cook-supper", "h-prep", "q-knife", "m-cook-three", "g-meals"])
-def test_every_key_of_the_panel_is_inside_the_screen_or_one_drag_of_the_handle_brings_it_there(
-    browser, base_url, node_id
-):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel_of(page, square(node_id))
-        assert_reachable(context, page, node_id)
-    finally:
-        context.close()
-
-
 def test_the_panel_of_a_done_step_with_undo_is_reachable_too(browser, tmp_path):
     with serve_fix(tmp_path) as url:
         context, page = open_page(browser, url)
@@ -109,33 +64,17 @@ def test_the_panel_of_a_done_step_with_undo_is_reachable_too(browser, tmp_path):
             open_panel(page, square("s-clean-out"))
             press_key(page, "done")
             wait_for_notice(page)
+            assert dialogs(page) == 1, "the card stays open after a Done and says the change"
+            page.keyboard.press("Escape")
             assert wait_until(lambda: dialogs(page) == 0)
             open_panel(page, square("s-clean-out"))
-            actions = [a for a, *_ in page.evaluate(RECTS)["keys"]]
-            assert actions[0] == "undo", actions  # the panel it is reached for: Undo, Skip, Details
-            assert_reachable(context, page, "done step")
+            assert wait_until(lambda: page.locator('[role="dialog"] [data-primary]').inner_text().strip() == "Undo"), (
+                "the card's one key is Undo"
+            )
+            box = page.locator('[role="dialog"] [data-primary]').bounding_box()
+            assert box and box["y"] >= 0 and box["y"] + box["height"] <= SCREEN_H and box["height"] >= 44, box
         finally:
             context.close()
-
-
-def test_a_drag_of_the_handle_moves_the_sheet_both_ways_whatever_the_panel_holds(browser, base_url):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel(page, square("h-cook-supper"))  # the longest panel: status line, Even just, five keys
-        settle(page)
-        start = page.evaluate(TY)
-        finger = Finger(context, page)
-        x, y = handle_centre(page)
-        finger.swipe(x, y, 0, -450, steps=12, gap=0.03)
-        settle(page)
-        up = page.evaluate(TY)
-        assert up < start - 10, (start, up)
-        x, y = handle_centre(page)
-        finger.swipe(x, y, 0, 450, steps=12, gap=0.03)
-        settle(page)
-        assert page.evaluate(TY) > up + 10, "the handle would not bring the sheet back down"
-    finally:
-        context.close()
 
 
 # ------------------------------------------------------------------ the notice (finding 9, brief item 3)

@@ -29,7 +29,7 @@ def backup_command(args):
     store = _open_for_commands(args)
     try:
         if store is not None:
-            dest = args.backup_dir or pathlib.Path(args.store).absolute().parent / "backups"
+            dest = args.backup_dir or pathlib.Path(args.store).resolve().parent / "backups"
             try:
                 out = backup_ops.backup(store, dest, keep=args.keep or backup_ops.DEFAULT_KEEP, label=args.label)
             except Exception as exc:
@@ -74,7 +74,7 @@ def export_command(args):
             file=sys.stderr,
         )
         return EXIT_REFUSED
-    out_dir = args.out_dir or (pathlib.Path(args.store).absolute().parent / "exports" if args.store else None)
+    out_dir = args.out_dir or (pathlib.Path(args.store).resolve().parent / "exports" if args.store else None)
     if out_dir is None:
         print(
             "an_export_needs_a_folder: name one with --out-dir (or --store, and it goes beside the store).",
@@ -128,3 +128,43 @@ def export_obsidian_command(args):
     finally:
         store.close()
     return _show(args, result, f"Exported {result['files']} notes to {result['path']}.")
+
+
+def notes_command(args):
+    """Write what the store holds as one Markdown file the person can hand to their AI (the notes file)."""
+    import datetime
+
+    from intendora import export_obsidian as guard
+    from intendora import notes_file
+
+    actor = _agent_or_stop(args)
+    if actor is None:
+        return EXIT_REFUSED
+    if actor.startswith("agent:"):
+        print("exporting_is_for_the_person: Only the person can write the notes file.", file=sys.stderr)
+        return EXIT_REFUSED
+    store = _open_for_commands(args)
+    if store is None:
+        print(
+            HELD_TEXT if args.store else "notes_need_a_store: name the store folder with --store.",
+            file=sys.stderr,
+        )
+        return EXIT_LOCKED if args.store else EXIT_REFUSED
+    try:
+        try:
+            today = datetime.date.today()
+            target = (
+                pathlib.Path(args.out).resolve()
+                if args.out
+                else (pathlib.Path(args.store).resolve().parent / "exports" / f"intendora-notes-{today.isoformat()}.md")
+            )
+            guard._refuse_unsafe(store, target.parent)
+            text = notes_file.notes_markdown(store, today=today)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            result = {"ok": True, "path": str(target), "characters": len(text)}
+        except Exception as exc:
+            return _fail(error_body(exc))
+    finally:
+        store.close()
+    return _show(args, result, f"Wrote your notes to {result['path']}. Hand that file to your AI when you set up.")

@@ -60,6 +60,17 @@ KEYS = """({min, size}) => {
     if (r.width === 0 || r.height === 0) continue;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (cx < 0 || cy < 0 || cx > vw || cy > vh) continue; // scrolled out of view
+    // a key scrolled out of view inside its own scroller (Today's row of keys slides sideways) is not on screen either: only along an axis its box really scrolls on.
+    // A key cut by a box that merely hides its overflow cannot be reached, so it is still checked and reported.
+    let clipped = false;
+    for (let up = k.parentElement; up && up !== document.body; up = up.parentElement) {
+      const o = getComputedStyle(up);
+      const c = up.getBoundingClientRect();
+      const scrollsX = (o.overflowX === 'scroll' || o.overflowX === 'auto') && up.scrollWidth > up.clientWidth;
+      const scrollsY = (o.overflowY === 'scroll' || o.overflowY === 'auto') && up.scrollHeight > up.clientHeight;
+      if ((scrollsX && (cx < c.left || cx > c.right)) || (scrollsY && (cy < c.top || cy > c.bottom))) { clipped = true; break; }
+    }
+    if (clipped) continue;
     const faults = [];
     // the squares of the overview are the design's reference tile (about 37.8 px on a phone), not keys under the size rule; a cover over one still counts
     const tile = k.closest('[data-view="overview"] [role="gridcell"]');

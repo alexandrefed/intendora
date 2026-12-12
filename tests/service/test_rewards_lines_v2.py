@@ -149,6 +149,36 @@ def test_the_first_done_ever_gets_its_own_line_then_the_first_of_the_day(c, cloc
     assert line(c) == "fod1"  # the first of a later day takes the first-of-day line
 
 
+FIRST_SENTENCE = "The first one. Everything on this grid started as a sentence you wrote."
+
+
+def test_the_very_first_done_of_a_store_shows_the_owners_sentence_word_for_word(c, clock, monkeypatch):
+    """The real file, no stand-in: whatever the chance, the first Done ever shows the sentence he wrote on 30 Nov, once."""
+    monkeypatch.setattr(mod("ops.rewards"), "draw", lambda: 0.99)
+    first = done(c)["reward"]
+    assert first["line"] == FIRST_SENTENCE and first["line_id"] == "spec_first_done"
+    clock.now = at(8)
+    assert (done(c).get("reward") or {}).get("line") != FIRST_SENTENCE
+
+
+def test_the_first_done_ever_is_never_shown_again_after_an_undo_and_a_redo(c, clock, rw):
+    rw.use(special={"first_done": entry("first")}, pool=[pool_line("p1"), pool_line("p2")])
+    r = good(record(c, "done", "h-a"))
+    assert r["result"]["reward"]["line_id"] == "first"
+    good(post(c, "reverse_event", {"event_id": r["events"][0]["id"], "idempotency_key": new_key()}))
+    clock.now = at(8)
+    assert line(c) != "first", "an undone first Done does not make the redo the first Done"
+    clock.now = at(9)
+    assert line(c) != "first"
+
+
+def test_a_store_whose_first_done_was_undone_before_any_line_still_has_no_second_first(c, clock, rw):
+    rw.use(special={"first_done": entry("first")}, pool=[pool_line("p1")])
+    first = good(record(c, "done", "h-a"))
+    good(post(c, "reverse_event", {"event_id": first["events"][0]["id"], "idempotency_key": new_key()}))
+    assert line(c) != "first"
+
+
 def test_late_night_and_early_morning_fire_whatever_the_chance_up_to_the_cap(c, clock, rw):
     late = [entry(f"late{i}", time_window=[22, 4]) for i in range(5)]
     rw.use(special={"late_night": late, "early_morning": [entry("early1", time_window=[4, 7])]}, pool=[pool_line("p1")])
@@ -289,8 +319,15 @@ def test_a_weekday_line_comes_only_on_its_day(c, clock, rw):
     assert line(c) == "tue"
 
 
+def test_a_special_line_that_names_hours_comes_only_in_them(c, clock, rw):
+    rw.use(special={"first_of_day": [entry("f", time_window=[4, 12])]}, pool=[pool_line("p1")])
+    assert line(c) == "f"  # 10:00: the first Done of the day, inside the line's hours
+    clock.now = at(8, hour=15)
+    assert line(c) == "p1", "a line that names the morning came in the afternoon"
+
+
 # ---------------------------------------------------------------- the real file
-def test_the_real_file_is_his_207_lines_with_unique_ids_and_no_exclamation_mark():
+def test_the_real_file_is_his_213_lines_with_unique_ids_and_no_exclamation_mark():
     from pathlib import Path
 
     rewards = mod("ops.rewards")
@@ -299,10 +336,21 @@ def test_the_real_file_is_his_207_lines_with_unique_ids_and_no_exclamation_mark(
     special = [data["special"]["first_done"], *[x for k, v in data["special"].items() if k != "first_done" for x in v]]
     steps = [s for a in data["arcs"] for s in a["steps"]]
     every = special + steps + data["pool"]
-    assert len(every) == 207
+    assert len(every) == 213
     ids = [x["id"] for x in every]
     assert len(ids) == len(set(ids)), "an id is used twice"
     assert not [x["id"] for x in every if "!" in x["text"]], "a line has an exclamation mark"
     source = Path(rewards.__file__).read_text()
     assert not [x["id"] for x in every if x["text"] in source], "a line is written in the code"
     assert data["config"]["daily_max"] == 3 and data["config"]["base_probability_after_first"] == 0.35
+
+
+def test_the_first_done_ever_shows_his_sentence_even_on_a_square_nobody_marked_as_what_matters(c, clock, monkeypatch):
+    """h-a is the one marked important, so a Done of another Habit does not count as what matters today: it still is the first Done, and the sentence shows."""
+    monkeypatch.setattr(mod("ops.rewards"), "draw", lambda: 0.99)
+    other = next(n["id"] for n in grid()["nodes"] if n["type"] == "Habit" and n["id"] != "h-a")
+    first = good(record(c, "done", other))["result"]["reward"]
+    assert first["line"] == FIRST_SENTENCE and first["milestone"] is None
+    clock.now = at(8)
+    second = (good(record(c, "done", other))["result"].get("reward") or {}).get("line")
+    assert second != FIRST_SENTENCE

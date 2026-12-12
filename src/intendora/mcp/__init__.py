@@ -6,6 +6,7 @@ access token, runs the tool on a worker thread, passes the result through `view.
 shape. No tool's result reaches the client any other way.
 """
 
+import hashlib
 import importlib
 import inspect
 import json
@@ -66,6 +67,12 @@ class Tool:
     writes: bool
     annotations: dict | None = None
     parameters: dict | None = None
+
+
+def tools_fingerprint(tools):
+    """The first 16 hex characters of a hash of every tool's name, title, description and parameters, whatever the order: it changes when what an AI can do in Intendora changes."""
+    parts = sorted([t.name, t.title, (t.run.__doc__ or t.title), t.parameters or {}] for t in tools)
+    return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
 def takes_now(run):
@@ -167,6 +174,7 @@ class _Wrapped(FastTool):
     clock: Any = None
     provider: Any = None  # not `auth`: a tool already has a field of that name
     owner: Any = None
+    fingerprint: Any = None  # of the tool list, to tell a connection once that it changed
 
     async def run(self, arguments):
         store, declared = self.store, self.declared
@@ -188,6 +196,13 @@ class _Wrapped(FastTool):
             if takes_now(declared.run):
                 given["now"] = now
             result = declared.run(store, caller, **given)
+            if (
+                caller.get("connection")
+                and self.fingerprint
+                and isinstance(result, dict)
+                and connections.tools_changed(store, caller["connection"], self.fingerprint)
+            ):
+                result = {**result, "say": [*(result.get("say") or []), connections.REFRESH_SAY]}
             if not declared.writes:  # B8: a successful read stamps when this connection last read
                 connections.mark_read(store, caller["connection"], now)
             settings = store.query(q.GET_SETTINGS)
@@ -263,6 +278,7 @@ def _logo(public_base):
 def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None, public_base=None):
     tools = load_tools(tools_package)
     owner = owner_of(auth)
+    fingerprint = tools_fingerprint(tools)
 
     def owner_only(ctx):
         if not _is_owner(ctx.token, owner):
@@ -303,6 +319,7 @@ def build_mcp(store, *, auth, tools_package="intendora.mcp", now=None, public_ba
                 clock=now,
                 provider=auth,
                 owner=owner,
+                fingerprint=fingerprint,
             )
         )
     return server

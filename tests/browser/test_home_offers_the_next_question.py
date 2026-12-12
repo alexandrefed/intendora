@@ -7,13 +7,17 @@ import pytest
 from support_page_steps import Page, browser  # noqa: F401  (the fixture, by its exact name)
 from test_setup_goals_choice import served
 
+from conftest import mod
+
 pytestmark = pytest.mark.skipif(
     os.environ.get("INTENDORA_BROWSER") != "1", reason="browser test: INTENDORA_BROWSER=1 only"
 )
 
 
 def test_home_shows_the_next_question_above_the_grid_and_nothing_else_of_the_setup(browser, tmp_path):
-    with served(tmp_path) as (url, _world, needs):
+    with served(tmp_path) as (url, world, needs):
+        # no AI connected: the card asks at once (with an AI it folds away, see test_morning_after_setup)
+        mod("ops.connections").revoke_ai(world.store, {"connection_id": world.connection}, actor="person", via="web")
         page = Page(browser, url)
         try:
             page.need("#setup-home [data-say]")

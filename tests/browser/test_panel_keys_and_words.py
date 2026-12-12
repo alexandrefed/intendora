@@ -92,11 +92,17 @@ def shown_actions(state):
     ):  # the page's own key, not a server action: only on a Goal's panel, before Why and History
         at = next((i for i, a in enumerate(shown) if a in ("why", "history")), len(shown))
         shown.insert(at, PAGE_KEY)
-    return shown
+    # The order the sheet gives its keys (day/sheets): Reached? first of the rows, then what is known about the square (what comes next, break this goal
+    # down, details, colour and icon, why, history), then Move, Retire, Archive. A stable sort: the server's order holds inside the other group.
+    about = ["add_successor", "break_down", "details", PAGE_KEY, "why", "history"]
+    rank = {"confirm_achieved": 0, **{a: 2 + i / 10 for i, a in enumerate(about)}, "move": 3, "retire": 3, "archive": 3}
+    return [a for _, a in sorted(enumerate(shown), key=lambda ia: (rank.get(ia[1], 1), ia[0]))]
 
 
 def got_actions(page):
-    return [a for a, _ in keys(page) if a not in MAYBE_KEYS | {"open_block"}]
+    return [
+        a for a, _ in keys(page) if a and a not in MAYBE_KEYS | {"open_block"}
+    ]  # a Step's four size keys name no action
 
 
 # ------------------------------------------------------------------ every action the server lists is a key (finding 1, 5)
@@ -114,12 +120,18 @@ def test_the_panel_has_a_key_for_every_action_the_server_lists_and_for_nothing_e
         assert not (shown & HIDDEN_KEYS), (node_id, shown & HIDDEN_KEYS)
         assert not (shown & LATER_KEYS), (node_id, shown & LATER_KEYS)
         # every key is a native enabled button with words, and the words are EXPERIENCE's where they are fixed
+        sizes = [
+            text for action, text in keys(page) if not action and text != "More"
+        ]  # `More` is the card's one quiet key
+        assert sizes in ([], ["5 min", "15 min", "30 min", "1 h"]), sizes
         for action, text in keys(page):
+            if not action:
+                continue
             assert action and text, (action, text)
             if action in KEY_WORDS:
                 assert text == KEY_WORDS[action], (action, text)
         assert (
-            page.eval_on_selector_all('[role="dialog"] button:not(.grab)', "els => els.filter(e => e.disabled).length")
+            page.eval_on_selector_all('[role="dialog"] button:not(.x)', "els => els.filter(e => e.disabled).length")
             == 0
         )
     finally:
@@ -127,13 +139,13 @@ def test_the_panel_has_a_key_for_every_action_the_server_lists_and_for_nothing_e
 
 
 def test_a_done_square_and_a_resting_square_offer_undo_and_do_it_anyway(browser, tmp_path):
-    with serve_fix(tmp_path, clock=REST_DAY) as url:
+    with serve_fix(tmp_path, clock=REST_DAY, days_unsaid=("h-prep",)) as url:
         context, page = open_page(browser, url)
         try:
             state = state_of(url, "h-prep")
             assert state["target"] == 0 and "do_it_anyway" in state["actions"], state["actions"]
             open_panel(page, square("h-prep"))
-            assert [a for a, _ in keys(page)][:2] == ["plan_for_today", "do_it_anyway"], keys(page)
+            assert [a for a, _ in keys(page) if a][:2] == ["plan_for_today", "do_it_anyway"], keys(page)
             assert key(page, "do_it_anyway").inner_text().strip() == "Do it anyway"
             assert (
                 page.locator('[role="dialog"] button[data-action="undo"]').count() == 0
@@ -202,7 +214,7 @@ def test_undo_in_the_panel_reverses_the_earlier_of_two_changes_and_leaves_the_la
 def test_do_it_anyway_records_an_extra_and_leaves_the_resting_square_resting(browser, tmp_path):
     """An extra is undone from the notice (EXPERIENCE.md line 248, `Undo notice or H`), not from the node's own `undo` (architecture line 841: only the latest effective done): the notice offers Undo, it reverses that extra and the square
     is as it was, and the node's actions never gain `undo`."""
-    with serve_fix(tmp_path, clock=REST_DAY) as url:
+    with serve_fix(tmp_path, clock=REST_DAY, days_unsaid=("h-prep",)) as url:
         context, page = open_page(browser, url)
         try:
             writes = Writes(page)
@@ -280,7 +292,9 @@ def test_done_on_a_habit_without_slots_sends_no_slot_and_the_block_tile_sends_it
             page.keyboard.press("+")
             at_view(page, "block", block=1)
             tile = page.locator('[data-view="block"] [data-node="h-prep"] button.done')
-            assert tile.count() == 1 and tile.first.inner_text().strip() == "Done, Morning"
+            assert (
+                tile.count() == 1 and tile.first.get_attribute("aria-label") == "Done, Morning"
+            )  # a narrow tile's key reads "Done" on one line and keeps the slot in its name
             tile.first.tap()
             assert wait_until(lambda: len(writes.of("record_event")) == 2, seconds=6.0)
             assert writes.of("record_event")[1].get("time_slot") == "morning", writes.items
@@ -346,7 +360,7 @@ def test_every_panel_has_one_status_line_under_the_type(browser, base_url, node_
         # beside the title and the type, above the keys
         dlg = page.locator('[role="dialog"]')
         title_box = dlg.locator("h3").first.bounding_box()
-        first_key = page.locator('[role="dialog"] button:not(.grab)').first.bounding_box()
+        first_key = page.locator('[role="dialog"] button:not(.x)').first.bounding_box()
         box = status.bounding_box()
         assert box["y"] >= title_box["y"] and box["y"] + box["height"] <= first_key["y"] + 1, (
             box,

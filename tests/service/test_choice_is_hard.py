@@ -1,4 +1,4 @@
-"""When the choice is hard: the optional offer at the end of the guide's section 5 (Alexandre accepted the 5/25 rule on 1 Dec; setup script 2.0.8).
+"""When the choice is hard: the optional offer at the end of the guide's section 5 (the 5/25 rule was accepted on 1 Dec; setup script 2.0.8).
 Written by the lead.
 
 The offer is the wording of the owner's review page of 1 Dec, first topic, word for word: no number of items, no "avoid"

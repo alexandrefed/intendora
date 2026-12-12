@@ -16,7 +16,7 @@
     {
       "id": "g-released",
       "type": "Goal",
-      "title": "Intendora released",
+      "title": "Released",
       "important": true,
       "urgent": true,
       "owner": "person",
@@ -27,73 +27,73 @@
       "floor": "A person can run it themselves, load a grid, mark things done and see today's squares.",
       "stretch": "The guided setup runs end to end with a person's own AI through the connector.",
       "icon": "target",
-      "colour": "#20292B"
+      "title_original": "Intendora released"
     },
     {
       "id": "g-plan",
       "type": "Goal",
-      "title": "The plan is complete",
+      "title": "Plan complete",
       "important": true,
       "urgent": true,
       "owner": "person",
       "live": true,
-      "icon": "list-checks",
-      "colour": "#3D4A9E"
+      "icon": "map-trifold",
+      "title_original": "The plan is complete"
     },
     {
       "id": "g-store",
       "type": "Goal",
-      "title": "The store and the service",
+      "title": "Store and service",
       "important": true,
       "urgent": true,
       "owner": "person",
       "live": true,
-      "icon": "database",
-      "colour": "#9B4A2C"
+      "icon": "package",
+      "title_original": "The store and the service"
     },
     {
       "id": "g-grid",
       "type": "Goal",
-      "title": "The grid on screen",
+      "title": "Grid on screen",
       "important": true,
       "urgent": true,
       "owner": "person",
       "live": true,
-      "icon": "squares-four",
-      "colour": "#46566B"
+      "icon": "kanban",
+      "title_original": "The grid on screen"
     },
     {
       "id": "g-joined",
       "type": "Goal",
-      "title": "Screen and service joined",
+      "title": "Screen and service",
       "important": true,
       "urgent": false,
       "owner": "person",
       "live": false,
-      "icon": "plugs-connected",
-      "colour": "#2F6B3A"
+      "icon": "handshake",
+      "title_original": "Screen and service joined"
     },
     {
       "id": "g-setup",
       "type": "Goal",
-      "title": "The guided setup works",
+      "title": "Guided setup works",
       "important": true,
       "urgent": false,
       "owner": "person",
       "live": false,
       "icon": "chats-circle",
-      "colour": "#7A1E64"
+      "title_original": "The guided setup works"
     },
     {
       "id": "g-agents",
       "type": "Goal",
-      "title": "Agents use it without friction",
+      "title": "Agents use it easily",
       "important": true,
       "urgent": false,
       "owner": "person",
       "live": false,
-      "icon": "robot",
-      "colour": "#1F6F78"
+      "icon": "users-three",
+      "title_original": "Agents use it without friction"
     },
     {
       "id": "g-tested",
@@ -103,8 +103,7 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "icon": "seal-check",
-      "colour": "#9A6B14"
+      "icon": "certificate"
     },
     {
       "id": "g-published",
@@ -114,18 +113,18 @@
       "urgent": false,
       "owner": "person",
       "live": false,
-      "icon": "paper-plane-tilt",
-      "colour": "#A23B5E"
+      "icon": "globe-hemisphere-east"
     },
     {
       "id": "m-ux",
       "type": "Milestone",
-      "title": "Experience and design documents final",
+      "title": "Design docs final",
       "important": false,
       "urgent": false,
       "owner": "agent:orchestrator",
       "test_of_done": "EXPERIENCE.md, its session documents and DESIGN.md are committed, reviewed, and the owner has chosen the look.",
-      "target_date": "2026-11-24"
+      "target_date": "2026-11-24",
+      "title_original": "Experience and design documents final"
     },
     {
       "id": "m-arch",
@@ -142,128 +141,141 @@
     {
       "id": "m-stories",
       "type": "Milestone",
-      "title": "Epics and stories ready",
+      "title": "Stories ready",
       "important": false,
       "urgent": false,
       "owner": "agent:builder",
       "test_of_done": "Every requirement of the PRD maps to a story with acceptance checks, and the readiness check passes.",
       "target_date": "2026-11-27",
       "predecessor_id": "m-arch",
-      "placement_reason": "The builders need the work cut into pieces with a check each before they start."
+      "placement_reason": "The builders need the work cut into pieces with a check each before they start.",
+      "title_original": "Epics and stories ready"
     },
     {
       "id": "s-arch-review",
       "type": "Step",
-      "title": "Review the architecture against the experience documents",
+      "title": "Review the plan",
       "important": true,
       "urgent": true,
-      "owner": "agent:orchestrator"
+      "owner": "agent:orchestrator",
+      "title_original": "Review the architecture against the experience documents"
     },
     {
       "id": "s-owner-decisions",
       "type": "Step",
-      "title": "Answer the decisions at the top of the architecture document",
+      "title": "Answer decisions",
       "important": true,
       "urgent": true,
-      "owner": "person"
+      "owner": "person",
+      "title_original": "Answer the decisions at the top of the architecture document"
     },
     {
       "id": "m-load",
       "type": "Milestone",
-      "title": "A grid loads into the real store",
+      "title": "Grid loads",
       "important": true,
       "urgent": true,
       "owner": "agent:builder",
       "test_of_done": "`intendora load` writes this file into Relate, loading it twice changes nothing, and a wrong file is refused with the place of the fault.",
-      "target_date": "2026-11-25"
+      "target_date": "2026-11-25",
+      "title_original": "A grid loads into the real store"
     },
     {
       "id": "m-done",
       "type": "Milestone",
-      "title": "A done is recorded and today's counts come back",
+      "title": "A done is recorded",
       "important": false,
       "urgent": false,
       "owner": "agent:builder",
       "test_of_done": "`intendora done <id>` adds one event with the person's day, and the day's 81 squares come from one query.",
       "target_date": "2026-11-26",
       "predecessor_id": "m-load",
-      "placement_reason": "A grid that is stored is only useful once a done can be recorded on it."
+      "placement_reason": "A grid that is stored is only useful once a done can be recorded on it.",
+      "title_original": "A done is recorded and today's counts come back"
     },
     {
       "id": "m-box",
       "type": "Milestone",
-      "title": "It runs on the server and a phone reaches it",
+      "title": "Runs on the server",
       "important": false,
       "urgent": false,
       "owner": "agent:builder",
       "test_of_done": "The service runs on the server after a restart and the owner opens today's grid on his phone.",
       "target_date": "2026-11-27",
       "predecessor_id": "m-done",
-      "placement_reason": "He can only use it every day once it runs on the server and opens on his phone."
+      "placement_reason": "He can only use it every day once it runs on the server and opens on his phone.",
+      "title_original": "It runs on the server and a phone reaches it"
     },
     {
       "id": "q-step1",
       "type": "Quest",
-      "title": "Build step 1: data model, schema and loader",
+      "title": "Build step 1",
       "important": true,
       "urgent": true,
       "owner": "agent:builder",
-      "result": "The tester's failing tests for step 1 pass and the demo grid loads."
+      "result": "The tester's failing tests for step 1 pass and the demo grid loads.",
+      "title_original": "Build step 1: data model, schema and loader"
     },
     {
       "id": "s-tests1",
       "type": "Step",
-      "title": "Write the failing tests for step 1",
+      "title": "Write failing tests",
       "important": true,
       "urgent": true,
-      "owner": "agent:builder"
+      "owner": "agent:builder",
+      "title_original": "Write the failing tests for step 1"
     },
     {
       "id": "s-build1",
       "type": "Step",
-      "title": "Build the model, the schema and the loader",
+      "title": "Build model, schema",
       "important": true,
       "urgent": true,
-      "owner": "agent:builder"
+      "owner": "agent:builder",
+      "title_original": "Build the model, the schema and the loader"
     },
     {
       "id": "s-load-grid",
       "type": "Step",
-      "title": "Load this project grid into the store",
+      "title": "Load this grid",
       "important": true,
       "urgent": true,
-      "owner": "agent:orchestrator"
+      "owner": "agent:orchestrator",
+      "title_original": "Load this project grid into the store"
     },
     {
       "id": "m-page",
       "type": "Milestone",
-      "title": "A working grid page in Quiet relief",
+      "title": "A working grid page",
       "important": true,
       "urgent": false,
       "owner": "agent:builder",
       "test_of_done": "Today's grid shows on a phone in the decided look, one square rises on Done, and Undo brings it back.",
-      "target_date": "2026-11-30"
+      "target_date": "2026-11-30",
+      "title_original": "A working grid page in Quiet relief"
     },
     {
       "id": "s-mockups",
       "type": "Step",
-      "title": "Hand the view mock-ups and the design skill to the builders",
+      "title": "Hand over designs",
       "important": true,
       "urgent": false,
-      "owner": "agent:orchestrator"
+      "owner": "agent:orchestrator",
+      "title_original": "Hand the view mock-ups and the design skill to the builders"
     },
     {
       "id": "s-phone-check",
       "type": "Step",
-      "title": "Try the first grid page on a phone and say what feels wrong",
+      "title": "Try it on a phone",
       "important": true,
       "urgent": false,
-      "owner": "person"
+      "owner": "person",
+      "title_original": "Try the first grid page on a phone and say what feels wrong"
     },
     {
       "id": "h-record",
       "type": "Habit",
-      "title": "Record what was finished on this grid",
+      "title": "Record what's done",
       "important": false,
       "urgent": false,
       "owner": "agent:orchestrator",
@@ -274,12 +286,13 @@
       "schedule": {
         "kind": "daily"
       },
-      "when_where": "After a piece of work is committed, mark its square."
+      "when_where": "After a piece of work is committed, mark its square.",
+      "title_original": "Record what was finished on this grid"
     },
     {
       "id": "h-weekly",
       "type": "Habit",
-      "title": "Weekly review of the build",
+      "title": "Weekly review",
       "important": false,
       "urgent": false,
       "owner": "person",
@@ -293,12 +306,13 @@
           "sunday"
         ]
       },
-      "role": "weekly_review"
+      "role": "weekly_review",
+      "title_original": "Weekly review of the build"
     },
     {
       "id": "h-monthly",
       "type": "Habit",
-      "title": "Monthly revision of the build",
+      "title": "Monthly revision",
       "important": false,
       "urgent": false,
       "owner": "person",
@@ -311,113 +325,125 @@
         "kind": "monthly",
         "nth": 1,
         "weekday": "monday"
-      }
+      },
+      "title_original": "Monthly revision of the build"
     },
     {
       "id": "m-walk",
       "type": "Milestone",
-      "title": "The first slices are walked as a user",
+      "title": "First slices walked",
       "important": true,
       "urgent": false,
       "owner": "agent:orchestrator",
       "test_of_done": "Done and Undo have been walked on a phone-sized screen by an agent and tried by the owner, and what each tripped on is written down.",
-      "target_date": "2026-11-27"
+      "target_date": "2026-11-27",
+      "title_original": "The first slices are walked as a user"
     },
     {
       "id": "s-walk-agent",
       "type": "Step",
-      "title": "Walk Done and Undo on the plain page and write what a user trips on",
+      "title": "Walk Done and Undo",
       "important": true,
       "urgent": false,
-      "owner": "agent:orchestrator"
+      "owner": "agent:orchestrator",
+      "title_original": "Walk Done and Undo on the plain page and write what a user trips on"
     },
     {
       "id": "s-walk-owner",
       "type": "Step",
-      "title": "Try Done and Undo himself and say what feels wrong",
+      "title": "Try Done and Undo",
       "important": true,
       "urgent": false,
-      "owner": "person"
+      "owner": "person",
+      "title_original": "Try Done and Undo himself and say what feels wrong"
     },
     {
       "id": "m-plan-line",
       "type": "Milestone",
-      "title": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
+      "title": "Builders can start",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question.",
-      "target_date": "2026-11-27"
+      "target_date": "2026-11-27",
+      "title_original": "The architecture, the epics and stories and the readiness check exist, and the builders start from them without asking a question."
     },
     {
       "id": "m-store-line",
       "type": "Milestone",
-      "title": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
+      "title": "Squares in a query",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query.",
-      "target_date": "2026-11-28"
+      "target_date": "2026-11-28",
+      "title_original": "A grid loads into Relate through the service, a done is recorded as an event, and today's 81 squares come back from one query."
     },
     {
       "id": "m-grid-line",
       "type": "Milestone",
-      "title": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
+      "title": "The grid shows today",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block.",
-      "target_date": "2026-11-30"
+      "target_date": "2026-11-30",
+      "title_original": "The 9 by 9 shows today's squares in Quiet relief on a phone, a square rises when it is marked done, and a goal opens its block."
     },
     {
       "id": "m-joined-line",
       "type": "Milestone",
-      "title": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
+      "title": "Actions are saved",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "Every action on the screen is saved by the service and survives a reload, and a refused change says why.",
-      "target_date": "2026-12-02"
+      "target_date": "2026-12-02",
+      "title_original": "Every action on the screen is saved by the service and survives a reload, and a refused change says why."
     },
     {
       "id": "m-setup-line",
       "type": "Milestone",
-      "title": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
+      "title": "From setup to grid",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions.",
-      "target_date": "2026-12-05"
+      "target_date": "2026-12-05",
+      "title_original": "A person with no AI goes from a blank start to a grid with something to do today, through the eight sessions."
     },
     {
       "id": "m-agents-line",
       "type": "Milestone",
-      "title": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
+      "title": "Agents work unaided",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person.",
-      "target_date": "2026-12-06"
+      "target_date": "2026-12-06",
+      "title_original": "An agent reads its goal chain, records a done and proposes a step through the connector, with no help from a person."
     },
     {
       "id": "m-tested-line",
       "type": "Milestone",
-      "title": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
+      "title": "Checks pass",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone.",
-      "target_date": "2026-12-08"
+      "target_date": "2026-12-08",
+      "title_original": "Every acceptance check of the stories passes, and the setup and a full day are walked through as a user on a phone."
     },
     {
       "id": "m-published-line",
       "type": "Milestone",
-      "title": "The repository is public with a README, the video is recorded and the submission form is filed.",
+      "title": "Public and filed",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "The repository is public with a README, the video is recorded and the submission form is filed.",
-      "target_date": "2026-12-10"
+      "target_date": "2026-12-10",
+      "title_original": "The repository is public with a README, the video is recorded and the submission form is filed."
     }
   ],
   "links": [

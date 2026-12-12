@@ -19,7 +19,7 @@ import os
 import random
 import sys
 
-from support_g_checks import ALL, NOT_READ, Snap, Violation, words_read_by_a_person
+from support_g_checks import ALL, NOT_READ, Snap, Violation, words_read_by_a_person, words_read_by_an_ai_only
 from support_g_world import (
     NOT_YET_KNOWN,
     Person,
@@ -194,11 +194,8 @@ class Walk:
             self.farthest = ALL[15](self.farthest, (ai["next"] or {}).get("say"), self.order)
         ALL[16](self.answered, (ai["next"] or {}).get("save"))
         ALL[18](bool(world.store.query(OTHER_GOALS_ANSWERED)), snap, ai["finished"])
-        ALL[8](
-            words_read_by_a_person(
-                out, refusal.message if refusal else None, ai, page, getattr(refusal, "detail", None)
-            )
-        )
+        read = (out, refusal.message if refusal else None, ai, page, getattr(refusal, "detail", None))
+        ALL[8](words_read_by_a_person(*read), words_read_by_an_ai_only(*read))
         self.last_centre = snap.centre()
 
     def mark_answered(self, body, out):

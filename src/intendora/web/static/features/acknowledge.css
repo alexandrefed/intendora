@@ -15,7 +15,8 @@
 }
 .ack-key.primary { flex: 1 1 100%; color: var(--text-primary); background: var(--surface-subtle); }
 .ack-evidence { margin: 0; padding-left: 10px; border-left: 3px solid var(--sheet-side); overflow-wrap: anywhere; white-space: pre-wrap; }
-.ack-list { padding: var(--spacing-3) var(--spacing-4); border-radius: var(--rounded-block-container); background: var(--surface-panel); box-shadow: inset 0 0 0 1px var(--border); }
+.ack-list { padding: var(--spacing-4); }
+.ack-list > .ack-key { align-self: flex-start; min-height: 48px; font-family: var(--typography-action-font-family); font-weight: 400; font-size: 16px; background: var(--key-low); box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side); transform: translate(-1.6px, -2px); } /* the same low Back key as every other screen */
 .ack-title { margin: 0 0 var(--spacing-3); font-family: var(--typography-heading-font-family); font-size: 21px; line-height: 1.25; font-weight: 680; }
 .ack-title:focus { outline: none; }
 .ack-rows { display: flex; flex-direction: column; gap: var(--spacing-3); margin-bottom: var(--spacing-3); }

@@ -78,7 +78,9 @@ def test_the_review_day_makes_two_review_habits_once_and_a_new_day_moves_the_wee
 
             def work(tx, ctx, _before, day=day):
                 tx.query("MATCH (g:Node:Goal {id: 'g-centre'}) SET g.role = 'centre' RETURN g.id AS id")
-                mod("ops.setup_effects").after_save(tx, ctx, {"type": "Settings", "review_weekday": day}, {})
+                mod("ops.setup_effects").after_save(
+                    tx, ctx, {"type": "Settings", "review_weekday": day, "reviews_offered": "yes"}, {}
+                )
                 return {"ok": True}, []
 
             mod("ops.run").write(

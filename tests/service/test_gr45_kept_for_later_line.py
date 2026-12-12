@@ -29,16 +29,19 @@ def test_1_the_save_of_the_note_answers_with_the_line_in_front_of_the_next_quest
     started(world)
     out = world.ai(TACTICAL)
     assert out["ok"] is True, out
-    say = out["result"]["next"]["say"]
-    assert say.startswith(LINE), say
-    assert len(say) > len(LINE) + 10  # the question follows the line
+    assert out["result"]["guide"]["say"][0] == LINE  # an AI is handed the line beside the question, in the packet
+    assert LINE not in out["result"]["next"]["say"] and out["result"]["next"]["say"]
 
 
 def test_2_a_read_carries_the_same_line_and_records_nothing(world):
     started(world)
     world.ai(TACTICAL)
     for door in ("ai", "ai", "page"):
-        assert world.needs(door)["next"]["say"].startswith(LINE)
+        read = world.needs(door)
+        if door == "ai":
+            assert read["guide"]["say"][0] == LINE
+        else:
+            assert read["next"]["say"].startswith(LINE)
     assert world.state()["settings"].get("kept_for_later_note")
 
 
@@ -59,8 +62,7 @@ def test_4_a_second_note_before_the_answer_keeps_one_line_not_two(world):
     started(world)
     world.ai(TACTICAL)
     out = world.ai({"type": "Note", "fields": {"title": "Where to buy cheap pans?"}})
-    say = out["result"]["next"]["say"]
-    assert say.startswith(LINE) and say.count(LINE) == 1
+    assert out["result"]["guide"]["say"].count(LINE) == 1
 
 
 def test_5_the_page_keeps_no_line_for_a_note_it_saves(world):

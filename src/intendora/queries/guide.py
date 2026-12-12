@@ -90,6 +90,10 @@ GUIDE_DROP = {
     for label in ("Guide", "GuidePart", "GuideQuestion", "GuideMoment", "GuideMethod", "StartingPoint", "Path")
 }
 SETUP_GOING_ON = "MATCH (n) WHERE n.said IS NOT NULL OR n.path IS NOT NULL RETURN count(n) AS n"  # a node the setup saved, or the settings once they hold the path
+FIRST_SAVED_DAY = (
+    "MATCH (n) WHERE (n:Goal OR n:Milestone OR n:Quest OR n:Step OR n:Habit) AND n.created_at IS NOT NULL "
+    "RETURN min(substring(toString(n.created_at), 0, 10)) AS day"
+)  # the day the first thing of the person's was saved: the main goal or anything under it
 GUIDE_HAND_EDITS = "MATCH (e:Event {kind: 'guide_edited'}) WHERE e.actor <> 'system' RETURN count(e) AS n"
 
 # ---- what the setup reads: every typed node and the links that join them
@@ -130,7 +134,7 @@ OPTIONAL MATCH (st:Settings {key: 'settings'})
 WITH p, a, q, cg, goal, n, l, st,
      coalesce(n[q.fills_field], l[q.fills_field], CASE WHEN q.fills_field = 'obstacles' AND EXISTS { (:Obstacle)-[:OBSTACLE_OF]->(n) } THEN true END) AS v,
      CASE WHEN n IS NOT NULL THEN n[q.when_field] ELSE gn[q.when_field] END AS w
-WHERE CASE WHEN cg IS NOT NULL THEN NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) }  // a path's own questions and omissions hold while no goal exists
+WHERE CASE WHEN cg IS NOT NULL AND cg.title <> $no_goal THEN NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) }  // a path's own questions and omissions hold while no goal exists
     ELSE NOT EXISTS { MATCH (:Path {key: st.path})-[:LEAVES_OUT]->(q) }
       AND (NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) } OR EXISTS { MATCH (:Path {key: st.path})-[:ADDS]->(q) }) END
   AND (q.when_field IS NULL OR coalesce(toString(w), CASE q.when_value WHEN 'false' THEN 'false' ELSE '' END) = q.when_value)
@@ -138,7 +142,7 @@ WHERE CASE WHEN cg IS NOT NULL THEN NOT EXISTS { MATCH (:Path)-[:ADDS]->(q) }  /
   AND CASE WHEN q.when_exists IS NULL THEN true ELSE EXISTS { MATCH (h:Habit) WHERE h.role IS NULL AND (goal IS NULL OR (h)-[:SUPPORTS]->(:Goal {id: goal})) } END  // CASE, so the Habit scan runs only for the questions that ask for it
   AND CASE
     WHEN q.fills_field = 'title' THEN n IS NULL
-    WHEN q.fills_via IS NOT NULL THEN NOT EXISTS { MATCH (:Habit {role: q.fills_via}) }
+    WHEN q.fills_via IS NOT NULL THEN NOT EXISTS { MATCH (:Habit {role: q.fills_via}) } AND NOT (q.fills_field IN coalesce(st.not_yet_known, []))
     ELSE n IS NOT NULL AND (
       ((v IS NULL OR v = '' OR v = [] OR (q.fills_field = 'reason' AND v = 'Not yet known')) AND NOT (q.fills_field IN coalesce(n.not_yet_known, []) AND NOT coalesce(q.real = true OR q.real = st.path, false)))
       OR (q.refresh = 'month' AND substring(coalesce(toString(v), ''), 0, 7) < $month))

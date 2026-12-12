@@ -2,7 +2,7 @@
 
 What matters: on a low-capacity day, a Habit of the worst-day list; otherwise a square on a live goal marked important; and with
 nothing marked important anywhere, the first-ranked thing under each live goal. A Done that matters may carry a friendly line, the
-Milestone it moves forward and the day's closing sentence, which comes only on the Done of the day's first square. The Milestone and the sentence come once a day.
+Milestone it moves forward and the day's closing sentence, which comes only on the Done of the day's first square when that square is marked important. The Milestone and the sentence come once a day.
 
 The line: the first Done that matters each day always gets one; after it a draw below the file's
 `base_probability_after_first` does; never more than `daily_max` a day. The special moments (the first Done ever, a low-capacity day,
@@ -149,10 +149,21 @@ def choose(tx, ctx, *, today, first_ever, low_day, tagged=False):
     recent = {key for key, day in shown if (on_day - day).days < config["repeat_guard_days"]}
     seen = len(shown)
 
-    def fresh(e):
-        return e["id"] not in recent and e["text"] not in recent and (not low_day or e.get("safe_on_low_day") is True)
-
     hour = ctx.clock().hour
+    weekday = on_day.strftime(
+        "%a"
+    ).lower()  # the person's day (the day-start setting decides it), the day this Done is recorded for
+
+    def fresh(e):
+        # a line that names a weekday or a time of day comes only on that weekday and in those hours
+        return (
+            e["id"] not in recent
+            and e["text"] not in recent
+            and (not low_day or e.get("safe_on_low_day") is True)
+            and e.get("weekday") in (None, weekday)
+            and _in_window(e.get("time_window"), hour)
+        )
+
     special = data.get("special") or {}
     moments = [
         m
@@ -180,7 +191,7 @@ def choose(tx, ctx, *, today, first_ever, low_day, tagged=False):
         steps = _entries(arc.get("steps"))
         told = {s["id"] for s in steps} & {key for key, _ in shown}
         nxt = next((s for s in steps if s["id"] not in told), None)
-        if nxt is None or seen < (arc.get("min_seen") or 0):
+        if nxt is None or seen < (arc.get("min_seen") or 0) or not fresh(nxt):
             continue
         if arc.get("requires_tag") is not None and not (arc["requires_tag"] == "ai_suggested" and tagged):
             continue  # the one tag the store keeps is `ai_suggested`
@@ -192,25 +203,42 @@ def choose(tx, ctx, *, today, first_ever, low_day, tagged=False):
         due.append(nxt)
     if due:
         return pick(due)
-    weekday = on_day.strftime("%a").lower()
-    offered = [
-        e for e in _entries(data.get("pool"))
-        if fresh(e) and seen >= (e.get("min_seen") or 0) and e.get("weekday") in (None, weekday)
-    ]  # fmt: skip
+    offered = [e for e in _entries(data.get("pool")) if fresh(e) and seen >= (e.get("min_seen") or 0)]
     return pick(offered) if offered else None
+
+
+def reached_line():
+    """The text of one line for the moment a Goal or Milestone is reached, drawn like a first Done's; None when the file has none."""
+    offered = _entries(((_file() or {}).get("special") or {}).get("reached"))
+    return pick(offered)["text"] if offered else None
 
 
 def reward_for(tx, ctx, seen, node_id):
     """`{line, line_id, milestone, day_line}` for a Done of `node_id` about to be written, or None when it does not matter."""
     today = _stored(tx.query(q.REWARD_TODAY, {"day": ctx.today()}))
     first = any(n.get("suggested_next") and n["node_id"] == node_id for n in seen.get("nodes") or [])
-    day_line = first and not any(r.get("day_line") for r in today)
-    if not (matters(tx, ctx, seen, node_id) or (day_line and seen.get("inputs"))):
-        return None  # the day's first square counts until the day line is given: it lands on it, whatever its rank
-    first_ever = not tx.query(q.REWARD_PREVIOUS)
-    low_day = ctx.today().isoformat() in {str(d)[:10] for d in seen["inputs"]["low_days"]}
+    found = tx.query(q.NODE_BY_ID, {"id": node_id}) if first else []
+    marked = bool(found and found[0]["props"].get("important"))
+    day_line = first and marked and not any(r.get("day_line") for r in today)
+    first_ever = not tx.query(
+        q.REWARD_EVER_DONE
+    )  # the very first Done of the store's life: an Undo does not give it back, so a redo is never the first
+    counts = matters(
+        tx, ctx, seen, node_id
+    )  # the closing sentence needs a Done that matters, and a first square the person marked
+    if not counts and not first_ever:
+        return None
+    low_days = ((seen or {}).get("inputs") or {}).get("low_days") or []
+    low_day = ctx.today().isoformat() in {str(d)[:10] for d in low_days}
     tagged = _came_from_an_ai(tx, node_id)
     entry = choose(tx, ctx, today=today, first_ever=first_ever, low_day=low_day, tagged=tagged)
+    if not counts:  # a first Done of a square nobody marked as what matters: his sentence, and nothing else
+        return {
+            "line": entry["text"] if entry else None,
+            "line_id": entry["id"] if entry else None,
+            "milestone": None,
+            "day_line": None,
+        }
     named = any(r.get("milestone") for r in today)
     return {
         "line": entry["text"] if entry else None,

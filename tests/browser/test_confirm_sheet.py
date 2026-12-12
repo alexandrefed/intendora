@@ -10,7 +10,7 @@ in 1:55". The grid is `support_confirm_sheet.grid_9d()`: the demo grid plus the 
 runs on a phone (390x844, touch) and, where the arm is about layout or the keyboard, at 1280x800 too. The day is Monday 2026-12-07.
 
 DOM contract the builder implements (derived; the tests rely on exactly these):
-  * The panel of a Goal or Milestone that is not ongoing offers `button[data-action="confirm_achieved"]` with the text `Confirm achieved`
+  * The panel of a Goal or Milestone that is not ongoing offers `button[data-action="confirm_achieved"]` with the text `Reached?`
     (class "row", not disabled), before `Details`, whether or not the node is ready. No other node type and no ongoing Goal has it.
   * Choosing it opens the confirmation sheet: the one visible `[role="dialog"]` is now `[role="dialog"][data-sheet="confirm"]`, with
     `aria-modal="true"`, an accessible name, class "sheet" (the panel is no longer shown). On a phone it rests fully up (translateY 0).
@@ -26,11 +26,11 @@ DOM contract the builder implements (derived; the tests rely on exactly these):
         what-stays       `What stays`: the supporting nodes that also support another live parent (titles)
         successor        only when a successor's reason is carried: `Carried from <predecessor's title>`, the carried words,
                          `Use these words` (a button), and an edit field `[data-field="successor-reason"]` (textarea or input)
-    Below all of them, the question `Is this true now?` and three keys, found by role and name: `Yes, achieved` carries
+    Below all of them, the question `Is this true now?` and three keys, found by role and name: `Yes, reached` carries
     `data-key="primary"` (the only one in the sheet, at least 56 px tall); `Not yet` and `Reached another way` carry `data-key="low"`
     (at least 44 px tall). Nothing is written by opening the sheet, by `Use these words`, by typing in the edit field, or by choosing
     `Reached another way` (that one asks first).
-  * `Yes, achieved` posts `confirm_achieved` with `{node_id, outcome: "yes", idempotency_key}` and, when the person chose to use the carried
+  * `Yes, reached` posts `confirm_achieved` with `{node_id, outcome: "yes", idempotency_key}` and, when the person chose to use the carried
     words or wrote words of their own, `reason` with those words. Nothing in the grid changes until the answer comes back; then the squares
     named by the answer's patch are repainted (no reload), and the sheet shows `[data-part="receipt"]`: the word `Achieved`, the date,
     `[data-part="successor"]` naming the successor when there is one, a `History` link or button and a `Undo` button (what Undo does is the
@@ -61,6 +61,7 @@ from support_confirm_sheet import (
     live_link,
     serve_9d,
     snapshot,
+    unchanged,
 )
 
 pytestmark = [
@@ -201,11 +202,10 @@ class Page:
         return cell
 
     def expand_panel(self):
-        """On a phone the panel rests at its peek: pull it fully up with the handle's own key so every row can be reached."""
-        if self.phone:
-            grab = self.page.locator('[role="dialog"] .grab')
-            grab.focus()
-            self.page.keyboard.press("Enter")
+        """The card has no handle: a key that stands behind `More` is reached by opening it, as a person does."""
+        more = self.page.locator('[role="dialog"] [data-more]')
+        if more.count() and more.first.get_attribute("aria-expanded") == "false":
+            more.first.tap() if self.phone else more.first.click()
             self.settle()
 
     def open_confirm(self, node_id):
@@ -216,6 +216,14 @@ class Page:
         if self.phone:
             self.settle()
         return cell
+
+    def leave_confirm(self):
+        """Esc from the confirmation goes back one level, to the square's own panel (the sheet's way back); a second Esc closes the sheet."""
+        self.page.keyboard.press("Escape")
+        assert self.wait(lambda: self.page.locator(SHEET).count() == 0 and self.dialogs() == 1), (
+            "Esc did not go back to the panel"
+        )
+        self.page.keyboard.press("Escape")
 
     def hold_confirm(self):
         """Hold the confirm_achieved request when the page makes it. Returns (bodies, held routes)."""
@@ -265,13 +273,13 @@ def no_sideways_scroll(p):
     assert p.page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the page scrolls sideways"
 
 
-# ------------------------------------------------------------------ the panel offers `Confirm achieved` only where it should
+# ------------------------------------------------------------------ the panel offers `Reached?` only where it should
 @pytest.mark.parametrize("node_id", ["g-health", "h-cook-supper", "s-clean-out", "q-knife"])
 def test_an_ongoing_goal_a_habit_a_step_and_a_quest_never_offer_confirm_achieved(both, node_id):
     """must-refuse: g-health is an ongoing Goal; the others are not Goals or Milestones."""
     both.open_panel(node_id)
     assert both.page.locator(CONFIRM_KEY).count() == 0
-    assert "Confirm achieved" not in both.page.locator('[role="dialog"]').inner_text()
+    assert "Reached?" not in both.page.locator('[role="dialog"]').inner_text()
 
 
 @pytest.mark.parametrize("node_id", ["m-cook-three", "m-ready", "g-sauce", "g-pantry", "g-kitchen"])
@@ -280,14 +288,14 @@ def test_a_goal_or_a_milestone_offers_confirm_achieved_ready_or_not(both, node_i
     both.open_panel(node_id)
     keys = both.page.locator(CONFIRM_KEY)
     assert keys.count() == 1
-    assert keys.inner_text().strip() == "Confirm achieved"
+    assert keys.inner_text().strip() == "Reached?"
     assert "row" in keys.get_attribute("class").split()
     assert keys.is_enabled() and keys.get_attribute("aria-disabled") != "true"
     names = both.page.eval_on_selector_all(
-        '[role="dialog"] button:not(.grab)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
+        '[role="dialog"] button:not(.x)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
     )
     if "Details" in names:
-        assert names.index("Confirm achieved") < names.index("Details"), names
+        assert names.index("Reached?") < names.index("Details"), names
 
 
 # ------------------------------------------------------------------ the sheet opens, and what it holds
@@ -330,7 +338,7 @@ def test_a_goal_shows_its_own_floor_and_stretch_and_the_centre_goal_its_longer_t
     assert "I can make the five mother sauces without a recipe." in section(both, "test-of-done").inner_text()
     assert "Two sauces." in section(both, "floor").inner_text()
     assert "All five, for guests." in section(both, "stretch").inner_text()
-    both.page.keyboard.press("Escape")
+    both.leave_confirm()
     assert both.wait(lambda: both.dialogs() == 0)
     both.open_confirm("g-kitchen")
     assert "five evenings in the last week of March" in section(both, "test-of-done").inner_text()
@@ -391,7 +399,7 @@ def test_the_question_and_its_three_keys_with_one_primary_and_the_touch_sizes(bo
     sheet = both.sheet
     question = sheet.get_by_text("Is this true now?", exact=True)
     assert question.count() == 1
-    yes, notyet, other = both.key("Yes, achieved"), both.key("Not yet"), both.key("Reached another way")
+    yes, notyet, other = both.key("Yes, reached"), both.key("Not yet"), both.key("Reached another way")
     for k in (yes, notyet, other):
         assert k.count() == 1
     assert yes.get_attribute("data-key") == "primary"
@@ -430,7 +438,7 @@ def test_the_plain_panel_has_no_focus_trap_and_the_trap_is_gone_once_the_sheet_c
     """must-allow beside the trap: the node panel's focus can leave it, before and after the confirmation sheet."""
 
     def leaves_the_panel():
-        both.page.locator('[role="dialog"] button:not(.grab)').first.focus()
+        both.page.locator('[role="dialog"] button:not(.x)').first.focus()
         for _ in range(40):
             both.page.keyboard.press("Tab")
             if not both.page.evaluate(IN_DIALOG):
@@ -442,7 +450,7 @@ def test_the_plain_panel_has_no_focus_trap_and_the_trap_is_gone_once_the_sheet_c
     both.page.keyboard.press("Escape")
     assert both.wait(lambda: both.dialogs() == 0)
     both.open_confirm("m-cook-three")
-    both.page.keyboard.press("Escape")
+    both.leave_confirm()
     assert both.wait(lambda: both.dialogs() == 0)
     both.open_panel("m-solo")
     assert leaves_the_panel(), "the trap outlived the confirmation sheet"
@@ -455,7 +463,7 @@ def test_not_yet_closes_the_sheet_and_nothing_is_written_or_marked(both):
     both.press(both.key("Not yet"))
     assert both.wait(lambda: both.dialogs() == 0), "Not yet did not close the sheet"
     assert both.sheet.count() == 0 or not both.sheet.is_visible()
-    assert snapshot(both.url, WATCHED) == before, "Not yet changed something"
+    unchanged(before, snapshot(both.url, WATCHED), "Not yet changed something")
     assert both.page.locator('[data-node="m-cook-three"][data-state="achieved"]').count() == 0
     assert both.node_at(cell) == "m-cook-three"
     assert both.wait(
@@ -467,9 +475,9 @@ def test_not_yet_closes_the_sheet_and_nothing_is_written_or_marked(both):
 def test_esc_closes_the_sheet_changes_nothing_and_returns_focus_to_the_square(both):
     before = snapshot(both.url, WATCHED)
     cell = both.open_confirm("m-ready")
-    both.page.keyboard.press("Escape")
+    both.leave_confirm()
     assert both.wait(lambda: both.dialogs() == 0)
-    assert snapshot(both.url, WATCHED) == before
+    unchanged(before, snapshot(both.url, WATCHED))
     assert both.wait(
         lambda: both.page.evaluate("document.activeElement && document.activeElement.dataset.cell") == cell, seconds=6
     ), "focus did not return to the square"
@@ -479,15 +487,15 @@ def test_esc_closes_the_sheet_changes_nothing_and_returns_focus_to_the_square(bo
 def test_opening_the_sheet_writes_nothing(both):
     before = snapshot(both.url, WATCHED)
     both.open_confirm("m-carry")
-    assert snapshot(both.url, WATCHED) == before
+    unchanged(before, snapshot(both.url, WATCHED))
 
 
-# ------------------------------------------------------------------ Yes, achieved: the commit, then the patch, then the receipt
+# ------------------------------------------------------------------ Yes, reached: the commit, then the patch, then the receipt
 def test_the_grid_and_the_sheet_change_only_after_the_commit_and_then_the_receipt_shows(both):
     cell = both.open_confirm("m-dinner-party")
     bodies, held = both.hold_confirm()
-    both.press(both.key("Yes, achieved"))
-    assert both.wait(lambda: len(held) == 1), "Yes, achieved did not send confirm_achieved"
+    both.press(both.key("Yes, reached"))
+    assert both.wait(lambda: len(held) == 1), "Yes, reached did not send confirm_achieved"
     assert bodies[0]["node_id"] == "m-dinner-party" and bodies[0]["outcome"] == "yes"
     assert bodies[0].get("idempotency_key")
     assert not bodies[0].get("reason"), "no words were chosen, none are sent"
@@ -499,9 +507,9 @@ def test_the_grid_and_the_sheet_change_only_after_the_commit_and_then_the_receip
     both.page.wait_for_selector(RECEIPT, state="visible")
     receipt = both.page.locator(RECEIPT)
     text = receipt.inner_text()
-    assert "Achieved" in text and DATE.search(text), text
+    assert "Reached" in text and DATE.search(text), text
     assert "Second dinner, for six" in receipt.locator('[data-part="successor"]').inner_text()
-    assert receipt.get_by_role("button", name="Undo", exact=True).count() == 1
+    assert receipt.get_by_role("button", name="Undo", exact=True).count() == 0  # the one Undo is the notice's
     assert receipt.get_by_text("History", exact=True).count() >= 1
     assert (
         receipt.get_by_role("link", name="History").count() + receipt.get_by_role("button", name="History").count() >= 1
@@ -519,10 +527,10 @@ def test_the_grid_and_the_sheet_change_only_after_the_commit_and_then_the_receip
 
 def test_a_node_with_no_successor_is_confirmed_with_a_receipt_and_no_error(both):
     both.open_confirm("m-solo")
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     receipt = both.page.locator(RECEIPT)
-    assert "Achieved" in receipt.inner_text()
+    assert "Reached" in receipt.inner_text()
     assert receipt.locator('[data-part="successor"]').count() == 0
     # The page keeps an empty live region for its notices; what must not show is an alert with words in it.
     assert all(not (t or "").strip() for t in both.page.locator('[role="alert"]').all_inner_texts())
@@ -537,7 +545,7 @@ def test_a_refused_confirmation_changes_nothing_on_the_page_and_shows_the_rule(b
     both.open_confirm("m-solo")
     first = post_op(both.url, "confirm_achieved", {"node_id": "m-solo", "outcome": "yes"})
     assert first["ok"] is True
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     assert both.wait(lambda: "already" in both.sheet_text().lower() or "confirmed" in both.sheet_text().lower()), (
         "the refusal's own words are not shown"  # wait for the rule's words, not for any alert: one is there before the answer
     )
@@ -548,7 +556,7 @@ def test_a_refused_confirmation_changes_nothing_on_the_page_and_shows_the_rule(b
 
 def test_the_receipt_paints_the_achieved_milestone_with_a_check_the_date_and_no_height(both):
     both.open_confirm("m-dinner-party")
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     square = both.page.locator(RECEIPT + ' [data-node="m-dinner-party"][data-state="achieved"]')
     assert square.count() == 1
@@ -562,13 +570,13 @@ def test_the_receipt_paints_the_achieved_milestone_with_a_check_the_date_and_no_
 
 def test_a_confirmed_goal_is_replaced_by_its_successor_and_painted_at_the_goal_height(both):
     cell = both.open_confirm("g-sauce")
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     receipt = both.page.locator(RECEIPT)
     assert "Stocks and broths" in receipt.locator('[data-part="successor"]').inner_text()
     square = receipt.locator('[data-node="g-sauce"][data-state="achieved"]')
     assert square.count() == 1 and square.locator('[data-mark="check"]').count() == 1
-    assert square.evaluate("e => getComputedStyle(e).getPropertyValue('--h').trim()") == "6px", (
+    assert square.evaluate("e => getComputedStyle(e).getPropertyValue('--h').trim()") == "5px", (
         "a Goal keeps the goal-off height"
     )
     assert both.node_at(cell) == "g-sauce-next"
@@ -597,7 +605,7 @@ def test_a_successor_whose_reason_is_carried_shows_where_it_comes_from_and_the_t
 def test_left_alone_the_carried_reason_stays_carried_and_traceability_has_it(both):
     bodies = both.watch_confirm()
     both.open_confirm("m-carry")
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     assert bodies[0]["node_id"] == "m-carry" and not bodies[0].get("reason")
     link = live_link(both.url, "m-carry-next", "g-pantry")
@@ -614,9 +622,9 @@ def test_use_these_words_writes_nothing_until_yes_and_then_the_words_are_the_per
     both.open_confirm("m-carry")
     both.press(section(both, "successor").get_by_role("button", name="Use these words", exact=True))
     let_the_page_idle(both.page)  # Use these words writes nothing
-    assert snapshot(both.url, WATCHED) == before, "Use these words wrote before Yes"
+    unchanged(before, snapshot(both.url, WATCHED), "Use these words wrote before Yes")
     assert bodies == []
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     assert bodies[0]["reason"] == CARRY_REASON
     link = live_link(both.url, "m-carry-next", "g-pantry")
@@ -629,7 +637,7 @@ def test_words_written_in_the_edit_field_are_the_persons_reason_for_the_successo
     field = section(both, "successor").locator('[data-field="successor-reason"]')
     field.scroll_into_view_if_needed()
     field.fill("Labels first, then the shelves.")
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(RECEIPT, state="visible")
     assert bodies[0]["reason"] == "Labels first, then the shelves."
     link = live_link(both.url, "m-carry-next", "g-pantry")
@@ -650,7 +658,7 @@ def test_reached_another_way_asks_archive_or_keep_before_anything_is_written(bot
         k.scroll_into_view_if_needed()
         assert k.bounding_box()["height"] >= 44 - 0.5
     assert both.page.locator(RECEIPT).count() == 0
-    assert snapshot(both.url, WATCHED) == before, "asking wrote something"
+    unchanged(before, snapshot(both.url, WATCHED), "asking wrote something")
     assert both.on_grid("m-arch") >= 1
 
 
@@ -669,7 +677,7 @@ def test_choosing_archive_archives_the_open_milestones_and_confirms(both):
     for child in ("m-arch-c1", "m-arch-c2"):
         assert get_json(both.url, f"/api/node/{child}")["node"].get("archived_at"), child
     assert get_json(both.url, "/api/node/m-arch")["node"]["status"] == "achieved"
-    assert "Achieved" in both.page.locator(RECEIPT).inner_text()
+    assert "Reached" in both.page.locator(RECEIPT).inner_text()
 
 
 def test_choosing_keep_leaves_the_open_milestones_as_they_are_and_confirms(both):

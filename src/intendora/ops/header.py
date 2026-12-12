@@ -5,11 +5,11 @@ days, today's links and schedules with the person's dones of those days: no othe
 """
 
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 
 from intendora import queries as q
 from intendora import schedule
-from intendora.ops import obstacles, setup_needs
+from intendora.ops import obstacles, rhythm, setup_needs
 from intendora.ops.agent_work import waiting_rows
 from intendora.ops.low_capacity import kept_target
 
@@ -22,6 +22,71 @@ def _after_setup(query, settings, first_day):
     if done:
         return iso(first_day) > iso(done)
     return not query(q.SETUP_GOING_ON)[0]["n"]
+
+
+def _strip_due(query, settings, yesterday):
+    """The morning strip is due from the second morning after the setup began, finished or not."""
+    began = settings.get("path_kept_on")
+    if not settings.get("setup_complete_on") and began and query(q.SETUP_GOING_ON)[0]["n"]:
+        return iso(yesterday) > iso(began)
+    return _after_setup(query, settings, yesterday)
+
+
+def _morning_after_setup(settings, day):
+    """The setup began on an earlier day than `day`: yesterday may hold things that were scheduled and are still open."""
+    began = settings.get("path_kept_on") or settings.get("setup_complete_on")
+    return bool(began) and iso(day) > iso(began)
+
+
+def _guided(query, day, nodes, inputs):
+    """On the two mornings after the day the first thing was saved (the goal or anything under it), whatever the setup's state:
+    `{yesterday_done: up to three titles of the person's own Dones of yesterday, first: the title the day suggests}`; else None, also when there is nothing to name."""
+    if not inputs:
+        return None
+    began = query(q.FIRST_SAVED_DAY)[0]["day"]
+    if not began or (day - date.fromisoformat(began)).days not in (1, 2):
+        return None
+    done = inputs["dones"].get(iso(day - timedelta(days=1)), {})
+    titles = [
+        rows[0]["props"].get("title") for rows in (query(q.NODE_BY_ID, {"id": i}) for i in list(done)[:3]) if rows
+    ]
+    from intendora.ops import day as day_ops  # a top-level import is a cycle: day imports this module
+
+    pick = day_ops.first_key(nodes)  # the key the page raises first
+    first = pick and (pick.get("next_step") or pick)["title"]
+    titles = [t for t in titles if t]
+    return {"yesterday_done": titles, "first": first} if titles or first else None
+
+
+MORNING_REMINDER = "Start from this: say what they did yesterday in one line, name today's one thing, then ask the one open question. Do not restart the setup."
+
+
+def _handover_due(query, ctx, day, inputs, finished):
+    """On a guided morning the person is sent to their AI while setup questions are open or some pillar has fewer than two days of steps ready."""
+    if not finished:
+        return True
+    ready = rhythm.pillars_ready(query, day, rhythm.day_minutes(ctx.settings), inputs["edges"])
+    return any(isinstance(p.get("days"), int) and p["days"] < 2 for p in ready)
+
+
+def morning_for_ai(query, ctx, still_missing):
+    """What an AI is handed on the two guided mornings, by the header's own rule (`_guided`): what the person did yesterday, the one thing for today, what is still missing, one reminder. None on any other day. Writes nothing."""
+    day = ctx.today()
+    began = query(q.FIRST_SAVED_DAY)[0]["day"]
+    if not began or (day - date.fromisoformat(began)).days not in (1, 2):
+        return None
+    from intendora.ops.day import project  # day.py imports this module
+
+    projected = project(query, ctx, day)
+    line = _guided(query, day, projected["nodes"], projected.get("inputs"))
+    if not line:
+        return None
+    return {
+        "yesterday_done": line["yesterday_done"],
+        "today": line["first"],
+        "still_missing": still_missing,
+        "reminder": MORNING_REMINDER,
+    }
 
 
 def iso(value):
@@ -65,7 +130,13 @@ def yesterday_open(inputs, day):
             continue
         props = inputs["props"][node_id]
         if done.get(node_id, 0) < _target_on("Habit", props, node_id, yesterday, inputs):
-            out.append({"node_id": node_id, "title": props.get("title")})
+            out.append(
+                {
+                    "node_id": node_id,
+                    "title": props.get("title"),
+                    **({"evening": True} if props.get("evening") is True else {}),
+                }
+            )
     return out
 
 
@@ -86,11 +157,15 @@ def _setup_line(query, ctx):
     needs = setup_needs.read_state(query, ctx)
     # The test _after_setup uses: a grid loaded whole (a centre, no saved words, no path) has no setup in it; a store with no centre yet is still at the start of one.
     going = ctx.settings.get("setup_complete_on") or query(q.SETUP_GOING_ON)[0]["n"] or not query(q.PAGE_CENTRE)
+    demo = any(r["a"] is not None for r in query(q.DEMO_ANCHOR_DAY))
     return {
-        "next": needs["next"] if going else None,
+        "next": needs["next"]
+        if going and not demo
+        else None,  # a demo is a grid opened to look at: no part of the setup is offered on it, on any day
         "finished": needs["finished"],
         "tomorrow": ctx.settings.get("grid_time_and_place") or None,  # the words saved for the first-day question
         "complete": bool(ctx.settings.get("setup_complete_on")),  # the not-set-up line shows while this is false
+        "demo": demo,  # a copy of a committed demo store: its finished setup is not one just finished
         "ai_connected": any(not r["props"].get("revoked_at") for r in query(q.LIST_CONNECTIONS)),  # which words it says
     }
 
@@ -164,12 +239,19 @@ def _reviews_done(query, day, inputs):
 
 def _first_today(query, nodes):
     """`{node_id, title, minimum}` of the square the day suggests next (minimum null when it has none), or None."""
-    pick = next((n for n in nodes if n.get("suggested_next")), None)
+    from intendora.ops import day as day_ops  # a top-level import is a cycle: day imports this module
+
+    pick = day_ops.first_key(nodes)
     if pick is None:
         return None
     rows = query(q.NODE_BY_ID, {"id": pick["node_id"]})
     minimum = rows[0]["props"].get("minimum") if rows else None
-    return {"node_id": pick["node_id"], "title": pick["title"], "minimum": minimum or None}
+    return {"node_id": pick["node_id"], "title": (pick.get("next_step") or pick)["title"], "minimum": minimum or None}
+
+
+def kept_for_later(query):
+    """The words of the Notes the person's talk left aside, read-only on the page."""
+    return [r["title"] for r in query(q.KEPT_NOTES) if r["title"]]
 
 
 def header(query, ctx, day, projected):
@@ -181,11 +263,15 @@ def header(query, ctx, day, projected):
     strip = None
     suggested = False
     if inputs:
-        if iso(settings.get("morning_strip_shown_day")) != iso(day) and _after_setup(
-            query, settings, day - timedelta(days=1)
-        ):  # no card about days before the setup finished
+        open_yesterday = yesterday_open(inputs, day)
+        if iso(settings.get("morning_strip_shown_day")) != iso(day) and (
+            _strip_due(query, settings, day - timedelta(days=1))  # no card about days before the setup finished...
+            or (
+                open_yesterday and _morning_after_setup(settings, day)
+            )  # ...unless yesterday held an open scheduled Habit
+        ):
             strip = {
-                "yesterday_open": yesterday_open(inputs, day),
+                "yesterday_open": open_yesterday,
                 "morning_sentence": settings.get("morning_sentence"),
                 "grid_time_and_place": settings.get("grid_time_and_place"),
                 "first_today": _first_today(query, nodes),
@@ -201,14 +287,21 @@ def header(query, ctx, day, projected):
     waiting = query(q.PROPOSALS_WAITING)
     from intendora.ops.settings import PALETTES
 
+    setup = _setup_line(query, ctx)
+    line = _guided(query, day, nodes, inputs)
+
     return {
+        "day_minutes": rhythm.day_minutes(settings),
         "nothing_scheduled": not any(n["target"] > 0 for n in nodes),
         "palette": settings.get("palette")
         if settings.get("palette") in PALETTES
         else "ember",  # the person's look, painted at load
         # what_mattered_done is about the person's today, whatever day is shown
         "what_mattered_done": bool(query(q.REWARD_ANY_TODAY, {"day": ctx.today()})),
+        "met": list(settings.get("met") or ()),
         "morning_strip": strip,
+        **({"guided": line} if line else {}),
+        **({"morning_ai": True} if line and _handover_due(query, ctx, day, inputs, setup["finished"]) else {}),
         "marked_through_ai": _marked_through_ai(query, settings),
         "review_due_today": _reviews_due(query, day, inputs),
         "reviews_done_today": _reviews_done(query, day, inputs),
@@ -219,7 +312,8 @@ def header(query, ctx, day, projected):
         },
         "low_capacity_suggested": suggested,
         "obstacle_plans": _obstacle_plans(query, ctx, inputs),
-        "setup": _setup_line(query, ctx),
+        "setup": setup,
+        "kept_for_later": kept_for_later(query),
         "proposals_waiting": waiting[0]["n"] if waiting else 0,
         "agent_work_waiting": len(inputs["agent_work"] if inputs else waiting_rows(query)),
     }

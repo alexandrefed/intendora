@@ -76,6 +76,7 @@ def test_the_panel_of_a_square_with_agent_work_waiting_says_who_and_offers_revie
         p = Page(browser, svc.url, viewport)
         try:
             dialog = p.open_panel(STEP)
+            p.page.wait_for_timeout(700)  # the card has grown to its size
             text = " ".join(dialog.inner_text().split())
             assert WAITING_WORDS in text, text
             keys = {

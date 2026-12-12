@@ -1,12 +1,6 @@
 /* The rest of Settings: the shared slab, pit, key and tile; only what is its own is here. */
-:root[data-palette="sunrise"] {
-  --ember-iu: var(--sunrise-iu); --ember-i: var(--sunrise-i); --ember-u: var(--sunrise-u); --ember-n: var(--sunrise-n); --ember-end: var(--sunrise-end);
-}
-:root[data-palette="weight"] {
-  --ember-iu: var(--weight-iu); --ember-i: var(--weight-i); --ember-u: var(--weight-u); --ember-n: var(--weight-n); --ember-end: var(--weight-end);
-}
 .connectscreen .pltitle:focus { outline: none; }
-.srest { display: flex; flex-direction: column; gap: var(--spacing-3); min-width: 0; padding-bottom: var(--spacing-4); border-bottom: 1px solid var(--border); }
+.srest { display: flex; flex-direction: column; gap: var(--spacing-3); min-width: 0; padding-bottom: var(--spacing-4); }
 .srest .skey.low { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px var(--spacing-3); width: 100%; text-align: left; padding-top: 6px; padding-bottom: 6px; }
 .srest .srest-value { font-weight: 600; overflow-wrap: anywhere; }
 .srest .srest-sub { flex-basis: 100%; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
@@ -18,7 +12,7 @@
 .srest-line[hidden] { display: none; }
 .srest-pending { display: flex; flex-direction: column; gap: var(--spacing-1); min-width: 0; }
 .srest .stile { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
-.srest .stile[role="checkbox"][aria-checked="true"] { transform: translate(-3px, -4px); box-shadow: 3px 4px 0 var(--sheet-side); font-weight: 700; }
+.srest .stile[role="checkbox"][aria-checked="true"] { transform: translate(-3px, -4px); box-shadow: 0.75px 1px 0 var(--sheet-side), 1.5px 2px 0 var(--sheet-side), 2.25px 3px 0 var(--sheet-side), 3px 4px 0 var(--sheet-side); font-weight: 700; }
 .srest .skeyrow { align-items: stretch; }
 .srest .srest-export { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
 .srest textarea.pit { min-height: 56px; width: 100%; box-sizing: border-box; }
@@ -26,4 +20,4 @@
 .srest-sheet { display: flex; flex-direction: column; gap: var(--spacing-3); min-width: 0; padding: var(--spacing-4); }
 .srest-tiles { max-height: 46dvh; overflow-y: auto; min-width: 0; padding: 4px; }
 .srest-tiles .stile[hidden] { display: none; }
-.srest-tiles .stile[role="radio"][aria-checked="true"] { transform: translate(-3px, -4px); box-shadow: 3px 4px 0 var(--sheet-side); font-weight: 700; }
+.srest-tiles .stile[role="radio"][aria-checked="true"] { transform: translate(-3px, -4px); box-shadow: 0.75px 1px 0 var(--sheet-side), 1.5px 2px 0 var(--sheet-side), 2.25px 3px 0 var(--sheet-side), 3px 4px 0 var(--sheet-side); font-weight: 700; }

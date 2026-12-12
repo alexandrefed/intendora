@@ -169,7 +169,6 @@ def test_settings_opens_from_the_menu_with_its_parts_in_one_page_and_the_connect
     for word in (
         "Time zone",
         "Day start",
-        "Palette",
         "The time I can give each day",
         "The worst-day list",
         "The weekly review day",
@@ -196,13 +195,12 @@ def test_settings_opens_from_the_menu_with_its_parts_in_one_page_and_the_connect
     clean(p)
 
 
-def test_there_is_no_manual_appearance_toggle_while_the_palette_choice_is_there(world, pages):
+def test_there_is_no_palette_row_and_no_manual_appearance_toggle(world, pages):
     url, _store, _ = world()
     p = pages(url)
     open_settings(p)
-    p.expect(
-        key_of(p, "Palette").or_(p.page.get_by_role("radio", name="Sunrise to Sea", exact=True)).first
-    ).to_be_visible()  # must-allow twin
+    assert key_of(p, "Palette").count() == 0
+    assert p.page.get_by_role("radio", name="Sunrise to Sea", exact=True).count() == 0
     assert p.page.get_by_text("Appearance", exact=True).count() == 0
     for name in ("System", "Light", "Dark"):
         assert p.page.get_by_role("radio", name=name, exact=True).count() == 0, name
@@ -287,48 +285,6 @@ def test_a_time_zone_change_is_pending_too_and_the_current_zone_stays(world, pag
     assert got["time_zone"] == "Europe/Lisbon" and got.get("pending_from_day"), got
     assert changed_on_settings(store) == before_events + 1
     assert eventually(lambda: NEXT_DAY in p.text(), 15.0), "the pending change is not said on the page"
-    clean(p)
-
-
-# ================================================================ the palette: every square repaints, no code change
-@pytest.mark.parametrize("size", SIZES)
-def test_choosing_sunrise_to_sea_repaints_every_square_and_the_choice_stays(world, pages, size):
-    url, store, _ = world()
-    ember = {k: rgb(TOKENS[f"ember-{k}"]) for k in ("iu", "i", "u", "n")}
-    sunrise = {k: rgb(TOKENS[f"sunrise-{k}"]) for k in ("iu", "i", "u", "n")}
-    to_sunrise = {ember[k]: sunrise[k] for k in ember}
-    p = pages(url, size=size)
-    settled(p)
-    before = squares(p)
-    assert any(face in (ember["iu"], ember["i"], ember["u"]) for _, face in before), (
-        "the grid is in Ember to Meadow",
-        before,
-    )
-    assert "ember" in str((settings_of(store) or {}).get("palette") or "ember").lower(), (
-        "Ember to Meadow is the default"
-    )
-    events = changed_on_settings(store)
-    open_settings(p)
-    choose(p, "Palette", "Sunrise to Sea")
-    assert eventually(lambda: "sunrise" in str((settings_of(store) or {}).get("palette", "")).lower()), settings_of(
-        store
-    )
-    assert changed_on_settings(store) == events + 1
-    p.tap(p.button("Back"))
-    p.expect(p.page.get_by_role("heading", name="Settings", exact=True)).to_have_count(0)
-    settled(p)
-    after = squares(p)
-    assert [name for name, _ in after] == [name for name, _ in before], "Back returns to the same grid"
-    changed = 0
-    for (name, was), (_, now) in zip(before, after, strict=True):
-        want = to_sunrise.get(was, was)
-        assert now == want, (name, was, now, want)
-        changed += now != was
-    assert changed >= 1, "at least one square really repainted"
-    p.page.reload()
-    p.page.wait_for_load_state("networkidle")
-    settled(p)
-    assert squares(p) == after, "the choice survives a reload"
     clean(p)
 
 
@@ -503,3 +459,19 @@ def test_the_connect_your_ai_part_still_works_on_the_longer_screen(world, pages)
     p.tap(p.button("Make a key"))
     p.expect(p.page.get_by_text("Copy this key now. It is shown only once.")).to_be_visible()
     clean(p)
+
+
+def test_settings_has_its_way_back_at_the_top_and_esc_takes_it_too(world, pages):
+    url, _store, _ = world()
+    p = pages(url)
+    open_settings(p)
+    heading = p.page.get_by_role("heading", name="Settings", exact=True)
+    back = p.page.get_by_role("button", name="Back", exact=True).first
+    top, title = back.bounding_box(), heading.bounding_box()
+    assert top["y"] < title["y"] + title["height"] + 120, "Back is not at the top of Settings"
+    assert top["y"] < p.page.viewport_size["height"], "Back is not on the first screen"
+    p.page.keyboard.press("Escape")
+    p.expect(heading).to_have_count(0)
+    open_settings(p)
+    ready_tap(p, p.page.get_by_role("button", name="Back", exact=True).first)
+    p.expect(heading).to_have_count(0)

@@ -8,6 +8,7 @@ from starlette.responses import JSONResponse
 from intendora.ops import Invalid, NotFound, Unavailable
 from intendora.ops.acknowledge import OPERATIONS as ACK_OPERATIONS
 from intendora.ops.backup import backup
+from intendora.ops.habit_offer import OPERATIONS as HABIT_OFFER_OPERATIONS
 from intendora.ops.low_capacity import set_low_capacity
 from intendora.ops.proposals import decide_proposal
 from intendora.ops.record import OPERATIONS as RECORD_OPERATIONS
@@ -16,7 +17,7 @@ from intendora.ops.settings import mark_ai_list_seen, set_settings
 from intendora.web.answers import _json
 
 OPERATIONS = {
-    **RECORD_OPERATIONS, **ACK_OPERATIONS, "set_settings": set_settings, "save_reflection": save_reflection, "save_pause": save_pause,
+    **RECORD_OPERATIONS, **ACK_OPERATIONS, **HABIT_OFFER_OPERATIONS, "set_settings": set_settings, "save_reflection": save_reflection, "save_pause": save_pause,
     "mark_ai_list_seen": mark_ai_list_seen, "set_low_capacity": set_low_capacity,
     "decide_proposal": decide_proposal,
 }  # fmt: skip

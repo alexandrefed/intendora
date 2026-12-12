@@ -56,7 +56,7 @@ LATER_KEYS = {
 }  # 9a adds the key and its sheet (9d built `confirm_achieved`: it is no longer a later key, so a panel lists it)
 MAYBE_KEYS = {"done_yesterday"}  # comes with 15a: absent, or if shown then it writes
 KEY_WORDS = {"undo": "Undo", "do_it_anyway": "Do it anyway", "plan_for_today": "Plan for today", "skip": "Skip",
-             "skip_time_slot": "Skip time slot", "details": "Details", "open_goal_grid": "Open goal grid", "why": "Why"}  # fmt: skip
+             "skip_time_slot": "Skip time slot", "details": "Change the words or the date", "open_goal_grid": "Open this pillar's grid", "why": "Why it matters"}  # fmt: skip
 GOAL_KEY = '[data-view="block"] [data-action="goal_panel"]'
 STEP_A = ("s-draft-list", "Draft the week's shopping list")
 STEP_B = ("s-check-pantry", "Check the pantry against the list")
@@ -83,7 +83,7 @@ def with_milestone_steps(data):
 
 
 @contextmanager
-def serve_fix(tmp_path, *, clock=CLOCK, via_ai=(), milestone_steps=False, demo=False, settled=False):
+def serve_fix(tmp_path, *, clock=CLOCK, via_ai=(), milestone_steps=False, demo=False, settled=False, days_unsaid=()):
     """The 7b/7c/7d grid, with: `clock` (the service's own day), `via_ai` (node ids the person's AI marked done today,
     through `Claude Code`), `milestone_steps` (see above), `demo` (the service says it runs the demo). `settled`: the morning strip and the
     low-capacity offer are already marked shown for the day, as they are on every opening after the first, so the grid sits where it does
@@ -108,6 +108,10 @@ def serve_fix(tmp_path, *, clock=CLOCK, via_ai=(), milestone_steps=False, demo=F
             actor="person", via="ai:Claude Code", now=datetime(2026, 12, 7, 9, 5, tzinfo=TZ),
         )  # fmt: skip
         assert out["ok"], out
+    for habit_id in (
+        days_unsaid
+    ):  # a Habit with no days said rests without a schedule, so it still offers Plan for today and Do it anyway
+        store.query("MATCH (h:Habit {id: $id}) SET h.schedule_kind = NULL", {"id": habit_id})
     if settled:
         for n, what in enumerate(("morning_strip", "low_capacity_suggestion"), 1):
             out = mod("ops.shown").note_shown(
@@ -217,7 +221,7 @@ def open_panel_of(page, selector, phone=True):
 def keys(page):
     """(action, text) of every key of the open panel, in the page's order."""
     return page.eval_on_selector_all(
-        '[role="dialog"] button:not(.grab)',
+        '[role="dialog"] button:not(.x)',
         "els => els.map(e => [e.dataset.action || null, e.textContent.replace(/\\s+/g, ' ').trim()])",
     )
 
@@ -228,24 +232,13 @@ def key(page, action):
     return k
 
 
-def bring_into_view(page, action):
-    """If the key is below the screen edge, one drag of the handle upward (what a person does)."""
-    from support_grid_pages import Finger
+def press_key(page, action, phone=True):
+    """Press a key of the open card; one that stands behind `More` is reached through it first."""
+    from support_grid_pages import reveal
 
     k = key(page, action)
-    box = k.first.bounding_box()
-    if box and box["y"] + box["height"] <= 844 and box["y"] >= 0:
-        return
-    ctx = page.context
-    x, y = handle_centre(page)
-    Finger(ctx, page).swipe(x, y, 0, -500, steps=12, gap=0.03)
-    settle(page)
-
-
-def press_key(page, action, phone=True):
-    if phone:
-        bring_into_view(page, action)
-    tap(page, key(page, action).first, phone)
+    reveal(page, k)
+    tap(page, k.first, phone)
 
 
 def notice_text(page):
@@ -260,10 +253,3 @@ def wait_for_notice(page):
 
 def server_actions(url, node_id, centre=None):
     return state_of(url, node_id, centre)["actions"]
-
-
-def handle_centre(page):
-    return page.evaluate(
-        "(() => { const r = document.querySelector('[role=\"dialog\"] .grab').getBoundingClientRect(); "
-        "return [r.left + r.width / 2, r.top + r.height / 2]; })()"
-    )

@@ -269,6 +269,11 @@ def test_a_note_saying_not_yet_known_answers_a_later_steps_date_and_closes_the_q
     step = world.ai(
         {"type": "Step", "under": milestone, "fields": {"title": "Make a list"}, "reason": "It starts the beta"}
     )["result"]["node"]["id"]
+    assert world.needs("ai")["next"]["save"] == {
+        "id": "settings",
+        "field": "daily_time",
+    }  # the time a day can give is asked where the steps are sized
+    world.ai({"id": "settings", "fields": {"daily_time": "Not yet known"}})
     assert world.needs("ai")["next"]["save"] == {"id": step, "field": "due_date"}
     world.ai({"type": "Note", "fields": {"title": "Not yet known."}})
     assert world.node(step)["not_yet_known"] == ["due_date"]

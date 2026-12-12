@@ -153,7 +153,10 @@ def test_the_read_says_what_the_setup_is_for_while_the_first_sitting_is_open(wor
     open_ = world.needs("ai")
     assert open_["left"] and CLARITY in open_["start"] and LATER_NOTE in open_["start"]
     assert "never proposed" in open_["start"]
-    assert SAY_NEXT in open_["start"] and "Ask this next" not in open_["start"]
+    assert (
+        mod("ops.setup_needs").FREE_LINE in open_["start"] and SAY_NEXT not in open_["start"]
+    )  # an AI is handed the stance, not a script
+    assert world.needs("page")["start"].count(SAY_NEXT) == 1
 
 
 def test_the_read_after_a_finished_first_sitting_has_no_clarity_line(tmp_path):
@@ -178,8 +181,9 @@ def test_the_block_part_no_longer_says_an_ai_helps_most_here():
 
 # ---------------------------------------------------------------- the three faults of the first chat
 def test_5_1_tells_the_ai_each_thing_is_saved_as_what_it_is_one_by_one_a_repeated_one_as_a_habit(world):
-    first = "Unlike the list of pillars, each thing named here is saved at once as what it is, in their words, one save each; never one note. Each is saved as the kind it is, and you say the kind in one line: something the person repeats (every day, every week: a morning run) is a Habit under the pillar;"
-    assert first in questions_of(script())["5.1"]["ai_note"]
+    first = "then you save each thing on its own, in their words, never several in one note."  # 2.2.8 (his brainstorm change): the list may come in freely, the saves stay one each
+    kinds = "something repeated (a morning run) is a Habit; one action of a few minutes is a Step; a short series with a result is a Quest; a checkable finish line with a date is a Milestone"
+    assert first in questions_of(script())["5.1"]["ai_note"] and kinds in questions_of(script())["5.1"]["ai_note"]
     stored = world.store.query("MATCH (q:GuideQuestion {key: '5.1'}) RETURN q.ai_note AS note")
     assert not stored or first in stored[0]["note"]
 
@@ -224,12 +228,13 @@ def test_a_waiting_proposal_is_offered_back_while_the_first_sitting_is_open(worl
     pillars = at_the_start_question(world)
     assert WAITING not in world.needs("ai").get("start", "")
     a_waiting_proposal(world, next(iter(pillars)))
-    start = world.needs("ai")["start"]
+    read = world.needs("ai")
+    said = " ".join(read["guide"]["say"])
     assert (
-        f"1 {WAITING}" in start
-        and "Read the waiting proposals" in start
-        and "read_proposals" not in start
-        and "save with save what the person says yes to" in start
+        f"1 {WAITING}" in said
+        and "Read the waiting proposals" in said
+        and "read_proposals" not in said
+        and "save with save what the person says yes to" in said
     )
 
 
@@ -238,9 +243,11 @@ def test_the_waiting_line_leads_the_next_question_and_counts_as_said_when_an_ai_
     pillars = at_the_start_question(world)
     a_waiting_proposal(world, next(iter(pillars)))
     for door in ("page", "page", "ai", "ai"):
-        assert world.needs(door)["next"]["say"].startswith("1 " + WAITING.split(",")[0]), world.needs(door)["next"][
-            "say"
-        ]
+        read = world.needs(door)
+        if door == "page":
+            assert read["next"]["say"].startswith("1 " + WAITING.split(",")[0]), read["next"]["say"]
+        else:  # an AI is handed it beside the question, in the packet
+            assert any(line.startswith("1 " + WAITING.split(",")[0]) for line in read["guide"]["say"])
     assert not world.state()["settings"].get("proposals_offered_on")
     answer_next(world, random.Random(1), Person(random.Random(1), "one_goal"))
     assert world.state()["settings"].get("proposals_offered_on")

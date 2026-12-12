@@ -43,9 +43,11 @@ def test_main_is_still_served_beside_them(client):  # must-allow beside the must
     assert "import" in static(client, "js/main.js")
 
 
-def test_the_sheet_follows_the_finger_with_pointer_events_and_capture(client):
-    js = static(client, "js/sheet.js")
-    for needle in ("pointerdown", "pointermove", "pointerup", "pointercancel", "setPointerCapture"):
+def test_the_card_answers_a_press_on_the_dimmed_board_and_its_close_key_with_pointer_events(client):
+    js = static(
+        client, "js/sheet.js"
+    )  # the card is a card in the middle of the screen, not a sheet dragged by the finger: it closes by a press outside it or by its key
+    for needle in ("pointerdown", "pointerup", "pointercancel", "pointerleave"):
         assert needle in js, needle
 
 

@@ -263,6 +263,9 @@ def plain_open_panel(page, selector, phone=True):
     """Tap the square matching `selector` (the first one), wait for its panel and for the sheet to come to rest."""
     sq = page.locator(selector)
     assert sq.count() >= 1, selector
+    if dialogs(page) == 1:  # a card stays open after a Done: a person closes it (Esc) before pressing another square
+        page.keyboard.press("Escape")
+        assert wait_until(lambda: dialogs(page) == 0), "the open card did not close"
     tap(page, sq.first, phone)
     assert wait_until(lambda: dialogs(page) == 1), f"no panel opened for {selector}"
     poll_settled(  # the sheet has stopped moving
@@ -277,27 +280,37 @@ def plain_open_panel(page, selector, phone=True):
 
 def panel_buttons(page):
     return page.eval_on_selector_all(
-        '[role="dialog"] button:not(.grab)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
+        '[role="dialog"] button:not(.x)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
     )
 
 
-def _below_the_edge(page, loc):
-    box = loc.bounding_box()
-    return box is not None and box["y"] + box["height"] > page.viewport_size["height"]
+def reveal(page, key):
+    """A key that stands behind the card's `More` is reached as a person reaches it: press `More` first (it reads `Fewer` once open)."""
+    if key.count() and key.first.is_visible():
+        return
+    more = page.locator('[role="dialog"] [data-more]')
+    if more.count() and more.first.get_attribute("aria-expanded") == "false":
+        more.first.tap() if page.context.browser and page.viewport_size["width"] < 700 else more.first.click()
+        assert wait_until(lambda: key.first.is_visible()), "the key is still hidden after More"
+
+
+# The words the card gives the keys that stood on the old sheet (the owner's table): a test that names the old word presses the same key.
+CARD_WORDS = {
+    "What comes next": "Add what comes after this",
+    "Details": "Change the words or the date",
+    "Why": "Why it matters",
+    "History": "What was done",
+    "Move": "Move to another place",
+    "Retire": "Take it out of its place",
+    "Archive": "Put it away",
+}
 
 
 def choose(page, word, phone=True):
-    btn = page.locator('[role="dialog"] button:not(.grab)').filter(has_text=re.compile(rf"^\s*{re.escape(word)}\s*$"))
+    word = CARD_WORDS.get(word, word)
+    btn = page.locator('[role="dialog"] button').filter(has_text=re.compile(rf"^\s*{re.escape(word)}\s*$"))
     assert btn.count() == 1, (word, panel_buttons(page))
-    if phone and _below_the_edge(page, btn.first):
-        # As a person does on a phone: a key below the screen's edge at the peek is reached by pulling the sheet up first.
-        grab = page.locator('[role="dialog"] .grab')
-        grab.focus()
-        page.keyboard.press("Enter")
-        assert wait_until(lambda: not _below_the_edge(page, btn.first)), (
-            word,
-            "still below the edge after pulling the sheet up",
-        )
+    reveal(page, btn)
     tap(page, btn.first, phone)
 
 

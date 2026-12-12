@@ -255,7 +255,9 @@ def test_every_light_token_has_one_property_with_its_value():
 def test_the_dark_colours_are_in_both_dark_blocks_exactly_once():
     tokens = json.loads(TOKENS_JSON.read_text(encoding="utf-8"))
     _, dark_want = expected_light_and_dark(tokens)
-    assert len(dark_want) == 31 + 5  # 31 dark colours (palettes included) and the five --start names
+    assert (
+        len(dark_want) == 47 + 5
+    )  # 47 dark colours (palettes, ramp, pillars and goals included) and the five --start names
     _, media, attr = blocks(TOKENS_CSS.read_text(encoding="utf-8"))
     for label, block in (("media", media), ("data-theme", attr)):
         names = [n for n, _ in block]

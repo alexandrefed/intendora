@@ -10,6 +10,9 @@ from conftest import ROOT, mod
 
 BASE = "6a33b919"
 RULE = "a_pillar_has_no_test_of_done"
+HAS_BASE = (
+    subprocess.run(["git", "cat-file", "-e", f"{BASE}^{{commit}}"], cwd=ROOT, capture_output=True).returncode == 0
+)  # the public repository's history starts at a release: the old line is read from the private history only
 
 
 def rules(data):
@@ -52,6 +55,7 @@ def test_the_centre_still_needs_its_test_of_done(build):
     assert "the_centre_needs_a_test_of_done" in rules(data)
 
 
+@pytest.mark.skipif(not HAS_BASE, reason="the commit that held the old lines is in the private history only")
 def test_every_pillar_of_the_build_grid_holds_its_old_line_as_a_milestone_under_it(build):
     old = json.loads(
         subprocess.run(

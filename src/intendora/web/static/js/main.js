@@ -2,9 +2,11 @@ import "./phonedoor_17p.js";
 // Reads the day the server embedded in the page and paints the board. A write goes through api.js; the one read the page
 // makes is a Goal's own 9x9, when the person opens it.
 import { buildGrid } from "./grid.js";
-import { readTheme, applyDerived } from "./square.js";
+import { readTheme, applyDerived, loadDrawings } from "./square.js";
 import { createSheet } from "./sheet.js";
-import { buildPanel, writeFor } from "./panel.js";
+import { layer as backLayer, watchPages } from "./backstack.js";
+import { composeCard, neighboursOf, restate, aroundCards, insideList } from "./card.js";
+import { buildPanel, writeFor, setMet, isMet, noteMet, orderRows } from "./panel.js";
 import { milestoneWords, prefetchLinks } from "./milestone.js";
 import { write, read, offlineShell, OFFLINE } from "./api.js";
 import { createNotice } from "./notice.js";
@@ -14,8 +16,12 @@ import { mountAll } from "/app-features.js";
 import { createMenu } from "./menu.js";
 import { createFreshness } from "./freshness.js";
 import { createLegend } from "./legend.js";
-import { mountTray } from "./tray.js";
+import { mountTray, loneStep } from "./tray.js";
 import { mountWhy } from "./why_column.js";
+
+// The drawing style is a look of this device, set before the first square is drawn; the duotone icons load only for the illustrated one.
+try { const d = localStorage.getItem("intendora-drawings"); document.documentElement.dataset.drawings = ["dots", "ring", "bars", "illustrated"].includes(d) ? d : "fill"; } catch (_) { document.documentElement.dataset.drawings = "fill"; }
+loadDrawings();
 
 // GR29: Android offers its install prompt once, early; keep it for the Install button the notices band may show.
 let installPrompt = null;
@@ -27,6 +33,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 
 const day = JSON.parse(document.getElementById("day").textContent);
+setMet(day.header?.met); // what the person has met, as the store holds it
 // The panel's and the keys' own colours derive from the board's tokens (colour.js) and are set on the page before anything draws, setup screens included.
 applyDerived(readTheme());
 
@@ -138,8 +145,10 @@ shell.append(side);
 const sheet = createSheet(side);
 let openFor = null;
 let panel = null; // the open panel: its `problem(message)` shows a refusal inside it
+let legend = null;
 let today = null; // GR43 direction C: the tray of today's keys and the why-column (a phone's why-line), mounted once the grid is on show
 let busy = false;
+let started = false; // the starting view is chosen once, at load
 // Ctrl or Cmd+Z pressed while a change is still on its way to the server: asked for, and done the moment its answer offers the Undo.
 let recording = false;
 let undoWhenRecorded = false;
@@ -152,8 +161,12 @@ const applyPatch = (writer, patch, cells = false) => {
     c.views.refresh(patch);
   }
   menu.update(patch.header);
+  setMet(patch.header?.met);
+  if (patch.header && "kept_for_later" in patch.header && day.header) day.header.kept_for_later = patch.header.kept_for_later;
   if (fresh && writer.centre !== null) fresh.leftBehind(writer);
   if (today) today.refresh(); // a patch that moves a count or `suggested_next` repaints the tray and the why-column in place
+  refreshCard();
+  settleView();
 };
 
 const undoLast = async (ctx, eventId) => {
@@ -195,8 +208,8 @@ async function perform(ctx, action, body) {
     undoWhenRecorded = false;
     return refuse(out);
   }
-  sheet.close();
-  applyPatch(ctx, out.answer.patch);
+  applyPatch(ctx, out.answer.patch); // the card on show says the change at once (refreshCard); it is not closed
+  noteMet(reversing ? "undo" : action === "done" ? "done" : "");
   if (reversing) {
     notice.clearNotice();
     busy = false;
@@ -214,13 +227,32 @@ async function perform(ctx, action, body) {
   const eventId = out.answer.undo?.event_id;
   // The first Done of the day that moves a Milestone says which one (EXPERIENCE: "Recorded. Moves [Milestone] forward. Undo").
   const words = eventId && (action === "done" || action === "do_it_anyway") ? await milestoneWords(ctx, body.node_id, day.day) : "";
+  const lead = action === "not_today" ? "Not today." : undefined;
   busy = false;
   recording = false;
   if (eventId) {
-    notice.recorded(() => undoLast(ctx, eventId), words);
+    notice.recorded(() => undoLast(ctx, eventId), words, lead);
     if (undoWhenRecorded) notice.undoLast();
   }
   undoWhenRecorded = false;
+}
+
+// "Another day" under a Step that has stayed open: an edit that clears its date, answered with a patch like any write. The Step leaves Today for the day and the
+// notice says so, with an Undo that puts its date back.
+async function editNode(body, lead = "Moved off today.") {
+  if (offline || busy) return false;
+  busy = true;
+  notice.clearProblem();
+  const out = await write("edit_node", body, null);
+  busy = false;
+  if (!out.ok) {
+    refuse(out);
+    return false;
+  }
+  applyPatch(main, out.answer.patch);
+  const eventId = out.answer.undo?.event_id;
+  if (eventId) notice.recorded(() => undoLast(main, eventId), "", lead); // said like a Done is, with the same Undo
+  return true;
 }
 
 const squareOf = (el) => el.closest('[role="gridcell"][data-node]');
@@ -230,40 +262,156 @@ const select = (square) => {
   square.setAttribute("aria-selected", "true");
   marked = square;
 };
-// `own` is a Goal's panel opened from inside its own 3x3: there is no `Open block` to offer.
+// The first visit: when the grid holds exactly one open Step, its square wears a ring and its key on Today says "Tap to see why" until the
+// first press on it (remembered per viewer; a store that fails shows the line again). Its sheet then opens with the reason on top.
+let reasonFor = () => ""; // the why-column's words for a square, once Today is mounted
+const FIRST_STEP_KEY = "intendora:first-step-seen";
+const firstSeen = () => {
+  if (isMet("why")) return true;
+  try {
+    return !!localStorage.getItem(FIRST_STEP_KEY);
+  } catch {
+    return false;
+  }
+};
+const markFirstVisit = () => {
+  const lone = firstSeen() || trail.length !== 1 ? null : loneStep(main.grid);
+  for (const sq of main.el.querySelectorAll('[data-first-visit="true"]')) if (!lone || sq.dataset.node !== lone.node_id) sq.removeAttribute("data-first-visit");
+  const own = lone && main.el.querySelector(`[role="gridcell"][data-node="${lone.node_id}"]`);
+  if (own && own.dataset.firstVisit !== "true") own.setAttribute("data-first-visit", "true"); // only when it changes: the board's observers see no needless write
+};
+// The card: a square's panel put into the card's shape (card.js), with the squares around it as smaller cards. `own` is a Goal's panel opened from
+// inside its own 3x3: there is no `Open block` to offer. A smaller card pressed makes that square the one in the middle (`walkTo`).
+let card = null; // the card on show: { ctx, id, square, own, body }
+let around = null; // what was read about the squares around it: { id, ...card.js neighboursOf }
+let cardTicket = 0;
+const squareFor = (ctx, id) => ctx.el?.querySelector(`[role="gridcell"][data-node="${CSS.escape(id)}"]`) || ctx.board?.querySelector(`[role="gridcell"][data-node="${CSS.escape(id)}"]`) || null;
+const freshAround = (out, ctx) => {
+  for (const item of [out.toward, out.before, out.next, ...out.all]) {
+    const known = item && ctx.grid.nodeOf(item.id);
+    if (known) item.node = known;
+  }
+  return restate(out, ctx.grid.nodeOf(out.id) || { type: "" });
+};
+function showCards(ctx, node, isMain) {
+  const ticket = ++cardTicket;
+  const handlers = { onGo: (item) => walkTo(ctx, item), onMore: (items) => sheet.sub(...subInside(ctx, items)) };
+  const cached = around && around.id === node.node_id ? freshAround(around, ctx) : null;
+  const fillWords = (out) => card?.body?.block.fill(out.data, out.chain);
+  if (cached) {
+    fillWords(cached); // a card drawn again after a change reads nothing more: the page already holds who stands around it
+    return aroundCards(cached, handlers);
+  }
+  neighboursOf(node, { nodeOf: ctx.grid.nodeOf, isMain }).then((out) => {
+    if (ticket !== cardTicket || !sheet.isOpen || !card) return;
+    around = out;
+    freshAround(out, ctx);
+    fillWords(out);
+    if (!sheet.depth) sheet.arrange(aroundCards(out, handlers));
+  });
+  return [];
+}
+const subInside = (ctx, items) => {
+  const { root, labelledby } = insideList(items, (item) => walkTo(ctx, item));
+  return [root, { labelledby }];
+};
+function walkTo(ctx, item) {
+  const known = ctx.grid.nodeOf(item.id);
+  const node = known || item.node;
+  if (!node) return;
+  const square = known ? squareFor(ctx, item.id) : null;
+  drawCard(ctx, node, square, { walk: true, own: false });
+}
+function drawCard(ctx, node, square, { byKeyboard = false, own = false, walk = false, redraw = false } = {}) {
+  let extras = card?.extras || [];
+  const isMain = !!square?.classList.contains("main");
+  menu.close();
+  if ((node.actions || []).includes("done")) prefetchLinks(node.node_id);
+  if (square) {
+    if (walk && marked && marked !== square) marked.removeAttribute("aria-selected");
+    select(square);
+  } else if (marked) {
+    marked.removeAttribute("aria-selected");
+    marked = null;
+  }
+  openFor = square;
+  const built = buildPanel(node, (action, body) => perform(ctx, action, body), {
+    hide: own ? ["open_block"] : [],
+    titleOf: (id) => ctx.grid.nodeOf(id)?.title || "",
+    isMain,
+    edit: (body) => editNode(body, "Size saved."),
+  });
+  panel = built;
+  const first = !firstSeen() && loneStep(ctx.grid)?.node_id === node.node_id ? reasonFor(node.node_id) : "";
+  card?.watch?.disconnect();
+  const again = redraw && card?.id === node.node_id;
+  const watch = new MutationObserver((records) => note(records)); // what a feature adds, even later (its read answers after the card is on show)
+  const note = (records) => {
+    for (const r of records) {
+      if (r.target !== built.content && !r.target.classList?.contains("rows")) continue;
+      for (const el of r.addedNodes) if (el.nodeType === 1) extras.push({ el, inRows: r.target.classList.contains("rows") });
+    }
+  };
+  if (again) {
+    // a change redraws the card: the rows a feature added are carried over, not asked for again (no read of its own)
+    for (const x of extras) (x.inRows ? built.content.querySelector(".rows") || built.content : built.content).append(x.el);
+  } else {
+    extras = [];
+    watch.observe(built.content, { childList: true, subtree: true });
+    decorate("panel", built.content, node); // a feature may add to the panel (the same registry as the rows)
+    note(watch.takeRecords());
+  }
+  orderRows(built.content);
+  const body = composeCard(built, node, { isMain, reasonFor: (id) => reasonFor(id) });
+  watch.takeRecords(); // the card's own arranging is not a feature's addition
+  if (first) {
+    // the card already says why it matters under the person's words: the first visit needs no second line, only to be remembered
+    noteMet("why"); // the store hears of it for the person's other devices; this browser remembers at once, as before
+    try {
+      localStorage.setItem(FIRST_STEP_KEY, "1");
+    } catch {
+      /* no storage: the line shows again */
+    }
+  }
+  if (offline) lockPanel(built.content);
+  card = { ctx, id: node.node_id, square, own, body, content: built.content, extras, watch };
+  if (!redraw || !sheet.redraw(built.content, { labelledby: built.labelledby, around: showCards(ctx, node, isMain) })) {
+    const near = showCards(ctx, node, isMain);
+    sheet.open(built.content, {
+      labelledby: built.labelledby,
+      from: square,
+      focusInside: byKeyboard,
+      around: near,
+      onClose: () => {
+        openFor = null;
+        panel = null;
+        card = null;
+        cardTicket++;
+        if (today) today.refresh(); // closing the panel brings the why-column back
+        settleView(); // what waited for the sheet to close
+      },
+      // The mark goes when the panel has left the screen, not while it is still sliding away.
+      onGone: () => {
+        if (!square) return;
+        square.removeAttribute("aria-selected");
+        if (marked === square) marked = null;
+      },
+    });
+  }
+  if (today) today.refresh(); // the panel takes the why-column's place
+}
 const showPanel = (ctx, square, byKeyboard, own = false) => {
   const node = ctx.grid.nodeOf(square.dataset.node);
   if (!node) return;
   if (sheet.isOpen && openFor === square) return;
-  menu.close();
-  if ((node.actions || []).includes("done")) prefetchLinks(node.node_id);
-  select(square);
-  openFor = square;
-  const built = buildPanel(node, (action, body) => perform(ctx, action, body), {
-    hide: own ? ["open_block"] : [],
-    isMain: square.classList.contains("main"),
-  });
-  panel = built;
-  decorate("panel", built.content, node); // a feature may add to the panel (the same registry as the rows)
-  if (offline) lockPanel(built.content);
-  sheet.open(built.content, {
-    snap: built.content.dataset.snap === "full" ? "full" : undefined, // a feature that must show its keys on a phone asks for the full sheet
-    labelledby: built.labelledby,
-    from: square,
-    keep: (target) => !!squareOf(target),
-    focusInside: byKeyboard,
-    onClose: () => {
-      openFor = null;
-      panel = null;
-      if (today) today.refresh(); // closing the panel brings the why-column back
-    },
-    // The mark goes when the panel has left the screen, not while it is still sliding away.
-    onGone: () => {
-      square.removeAttribute("aria-selected");
-      if (marked === square) marked = null;
-    },
-  });
-  if (today) today.refresh(); // the panel takes the why-column's place
+  around = null;
+  drawCard(ctx, node, square, { byKeyboard, own });
+};
+// A change was made: the card on show says it at once (the band, the count, the key), and so do the cards around it.
+const refreshCard = () => {
+  if (!card || !sheet.isOpen || sheet.depth || !sheet.element?.contains(card.content)) return;
+  const node = card.ctx.grid.nodeOf(card.id);
+  if (node) drawCard(card.ctx, node, card.square, { own: card.own, redraw: true });
 };
 
 // A press on a Goal of the 9x9 travels to its 3x3 and opens no panel; every other square opens its panel, and so
@@ -356,7 +504,7 @@ const app = {
     decorators[kind].push(fn);
   },
   decorated: decorate, // runs the registered decorators of a kind: what the screens that a feature opens call as they are built
-  // Opens a Goal's or Milestone's own 9x9 from the grid on show (the way `Open goal grid` does) and resolves once it is on show.
+  // Opens a Goal's or Milestone's own 9x9 from the grid on show (the way `Open this pillar's grid` does) and resolves once it is on show.
   openGrid: (nodeId) => openGoalGrid(trail[trail.length - 1], nodeId, null),
   // The page's one read of the day, shared with whoever asks while it is on its way (resolves the day, or null when it could not be read).
   readDay: () => (fresh ? fresh.readDay() : Promise.resolve(null)),
@@ -374,20 +522,68 @@ if (!setupDue) {
   const tray = mountTray({
     main,
     perform,
+    pillarsReady: () => day.pillars_ready || [],
+    kept: () => day.header?.kept_for_later || [],
+    firstSeen,
+    guided: () => day.header?.guided || null,
+    handover: () => !!day.header?.morning_ai,
+    today: () => new Date(...String(day.day).split("-").map((n, i) => (i === 1 ? Number(n) - 1 : Number(n)))), // the page's day, not the clock's
     openPanel: (square) => showPanel(main, square, false),
     isOverview: () => trail.length === 1,
     onNext: why.show,
   });
+  reasonFor = why.reasonFor;
   tray.el.append(why.line);
+  // The tray stands under the board; the legend and the sentence about the goal make the left column of a computer's page and, on a phone, the legend follows the keys.
   main.el.after(tray.el);
-  tray.el.after(createLegend()); // GR40 B3
+  legend = createLegend(() => [...new Set(main.grid.cells.map((c) => c.node_id).filter(Boolean))].map((id) => main.grid.nodeOf(id)).filter(Boolean)); // GR40 B3, only the kinds on the grid
+  const left = make("section", "c-left");
+  left.dataset.cLeft = "";
+  left.append(tray.intro, legend);
+  tray.el.after(left);
+  // On a computer the view keys (zoom, 3x3 view) stand at the foot of the left column, after the legend, in the page's flow: they never lie on the legend's last lines, whatever its height. On a phone they stay above the board.
+  const tools = main.el.querySelector(":scope > .tools");
+  const wide = matchMedia("(min-width: 700px)");
+  const seatTools = () => {
+    if (!tools) return;
+    if (wide.matches) left.append(tools);
+    else main.el.prepend(tools);
+  };
+  seatTools();
+  wide.addEventListener("change", seatTools);
   today = {
     refresh: () => {
       tray.refresh();
+      markFirstVisit();
       why.refresh();
+      legend.update();
     },
   };
   tray.refresh();
+  markFirstVisit();
+  settleView();
+}
+// One 3x3 until the goal has two sides: with fewer than two pillars the page starts in that pillar's 3x3 (the main goal's own with none), with Today kept in
+// place. It is only a default: the Overview key is always there. When a second pillar arrives the whole board shows and says so once. Nothing moves while a sheet is open.
+function settleView() {
+  if (setupDue || !today || trail.length !== 1 || sheet.isOpen) return;
+  const around = (cell) => /^[456]-[456]$/.test(cell) && cell !== "5-5"; // the eight squares around the main goal hold its pillars
+  const pillars = [...new Set(main.grid.cells.filter((c) => c.node_id && around(c.cell) && main.grid.nodeOf(c.node_id)?.type === "goal").map((c) => c.node_id))];
+  const views = main.views;
+  if (pillars.length < 2) {
+    if (!started) {
+      started = true;
+      views.startIn(pillars[0] || null);
+    }
+    return;
+  }
+  started = true;
+  if (views.isStart()) views.toOverview();
+  if (!views.inOverview() || isMet("whole_board") || !isMet("pillar")) return; // an install from before the list was kept (no pillar met) is not told what it already knows
+  const line = make("p", "whole-board-line", "Your main goal has more than one side. Here is the whole grid.");
+  line.dataset.wholeBoard = "";
+  main.el.before(line);
+  noteMet("whole_board");
 }
 // GR28: one line above the grid until the person's first tap on a square, remembered per viewer; a store that fails shows it.
 let tapHint = null;
@@ -467,7 +663,7 @@ if (!setupDue) {
           const prompt = installPrompt;
           installPrompt = null;
           remove();
-          if (prompt && prompt.prompt) await prompt.prompt();
+          if (prompt?.prompt) await prompt.prompt();
         });
         show(document.createTextNode("Add Intendora to your home screen "), install);
       };
@@ -480,9 +676,11 @@ if (!setupDue) {
 if (setupDue) import("./setup.js").then((m) => m.mountSetup({ host: slot }));
 // While a setup is going on, Home shows its next question above the grid (GR28), so the question is in the first screen of a phone.
 // The day's own header already carries that question (null once the setup is finished), so the card is drawn from it and the page asks for nothing else at load.
-else if (day.header?.setup?.next) import("./setup.js").then((m) => m.mountSetup({ host: main.el, compact: true, initial: day.header.setup }));
+else if (day.header?.setup?.next && !(day.header.setup.complete === true && day.header.setup.ai_connected === true))
+  import("./setup.js").then((m) => m.mountSetup({ host: main.el, compact: true, initial: day.header.setup, folded: day.header.setup.ai_connected === true }));
 // A finished setup opens the first day by itself, once: right after the save that finished it (the page reloads), or on the first load that finds it finished.
-const finishedHere = day.header?.setup?.finished === true && !localStorage.getItem("intendora:first-day-seen");
+const inTheDemo = day.header?.setup?.demo === true; // a demo store is not a setup just finished: no first day opens by itself
+const finishedHere = day.header?.setup?.finished === true && !localStorage.getItem("intendora:first-day-seen") && !inTheDemo;
 if (sessionStorage.getItem("intendora:first-day") || finishedHere) {
   sessionStorage.removeItem("intendora:first-day");
   localStorage.setItem("intendora:first-day-seen", "1");
@@ -493,8 +691,14 @@ const openSetup = (goal) => {
   document.getElementById("setup-home")?.remove(); // the full screen takes the place of the Home card
   return !document.getElementById("setup") && import("./setup.js").then((m) => m.mountSetup({ host: trail[trail.length - 1].el, back: true, goal }));
 };
+// A menu row that opens a screen first puts away the screen that is open: one screen at a time. (The capture phase runs before the screens' own listeners.)
+const SCREEN_ROWS = ["history", "deep-dive", "traceability", "proposals", "awaiting", "weekly-review", "monthly-revision", "setup", "settings"];
+document.addEventListener("intendora:menu", (e) => SCREEN_ROWS.includes(e.detail.item) && document.dispatchEvent(new CustomEvent("intendora:menu-close", { detail: { item: e.detail.item } })), true);
 document.addEventListener("intendora:menu", (e) => e.detail.item === "setup" && openSetup());
-document.addEventListener("intendora:break-down", (e) => openSetup(e.detail.node_id)); // the panel's `Break this goal down`: the setup asks about that goal
+document.addEventListener("intendora:break-down", (e) => {
+  sheet.close(); // the card is put away: the setup screen it opens is not shown under it
+  openSetup(e.detail.node_id);
+}); // the panel's `Break this pillar down`: the setup asks about that goal
 if (!setupDue && day.header && day.header.nothing_scheduled) {
   const note = make("p", "nothing", "Nothing scheduled");
   main.el.before(note);
@@ -534,6 +738,7 @@ function holderFor(ctx, titles) {
   return holder;
 }
 
+const trailBack = []; // one browser history entry for each grid opened on the trail
 let opening = false;
 async function openGoalGrid(from, nodeId, opener) {
   if (opening || trail[trail.length - 1] !== from) return;
@@ -564,6 +769,7 @@ async function openGoalGrid(from, nodeId, opener) {
   ctx.el = holderFor(ctx, [...trail.slice(1).map((c) => c.title), title]);
   waiting.replaceWith(ctx.el);
   trail.push(ctx);
+  trailBack.push(backLayer("grid", () => leaveTo(trail.length - 2))); // the browser Back button leaves a goal's own grid
   if (today) today.refresh();
   menu.close();
   const centreSquare = ctx.board.querySelector('[data-cell="5-5"]');
@@ -578,6 +784,7 @@ function leaveTo(index) {
   const first = trail[index + 1];
   trail[trail.length - 1].el.replaceWith(target.el);
   trail.length = index + 1;
+  while (trailBack.length > trail.length - 1) trailBack.pop()();
   if (today) today.refresh();
   const back = first.opener?.isConnected ? first.opener : target.board.querySelector('[data-cell="5-5"]');
   if (back) back.focus({ preventScroll: true });
@@ -587,6 +794,7 @@ function leaveTo(index) {
 // ---------------------------------------------------------------- the menu
 // A row is a screen that exists or will: the page announces the choice and the screen that owns it answers.
 const top = document.querySelector(".top");
+watchPages(document.querySelector("main.shell")); // a menu page is a layer too: the browser Back button leaves it
 const menu = createMenu({
   host: top,
   header: day.header || {},
@@ -607,7 +815,13 @@ if (!setupDue) {
     menu,
     onDay: paintLabel,
     onRefreshFailed: (why) => notice.refresh(refreshWords(why), () => fresh.retry()),
-    onRefreshed: () => notice.clearRefresh(),
+    onRefreshed: () => {
+      notice.clearRefresh();
+      setTimeout(() => {
+        if (today) today.refresh(); // the tray and the why-column read the grid the read just painted (a new day's counts)
+        settleView();
+      }, 0); // after the read's cells are painted
+    },
   });
 }
 

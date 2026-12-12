@@ -13,7 +13,6 @@ const WORDS = {
   back: "Back",
   next: "Next page",
   prev: "Previous page",
-  open: "Open in the grid",
   unreadable: "The deep dive could not be read. Try again.",
 };
 const KIND = { SUPPORTS: "supports", REQUIRES: "requires", BLOCKS: "blocks", STEP_OF: "step of", FOLLOWS: "comes after" };
@@ -36,7 +35,7 @@ const key = (label, action, onTap) => {
 };
 
 export function mount(app) {
-  registerMenuRow({ id: "deep-dive", label: WORDS.title, icon: "list", before: "awaiting" });
+  registerMenuRow({ id: "deep-dive", label: WORDS.title, icon: "magnifying-glass", before: "awaiting" });
   let screen = null; // the screen on show
   let away = null; // what it stands in place of
   let opening = false;
@@ -77,7 +76,7 @@ export function mount(app) {
     history.dataset.history = "";
     row.append(history);
     if (here.has(node.id)) {
-      const go = key(WORDS.open, "open-in-grid", () => openInGrid(node.id));
+      const go = key(`Open ${node.title || node.id} in the grid`, "open-in-grid", () => openInGrid(node.id)); // each key names the square it opens, for the eye and for a screen reader
       row.append(go);
     }
     return row;
@@ -157,4 +156,5 @@ export function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "deep-dive" && open());
+  document.addEventListener("intendora:menu-close", leave); // one screen at a time
 }

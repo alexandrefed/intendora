@@ -210,12 +210,12 @@ def test_a_changed_importance_changes_the_squares_start_colour(browser, service)
             "(id) => document.querySelector(`.board [data-node=\"${id}\"]`).getAttribute('style')", "h-cook-supper"
         )
         view = edit_form(page, "h-cook-supper", True)
-        field(view, "important").uncheck()
+        # important and urgent starts at the reddest step of the ramp; important alone is one step later
         field(view, "urgent").check()
         answer = save(page, view, True)
         assert answer.json()["ok"] is True
         assert (node_props(store, "h-cook-supper")["important"], node_props(store, "h-cook-supper")["urgent"]) == (
-            False,
+            True,
             True,
         )
         assert wait_until(

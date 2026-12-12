@@ -1,6 +1,6 @@
-"""Build src/intendora/web/static/js/icons.js from the Phosphor Icons (bold) svg files.
+"""Build src/intendora/web/static/js/icons.js (bold) or icons-duotone.js (duotone) from the Phosphor Icons svg files.
 
-python scripts/fetch_icons.py [--from-dir DIR] [--out FILE]
+python scripts/fetch_icons.py [--weight bold|duotone] [--from-dir DIR] [--out FILE]
 Without --from-dir the files and the licence come from unpkg (@phosphor-icons/core 2.1.1). Standard library only.
 Exit 1 and no file written when an icon is missing.
 """
@@ -109,7 +109,8 @@ NAMES = [
     "wind",
     "wine",
 ]
-DEFAULT_OUT = Path(__file__).resolve().parent.parent / "src" / "intendora" / "web" / "static" / "js" / "icons.js"
+JS_DIR = Path(__file__).resolve().parent.parent / "src" / "intendora" / "web" / "static" / "js"
+DEFAULT_OUT = {"bold": JS_DIR / "icons.js", "duotone": JS_DIR / "icons-duotone.js"}
 LICENCE_FILE = "LICENSE"
 
 
@@ -127,17 +128,20 @@ def _inner(svg: str) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--from-dir", help="read <name>-bold.svg (and LICENSE, if present) from this folder")
-    ap.add_argument("--out", default=str(DEFAULT_OUT), help="file to write")
+    ap.add_argument("--weight", choices=sorted(DEFAULT_OUT), default="bold", help="which Phosphor weight to build")
+    ap.add_argument("--from-dir", help="read <name>-<weight>.svg (and LICENSE, if present) from this folder")
+    ap.add_argument("--out", help="file to write (default: icons.js, or icons-duotone.js for duotone)")
     args = ap.parse_args(argv)
+    weight = args.weight
+    # bold files are `<name>-bold.svg` under assets/bold; duotone files are `<name>-duotone.svg` under assets/duotone
 
     icons, missing = {}, []
     for name in NAMES:
         try:
             if args.from_dir:
-                svg = (Path(args.from_dir) / f"{name}-bold.svg").read_text()
+                svg = (Path(args.from_dir) / f"{name}-{weight}.svg").read_text()
             else:
-                svg = _get(f"{BASE}/assets/bold/{name}-bold.svg")
+                svg = _get(f"{BASE}/assets/{weight}/{name}-{weight}.svg")
             icons[name] = _inner(svg)
         except (OSError, ValueError):
             missing.append(name)
@@ -157,13 +161,13 @@ def main(argv=None) -> int:
             licence = _FALLBACK_LICENCE
     licence = licence.strip().replace("*/", "* /")
 
-    lines = [f"/* Phosphor Icons, bold weight, from @phosphor-icons/core {VERSION} (MIT)", ""]
+    lines = [f"/* Phosphor Icons, {weight} weight, from @phosphor-icons/core {VERSION} (MIT)", ""]
     lines += [f" * {ln}".rstrip() for ln in licence.splitlines()]
     lines += [" */", "", "export const VIEWBOX = '0 0 256 256';", "", "export const ICONS = {"]
     for name in NAMES:
         lines.append(f"  '{name}': {_js_string(icons[name])},")
     lines += ["};", ""]
-    out = Path(args.out)
+    out = Path(args.out) if args.out else DEFAULT_OUT[weight]
     out.write_text("\n".join(lines))
     return 0
 

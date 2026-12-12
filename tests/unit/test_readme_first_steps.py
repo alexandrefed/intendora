@@ -20,49 +20,63 @@ def start_here():
     return m.group(1)
 
 
+def toggle(text, title):
+    """The body of the fold whose summary starts with `title` (the README keeps one fold per computer)."""
+    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", text, re.S):
+        if re.sub(r"<[^>]+>", "", m.group(1)).strip().lower().startswith(title.lower()):
+            return m.group(2)
+    raise AssertionError(f"no fold '{title}' in Setup and run")
+
+
 def outside_folds(text):
     return re.sub(r"<details.*?</details>", "", text, flags=re.S)
 
 
 def test_the_readme_says_how_to_open_a_terminal_on_windows(tmp_path):
     """Red today (run 02): the section says "In a terminal" and never how to open one."""
-    section = start_here()
-    assert re.search(
-        r"Windows[^\n]{0,160}(Start menu|Start button|press the Windows key)[^\n]{0,120}(PowerShell|Terminal)", section
-    ) or re.search(
-        r"(PowerShell|Terminal)[^\n]{0,120}Windows[^\n]{0,80}(Start menu|Start button|Windows key)", section
-    ), "no line on opening PowerShell or Terminal on Windows"
+    # Now one fold per computer: the fold "On Windows" must say it (Start menu, PowerShell), so a Mac user never reads it.
+    body = toggle(start_here(), "On Windows")
+    assert re.search(r"(Start menu|Start button|Windows key)[^\n]{0,120}(PowerShell|Terminal)", body), (
+        "no line on opening PowerShell or Terminal in the Windows fold"
+    )
 
 
 def test_the_readme_says_how_to_open_a_terminal_on_macos():
     """Red today (run 02): same, for the Mac (Spotlight, or Applications then Utilities)."""
-    section = start_here()
-    assert re.search(r"(macOS|Mac)[^\n]{0,200}(Spotlight|Command[- ]Space|Utilities)", section) or re.search(
-        r"(Spotlight|Command[- ]Space|Utilities)[^\n]{0,200}Terminal", section
-    ), "no line on opening Terminal on a Mac"
+    body = toggle(start_here(), "On a Mac")
+    assert re.search(r"(Spotlight|Command[- ]Space|Utilities)[^\n]{0,200}Terminal", body), (
+        "no line on opening Terminal in the Mac fold"
+    )
 
 
 def test_a_linux_server_line_sits_under_the_uvx_line_and_gives_the_curl_installer():
-    """Red today (run 08): `uvx: command not found` on a fresh server and the README's next line does not say the server one."""
-    section = start_here()
-    at = section.find(UVX_LINE)
+    """Red today (run 08): `uvx: command not found` on a fresh server and the README's next line does not say the server one.
+
+    Now inside the fold "On Linux, or a server you reached with ssh": the uvx line first, then the server paragraph with curl.
+    """
+    body = toggle(start_here(), "On Linux")
+    at = body.find(UVX_LINE)
     assert at >= 0
-    paragraphs = [p for p in re.split(r"\n\s*\n", section) if SH_LINE in p and re.search(r"server", p, re.IGNORECASE)]
+    paragraphs = [p for p in re.split(r"\n\s*\n", body) if SH_LINE in p and re.search(r"server", p, re.IGNORECASE)]
     assert paragraphs, "no paragraph that names a Linux server and the curl installer"
-    server_at = section.find(paragraphs[0])
-    assert at < server_at < section.find("irm https://intendora.sursora.com/install.ps1"), (
-        "the server line is not under `uvx intendora`"
-    )
-    assert re.search(r"Linux", paragraphs[0])
+    assert at < body.find(paragraphs[0]), "the server line is not under `uvx intendora`"
+    assert re.search(r"Linux", paragraphs[0] + body)
 
 
 def test_the_readme_lists_the_supported_systems():
-    """Red today (run 10): nowhere does the README say which systems it runs on."""
+    """Red today (run 10): nowhere does the README say which systems it runs on.
+
+    Now one 'Supported' line in each computer's fold, so a person reads only theirs; together they name macOS, Linux and Windows and 64-bit.
+    """
     section = start_here()
-    found = re.search(r"Supported[^\n]*", section)
-    assert found, "no 'Supported' line in Setup and run"
-    line = found.group(0)
-    assert "macOS" in line and "Linux" in line and "Windows" in line and "64-bit" in line, line
+    lines = {
+        name: re.search(r"Supported[^\n]*", toggle(section, name)) for name in ("On a Mac", "On Windows", "On Linux")
+    }
+    for name, found in lines.items():
+        assert found, f"no 'Supported' line in the fold '{name}'"
+    assert "macOS" in lines["On a Mac"].group(0)
+    assert "Windows" in lines["On Windows"].group(0) and "64-bit" in lines["On Windows"].group(0)
+    assert "Linux" in lines["On Linux"].group(0) and "64-bit" in lines["On Linux"].group(0)
 
 
 def test_the_chatgpt_free_line_stands_beside_the_ai_list_and_not_in_a_fold():

@@ -1,4 +1,4 @@
-"""GR20 and K1 through the AI door: a ninth ring goal is refused in plain words and can be saved for later; an unknown field is refused by name and its words are kept as a note.
+"""GR20 and K1 through the AI door: a ninth ring goal is refused in plain words and can be saved for later; an unknown field is refused by name and nothing is written, no note from the refused words either.
 
 Run: lockf -k /tmp/intendora-mac-tests.lock env PYTHONPATH=tests/service:tests/browser:tests INTENDORA_TAILSCALE_APP_BINARY=/nonexistent/tailscale uv run pytest -q -p no:cacheprovider tests/service/test_k_save_words_kept.py
 """
@@ -36,12 +36,12 @@ def test_the_eighth_ring_goal_is_saved(world):
     assert count == 8
 
 
-def test_an_unknown_field_is_refused_by_name_and_its_words_are_kept_as_a_note(world):
+def test_an_unknown_field_is_refused_by_name_and_writes_nothing(world):
     world.ai(CENTRE)
     ring = world.ai({"type": "Goal", "fields": {"title": "Fix the van", "role": "pillar"}, "reason": "It carries me"})
     ring_id = ring["result"]["node"]["id"]
     refusal = refusal_of(world.ai, {"id": ring_id, "fields": {"favourite_colour": "Blue, like the sea"}})
     assert refusal.rule == "an_unknown_field_is_refused"
     assert "favourite_colour" in refusal.message
-    assert "note" in refusal.fix
-    assert notes(world) == ["Blue, like the sea"], "the person's words are kept"
+    assert "Nothing was saved" in refusal.fix
+    assert notes(world) == [], "a refused save writes nothing, not even a note from its words"

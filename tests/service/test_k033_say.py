@@ -55,7 +55,11 @@ def test_the_waiting_proposals_line_leads_the_next_question_and_counts_as_said_o
     a_waiting_proposal(world, pillar["result"]["node"]["id"])
     for door in ("page", "ai", "ai"):  # the same words for the page and the AI; no read uses them up
         needs = world.needs(door)
-        assert needs["next"]["say"].startswith(WAITING), needs["next"]["say"]
+        if door == "page":
+            assert needs["next"]["say"].startswith(WAITING), needs["next"]["say"]
+        else:  # an AI is handed the line beside the question, in the packet
+            assert any(line.startswith(WAITING) for line in needs["guide"]["say"]), needs["guide"]["say"]
+            assert WAITING not in needs["next"]["say"]
     assert not world.state()["settings"].get("proposals_offered_on")
     world.page(next_save_body(world))
     assert not world.state()["settings"].get("proposals_offered_on")
@@ -64,7 +68,7 @@ def test_the_waiting_proposals_line_leads_the_next_question_and_counts_as_said_o
     assert not world.needs("ai")["next"]["say"].startswith(WAITING)
 
 
-def test_a_note_aside_does_not_answer_the_question_that_carried_the_line(world):
+def test_a_note_aside_counts_as_the_next_save_that_hands_the_line_on(world):
     centre_with_path(world)
     world.ai({"id": "settings", "fields": {"path_kept_on": "2026-12-07"}})
     pillar = world.ai(
@@ -76,7 +80,9 @@ def test_a_note_aside_does_not_answer_the_question_that_carried_the_line(world):
     nxt = world.needs("ai")["next"]
     assert nxt["save"].get("type") != "Note", nxt
     world.ai({"type": "Note", "fields": {"title": "a word on the side"}})
-    assert not world.state()["settings"].get("proposals_offered_on")
+    assert world.state()["settings"].get(
+        "proposals_offered_on"
+    )  # an AI's next save of any kind records what the packet handed it
 
 
 def test_a_note_holding_several_items_is_refused_at_the_breakdown_and_each_item_saves_on_its_own(world):

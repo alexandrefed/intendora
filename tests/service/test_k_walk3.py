@@ -64,22 +64,20 @@ def test_the_page_makes_a_goal_the_main_goal_as_before(world):
     assert world.store.query("MATCH (g:Goal {id: $id}) RETURN g.role AS r", {"id": centre})[0]["r"] == "pillar"
 
 
-# ---------------------------------------------------------------- 2: the start goal comes before the breakdown
+# ---------------------------------------------------------------- 2: the breakdown is saved where it is said; the start goal is chosen on its own
 @pytest.mark.parametrize(
     ("type_", "fields"),
     [
         ("Milestone", MILESTONE),
-        ("Step", {"title": "Put next week's sessions in the calendar"}),
+        ("Step", {"title": "Plan next week's sessions"}),
         ("Habit", {"title": "The plan's runs", "minimum": "20 minutes", "schedule": ["tuesday", "thursday"]}),
     ],
 )
-def test_a_breakdown_under_a_ring_goal_is_refused_until_the_start_goal_is_chosen(world, type_, fields):
-    _, ring, other = with_ring(world)
-    err = refusal_of(world.ai, {"type": type_, "fields": fields, "under": ring, "reason": "It is the bulk of the race"})
-    assert err.rule == "the_start_goal_is_chosen_first"
-    assert "which goal to start with" in err.message
-    assert {c["id"] for c in err.detail["candidates"]} == {ring, other}
-    assert world.store.query(f"MATCH (n:{type_}) RETURN n.id AS id") == []
+def test_a_breakdown_under_a_ring_goal_is_saved_at_once_whatever_the_start_goal(world, type_, fields):
+    _, ring, _ = with_ring(world)
+    out = world.ai({"type": type_, "fields": fields, "under": ring, "reason": "It is the bulk of the race"})
+    assert out["ok"] is True
+    assert len(world.store.query(f"MATCH (n:{type_}) RETURN n.id AS id")) == 1
 
 
 def test_the_breakdown_goes_through_once_the_start_goal_is_chosen(world):

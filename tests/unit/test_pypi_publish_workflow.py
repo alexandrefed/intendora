@@ -282,6 +282,10 @@ def check_attr(path):
     return out.strip().rsplit(": ", 1)[-1]
 
 
+@pytest.mark.skipif(
+    not (ROOT / ".gitattributes").exists(),
+    reason=".gitattributes (which marks what stays home) is itself left out of the public tree",
+)
 def test_check_attr_tells_an_ignored_path_from_an_exported_one():
     assert check_attr("docs/revi" + "ews/x.md") == "set"
     assert check_attr("src/intendora/__init__.py") in {"unset", "unspecified"}

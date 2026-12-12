@@ -73,7 +73,10 @@ def test_the_cells_of_that_patch_are_the_cells_that_differ_which_is_none(mon):
     assert "s-shared" in difference(before, after)  # and the patch is not empty for want of a change
 
 
-def test_the_header_of_that_patch_is_the_difference_of_the_days_header(mon):
+def test_the_header_of_that_patch_is_the_difference_of_the_days_header(mon, store):
+    store.query(
+        "CREATE (e:Event {id: 'e-earlier', kind: 'done', actor: 'person', day: date('2026-11-01')}) RETURN e.id AS id"
+    )  # not the store's first Done
     before = main_day(mon)
     body = good(done_around(mon, "s-shared", "g-hold"))
     assert "s-shared" in {n["node_id"] for n in body["patch"]["nodes"]}  # a real patch around g-hold

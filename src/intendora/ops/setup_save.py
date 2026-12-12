@@ -9,11 +9,13 @@ parses the words once and refuses what is missing.
 import dataclasses
 import json
 import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from intendora import addresses
 from intendora import model as m
 from intendora import queries as q
 from intendora.content import shapes
-from intendora.ops import Invalid, NotFound, Refused, follows, ids, run, setup_effects, setup_needs
+from intendora.ops import Invalid, NotFound, OpError, Refused, follows, ids, met, run, setup_effects, setup_needs
 from intendora.ops import links as links_mod
 from intendora.ops import setup_schema as schema
 from intendora.ops.events import append_event
@@ -32,15 +34,14 @@ CENTRE_HOLDER = "MATCH (g:Goal {role: 'centre'}) WHERE g.id <> $id RETURN g.id A
 
 
 RING_GOALS = "MATCH (g:Goal) WHERE g.role = 'pillar' AND g.id <> $id RETURN count(g) AS n"
-HANGING_ON_CENTRE = (
-    "MATCH (g:Goal)-[r:SUPPORTS]->(:Goal {id: $id}) WHERE r.ended_at IS NULL AND g.role = 'pillar' RETURN count(g) AS n"
+HANGING_ON_CENTRE = (  # a pillar still waiting for its reason (`not_asked`) does not hang on it yet
+    "MATCH (g:Goal)-[r:SUPPORTS]->(:Goal {id: $id}) WHERE r.ended_at IS NULL AND g.role = 'pillar' AND coalesce(r.reason_source, '') <> 'not_asked' RETURN count(g) AS n"
 )
 THE_RING = "MATCH (g:Goal {role: 'pillar'}) RETURN g.id AS id, g.title AS title ORDER BY g.created_at, g.id"
 AI_LABEL = re.compile(
     r"^\s*(not now,? later|later|someday|parked|idea|note|dream|maybe|not yet known)\s*[:\-\u2013\u2014(]",
     re.IGNORECASE,
 )
-BREAKDOWN_TYPES = ("Milestone", "Step", "Habit")  # what a breakdown makes, GR22
 
 
 def _type_of(labels):
@@ -131,7 +132,7 @@ def _the_person_decides(ai, node, fields, tx, parent_id, existing_parent):
 
 
 def _where_it_sits_words(node):
-    """What an AI is told when it asks for a thing to sit under another: only what the page really has (a Habit's key `Move under another goal`)."""
+    """What an AI is told when it asks for a thing to sit under another: only what the page really has (a Habit's key `Move under another pillar`)."""
     if (node or {}).get("type") == "Habit":
         return f"What a Habit sits under changes in Intendora, by the person: they tap {m.MOVE_KEY} on its card."
     if (node or {}).get("type") == "Goal":
@@ -181,24 +182,6 @@ def _refuse_an_old_reason(tx, applies, node, reason):
                 f"Those are the words they gave for another main goal. Ask them how {node['title']} helps the one it sits under now, and save what they answer. {m.REASON_IS_SAID}",
                 "reason",
             )
-
-
-def _start_goal_first(tx, ai, typ, node, parent):
-    """GR22: an AI makes no Milestone, Step or Habit under a goal around the centre until the person has chosen which goal to start with."""
-    if not ai or node or typ not in BREAKDOWN_TYPES or not parent or parent.get("role") != "pillar" or _is_done(tx):
-        return
-    if (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"].get("start_goal"):
-        return
-    ring = tx.query(THE_RING)
-    raise Refused(
-        "the_start_goal_is_chosen_first",
-        "Ask which goal to start with first, in the guide's words: The one to start with. Nothing is broken down until they have said.",
-        "under",
-        'When they say which, save it on the settings: {"id": "settings", "fields": {"start_goal": <the id of that goal>}}.',
-        detail={
-            "candidates": [{"id": r["id"], "title": r["title"], "where": "a pillar around the main goal"} for r in ring]
-        },
-    )
 
 
 def _reason_was(tx, node_id):
@@ -264,7 +247,12 @@ def _ids_as_words(tx, typ, fields):
             continue
         if f.kind == "ref" and (_find(tx, value) or {}).get("type") not in f.choices:
             out.append(
-                {"field": f.name, "reason": "Nothing in the setup has that id.", "question": f"Which one is {f.words}?"}
+                {
+                    "field": f.name,
+                    "reason": "Nothing in the setup has that id.",
+                    "question": f"Which one is {f.words}?",
+                    "person": "Pick one from the list.",
+                }
             )
         elif f.kind == "text" and _find(tx, value):
             out.append(
@@ -272,9 +260,33 @@ def _ids_as_words(tx, typ, fields):
                     "field": f.name,
                     "reason": "That is the id of something in the setup, not the person's words.",
                     "question": f"What did the person say for {f.words}?",
+                    "person": "Write it in your own words.",
                 }
             )
     return out
+
+
+# What the setup screen says to a person for the refusals that are worded for an AI; a refusal not listed keeps its words.
+PERSON_SENTENCES = {
+    "the_main_goal_changes_in_the_app": f"The main goal changes in Intendora: tap {m.MAIN_GOAL_KEY} on the goal you want in the centre.",
+    "a_note_repeats_a_kept_reason": "Those words are already kept as a reason.",
+    "an_old_reason_is_not_a_new_answer": "Those words answered another goal. Say how this one helps the goal it sits under now.",
+    "an_unknown_field_is_refused": "That answer does not belong to this question. Nothing was saved.",
+    "a_note_holds_the_persons_words_unchanged": "Write your words as you would say them, without a label in front.",
+    "a_title_is_a_few_whole_words": "Use a few whole words that fit a square: 28 characters at most.",
+    "a_list_at_the_breakdown_is_saved_item_by_item": "These look like several things. Write one at a time and press Next.",
+    "the_ring_has_eight_squares": "All eight squares around your main goal already hold a pillar. Set one aside for later, or swap it.",
+    "a_goal_around_the_main_goal_needs_its_reason": "Say how it helps your main goal; if it does not, set it aside for later.",
+    "a_reason_cannot_be_empty": "Say why it is part of the goal above it.",
+}
+
+
+def _for_the_person(refused):
+    """The message the page shows a person: the person's sentence of each problem when the refusal names problems, else the listed sentence, else the refusal's own."""
+    problems = (refused.detail or {}).get("problems")
+    if problems:
+        return " ".join(dict.fromkeys(p.get("person") or p["reason"] for p in problems))
+    return PERSON_SENTENCES.get(refused.rule, refused.message)
 
 
 def _refuse(problems, candidates=None, rule="this_needs_more_before_it_is_saved"):
@@ -301,16 +313,28 @@ def _words(node, parent):
             else v
         )
 
+    flags = {f.name for f in schema.fields_of(node["type"]) if f.kind == "bool"} - {
+        "lasting"
+    }  # a flag reads as its name when true and says nothing when false
     shown = [
-        schema.LASTING_WORDS[not v] if k == "lasting" else f"{k.replace('_', ' ')} {said(k, v)}"
+        schema.LASTING_WORDS[not v]
+        if k == "lasting"
+        else k.replace("_", " ")
+        if k in flags
+        else f"{k.replace('_', ' ')} {said(k, v)}"
         for k, v in node.items()
-        if k in own and v not in (None, "", [])
+        if k in own and k != "title_original" and v not in (None, "", []) and not (k in flags and not v)
     ]
+    if node["type"] == "Step" and not node.get("minutes"):
+        shown.append("counted as 15 minutes until a size is given")
     where = f" under {parent['title']}" if parent else ""
     reason = (parent or {}).get("link", {}).get("reason")
     if reason:
         shown.append(f"how it helps {parent['title']}: {reason}")
-    return f"Saved {node['type']} {node['title']!r}{where}" + (": " + ", ".join(shown) if shown else "") + "."
+    if node["type"] == "Note":
+        return f"Kept as a note, not on the grid: {node['title']!r}."
+    said = f" (in their words: {node['title_original']!r})" if node.get("title_original") else ""
+    return f"Saved {node['type']} {node['title']!r}{said}{where}" + (": " + ", ".join(shown) if shown else "") + "."
 
 
 CHOICES = {f.name for t in m.SCHEMA.values() for f in t.fields if f.kind == "choice"}
@@ -330,9 +354,37 @@ def _settings_work(tx, ctx, body, _ai, _key):
     raw = dict(body.get("fields") or {})
     if body.get("field") and "value" in body:
         raw[body["field"]] = body["value"]
+    if isinstance(raw.get("worst_day"), list):  # the page names the Habits by their words; the list holds their ids
+        from intendora.ops.settings import live_habits
+
+        by_title = {h["title"].strip().lower(): h["id"] for h in live_habits(tx.query)}
+        raw["worst_day"] = [by_title.get(str(x).strip().lower(), x) for x in raw["worst_day"]]
     day = raw.pop("review_weekday", None)
+    day_unknown = isinstance(day, str) and day.strip() == NOT_YET_KNOWN  # the review day is a reminder, never a lock
+    if day_unknown:
+        day = None
+    review_titles = {
+        k: str(raw.pop(k)).strip() for k in ("weekly_review_title", "monthly_revision_title") if raw.get(k)
+    }
+    raw.pop("weekly_review_title", None), raw.pop("monthly_revision_title", None)
+    zone = raw.pop("time_zone", None)
     fields, problems = schema.parse("Settings", raw, tx.query(gq.GUIDE_PATHS))
+    if zone is not None:
+        zone = str(zone).strip()
+        try:
+            ZoneInfo(zone)
+        except (ZoneInfoNotFoundError, ValueError, TypeError, OSError):
+            zone = None
+            problems.append(
+                {
+                    "field": "time_zone",
+                    "reason": "That is not a time zone the app knows.",
+                    "question": "Ask which city the person lives in, then save its time zone written as its region and its city.",
+                }
+            )
     unknown = fields.pop("not_yet_known", [])
+    if day_unknown:
+        unknown = [*unknown, "review_weekday"]
     if day is not None and str(day).strip().lower() not in m.WEEKDAYS:
         problems.append(
             {
@@ -354,32 +406,54 @@ def _settings_work(tx, ctx, body, _ai, _key):
     if problems:
         _refuse(problems)
     if (
-        fields or unknown
+        fields or unknown or day is not None
     ):  # `Not yet known` is an answer: the setting is named in the list, and leaves it when a value comes
         before = (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"].get("not_yet_known") or []
-        still = sorted({*before, *unknown} - set(fields))
+        still = sorted({*before, *unknown} - set(fields) - ({"review_weekday"} if day is not None else set()))
+        stamped = {**fields, **({"sitting_length_on": ctx.today().isoformat()} if "sitting_length" in fields else {})}
         tx.query(
             "MATCH (s:Settings {key: 'settings'}) SET s += $fields, s.not_yet_known = $still RETURN s.key AS key",
-            {"fields": fields, "still": still},
+            {"fields": stamped, "still": still},
         )
-    after = {"type": "Settings", **fields, **({"review_weekday": str(day).strip().lower()} if day is not None else {})}
+    if zone:  # the zone the page's own setting reads: the person's day starts by it from now on, and no change is left waiting
+        tx.query(
+            "MATCH (s:Settings {key: 'settings'}) SET s.time_zone = $zone REMOVE s.pending_time_zone RETURN s.key AS key",
+            {"zone": zone},
+        )
+        fields = {**fields, "time_zone": zone}
+    after = {
+        "type": "Settings",
+        **fields,
+        **({"review_weekday": str(day).strip().lower(), **review_titles} if day is not None else {}),
+    }
     setup_effects.after_save(tx, ctx, after, None)
     names = [k.replace("_", " ") for k in (*fields, *(["review weekday"] if day is not None else []))]
     node = {"id": "settings", "type": "Settings", "title": "Settings"}
     return {"saved": "Saved your " + (", ".join(names) or "settings") + ".", "node": node}, []
 
 
-def _work(tx, ctx, body, ai, key):
+def _work(tx, ctx, body, ai, key, address_map=None):
     ctx = _first_settings(tx, ctx)
+    batch = "items" in body
     work = _settings_work if body.get("id") == "settings" or body.get("type") == "Settings" else _node_work
-    if work is _node_work:
+    if batch:
+        work = _batch_work
+    elif work is _node_work:
         _check_body(body)
-    joined = _part_of_the_old_main_goal(tx, ctx, body) if work is _node_work else None
+    joined = (
+        _part_of_the_old_main_goal(tx, ctx, _reason_sent_as_a_field(body)) if work is _node_work else None
+    )  # the answer to `next` keeps its own body for what follows
+    first = body["items"][0] if batch and isinstance(body["items"], list) and body["items"] else body
     heard = setup_needs.heard_by_answer(
-        tx.query, ctx, body, ai
+        tx.query, ctx, first if isinstance(first, dict) else body, ai, address_map
     )  # GR34: the lines in front of the question this save answers
     result, written = (joined, []) if joined else work(tx, ctx, body, ai, key)
     if heard:
+        held = ((tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"]).get("kept_for_later_note")
+        if held != ctx.settings.get(
+            "kept_for_later_note"
+        ):  # this save kept a note for later itself: its own line is still to be said
+            heard = {k: v for k, v in heard.items() if k != "kept_for_later_note"}
         tx.query("MATCH (s:Settings {key: 'settings'}) SET s += $said RETURN s.key AS key", {"said": heard})
         ctx = dataclasses.replace(ctx, settings={**ctx.settings, **heard})
     kept = ((tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"]).get("kept_for_later_note")
@@ -388,12 +462,17 @@ def _work(tx, ctx, body, ai, key):
     ):  # GR45: set by this save: the next question carries its line
         ctx = dataclasses.replace(ctx, settings={**ctx.settings, "kept_for_later_note": kept})
     state = _finish(tx, ctx)
-    if state is not None and work is _node_work:  # the read after this write is the one just made: it is not made twice
-        result = {**result, "next": state["next"]}
+    if (
+        state is not None and work is not _settings_work
+    ):  # the read after this write is the one just made: it is not made twice
+        result = {**result, "next": state["next"], **({"guide": state["guide"]} if "guide" in state else {})}
     return result, written
 
 
-_BODY_KEYS = {"id", "type", "fields", "under", "reason", "square", "answers", "idempotency_key", "field", "value"}
+_BODY_KEYS = {
+    "id", "type", "fields", "under", "reason", "reason_words", "square", "answers", "idempotency_key", "field", "value",
+}  # fmt: skip
+MOST_ITEMS = 12
 
 
 def _check_body(body):
@@ -407,6 +486,45 @@ def _check_body(body):
         )
     if not isinstance(body.get("fields", {}), dict):
         raise Invalid("fields_are_a_set_of_answers", "`fields` is a set of answers, named by field.", "fields")
+
+
+def _check_items(body):
+    """A batch holds `items` and its key, nothing else; each item is a save body of its own, one to twelve of them, none a batch."""
+    other = sorted(set(body) - {"items", "idempotency_key"})
+    if other:
+        raise Invalid(
+            "a_batch_holds_only_its_items", f"A save with `items` holds nothing else but `items`; '{other[0]}' goes inside each item.", other[0]
+        )  # fmt: skip
+    items = body["items"]
+    if not isinstance(items, list) or not 1 <= len(items) <= MOST_ITEMS:
+        raise Invalid(
+            "a_batch_holds_one_to_twelve_items", f"`items` is a list of 1 to {MOST_ITEMS} things to save.", "items"
+        )
+    for n, item in enumerate(items, 1):
+        if (
+            not isinstance(item, dict)
+            or "items" in item
+            or item.get("id") == "settings"
+            or item.get("type") == "Settings"
+        ):
+            raise Invalid("an_item_is_one_thing_to_save", f"Item {n}: an item is one goal, Milestone, step, Habit or note to save, not a batch and not the settings.", f"items[{n - 1}]")  # fmt: skip
+
+
+def _batch_work(tx, ctx, body, ai, key):
+    """The things of a batch, written in this one transaction in order: a refusal of any item rolls the lot back and starts with its place in the list."""
+    _check_items(body)
+    saved, nodes, written = [], [], []
+    for n, item in enumerate(body["items"], 1):
+        try:
+            result, events = _node_work(tx, ctx, item, ai, key if n == 1 else f"{key}:{n}")
+        except OpError as refused:
+            refused.message = f"Item {n}: {refused.message}"
+            refused.args = (f"{refused.rule}: {refused.message}",)
+            raise
+        saved.append(result["saved"])
+        nodes.append(result["node"])
+        written += events
+    return {"saved": saved, "nodes": nodes}, written
 
 
 def _one_successor(tx, raw):
@@ -432,7 +550,7 @@ def _said_already(tx, typ, title, parent, role=None):
 
 
 def _refuse_strays(typ, raw, ai):
-    """A field the type does not have, sent by an AI, is refused by name; `save` keeps its words as a note first, so nothing the person said is lost. (The page sends no such field, and a refusal it shows names none.)"""
+    """A field the type does not have, sent by an AI, is refused by name and nothing is written: the words stay in the conversation, and the AI says them again in the field the question names. (The page sends no such field, and a refusal it shows names none.)"""
     strays = {k: v for k, v in raw.items() if k not in {f.name for f in schema.fields_of(typ)}}
     if not strays or not ai:
         return
@@ -441,8 +559,7 @@ def _refuse_strays(typ, raw, ai):
         "an_unknown_field_is_refused",
         f"A {typ} has nothing to keep '{name}' in.",
         name,
-        "Its words were saved as a note, so nothing is lost. Say the answer again as the answer to the question it belongs to.",
-        detail={"keep": [v if isinstance(v, str) else json.dumps(v) for v in strays.values() if v not in (None, "")]},
+        "Nothing was saved. Say the answer again as the answer to the question it belongs to, in the field that question names.",
     )
 
 
@@ -455,6 +572,41 @@ def _refuse_a_label(typ, raw, ai):
             "fields.title",
             "Save the same words again without the label.",
         )
+
+
+TITLE_MOST = 28  # a square's title is a few words that fit it; the shortest demo titles run to 20 characters and the longest to 28
+
+
+def _refuse_a_long_title(typ, raw, node, ai):
+    """A title written by an AI is a few whole words (28 characters at most) for the square; the person's own words are kept beside it in `title_original`. The page and the person are never refused for length, nor the main goal and a Note, which show their words whole."""
+    title = raw.get("title")
+    if not ai or typ == "Note" or not isinstance(title, str):
+        return
+    if typ == "Goal" and (raw.get("role") or (node or {}).get("role")) == "centre":
+        return
+    cut = title.rstrip().endswith(("…", ".."))
+    if len(title.strip()) <= TITLE_MOST and not cut:
+        return
+    raise Refused(
+        "a_title_is_a_few_whole_words",
+        "A title is a few whole words that fit a square, 28 characters at most, with no words cut off.",
+        "fields.title",
+        "Write a short title in words of your own from what they said, read it back to them once, and keep their whole words in fields.title_original.",
+    )
+
+
+def _keep_their_words(fields):
+    """`title_original` is kept only when its words differ from the short title's, so a title that is their words says so once."""
+    said = fields.get("title_original")
+    if said is not None and (
+        not isinstance(said, str) or not _plain(said) or _plain(said) == _plain(fields.get("title"))
+    ):
+        fields.pop("title_original")
+
+
+def _without_old_words(props, changed):
+    """A new title that comes without whole words leaves no whole words of the old title beside it."""
+    return {k: v for k, v in props.items() if not (k == "title_original" and "title" in changed and k not in changed)}
 
 
 def _items_of(words):
@@ -497,16 +649,31 @@ def _part_of_the_old_main_goal(tx, ctx, body):
         return None
     reason = body.get("reason")
     if not isinstance(reason, str) or not reason.strip():
-        raise Refused("a_reason_cannot_be_empty", f"Say why it is part of {target['title']}.", "reason")
+        raise Refused(
+            "a_reason_cannot_be_empty",
+            f"Say why it is part of {setup_needs.title_in_a_sentence(target['title'])}.",
+            "reason",
+        )
     _link(tx, ctx, "Goal", node["id"], target, {"reason": reason, "position": None})
     return {
-        "saved": f"{node['title']} now sits in the block of {target['title']}.",
+        "saved": f"{node['title']} now sits in the block of {setup_needs.title_in_a_sentence(target['title'])}.",
         "node": {"id": node["id"], "type": "Goal", "title": node["title"]},
     }
 
 
+def _reason_sent_as_a_field(body):
+    """A reason sent as `field: "reason", value: ...` is the body's reason; a reason the body already holds wins."""
+    if body.get("field") != "reason" or "value" not in body:
+        return body
+    rest = {k: v for k, v in body.items() if k not in ("field", "value")}
+    if isinstance(rest.get("reason"), str) and rest["reason"].strip():
+        return rest
+    return {**rest, "reason": body["value"]}
+
+
 def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     _check_body(body)
+    body = _reason_sent_as_a_field(body)
     node = _find(tx, body["id"]) if body.get("id") else None
     if body.get("id") and node is None:
         raise _not_found(tx, body["id"], "id", NODE_TYPES)
@@ -533,12 +700,14 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
         setup_needs.asked_note_question(tx.query, ctx) if typ == "Note" and not node else (None, None, None)
     )
     _refuse_a_label(typ, raw, ai)
+    _refuse_a_long_title(typ, raw, node, ai)
     _refuse_a_list_at_the_breakdown(typ, node, raw, ai, asked_part)
     _refuse_a_kept_reason_as_a_note(tx, typ, raw)
     if typ == "Note" and body.get("under"):
         raise Refused("a_note_sits_under_nothing", "A note is kept as said and sits under nothing.", "under")
     fields, problems = schema.parse(typ, raw, tx.query(gq.GUIDE_PATHS))
     unknown = fields.pop("not_yet_known", [])
+    _keep_their_words(fields)
     if (
         "target_date" in fields
     ):  # a month is its last day with the precision beside it, one way; a day clears the precision
@@ -593,9 +762,12 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
             _candidates(tx, m.SCHEMA[typ].under) if "under" in {p["field"] for p in problems} else None,
             named[0] if named and problems[0] in lacking else "this_needs_more_before_it_is_saved",
         )  # a lack is refused under the graph's own constraint name, as Relate's would
-    _start_goal_first(tx, ai, typ, node, parent)  # after what is missing is asked: the words come before the order
     _refuse_a_ninth(tx, around, role, node)
-    link = {"reason": body.get("reason"), "position": fields.pop("position", None)}
+    link = {
+        "reason": body.get("reason"),
+        "position": fields.pop("position", None),
+        "reason_words": body.get("reason_words"),
+    }
     if (
         around and link["reason"] == NOT_YET_KNOWN and not (node or {}).get("waits_for_id")
     ):  # GR44: a pillar waiting for its reason takes "not yet known" as the answer
@@ -644,6 +816,8 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
         pillar_words_to_note(tx, ctx, stored)
         stored = _find(tx, node_id)
     setup_effects.after_save(tx, ctx, {**stored, "obstacles": plans}, node)
+    if typ != "Note":
+        _squares_took_the_note(tx)
     shown_parent = tx.query(PARENT_OF, {"id": node_id})
     if make is _create and typ != "Note":
         _accept_waiting_proposal(
@@ -654,6 +828,32 @@ def _node_work(tx, ctx, body, ai, key):  # noqa: C901 - one top-to-bottom sequen
         "node": {k: stored.get(k) for k in ("id", "type", "title")},
     }
     return result, [event] if event else []
+
+
+def _squares_took_the_note(tx):
+    """An answer saved as squares is not also a note: a Note an AI kept that answers no question and whose words are the titles of squares, with three words or fewer left over, goes; so does one whose words are a square's own words (`title_original`)."""
+    squares = tx.query("MATCH (n:Node) WHERE NOT n:Note RETURN n.title AS title, n.title_original AS original")
+    titles = [_plain(r["title"]) for r in squares]
+    said = {
+        _plain(r["original"]) for r in squares if r.get("original")
+    }  # the person's own words, kept beside a short title
+    for note in tx.query(
+        "MATCH (n:Note) WHERE NOT (n)-[:ANSWERS]->() AND n.created_by STARTS WITH 'agent:' RETURN n.id AS id, n.title AS title"
+    ):
+        left, taken = f" {_plain(note['title'])} ", False
+        if (
+            _plain(note["title"]) in said
+        ):  # a thing kept, then made a square under a short title: its words are the square's own
+            left, taken = " ", True
+        for title in titles:
+            if title and f" {title} " in left:
+                left, taken = left.replace(f" {title} ", " ", 1), True
+        if taken and len(left.split()) <= 3:
+            tx.query("MATCH (n:Note {id: $id}) DETACH DELETE n RETURN count(n) AS n", {"id": note["id"]})
+            tx.query(
+                "MATCH (s:Settings {key: 'settings'}) WHERE s.kept_for_later_note = $id REMOVE s.kept_for_later_note RETURN s.key AS key",
+                {"id": note["id"]},
+            )
 
 
 def _all_words(raw):
@@ -704,10 +904,12 @@ def _answers(tx, note_id, question):
 
 
 def _days_as_schedule(fields):
-    """The person's days (`daily` or a list of weekdays) as the schedule the grid reads, beside the answer itself. A skipped answer sets nothing."""
+    """The person's days (`daily`, a list of weekdays or a number of times a week) as the schedule the grid reads, beside the answer itself. A skipped answer sets nothing."""
     days = fields.get("schedule")
     if days is None:
         return fields
+    if isinstance(days, dict):  # a number of times a week on any day
+        return {**fields, "schedule": "weekly", "schedule_kind": "weekly", "schedule_per_week": days["per_week"]}
     return {
         **fields,
         **({"schedule_kind": "daily"} if days == "daily" else {"schedule_kind": "weekdays", "schedule_weekdays": days}),
@@ -759,7 +961,7 @@ def _create(tx, ctx, typ, _node, fields, unknown, parent, link, _old, key):
     node_id = schema.new_id(tx.query, title or "", typ)
     props = {
         "id": node_id, "title": title, "important": False, "urgent": False, **({} if typ == "Step" else {"owner": "person"}), **fields,
-        "said": title, "rev": 1, "created_at": ctx.clock(), "created_by": ctx.actor,
+        "said": fields.get("title_original") or title, "rev": 1, "created_at": ctx.clock(), "created_by": ctx.actor,
     }  # fmt: skip
     if props.get("date_precision") is None:
         props.pop("date_precision", None)
@@ -781,15 +983,13 @@ def _create(tx, ctx, typ, _node, fields, unknown, parent, link, _old, key):
     if unknown:
         props["not_yet_known"] = unknown
     tx.query(f"CREATE (n:{typ}{'' if typ == 'Note' else ':Node'}) SET n = $props RETURN n.id AS id", {"props": props})
-    if _linked(tx, typ, parent, link, fresh=True, role=props.get("role")):
+    met.add(tx, met.kinds_of(typ, props))
+    if _waits(tx, typ, parent, props.get("role")) and not _said(link):
+        link_id = _wait_on(tx, ctx, typ, node_id, parent, link)
+    elif _linked(typ, parent, link):
         link_id = _link(tx, ctx, typ, node_id, parent, link)
     else:
         link_id = None
-        if _waits(tx, typ, parent, props.get("role")):
-            tx.query(
-                "MATCH (n {id: $id}) SET n.waits_for_id = $parent RETURN n.id AS id",
-                {"id": node_id, "parent": parent["id"]},
-            )
     if not kept:
         return node_id, None
     return node_id, append_event(
@@ -809,9 +1009,12 @@ def _change(tx, ctx, typ, node, fields, unknown, parent, link, old, key):
             )
         elif f.appends and old_words and new_words and new_words in old_words:
             fields[f.name] = old_words
+    if typ == "Goal" and "finish_line_now" in fields:  # the answer's day is kept with it, as `sitting_length_on` is
+        fields = {**fields, "finish_line_now_on": ctx.today().isoformat()}
     changed = {k: v for k, v in fields.items() if node.get(k) != v}
     props = {**{k: v for k, v in node.items() if k != "type"}, **changed, "rev": node.get("rev", 1) + 1}
     props = {k: v for k, v in props.items() if k != "date_precision" or v is not None}  # a day carries no precision
+    props = _without_old_words(props, changed)
     still = {*node.get("not_yet_known", []), *unknown} - set(changed)
     if still:
         props["not_yet_known"] = sorted(still)
@@ -821,24 +1024,29 @@ def _change(tx, ctx, typ, node, fields, unknown, parent, link, old, key):
     kept = _is_done(tx) and typ != "Note"
     if (
         typ == "Goal" and node.get("waits_for_id") and props.get("role") != "pillar"
-    ):  # GR44: set aside or made the main goal, it waits for nothing
+    ):  # GR44: set aside or made the main goal, it waits for nothing and holds no link
+        _leave(tx, ctx, node)
         tx.query("MATCH (n {id: $id}) REMOVE n.waits_for_id RETURN n.id AS id", {"id": node["id"]})
     if parent and parent["id"] != old:  # a new link, or the move the page makes: the old link ends
-        if _linked(tx, typ, parent, link, fresh=not old, role=props.get("role"), own=node["id"]):
+        if _waits(tx, typ, parent, props.get("role"), node["id"]) and not _said(link):
+            if old:
+                _leave(tx, ctx, node)
+            _wait_on(tx, ctx, typ, node["id"], parent, link)
+        elif _linked(typ, parent, link):
             _leave(tx, ctx, node)
             _link(tx, ctx, typ, node["id"], parent, link)
             tx.query("MATCH (n {id: $id}) REMOVE n.waits_for_id RETURN n.id AS id", {"id": node["id"]})
-        elif not old and _waits(tx, typ, parent, props.get("role"), node["id"]):
-            tx.query(
-                "MATCH (n {id: $id}) SET n.waits_for_id = $parent RETURN n.id AS id",
-                {"id": node["id"], "parent": parent["id"]},
-            )
     elif old:
         if link["reason"]:
+            unknown_reason = link["reason"] == NOT_YET_KNOWN and node.get("waits_for_id")
             tx.query(
-                "MATCH (a {id: $id})-[r:SUPPORTS]->(b) WHERE r.ended_at IS NULL SET r.reason = $reason, r.reason_source = 'person' RETURN count(r) AS n",
-                {"id": node["id"], "reason": link["reason"]},
-            )
+                "MATCH (a {id: $id})-[r:SUPPORTS]->(b) WHERE r.ended_at IS NULL SET r.reason = $reason, r.reason_source = $source, r.reason_words = $words RETURN count(r) AS n",
+                {
+                    "id": node["id"], "reason": link["reason"], "words": link["reason_words"] if _own_words(link) else None,
+                    "source": "not_yet_known" if unknown_reason else "person",
+                },
+            )  # fmt: skip
+            tx.query("MATCH (n {id: $id}) REMOVE n.waits_for_id RETURN n.id AS id", {"id": node["id"]})
         if link["position"] is not None:
             _place(tx, node["id"], old, link["position"])
     if not (kept and changed):
@@ -846,6 +1054,7 @@ def _change(tx, ctx, typ, node, fields, unknown, parent, link, old, key):
     return node["id"], append_event(
         tx, ctx, "edit_node", node_id=node["id"], idempotency_key=key,
         before={"id": node["id"], **{k: node.get(k) for k in changed}}, after={"id": node["id"], **changed},
+        why=fields.get("finish_line_now"),
     )  # fmt: skip
 
 
@@ -862,7 +1071,7 @@ ITEMS = ("Milestone", "Step", "Quest", "Habit")
 
 
 def _waits(tx, typ, parent, role=None, own=None):
-    """GR39: an item saved during the setup under a pillar or a milestone is linked only with the person's reason (the reason is the confirmation); until then it stands unlinked and remembers its parent. GR44: a pillar saved under the main goal waits the same way. GR45: so does an item saved directly under the main goal."""
+    """GR39: an item saved during the setup under a pillar or a milestone, GR44: a pillar saved under the main goal, GR45: an item saved directly under the main goal, waits for its reason: it holds `waits_for_id` (linked or not) until the person says it. It sits on its square meanwhile."""
     return (
         bool(parent)
         and parent["id"] != own  # the main goal made a pillar (it was the centre a moment ago) waits for nothing
@@ -883,15 +1092,30 @@ def _waits(tx, typ, parent, role=None, own=None):
     )
 
 
-def _linked(tx, typ, parent, link, fresh=False, role=None, own=None):
-    """Whether a node is linked to its parent now: a goal is linked to another goal only with the person's reason, an item of the setup (`_waits`) too when it has no link yet, the rest as soon as they are placed."""
+def _own_words(link):
+    """The person's own words beside a reason worded for them: kept only when they are words and not the reason again."""
+    words, reason = link.get("reason_words"), link.get("reason")
+    return isinstance(words, str) and words.strip() not in ("", reason)
+
+
+def _said(link):
+    """Whether the save carries a reason: the person's words, or "Not yet known"; a blank, or the `not_asked` mark, is none."""
     given = link.get("reason")
-    said = isinstance(given, str) and given.strip() not in ("", m.NOT_ASKED)
-    return (
-        bool(parent)
-        and (typ != "Goal" or parent["type"] != "Goal" or bool(given))
-        and not (fresh and _waits(tx, typ, parent, role, own) and not said)
+    return isinstance(given, str) and given.strip() not in ("", m.NOT_ASKED)
+
+
+def _linked(typ, parent, link):
+    """Whether a node is linked to its parent now: a goal is linked to another goal only with the person's reason (a waiting pillar is linked by `_wait_on`), the rest as soon as they are placed."""
+    return bool(parent) and (typ != "Goal" or parent["type"] != "Goal" or bool(link.get("reason")))
+
+
+def _wait_on(tx, ctx, typ, node_id, parent, link):
+    """A node that waits for its reason is linked at once with none (`not_asked`) and keeps the id of what it waits under; the question for its reason is still asked."""
+    link_id = _link(tx, ctx, typ, node_id, parent, {"reason": None, "position": link["position"]})
+    tx.query(
+        "MATCH (n {id: $id}) SET n.waits_for_id = $parent RETURN n.id AS id", {"id": node_id, "parent": parent["id"]}
     )
+    return link_id
 
 
 def _link(tx, ctx, typ, node_id, parent, link):
@@ -909,6 +1133,8 @@ def _link(tx, ctx, typ, node_id, parent, link):
     links_mod.check_rules(
         tx, "SUPPORTS", node_id, parent["id"], {**props, "position": None if position is None else position}
     )
+    if _own_words(link):
+        props["reason_words"] = link["reason_words"]
     props = {k: v for k, v in props.items() if v is not None}
     props = {**props, "created_at": ctx.clock(), "created_by": ctx.actor}
     tx.query(
@@ -918,39 +1144,52 @@ def _link(tx, ctx, typ, node_id, parent, link):
     return link_id
 
 
+def _stamped(tx, worked):
+    """A setup write that left no event (a thing not kept yet writes none) still moves the store's stamp `seq`, so a page open on the setup sees that the graph moved."""
+    if not worked[1]:
+        tx.query(q.NEXT_SEQ)
+    return worked
+
+
 def save(store, body, *, actor, via, now=None, connection=None, centre=None):
     """Create a node (`type`) or change one (`id`) with the person's words in `fields`, under `under`, with `reason` for the link and `square` for its place. Returns what was stored, in words, and the next step."""
     key = body.get("idempotency_key") or ids.idempotency_key("save")
     try:
         out = run.write(
             store, actor=actor, via=via, op=OP, idempotency_key=key, command={k: v for k, v in body.items() if k != "idempotency_key"},
-            work=lambda tx, ctx, _before: _work(tx, ctx, body, via.startswith("ai:"), key), now=now, connection=connection, centre=centre,
+            work=lambda tx, ctx, _before: _stamped(tx, _work(tx, ctx, body, via.startswith("ai:"), key, addresses.of(store))), now=now, connection=connection, centre=centre,
         )  # fmt: skip
     except Refused as refused:
-        for words in (refused.detail or {}).get("keep", []) if refused.rule == "an_unknown_field_is_refused" else []:
-            save(
-                store,
-                {"type": "Note", "fields": {"title": words}},
-                actor=actor,
-                via=via,
-                now=now,
-                connection=connection,
-                centre=centre,
-            )
+        if not via.startswith("ai:"):
+            refused.message = _for_the_person(
+                refused
+            )  # the page shows a person a person's sentence; an AI keeps its own
         raise
     return _with_next(store, out, actor, via, connection, now)
 
 
 def _with_next(store, out, actor, via, connection, now=None):
     """What a door gets back: the result and the next step, not the grid patch (the grid reads what was saved at once)."""
-    if "next" in out["result"]:
-        return {"ok": True, "result": out["result"]}
     caller = {"actor": actor, "via": via, "connection": connection}
+    if "next" in out["result"]:
+        if "guide" not in out["result"]:
+            return {"ok": True, "result": out["result"]}
+        # the packet the write read does not know the app's addresses: the links and the meeting point come from a read that does
+        fresh = setup_needs.read(store, caller, now=now, record=False).get("guide")
+        return {"ok": True, "result": {**out["result"], "guide": fresh or out["result"]["guide"]}}
     needs = setup_needs.read(
         store, caller, now=now, record=False
     )  # the save's own clock, so the answer is read on the day the save was made
     closing = setup_needs.closing_after_save(store, caller, now=now) if needs["next"] is None else None
-    return {"ok": True, "result": {**out["result"], "next": needs["next"], **({"start": closing} if closing else {})}}
+    return {
+        "ok": True,
+        "result": {
+            **out["result"],
+            "next": needs["next"],
+            **({"guide": needs["guide"]} if "guide" in needs else {}),
+            **({"start": closing} if closing else {}),
+        },
+    }
 
 
 def _remove_work(tx, ctx, body, ai):
@@ -983,6 +1222,6 @@ def remove(store, body, *, actor, via, now=None, connection=None, centre=None):
     key = body.get("idempotency_key") or ids.idempotency_key("remove")
     out = run.write(
         store, actor=actor, via=via, op="remove", idempotency_key=key, command={"id": body.get("id")},
-        work=lambda tx, ctx, _before: _remove_work(tx, ctx, body, via.startswith("ai:")), now=now, connection=connection, centre=centre,
+        work=lambda tx, ctx, _before: _stamped(tx, _remove_work(tx, ctx, body, via.startswith("ai:"))), now=now, connection=connection, centre=centre,
     )  # fmt: skip
     return _with_next(store, out, actor, via, connection, now)

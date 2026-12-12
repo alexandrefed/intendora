@@ -12,7 +12,7 @@ import logging
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Invalid, Refused, events, history, links, placement, run
+from intendora.ops import Invalid, Refused, events, history, links, placement, rewards, run
 from intendora.ops.events import NothingMatched
 from intendora.ops.record import _fields, _node, _required_text, _text
 
@@ -103,6 +103,7 @@ def confirm_achieved(store, body, *, actor, via, now=None, connection=None, cent
         result = {"replayed": False, "node_id": node_id, "outcome": outcome}
         if outcome == "not_yet":
             return result, []
+        result["line"] = rewards.reached_line()
         at = ctx.clock()
         kids = _open_children(tx, node_id) if outcome == "another_way" else []
         if kids and choice is None:

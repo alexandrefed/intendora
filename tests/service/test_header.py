@@ -580,9 +580,16 @@ def test_a_setup_still_going_on_has_no_morning_card(client, store):
     assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None
 
 
-def test_the_morning_card_waits_for_a_day_after_the_setup_finished(client, store):
+def test_the_morning_card_waits_for_a_day_after_the_setup_finished_and_shows_then_if_yesterday_held_an_open_habit(
+    client, store
+):
+    store.query("MATCH (s:Settings {key:'settings'}) SET s.setup_complete_on = '2026-12-07' RETURN count(s) AS n")
+    assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None  # the day it finished
     store.query("MATCH (s:Settings {key:'settings'}) SET s.setup_complete_on = '2026-12-06' RETURN count(s) AS n")
-    assert header_of_door(on(client, store, CLOCK_MON))["morning_strip"] is None
+    strip = header_of_door(on(client, store, CLOCK_MON))[
+        "morning_strip"
+    ]  # the morning after: yesterday's open Habits are asked
+    assert strip is not None and strip["yesterday_open"]
 
 
 def test_a_setup_with_everything_kept_but_not_finished_has_no_quiet_days(client, store):

@@ -579,6 +579,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-daily, Habit, 1 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -626,6 +627,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-daily, Habit, 1 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -673,6 +675,7 @@ EXPECTED = {
                         "ack_event_id": "<id1>",
                         "seq": 49,
                         "label": "h-daily, Habit, 0 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -730,6 +733,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-daily, Habit, 1 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -787,6 +791,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "Read, Habit, 1 of 2 today, Morning done, Evening pending",
+                        "day_order": 1,
                     }
                 ],
                 "cells": [],
@@ -837,6 +842,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "Read, Habit, 0 of 2 today, Morning pending, Evening skipped",
+                        "day_order": 1,
                     }
                 ],
                 "cells": [],
@@ -850,7 +856,17 @@ EXPECTED = {
     "done_a_step_that_stands_alone": {
         "returned": {
             "ok": True,
-            "result": {"replayed": False, "event_id": "<id1>", "node_id": "s-placed"},
+            "result": {
+                "replayed": False,
+                "event_id": "<id1>",
+                "node_id": "s-placed",
+                "reward": {
+                    "line": "The first one. Everything on this grid started as a sentence you wrote.",
+                    "line_id": "spec_first_done",
+                    "milestone": None,
+                    "day_line": None,
+                },
+            },
             "events": [{"id": "<id1>", "seq": 49, "kind": "done"}],
             "undo": {"operation": "reverse_event", "event_id": "<id1>"},
             "patch": {
@@ -884,10 +900,11 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "s-placed, Step, 1 of 1 today",
+                        "day_order": 9,
                     }
                 ],
                 "cells": [],
-                "header": {},
+                "header": {"what_mattered_done": True},
             },
             "seq": 49,
             "day": "2026-12-07",
@@ -897,7 +914,17 @@ EXPECTED = {
     "done_a_quest_lands_on_its_next_step": {
         "returned": {
             "ok": True,
-            "result": {"replayed": False, "event_id": "<id1>", "node_id": "s-trip1"},
+            "result": {
+                "replayed": False,
+                "event_id": "<id1>",
+                "node_id": "s-trip1",
+                "reward": {
+                    "line": "The first one. Everything on this grid started as a sentence you wrote.",
+                    "line_id": "spec_first_done",
+                    "milestone": None,
+                    "day_line": None,
+                },
+            },
             "events": [{"id": "<id1>", "seq": 49, "kind": "done"}],
             "undo": {"operation": "reverse_event", "event_id": "<id1>"},
             "patch": {
@@ -931,10 +958,11 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "q-trip, Quest, 1 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
-                "header": {},
+                "header": {"what_mattered_done": True},
             },
             "seq": 49,
             "day": "2026-12-07",
@@ -977,7 +1005,8 @@ EXPECTED = {
                         "undo_event_id": "<id1>",
                         "ack_event_id": None,
                         "seq": 50,
-                        "label": "q-trip, Quest, 2 of 1 today",
+                        "label": "q-trip, Quest, 1 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
@@ -991,7 +1020,17 @@ EXPECTED = {
     "done_the_first_step_of_a_quest_by_name": {
         "returned": {
             "ok": True,
-            "result": {"replayed": False, "event_id": "<id1>", "node_id": "s-trip1"},
+            "result": {
+                "replayed": False,
+                "event_id": "<id1>",
+                "node_id": "s-trip1",
+                "reward": {
+                    "line": "The first one. Everything on this grid started as a sentence you wrote.",
+                    "line_id": "spec_first_done",
+                    "milestone": None,
+                    "day_line": None,
+                },
+            },
             "events": [{"id": "<id1>", "seq": 49, "kind": "done"}],
             "undo": {"operation": "reverse_event", "event_id": "<id1>"},
             "patch": {
@@ -1025,10 +1064,11 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "q-trip, Quest, 1 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
-                "header": {},
+                "header": {"what_mattered_done": True},
             },
             "seq": 49,
             "day": "2026-12-07",
@@ -1072,6 +1112,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "q-trip, Quest, 0 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
@@ -1091,6 +1132,36 @@ EXPECTED = {
             "patch": {
                 "base_seq": 48,
                 "nodes": [
+                    {
+                        "node_id": "h-b-only",
+                        "type": "habit",
+                        "state": "active",
+                        "title": "h-b-only",
+                        "owner": "person",
+                        "icon": "repeat",
+                        "image": None,
+                        "priority": "n",
+                        "target": 1,
+                        "done_today": 0,
+                        "level": 0.0,
+                        "badge": "0/1",
+                        "time_slots": [],
+                        "next_step": None,
+                        "ready": False,
+                        "waiting_ack": False,
+                        "through_ai": False,
+                        "ai_name": None,
+                        "even_just": None,
+                        "suggested_next": False,
+                        "goal_colour": None,
+                        "goal_kind": None,
+                        "actions": ["done", "done_yesterday", "details", "why", "history"],
+                        "undo_event_id": None,
+                        "ack_event_id": None,
+                        "seq": 0,
+                        "label": "h-b-only, Habit, 0 of 1 today",
+                        "day_order": 7,
+                    },
                     {
                         "node_id": "h-weekdays",
                         "type": "habit",
@@ -1119,7 +1190,38 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-weekdays, Habit, 0 of 1 today",
-                    }
+                        "day_order": 6,
+                    },
+                    {
+                        "node_id": "s-placed",
+                        "type": "step",
+                        "state": "active",
+                        "title": "s-placed",
+                        "owner": "person",
+                        "icon": "check",
+                        "image": None,
+                        "priority": "n",
+                        "target": 1,
+                        "done_today": 0,
+                        "level": 0.0,
+                        "badge": "0/1",
+                        "time_slots": [],
+                        "next_step": None,
+                        "ready": False,
+                        "waiting_ack": False,
+                        "through_ai": False,
+                        "ai_name": None,
+                        "even_just": None,
+                        "suggested_next": False,
+                        "goal_colour": None,
+                        "goal_kind": None,
+                        "actions": ["done", "skip", "details", "why", "history"],
+                        "undo_event_id": None,
+                        "ack_event_id": None,
+                        "seq": 0,
+                        "label": "s-placed, Step, 0 of 1 today",
+                        "day_order": 8,
+                    },
                 ],
                 "cells": [],
                 "header": {},
@@ -1165,7 +1267,7 @@ EXPECTED = {
                         "suggested_next": False,
                         "goal_colour": None,
                         "goal_kind": None,
-                        "actions": ["plan_for_today", "do_it_anyway", "done_yesterday", "details", "why", "history"],
+                        "actions": ["done_yesterday", "details", "why", "history"],
                         "undo_event_id": None,
                         "ack_event_id": None,
                         "seq": 49,
@@ -1218,6 +1320,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-daily, Habit, 0 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -1265,6 +1368,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "q-trip, Quest, 0 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
@@ -1312,6 +1416,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 0,
                         "label": "h-daily, Habit, 0 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -1371,6 +1476,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 0,
                         "label": "h-daily, Habit, 0 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -1430,6 +1536,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 0,
                         "label": "q-trip, Quest, 0 of 1 today",
+                        "day_order": 4,
                     }
                 ],
                 "cells": [],
@@ -1487,6 +1594,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 49,
                         "label": "h-daily, Habit, 1 of 1 today",
+                        "day_order": 3,
                     }
                 ],
                 "cells": [],
@@ -1549,6 +1657,7 @@ EXPECTED = {
                         "ack_event_id": None,
                         "seq": 50,
                         "label": "h-count2, Habit, 2 of 2 today, Morning pending, Evening pending",
+                        "day_order": 2,
                     }
                 ],
                 "cells": [],

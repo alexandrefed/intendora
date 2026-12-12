@@ -46,6 +46,21 @@ def build_one(name, out):
     finally:
         store.close()
     make_demo_events.main(["--grid", name, "--store", str(target)])
+    mark_the_setup_finished(target, anchor)
+
+
+def mark_the_setup_finished(target, anchor):
+    """A grid loaded from a grid file never went through the setup, so no record said it was finished and Setup questions opened the first
+    question on a grid that already has its goal. A real finished setup records the day it finished (`setup_complete_on`): the demo does the same,
+    two days before its anchor day (the morning strip is due, no later part of the setup is due yet)."""
+    store = open_store(str(target))
+    try:
+        store.query(
+            "MATCH (s:Settings {key: 'settings'}) SET s.setup_complete_on = $day RETURN s.key AS key",
+            {"day": anchor - datetime.timedelta(days=2)},
+        )
+    finally:
+        store.close()
 
 
 def main():

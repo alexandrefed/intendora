@@ -382,6 +382,7 @@ Every day:
 
 Your data:
   intendora backup | restore | export | export-obsidian
+  intendora notes      write what you have said as one file to hand to your AI at setup
   intendora guide      write the setup questions out as one file, or change the words of one question
 
 For developers:

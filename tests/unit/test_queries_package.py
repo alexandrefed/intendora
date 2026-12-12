@@ -56,6 +56,7 @@ STATEMENTS = (
     "GET_SETTINGS",
     "GOALS_WITH_LIVE_OUTSIDE_THE_CENTRE",
     "ID_TAKEN",
+    "KEPT_NOTES",
     "LEFT_GRID_LINKS_OF_STEP",
     "LEFT_GRID_UNDER",
     "LIVE_CHILDREN_AT_POSITION",
@@ -115,8 +116,8 @@ DICT_CONSTANTS = (
     "UPDATE_LINK",
 )
 # SHA-256 over "name=value" lines, sorted by name, joined by newlines; a dict value is json.dumps(sort_keys=True).
-# the FOLLOWS link (ADR 0009) changed PREDECESSOR_OF, SUCCESSORS_OF and the link dicts
-TEXT_SHA256 = "5dfbaf00654f184d2fe04da0d5da7a0776cbffe8880d4fd71ccc5570c49f1920"
+# the FOLLOWS link (ADR 0009) changed PREDECESSOR_OF, SUCCESSORS_OF and the link dicts; a Habit under a Goal now counts as a child and KEPT_NOTES was added; KEPT_NOTES then read every Note that answers no question, whatever its labels (the setup keeps a Note with the label Note only)
+TEXT_SHA256 = "8dc4b3e5fc8a03b010afc1bf5d54708b9c11545076948261681cb41944a54412"
 
 REAL = pathlib.Path(importlib.util.find_spec("intendora").submodule_search_locations[0]) / "queries"
 _ids = count()
@@ -155,9 +156,9 @@ def make_pkg(tmp_path):
 # ---- guards: pass today, must still pass after the split
 
 
-def test_the_real_package_has_81_public_names_and_still_exports_each():
+def test_the_real_package_has_82_public_names_and_still_exports_each():
     queries = importlib.import_module("intendora.queries")
-    assert len(STATEMENTS) + len(DICT_CONSTANTS) == 81
+    assert len(STATEMENTS) + len(DICT_CONSTANTS) == 82
     for name in STATEMENTS:
         value = getattr(queries, name)
         assert isinstance(value, str) and value.strip(), name

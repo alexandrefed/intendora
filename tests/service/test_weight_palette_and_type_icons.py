@@ -1,7 +1,7 @@
 """Two small server halves of the night plan of 30 Nov. Written by the lead.
 
 D: the Weight Lifts palette (`weight`) is a third palette the person may choose; the header carries it, and the Settings screen offers it by name.
-B: a node's icon is its own when the person chose one; otherwise the type's mark the page paints (a Quest's `list-numbers`, a Habit's `repeat`; 1 Dec, Alexandre: no exclamation marks,
+B: a node's icon is its own when the person chose one; otherwise the type's mark the page paints (a Quest's `list-numbers`, a Habit's `repeat`; 1 Dec: no exclamation marks,
 the yellow and blue `!`), never `route`, which no icon set has.
 """
 

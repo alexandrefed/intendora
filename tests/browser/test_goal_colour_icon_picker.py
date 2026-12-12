@@ -31,6 +31,7 @@ The DOM contract (chosen here, derived; the words are the key's):
 """
 
 import copy
+import json
 import re
 
 import pytest
@@ -57,6 +58,21 @@ TYPE_ICONS = [
     "check",
 ]
 SWATCHES = ["#7A1E64", "#1E4F75", "#0E7C6B", "#B5442C", "#6B4FA3", "#2F6E3A", "#A8326E", "#33506B"]
+RING = [
+    "4-4",
+    "4-5",
+    "4-6",
+    "5-6",
+    "6-6",
+    "6-5",
+    "6-4",
+    "5-4",
+]  # the places around the main goal, in the order of the eight pillar colours
+PILLARS = [
+    c.lower()
+    for k, c in json.loads((ROOT / "design" / "tokens.json").read_text())["colors"].items()
+    if k.startswith("pillar-") and not k.endswith("-dark")
+]
 PICKER = '[role="dialog"] [data-picker="colour-icon"], [role="dialog"][data-picker="colour-icon"]'
 OVER = '[data-view="overview"]'
 OWN = "#445566"  # the colour g-health already has in the fixture; not one of the eight swatches
@@ -292,8 +308,9 @@ def test_picking_an_icon_sends_one_edit_and_both_squares_repaint(opened, base_ur
 def test_the_default_key_clears_a_goals_own_colour(opened, base_url, viewport):
     page, phone = opened(viewport)
     own = every_square_is(page, "g-health", want_colour=OWN)
-    default = next(sq["goal"] for sq in painted(page, "g-pantry"))  # g-pantry has no colour of its own
-    assert default and default != OWN.lower(), "the fixture's default colour is not readable"
+    ring = [sq["cell"] for sq in painted(page, "g-health") if sq["cell"] in RING]
+    assert len(ring) == 1, "g-health stands once in the ring around the main goal"
+    default = PILLARS[RING.index(ring[0])]  # with no colour of its own it wears the colour of its place
     picker = open_picker(page, "g-health", phone)
     assert picker.locator('button[data-colour="#445566" i]').count() == 0 and own, (
         "g-health's own colour is not a swatch"
@@ -340,6 +357,9 @@ def test_every_key_is_at_least_44_px(opened, viewport):
     goal_panel(page, "g-meals", phone)
     key = page.locator('[role="dialog"] button[data-action="colour_icon"]')
     assert key.count() == 1, "the panel has no `Colour and icon` key"
+    from support_grid_pages import reveal
+
+    reveal(page, key)  # it stands behind `More`
     box = key.first.bounding_box()
     assert box["width"] >= 44 and box["height"] >= 44, f"the panel key is {box['width']:.0f}x{box['height']:.0f}"
     press_key(page, "colour_icon", phone)
@@ -359,11 +379,17 @@ def test_every_key_is_at_least_44_px(opened, viewport):
 @pytest.mark.parametrize("viewport", VIEWS)
 def test_a_goal_without_a_colour_shows_the_default_and_one_with_a_colour_its_own(opened, viewport):
     page, _ = opened(viewport)
-    plain = {sq["goal"] for node in ("g-meals", "g-pantry", "g-guests") for sq in painted(page, node)}
-    assert len(plain) == 1 and re.fullmatch(r"#[0-9a-f]{6}", next(iter(plain))), plain
+    # a Goal with no colour of its own wears the colour of its place around the main goal, and the same one in both of its squares
+    plain = set()
+    for node in ("g-meals", "g-pantry", "g-guests"):
+        seen = {sq["goal"] for sq in painted(page, node)}
+        assert len(seen) == 1 and seen <= set(PILLARS), (node, seen)
+        plain |= seen
     own = painted(page, "g-health")
     assert len(own) == 2 and {sq["goal"] for sq in own} == {OWN.lower()}, own
     assert OWN.lower() not in plain
     held = icons_js()
     for node in ("g-meals", "g-pantry"):
-        assert all(held["target"] in sq["icons"] for sq in painted(page, node)), f"{node} lost its icon"
+        assert all(held["compass"] in sq["icons"] for sq in painted(page, node)), (
+            f"{node} lost its icon"
+        )  # the neutral one: only the main goal carries the target

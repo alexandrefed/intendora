@@ -63,10 +63,15 @@ def page_post(c, name, body, n):
 def agree(world, c):
     """The three readers say one thing; returns it."""
     page, ai, home = page_state(c), tool_read(world), home_line(c)
-    assert page["next"] == ai["next"], (
+    from support_g_checks import _the_question
+
+    assert _the_question(page["next"]) == _the_question(ai["next"]), (
         f"the page and the AI disagree on the next step:\npage {page['next']}\nai   {ai['next']}"
+    )  # an AI is handed the lines that sit in front of the question in `guide`, and its `start` is its own stance
+    drop = ("start", "guide", "next")
+    assert {k: v for k, v in page.items() if k not in drop} == {k: v for k, v in ai.items() if k not in drop}, (
+        "the page's state and the AI's are two different documents"
     )
-    assert page == ai, "the page's state and the AI's are two different documents"
     assert home["finished"] == page["finished"]
     assert home["next"] == page["next"], "the Home card does not carry the next step"
     return page

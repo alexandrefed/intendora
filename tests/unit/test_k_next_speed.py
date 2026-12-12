@@ -4,12 +4,14 @@ Two things are pinned here: the read is fast on the biggest store the random wal
 question of the seeded guide that asks it (K6), the three that no question asks being the ones `setup_needs.UNASKED` names.
 """
 
+import os
 import statistics
 import time
 
 from conftest import mod
 
-LIMIT = 0.05  # seconds for one `next`
+# seconds for one `next`: 50 ms on a maintainer's machine; a shared CI runner (CI is set) is slower and noisier, and what the limit guards is a read that grows with the store (an N+1), which costs far more than 3x
+LIMIT = 0.15 if os.environ.get("CI") else 0.05
 REQUIRED = {  # what the setup needs of a node before it is finished: (type, field the guide stores it in)
     ("Goal", "title"), ("Goal", "target_date"), ("Goal", "test_of_done"), ("Goal", "reason"), ("Milestone", "title"),
     ("Milestone", "test_of_done"), ("Step", "title"), ("Habit", "title"), ("Habit", "minimum"), ("Habit", "when_where"),

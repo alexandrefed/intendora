@@ -15,6 +15,8 @@ Pins what a person sees at 390 and 1280 wide (backticked words are product copy,
 Fixture: support_grid_pages's grid (g-pantry `suggested:system`, g-meals `suggested:agent:orchestrator`, g-health `not_yet_known`) and one more link, m-shop-list -> g-guests, so that a Milestone has two paths.
 """
 
+import json
+
 import pytest
 import support_grid_pages
 from support_grid_pages import (
@@ -77,12 +79,20 @@ CHAINS = """() => [...document.querySelectorAll('[data-view="square"] [data-why]
   })))"""
 
 
+def is_a_met_note(url, body):
+    """A `note_shown` whose `what` is `met`: the page recording that the person has met a kind of square."""
+    try:
+        return url.endswith("/note_shown") and json.loads(body).get("what") == "met"
+    except ValueError:
+        return False
+
+
 def why(browser, base_url, node_id, viewport):
     """Open the panel of a square on the overview, choose `Why`, wait for the chain, return `(context, page, paths)`."""
     phone = viewport == "phone"
     context, page = open_page(browser, base_url, viewport)
     writes = []
-    page.on("request", lambda r: writes.append(r.url) if r.method != "GET" else None)
+    page.on("request", lambda r: writes.append((r.url, r.post_data or "")) if r.method != "GET" else None)
     cell = next(c["cell"] for c in get_day(base_url)["cells"] if c["node_id"] == node_id)
     open_panel(page, f'[data-view="overview"] [data-cell="{cell}"]', phone)
     choose(page, "Why", phone)
@@ -108,7 +118,9 @@ def test_why_on_a_step_shows_one_chain_from_the_centre_goal_down_to_the_square_w
         assert "Why it supports A kitchen I cook in every day" in paths[0][1]["text"]
         assert "Three suppers a week is the first real sign." in paths[0][2]["reason"]
         assert "Supper is where most of a kitchen's use happens." in paths[0][1]["reason"]
-        assert [w for w in writes if "/api/ops/" in w] == [], "choosing Why wrote something"
+        # the page may note that a kind of square was met (that is its own record, one per kind); any other write is a change
+        others = [url for url, body in writes if "/api/ops/" in url and not is_a_met_note(url, body)]
+        assert others == [], "choosing Why wrote something"
         assert (
             page.locator('[data-view="square"] [data-why] h3, [data-view="square"] [data-why] h2')
             .first.inner_text()

@@ -109,7 +109,7 @@ def test_with_a_sheet_open_the_keys_behind_it_are_not_judged(blank):
 @pytest.mark.parametrize(
     "text",
     [
-        "Your goal is new:5.1.1 today",
+        "Your main goal is new:5.1.1 today",
         "Open g-1a2b3c4d now",
         "Fill in [centre goal] first",
         "PLACEHOLDER",
@@ -225,9 +225,12 @@ def test_guards_after_a_done_the_notice(browser, size):
             settle_sheet(p.page)
             p.hit('[role="dialog"] [data-action="done"]')
             p.need("#notice [data-action='undo']")
-            assert p.poll(lambda: p.page.locator('[role="dialog"]:visible').count() == 0), (
-                "the panel stayed open after Done"
+            assert p.page.locator('[role="dialog"]:visible').count() == 1, (
+                "the card stays open after Done and says the change"
             )
+            p.page.keyboard.press("Escape")
+            assert p.poll(lambda: p.page.locator('[role="dialog"]:visible').count() == 0), "Esc did not close the card"
+            p.page.wait_for_timeout(700)  # the card has left and the page is at rest
             p.settle()
             found = [f"text: {t}" for t in internal_text(p.page)] + [
                 f"key: {k}" for k in untappable_keys(p.page, check_size=size == "phone")

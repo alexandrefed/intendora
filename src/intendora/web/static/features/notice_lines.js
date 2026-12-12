@@ -23,10 +23,10 @@ export async function mount(app) {
   });
 
   const original = app.notice.recorded;
-  app.notice.recorded = (onUndo, words = "") => {
+  app.notice.recorded = (onUndo, words = "", lead) => {
     const reward = pending;
     pending = null;
-    original(onUndo, words); // the page's own words (the Milestone it moves forward, from the page) pass through
+    original(onUndo, words, lead); // the page's own words (the Milestone it moves forward, from the page) pass through
     if (!reward) return;
     const host = document.getElementById("notice");
     const undo = host?.querySelector('button[data-action="undo"]');

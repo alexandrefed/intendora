@@ -1,10 +1,10 @@
-// The rest of Settings, above `Connect your AI` on the screen `Menu` then `Settings` opens: the time zone, the day start, the palette,
+// The rest of Settings, above `Connect your AI` on the screen `Menu` then `Settings` opens: the time zone, the day start,
 // the time to give each day, the weekly review day, the worst-day list, the morning sentence and the when-and-where line, then `Back up now`
 // and `Export`. Every change saves at once, with no Save key. The page decides nothing: the choices, what is pending, the words of a backup and
 // which weekday the review is on all come from the service (GET /api/settings/screen); this file draws them and sends what the person chose.
 import { read, write } from "/static/js/api.js";
 import { press } from "/static/js/panel.js";
-import { readTheme } from "/static/js/square.js";
+import { loadDrawings, redrawInsides, drawingStyle, sampleSquare } from "/static/js/square.js";
 
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
@@ -19,22 +19,6 @@ const key = (label, onTap, cls = "skey low") => {
   b.addEventListener("click", onTap);
   press(b);
   return b;
-};
-
-// The palette is a look: a stylesheet maps the one palette's names onto the other's colours, and every square is painted again.
-const repaint = (app) => {
-  for (const c of app.trail) {
-    c.grid.repaint(readTheme());
-    c.views.repaint();
-  }
-};
-const usePalette = (app, id) => {
-  const root = document.documentElement;
-  const was = root.dataset.palette || "ember";
-  const next = id === "sunrise" || id === "weight" ? id : "ember";
-  if (next === "ember") delete root.dataset.palette;
-  else root.dataset.palette = next;
-  if (was !== next) repaint(app);
 };
 
 const csrf = () => {
@@ -58,9 +42,6 @@ async function postBackup() {
 }
 
 export function mount(app) {
-  // The palette comes with the day the page already holds (its header names it): no read of its own at load.
-    usePalette(app, (app.day?.header?.palette) || "ember");
-
   app.decorate("settings-screen", (root, info) => info.waits.push(build(app, root)));
 }
 
@@ -99,7 +80,8 @@ async function build(app, root) {
     return k;
   };
   let titleCount = 0;
-  const pick = ({ title, options, current, onPick, find }) => {
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_/]+/g, " ");
+  const pick = ({ title, options, current, onPick, find, first }) => {
     const box = el("div", "srest-sheet");
     const id = `srest-sheet-title-${++titleCount}`;
     const heading = el("h3", "stext", title);
@@ -107,11 +89,22 @@ async function build(app, root) {
     const tiles = el("div", "stiles srest-tiles");
     tiles.setAttribute("role", "radiogroup");
     tiles.setAttribute("aria-labelledby", id);
+    const lead = first
+      ? key(first.label, async () => {
+          app.sheet.close();
+          await first.onPick();
+        }, "stile")
+      : null;
+    if (lead) tiles.append(lead);
     const made = options.map((o) => {
       const t = key(o.label, async () => {
         app.sheet.close();
         if (o.id !== current()) await onPick(o.id);
       }, "stile");
+      if (o.sample) {
+        t.classList.add("has-sample");
+        t.prepend(o.sample());
+      }
       t.setAttribute("role", "radio");
       t.setAttribute("aria-checked", String(o.id === current()));
       tiles.append(t);
@@ -124,8 +117,9 @@ async function build(app, root) {
       f.autocomplete = "off";
       f.setAttribute("aria-label", find);
       f.addEventListener("input", () => {
-        const q = f.value.trim().toLowerCase();
-        for (const [o, t] of made) t.hidden = !!q && !o.label.toLowerCase().includes(q);
+        const q = plain(f.value.trim());
+        if (lead) lead.hidden = !!q;
+        for (const [o, t] of made) t.hidden = !!q && !plain(o.label).includes(q);
       });
       box.append(f);
     }
@@ -155,18 +149,31 @@ async function build(app, root) {
   };
 
   // ---- time zone
+  const deviceZone = () => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  };
   const zone = choiceKey(
     "Time zone",
     () => data.time_zone,
     () => data.pending_time_zone_line,
-    () =>
+    () => {
+      const here = deviceZone();
       pick({
         title: "Time zone",
+        first:
+          here && here !== data.time_zone && data.time_zones.includes(here)
+            ? { label: `Use this device's zone: ${here}`, onPick: () => save("set_settings", { time_zone: here }) }
+            : null,
         options: data.time_zones.map((z) => ({ id: z, label: z })),
         current: () => data.time_zone,
         find: "Find a time zone",
         onPick: (z) => save("set_settings", { time_zone: z }),
-      }),
+      });
+    },
   );
 
   // ---- day start: a pit, saved as typed once the field is left
@@ -192,21 +199,38 @@ async function build(app, root) {
     pending.replaceChildren(...data.pending_lines.map((t) => el("p", "srest-line srest-now", t)));
   });
 
-  // ---- palette, the time to give each day, the weekly review day
-  const palette = choiceKey(
-    "Palette",
-    () => (data.palettes.find((p) => p.id === data.palette) || data.palettes[0]).label,
+  // ---- the drawings in the squares: a look of this device, kept here and never sent to the service
+  const DRAWINGS = [
+    { id: "fill", label: "Plain" },
+    { id: "dots", label: "Dots" },
+    { id: "ring", label: "Ring" },
+    { id: "bars", label: "Bars" },
+    { id: "illustrated", label: "Illustrated" },
+  ].map((o) => ({ ...o, sample: () => sampleSquare(o.id) }));
+  const drawingNow = drawingStyle;
+  const drawings = choiceKey(
+    "Drawings in the squares",
+    () => DRAWINGS.find((o) => o.id === drawingNow()).label,
     null,
     () =>
       pick({
-        title: "Palette",
-        options: data.palettes,
-        current: () => data.palette,
+        title: "Drawings in the squares",
+        options: DRAWINGS,
+        current: drawingNow,
         onPick: async (id) => {
-          if (await save("set_settings", { palette: id })) usePalette(app, data.palette);
+          try {
+            localStorage.setItem("intendora-drawings", id);
+          } catch (_) {
+            // no storage: the choice holds until the page is closed
+          }
+          document.documentElement.dataset.drawings = id;
+          await loadDrawings();
+          redrawInsides([document, ...app.trail.map((c) => c.el)]);
+          for (const f of paints) f();
         },
       }),
   );
+  // ---- the time to give each day, the weekly review day
   const daily = choiceKey(
     "The time I can give each day",
     () => data.daily_time_label,
@@ -327,7 +351,7 @@ async function build(app, root) {
       })
     : null;
   part.append(
-    status, zone, dayBox, palette, daily, sharpest, review, worst,
+    status, zone, dayBox, drawings, daily, sharpest, review, worst,
     words("srest-worst-note", "A note for your worst days", "worst_day_note"),
     words("srest-morning", "Morning sentence", "morning_sentence"),
     words("srest-when", "When and where", "grid_time_and_place"),

@@ -4,7 +4,8 @@
   "settings": {
     "time_zone": "UTC",
     "day_start": "04:00",
-    "start_goal": "live-and-taking-payments"
+    "start_goal": "live-and-taking-payments",
+    "daily_time": "01:00"
   },
   "nodes": [
     {
@@ -22,13 +23,15 @@
     {
       "id": "live-and-taking-payments",
       "type": "Goal",
-      "title": "Live and taking payments",
+      "title": "Live and paid",
       "important": false,
       "urgent": false,
       "owner": "person",
       "role": "pillar",
       "lasting": false,
-      "test_of_done": "The live site has taken a payment from someone I don't know."
+      "test_of_done": "The live site has taken a payment from someone I don't know.",
+      "title_original": "Live and taking payments",
+      "icon": "credit-card"
     },
     {
       "id": "sane-hours",
@@ -38,17 +41,20 @@
       "urgent": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": true
+      "lasting": true,
+      "icon": "bed"
     },
     {
       "id": "talk-to-adjusters",
       "type": "Goal",
-      "title": "Talk to adjusters",
+      "title": "Talk to users",
       "important": false,
       "urgent": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": true
+      "lasting": true,
+      "icon": "phone-call",
+      "title_original": "Talk to adjusters"
     },
     {
       "id": "one-clear-page",
@@ -59,7 +65,8 @@
       "owner": "person",
       "role": "pillar",
       "lasting": false,
-      "test_of_done": "A page says what it does and what it costs, and someone clicked buy from it."
+      "test_of_done": "A page says what it does and what it costs, and someone clicked buy from it.",
+      "icon": "notebook"
     },
     {
       "id": "small-codebase",
@@ -69,18 +76,21 @@
       "urgent": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": true
+      "lasting": true,
+      "icon": "terminal-window"
     },
     {
       "id": "billing-and-support",
       "type": "Goal",
-      "title": "Billing and support",
+      "title": "Billing, support",
       "important": false,
       "urgent": false,
       "owner": "person",
       "role": "pillar",
       "lasting": false,
-      "test_of_done": "A receipt goes out by itself and I've answered a support email without panicking."
+      "test_of_done": "A receipt goes out by itself and I've answered a support email without panicking.",
+      "title_original": "Billing and support",
+      "icon": "wallet"
     },
     {
       "id": "keep-the-first-ten",
@@ -90,55 +100,62 @@
       "urgent": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": true
+      "lasting": true,
+      "icon": "users-three"
     },
     {
       "id": "finish-before-starting",
       "type": "Goal",
-      "title": "Finish before starting",
+      "title": "Finish first",
       "important": false,
       "urgent": false,
       "owner": "person",
       "role": "pillar",
-      "lasting": true
+      "lasting": true,
+      "title_original": "Finish before starting",
+      "icon": "list-checks"
     },
     {
       "id": "checkout-works-on-the",
       "type": "Milestone",
-      "title": "Checkout works on the live site",
+      "title": "Checkout works live",
       "important": false,
       "urgent": false,
       "owner": "person",
       "test_of_done": "I paid $9 on the live site with a real card and got the receipt.",
       "target_date": "2026-12-21",
-      "daily_target": 3
+      "daily_target": 3,
+      "title_original": "Checkout works on the live site"
     },
     {
       "id": "paste-the-stripe-checkout",
       "type": "Step",
-      "title": "Paste the Stripe checkout link into the upgrade button",
+      "title": "Paste checkout link",
       "important": false,
       "urgent": false,
       "owner": "person",
-      "due_date": "2026-12-08"
+      "due_date": "2026-12-08",
+      "title_original": "Paste the Stripe checkout link into the upgrade button"
     },
     {
       "id": "run-one-test-charge",
       "type": "Step",
-      "title": "Run one test charge on my own card",
+      "title": "Run one test charge",
       "important": false,
       "urgent": false,
       "owner": "person",
-      "due_date": "2026-12-09"
+      "due_date": "2026-12-09",
+      "title_original": "Run one test charge on my own card"
     },
     {
       "id": "send-the-live-link",
       "type": "Step",
-      "title": "Send the live link to Sam and two coworkers",
+      "title": "Send the live link",
       "important": false,
       "urgent": false,
       "owner": "person",
-      "due_date": "2026-12-11"
+      "due_date": "2026-12-11",
+      "title_original": "Send the live link to Sam and two coworkers"
     },
     {
       "id": "laptop-shut-at-7",

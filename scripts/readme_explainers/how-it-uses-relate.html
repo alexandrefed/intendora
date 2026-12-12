@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>How it uses Relate</title>
+<link rel="stylesheet" href="/app/css/tokens.css"><link rel="stylesheet" href="/app/css/app.css"><link rel="stylesheet" href="/ex/explainers.css">
+<style>
+  /* One flush-left edge at x = 40 for the headline, the figure and the caption; asymmetric: the right of every step is left empty. */
+  .g { position: absolute; inset: 0; opacity: 0; }
+  .g h2 { position: absolute; left: 40px; top: 30px; width: 600px; margin: 0; font-size: 34px; font-weight: 720; letter-spacing: -0.025em; line-height: 1.12; color: var(--text-primary); }
+  .pos { position: absolute; left: 40px; top: 676px; font-size: 22px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .kind { position: absolute; font-size: 26px; font-weight: 720; letter-spacing: -0.02em; line-height: 1.1; color: var(--text-primary); white-space: nowrap; opacity: 0; }
+  .kind.dim { font-size: 22px; font-weight: 600; color: var(--text-secondary); }
+  .lab { position: absolute; font-size: 22px; line-height: 1.25; color: var(--text-primary); font-weight: 560; opacity: 0; }
+  .lab.dim { color: var(--text-secondary); font-weight: 600; }
+  .ev { position: absolute; left: 40px; font-size: 24px; line-height: 1.2; color: var(--text-primary); font-variant-numeric: tabular-nums; opacity: 0; white-space: nowrap; }
+  .ev b { font-weight: 720; }
+  .ev span { color: var(--text-secondary); }
+  .frame { position: absolute; left: 40px; top: 150px; width: 640px; height: 330px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-bright, rgba(0,0,0,.18)); opacity: 0; }
+  .frame i { position: absolute; left: 250px; top: 18px; bottom: 18px; width: 1px; background: var(--border, rgba(0,0,0,.1)); }
+  .mark { position: absolute; width: 13px; height: 13px; border-radius: 3px; background: var(--text-secondary); opacity: 0; }
+  .dot { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: var(--text-secondary); opacity: 0; }
+  .who { position: absolute; font-size: 26px; font-weight: 720; letter-spacing: -0.02em; color: var(--text-primary); opacity: 0; white-space: nowrap; }
+</style>
+</head><body><div id="stage"></div>
+<script type="module">
+import { height, theme, prog, lerp, spring, ease, settle, square, setPillarColours, stage, PILLARS, MAIN, action, done } from "/ex/common.js";
+
+// Data: window.RELATE, read by scripts/build_readme_explainers.py from the committed example store demo/store-doug and from the packaged script (sessions.json).
+// Four steps, one claim each. A step shows only what its claim needs; a swap is out fully, then in; nothing from an earlier step stays on screen.
+const R = window.RELATE;
+const NS = "http://www.w3.org/2000/svg";
+const T = { in1: 0.0, s1: 1.0, o1: 5.3, in2: 5.8, s2: 6.2, o2: 12.0, in3: 12.5, s3: 12.9, o3: 18.0, in4: 18.5, s4: 18.9, end: 27.6 };
+window.DURATION = T.end;
+window.STEP_ENDS = [T.o1 - 0.1, T.o2 - 0.1, T.o3 - 0.1, T.end];
+const title = (id) => R.nodes[id];
+setPillarColours(["live-and-taking-payments", "sane-hours"].concat(PILLARS.slice(2).map((p) => p.node_id)));
+const seg = (t, a, d = 0.5) => prog(t, a, a + d);
+const put = (el, o, dy = 0) => { el.style.opacity = String(o); if (dy) el.style.transform = `translateY(${(1 - o) * dy}px)`; };
+
+// --- the four groups
+const groups = [], mkGroup = (headline, n) => {
+  const g = document.createElement("div"); g.className = "g";
+  g.innerHTML = `<h2>${headline}</h2><div class="pos">${n} / 4</div>`;
+  stage.append(g); groups.push(g); return g;
+};
+const G = 84, X = 40 + G / 2;
+const mk = (g, node, x, y, size = G, centre = false) => { const sq = square(node, { size, parent: g, isCentre: centre }); sq.pos = [x, y]; sq.size0 = size; return sq; };
+const text = (g, cls, html, x, y, w) => { const el = document.createElement("div"); el.className = cls; el.innerHTML = html; el.style.left = `${x}px`; el.style.top = `${y}px`; if (w) el.style.width = `${w}px`; g.append(el); return el; };
+const svgIn = (g) => { const s = document.createElementNS(NS, "svg"); s.setAttribute("class", "arrow"); s.setAttribute("width", "720"); s.setAttribute("height", "720"); s.setAttribute("viewBox", "0 0 720 720"); g.append(s); return s; };
+function arrow(svg, x1, y1, x2, y2, w = 3) {
+  const line = document.createElementNS(NS, "path"); line.setAttribute("d", `M ${x1} ${y1} L ${x2} ${y2}`); line.setAttribute("pathLength", "1"); line.style.strokeDasharray = "1"; line.style.strokeWidth = String(w); line.style.stroke = "var(--text-primary)";
+  const a = Math.atan2(y2 - y1, x2 - x1), hx = (d) => [x2 - 14 * Math.cos(a + d), y2 - 14 * Math.sin(a + d)];
+  const head = document.createElementNS(NS, "path"); head.setAttribute("d", `M ${hx(0.5)[0]} ${hx(0.5)[1]} L ${x2} ${y2} L ${hx(-0.5)[0]} ${hx(-0.5)[1]}`); head.style.strokeWidth = String(w); head.style.stroke = "var(--text-primary)";
+  svg.append(line, head); return { line, head };
+}
+const drawArrow = (a, p) => { a.line.style.strokeDashoffset = String(1 - settle(prog(p, 0, 0.85))); a.line.style.opacity = p > 0 ? "1" : "0"; a.head.style.opacity = String(settle(prog(p, 0.75, 1))); };
+const pillarNode = (id, icon) => ({ node_id: id, type: "goal", goal_kind: "lasting", state: "active", title: title(id), icon, owner: "person" });
+const nodes = {
+  main: { ...MAIN, title: title("ship-my-estimate-checker") },
+  pillar: pillarNode("live-and-taking-payments", "credit-card"),
+  ms: action("checkout-works-on-the", "milestone", title("checkout-works-on-the")),
+  step: action("paste-the-stripe-checkout", "step", title("paste-the-stripe-checkout"), { priority: "iu" }),
+  habit: action("laptop-shut-at-7", "habit", title("laptop-shut-at-7"), { target: 1 }),
+};
+const lift = (k) => (k === "main" || k === "pillar" ? theme.goalHeight : k === "ms" ? theme.milestone : height(0));
+
+// ---- step 1: the chain from the main goal down to a Step
+const g1 = mkGroup("The plan is a chain from one goal down to a Step.", 1);
+const ys1 = { main: 200, pillar: 340, ms: 480, step: 620 }; // squares stand in a column on the left edge, 84 px, with their word beside them
+const order1 = ["main", "pillar", "ms", "step"];
+const word1 = { main: "Main goal", pillar: "Pillar", ms: "Milestone", step: "Step" };
+const sq1 = Object.fromEntries(order1.map((k) => [k, mk(g1, nodes[k], X, ys1[k], G, k === "main")]));
+const kinds1 = Object.fromEntries(order1.map((k) => [k, text(g1, "kind", word1[k], 150, ys1[k] - 15)]));
+const svg1 = svgIn(g1);
+const arr1 = [["pillar", "main"], ["ms", "pillar"], ["step", "ms"]].map(([a, b]) => arrow(svg1, X, ys1[a] - G / 2 - 8, X, ys1[b] + G / 2 + 12));
+
+// ---- step 2: two links, each with its reason on it
+const g2 = mkGroup("Each link keeps the person’s reason.", 2);
+const ys2 = { pillar: 200, ms: 370, step: 540 };
+const sq2 = Object.fromEntries(["pillar", "ms", "step"].map((k) => [k, mk(g2, nodes[k], X, ys2[k])]));
+const kinds2 = Object.fromEntries(["pillar", "ms", "step"].map((k) => [k, text(g2, "kind dim", word1[k], 150, ys2[k] - 14)]));
+const svg2 = svgIn(g2);
+const link2 = [
+  { a: arrow(svg2, X, ys2.ms - G / 2 - 8, X, ys2.pillar + G / 2 + 12), reason: R.reasons["checkout-works-on-the>live-and-taking-payments"], y: 285 },
+  { a: arrow(svg2, X, ys2.step - G / 2 - 8, X, ys2.ms + G / 2 + 12), reason: R.reasons["paste-the-stripe-checkout>checkout-works-on-the"], y: 455 },
+];
+link2.forEach((l) => { l.el = text(g2, "lab", `“${l.reason}”`, 150, l.y - 28, 500); });
+
+// ---- step 3: the Habit and its events
+const g3 = mkGroup("Every change is an event.", 3);
+const hab = mk(g3, nodes.habit, X + 18, 230, 120);
+const habDone = mk(g3, done(nodes.habit), X + 18, 230, 120);
+const habWord = text(g3, "kind", `Habit<br><span style="font-size:22px;font-weight:600;color:var(--text-secondary)">${title("laptop-shut-at-7")}</span>`, 200, 205);
+const stamp = (iso) => { const d = new Date(iso); return `${d.getUTCDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+const evs = R.events.slice(0, 3).map((e, i) => text(g3, "ev", `<b>Done</b> by you <span>${stamp(e.at)}</span>`, 40, 400 + i * 52));
+
+// ---- step 4: one store, two regions, read and written by the page and by the AI
+const g4 = mkGroup("The page and your AI read and write one store.", 4);
+const frame = document.createElement("div"); frame.className = "frame"; frame.innerHTML = "<i></i>"; g4.append(frame);
+text(g4, "lab dim", "Your plan", 66, 168); const planLab = g4.lastChild;
+text(g4, "lab dim", "The setup’s script", 290, 168); const scrLab = g4.lastChild;
+const miniKeys = ["main", "pillar", "ms", "step"];
+const mini = miniKeys.map((k, i) => mk(g4, nodes[k], 100, 235 + i * 58, 44, k === "main"));
+const parts = Array.from({ length: R.counts.parts }, (_, i) => { const el = document.createElement("div"); el.className = "mark"; el.style.left = `${290 + (i % 11) * 19}px`; el.style.top = `${214 + Math.floor(i / 11) * 19}px`; g4.append(el); return el; });
+const partsLab = text(g4, "lab", `${R.counts.parts} parts`, 510, 208);
+const waffle = Array.from({ length: R.counts.questions }, (_, i) => { const el = document.createElement("div"); el.className = "dot"; el.style.left = `${290 + (i % 15) * 17}px`; el.style.top = `${272 + Math.floor(i / 15) * 17}px`; g4.append(el); return el; });
+const qLab = text(g4, "lab", `${R.counts.questions} questions`, 560, 296, 110);
+const rLab = text(g4, "lab", `${R.rules} rules and ${R.counts.moments} moments`, 290, 392);
+const svg4 = svgIn(g4);
+const readers = [["The page", 40], ["Your AI", 230]].map(([w, x]) => ({ el: text(g4, "who", w, x, 560), ar: arrow(svg4, x + 60, 548, x + 60, 492) }));
+const rw = text(g4, "lab", "reads and writes", 330, 508);
+
+window.render = (t) => {
+  // group visibility: in, then out fully; the next group comes in only after
+  const vis = [[T.in1, T.o1], [T.in2, T.o2], [T.in3, T.o3], [T.in4, 99]];
+  groups.forEach((g, i) => { const [a, b] = vis[i]; g.style.opacity = String(settle(seg(t, a, 0.4)) * (1 - settle(seg(t, b, 0.4)))); });
+  // step 1
+  order1.forEach((k, i) => { const t0 = T.s1 + i * 0.85, a = seg(t, t0, 0.7), sq = sq1[k]; sq.place(sq.pos[0], sq.pos[1], lerp(0.8, 1, spring(a, 0.9)), settle(seg(t, t0, 0.4))); sq.rise(lift(k) * spring(a)); put(kinds1[k], settle(seg(t, t0 + 0.2, 0.4))); });
+  arr1.forEach((a, i) => drawArrow(a, seg(t, T.s1 + 0.9 + i * 0.85, 0.6)));
+  // step 2
+  ["pillar", "ms", "step"].forEach((k, i) => { const t0 = T.s2 + i * 0.6, a = seg(t, t0, 0.6), sq = sq2[k]; sq.place(sq.pos[0], sq.pos[1], lerp(0.8, 1, spring(a, 0.9)), settle(seg(t, t0, 0.4))); sq.rise(lift(k) * spring(a)); put(kinds2[k], settle(seg(t, t0 + 0.2, 0.4))); });
+  link2.forEach((l, i) => { const t0 = T.s2 + 2.4 + i * 2.2; drawArrow(l.a, seg(t, t0, 0.6)); put(l.el, settle(seg(t, t0 + 0.4, 0.6)), 6); });
+  // step 3
+  const hd = seg(t, T.s3 + 1.0, 0.8);
+  hab.place(hab.pos[0], hab.pos[1], lerp(0.8, 1, spring(seg(t, T.s3, 0.7), 0.9)), settle(seg(t, T.s3, 0.4)) * (1 - settle(seg(hd, 0, 0.1))));
+  hab.rise(height(0));
+  habDone.place(habDone.pos[0], habDone.pos[1], 1, settle(seg(hd, 0, 0.7)));
+  habDone.rise(height(spring(hd)));
+  put(habWord, settle(seg(t, T.s3 + 0.3, 0.5)));
+  evs.forEach((el, i) => put(el, settle(seg(t, T.s3 + 1.2 + i * 1.0, 0.6)), 6));
+  // step 4
+  put(frame, settle(seg(t, T.s4, 0.5)));
+  put(planLab, settle(seg(t, T.s4 + 0.3, 0.5))); put(scrLab, settle(seg(t, T.s4 + 0.3, 0.5)));
+  mini.forEach((m, i) => { const a = seg(t, T.s4 + 0.6 + i * 0.35, 0.5); m.place(m.pos[0], m.pos[1], lerp(0.8, 1, ease(a)), settle(a)); m.rise(lift(miniKeys[i]) * 0.6 * spring(a)); });
+  parts.forEach((el, i) => put(el, settle(seg(t, T.s4 + 2.2 + i * 0.05, 0.3))));
+  put(partsLab, settle(seg(t, T.s4 + 3.4, 0.5)));
+  waffle.forEach((el, i) => put(el, settle(seg(t, T.s4 + 4.1 + i * 0.012, 0.3))));
+  put(qLab, settle(seg(t, T.s4 + 5.3, 0.5))); put(rLab, settle(seg(t, T.s4 + 5.6, 0.5)));
+  readers.forEach((r, i) => { const t0 = T.s4 + 6.0 + i * 0.5; put(r.el, settle(seg(t, t0, 0.5))); drawArrow(r.ar, seg(t, t0 + 0.3, 0.6)); });
+  put(rw, settle(seg(t, T.s4 + 6.9, 0.5)));
+};
+window.render(0);
+</script></body></html>

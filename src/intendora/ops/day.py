@@ -11,7 +11,7 @@ from intendora import model as m
 from intendora import queries as q
 from intendora import schedule, view
 from intendora.day import day_start_at
-from intendora.ops import Invalid, NotFound, run
+from intendora.ops import Invalid, NotFound, rhythm, run, setup_needs
 from intendora.ops import header as header_mod
 from intendora.ops.agent_work import waiting_rows
 from intendora.ops.context import Ctx
@@ -44,7 +44,14 @@ def read_day(store, *, actor="person", via="web", day=None, now=None, centre=Non
         d = day if day is not None else ctx.today()
         if isinstance(d, str):
             d = parse_date(d)
-        return _body(query, ctx, d, check_centre(query, centre))
+        body = _body(query, ctx, d, check_centre(query, centre))
+        if (
+            ctx.via.startswith("ai:") and d == ctx.today()
+        ):  # an AI that reads the day on a guided morning is handed what to start from
+            morning = setup_needs.read_state(query, ctx)["guide"]["for_you"].get("morning")
+            if morning:
+                body = {**body, "guide": {"for_you": {"morning": morning}}}
+        return body
 
     return run.read(store, actor=actor, via=via, work=work, now=now)
 
@@ -61,6 +68,9 @@ def _body(query, ctx, day, centre_id=None):
         "header": header_mod.header(query, ctx, day, projected),
         "cells": shown["cells"],
         "nodes": shown["nodes"],
+        "pillars_ready": []
+        if projected["empty"]
+        else rhythm.pillars_ready(query, day, rhythm.day_minutes(ctx.settings), projected["inputs"]["edges"]),
     }
     if projected["empty"]:
         body["empty_reason"] = "setup_not_started"
@@ -104,10 +114,11 @@ def project(query, ctx, day, dones=None):
     steps_of = {}
     for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
         steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
-    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone"]))
+    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone"], day))
     step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
     resolved_before = _resolved_before_day(query, step_ids, day)
-    live = _live_nodes(query(q.LIVE_EDGES), centre["id"])
+    edges = query(q.LIVE_EDGES)
+    live = _live_nodes(edges, centre["id"])
 
     today = {}  # node id -> effective events of the day
     for e in events:
@@ -119,19 +130,27 @@ def project(query, ctx, day, dones=None):
     }
     worst = frozenset(ctx.settings.get("worst_day") or [])
     low = header_mod.iso(day) in low_days
+    week = _week_dones(query, [i for i in placed if types[i] == "Habit"], props, day)
     states, open_ids = {}, set()
     for node_id in sorted(placed):
         states[node_id], has_work = _state(
             node_id, props[node_id], types[node_id], centre["id"], live, today, steps_of, resolved_before, day,
             low=low, worst=worst, ack_event_id=_ack_event_id(waiting_on, node_id, types[node_id], steps_of),
+            week_done=week.get(node_id),
         )  # fmt: skip
         if has_work:
             open_ids.add(node_id)
     owned = {
         s["node_id"] for m in placed if types[m] == "Milestone" for s in steps_of.get(m, [])
     }  # a Milestone's own Steps keep their planned order
-    _mark_next(states, open_ids, placements, props, owned)
-    _mark_not_broken_down(query, states)
+    aside = {
+        i for i, evs in today.items() if any(e["kind"] == "not_today" for e in evs)
+    }  # "Not today" pressed: off the first place until tomorrow
+    _mark_order(query, states, open_ids, placements, props, owned, day, aside)
+    _name_pillars(query, states, edges, steps_of)
+    _mark_habit_offer(query, states, props)
+    rhythm.mark_minutes_and_fits(query, states, props, rhythm.day_minutes(ctx.settings))
+    _mark_not_broken_down(query, states, ctx, day)
     for node_id, state in states.items():  # `Even just: [minimum]` on the square that is next, when it has a minimum
         if state.get("suggested_next") and props[node_id].get("minimum"):
             state["even_just"] = props[node_id]["minimum"]
@@ -147,7 +166,7 @@ def project(query, ctx, day, dones=None):
     inputs = {
         "props": props, "types": types, "live": live, "centre": centre, "low_days": low_days, "worst": worst,
         "dones": dones if dones is not None else header_mod.dones_of_days(query, day),
-        "agent_work": agent_work, "today_done": _today_done(today),
+        "agent_work": agent_work, "today_done": _today_done(today), "edges": edges,
     }  # fmt: skip
     for entry in header_mod.yesterday_open(inputs, day):  # Done yesterday stays offered until the end of today
         actions = states[entry["node_id"]]["actions"]
@@ -184,7 +203,7 @@ def node_state_of(query, ctx, day, node_id):
             steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
         ids += [s["node_id"] for s in steps_of.get(node_id, [])]
     if typ == "Milestone":
-        steps_of.update(_milestone_items(query, [node_id]))
+        steps_of.update(_milestone_items(query, [node_id], day))
         ids += [s["node_id"] for s in steps_of.get(node_id, [])]
     today = {}
     for e in query(q.DAY_EVENTS_OF, {"ids": ids, "day": day}):
@@ -193,9 +212,10 @@ def node_state_of(query, ctx, day, node_id):
     resolved_before = _resolved_before_day(query, step_ids, day)
     low = bool(query(q.LOW_CAPACITY_MARK_ON, {"day": day}))
     ack = _ack_event_id(_waiting_by_node(waiting_rows(query)), node_id, typ, steps_of)
+    week = _week_dones(query, [node_id] if typ == "Habit" else [], {node_id: found[0]["props"]}, day)
     state, _has_work = _state(
         node_id, found[0]["props"], typ, centre_id, live, today, steps_of, resolved_before, day,
-        low=low, worst=frozenset(ctx.settings.get("worst_day") or []), ack_event_id=ack,
+        low=low, worst=frozenset(ctx.settings.get("worst_day") or []), ack_event_id=ack, week_done=week.get(node_id),
     )  # fmt: skip
     return state
 
@@ -262,7 +282,7 @@ def project_around(query, ctx, day, centre_id, main):
     steps_of = {}
     for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
         steps_of.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
-    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone" and i not in on_main]))
+    steps_of.update(_milestone_items(query, [i for i in placed if types[i] == "Milestone" and i not in on_main], day))
     step_ids = [i for i in placed if types[i] == "Step"] + [s["node_id"] for v in steps_of.values() for s in v]
     resolved_before = _resolved_before_day(query, step_ids, day)
     today = {}
@@ -270,6 +290,7 @@ def project_around(query, ctx, day, centre_id, main):
         today.setdefault(e["id"], []).append(e)
     waiting_on = _waiting_by_node(inputs["agent_work"])
     low = header_mod.iso(day) in inputs["low_days"]
+    week = _week_dones(query, [i for i in placed if types[i] == "Habit" and i not in on_main], props, day)
     states = {}
     for node_id in sorted(placed):
         if node_id in on_main:
@@ -278,8 +299,10 @@ def project_around(query, ctx, day, centre_id, main):
         states[node_id], _has_work = _state(
             node_id, props[node_id], types[node_id], root, inputs["live"], today, steps_of, resolved_before, day,
             low=low, worst=inputs["worst"], ack_event_id=_ack_event_id(waiting_on, node_id, types[node_id], steps_of),
+            week_done=week.get(node_id),
         )  # fmt: skip
-    _mark_not_broken_down(query, states)  # the states taken from the main grid already carry it
+    _mark_not_broken_down(query, states, ctx, day)  # the states taken from the main grid already carry it
+    _mark_habit_offer(query, {i: s for i, s in states.items() if i not in on_main}, props)
     for node_id, state in list(states.items()):
         if node_id == centre_id and "open_goal_grid" in state["actions"]:  # a grid does not offer to open itself
             states[node_id] = {**state, "actions": [a for a in state["actions"] if a != "open_goal_grid"]}
@@ -307,9 +330,11 @@ def project_around(query, ctx, day, centre_id, main):
     }
 
 
-def _milestone_items(query, milestones):
+def _milestone_items(query, milestones, day):
     """GR37: `{milestone id: [{"node_id", "title"}]}`: the Steps a Milestone's square works through, in planned order. Its own Steps and its
-    Quests count, by position; a Quest's Steps follow in the Quest's own order. A Habit is not among them: its routine keeps its own square."""
+    Quests count, by position; a Quest's Steps follow in the Quest's own order. A Habit is not among them: its routine keeps its own square.
+    A Step with a date comes by it: the one dated today, then an earlier one, then those with no date, then a later one, so the key names the Step
+    the day is about whatever order they were saved in; a Step's place only breaks a tie."""
     if not milestones:
         return {}
     rows = query(q.MILESTONE_ITEMS, {"ids": milestones})
@@ -318,11 +343,26 @@ def _milestone_items(query, milestones):
     for r in query(q.QUEST_STEPS, {"ids": quests}) if quests else []:
         steps.setdefault(r["quest"], []).append({"node_id": r["step"], "title": r["title"]})
     out = {}
+    dated = {}  # milestone id -> {step id: its date}
     for r in rows:
         if "Step" in r["labels"]:
             out.setdefault(r["milestone"], []).append({"node_id": r["child"], "title": r["title"]})
+            if r.get("due"):
+                dated.setdefault(r["milestone"], {})[r["child"]] = str(r["due"])[:10]
         elif "Quest" in r["labels"]:
             out.setdefault(r["milestone"], []).extend(steps.get(r["child"], []))
+    today = day.isoformat()
+
+    def when(step_id, due):  # the Step dated today, then an earlier one, then one with no date, then a later one
+        if step_id not in due:
+            return 2
+        return 0 if due[step_id] == today else 1 if due[step_id] < today else 3
+
+    for milestone, items in out.items():
+        due = dated.get(milestone, {})
+        items.sort(
+            key=lambda s: (when(s["node_id"], due), due.get(s["node_id"], ""))
+        )  # stable: ties keep the planned order
     return out
 
 
@@ -337,8 +377,10 @@ def _limit_break_down(query, states):
             state["actions"] = [a for a in state["actions"] if a != "break_down"]
 
 
-def _mark_not_broken_down(query, states):
-    """Each live Goal (never the centre: its block holds Goals) says whether nothing is under it yet: no Milestone and no Step. Nothing is stored; one query answers for them all."""
+def _mark_not_broken_down(query, states, ctx, day):
+    """Each live Goal (never the centre: its block holds Goals) says whether nothing is under it yet: no Milestone and no Step. Nothing is stored; one query answers for them all.
+
+    A waiting Goal other than the start goal also says `opens_on`, the ISO date of the first weekly review, until that day has passed."""
     goals = [
         i for i, s in states.items() if s["type"] == "goal" and s["state"] == "goal" and "not_broken_down" not in s
     ]
@@ -347,6 +389,21 @@ def _mark_not_broken_down(query, states):
     broken = {r["id"] for r in query(q.GOALS_BROKEN_DOWN)}
     for i in goals:
         states[i]["not_broken_down"] = i not in broken
+    waiting = [i for i in goals if states[i]["not_broken_down"] and i != ctx.settings.get("start_goal")]
+    opens = _opening_day(query, ctx, day) if waiting else None
+    for i in waiting if opens else ():
+        states[i]["opens_on"] = opens.isoformat()
+
+
+def _opening_day(query, ctx, day):
+    """The day a waiting Goal opens (the first weekly review, as the setup's closing words name it), or None once `day` is past it or without a finished setup or a review Habit."""
+    done = ctx.settings.get("setup_complete_on")
+    habit = next((r["props"] for r in query(q.ROLE_HABITS) if r["props"].get("role") == "weekly_review"), None)
+    if not done or habit is None:
+        return None
+    start = date.fromisoformat(str(done)[:10]) + timedelta(days=setup_needs.DAYS_ON["first_weekly_review"])
+    opens = setup_needs.first_review_on(habit, start)
+    return opens if opens and day <= opens else None
 
 
 def _all_cells():
@@ -431,6 +488,7 @@ def _state(
     low=False,
     worst=frozenset(),
     ack_event_id=None,
+    week_done=None,
 ):
     node = {**props, "type": typ}
     events = list(today.get(node_id, []))
@@ -444,7 +502,7 @@ def _state(
             )  # a Milestone's square moves only with what counts: work waiting on a Step leaves it as it was
         gone = {s["node_id"] for s in steps if s["node_id"] in resolved_before or _resolved_today(today, s["node_id"])}
         next_step = next((s for s in steps if s["node_id"] not in gone), None)
-    done = sum(1 for e in events if _counts(e))
+    done = _done_of(typ, props, events, next_step)
     skipped = sum(1 for e in events if e["kind"] == "skipped")
     planned = any(e["kind"] == "planned_today" for e in events)
     parked = node_id not in live
@@ -469,7 +527,7 @@ def _state(
         if parked:
             target = 0
         elif typ == "Habit":
-            target = schedule.habit_target(props, day)
+            target = schedule.habit_target(props, day, week_done)
         elif typ == "Quest":
             target = 0 if props.get("delivered_at") else int(props.get("daily_target", 1))
         else:  # a Step: 1 until it is done or skipped, and gone from the grid once it was resolved on an earlier day
@@ -525,10 +583,85 @@ def _state(
         actions=actions,
         ai_name=ai_name, undo_event_id=undo_event_id, ack_event_id=ack_event_id, seq=max((e["seq"] for e in events), default=0),
         icon=props.get("icon") or _ICON[typ],
+        **_dates_of(props, typ, day, resolved),
     )  # fmt: skip
-    if typ == "Habit" and state == "resting" and not schedule.scheduled_on(props, day) and schedule.days_words(props):
+    if typ == "Habit":
+        _habit_keys(out, props, state, day, week_done, done)
+    _mark_put_off(out, today.get(node_id, []))
+    has_work = state == "active" and target > done + skipped and not out.get("evening")
+    return out, has_work  # and whether it still has work left
+
+
+def _mark_put_off(out, events):
+    """A square the person put off for the day: a day's event, never counted. It waits under "Also possible today" and is back tomorrow."""
+    if any(e["kind"] == "not_today" for e in events):
+        out["not_today"] = True
+
+
+def _done_of(typ, props, events, next_step):
+    """The Dones counted on a square today. A Milestone whose daily number is one names its next Step on its key: once a Step is done the key shows
+    the one after it with that Step's own count, 0."""
+    if typ == "Milestone" and next_step is not None and int(props.get("daily_target") or 1) <= 1:
+        return 0
+    return sum(1 for e in events if _counts(e))
+
+
+def _dates_of(props, typ, day, resolved):
+    """The dates a square shows: a Step's own (`later` when it is dated after the day and not done), a Milestone's finish line."""
+    out = {}
+    if typ == "Step" and props.get("due_date"):
+        due = str(props["due_date"])[:10]
+        out["due_date"] = due
+        if due > day.isoformat() and not resolved:
+            out["later"] = True
+        elif due < day.isoformat() and not resolved:
+            out["aged"] = True  # still open on a second day: the page offers two quiet choices under it
+    if (typ == "Milestone" or props.get("role") == "centre") and props.get(
+        "target_date"
+    ):  # the main goal's date is said in Today's sentence
+        out["target_date"] = str(props["target_date"])[:10]
+        if props.get("date_precision"):
+            out["date_precision"] = props["date_precision"]
+    return out
+
+
+def _habit_keys(out, props, state, day, week_done, done):
+    """What only a Habit says: an evening one, a weekly count, and the days a resting one is scheduled (then it cannot be pressed)."""
+    if props.get("evening") is True:
+        out["evening"] = True  # asked the next morning: no work on its own day
+    if props.get("schedule_kind") == "weekly" and week_done is not None:
+        out["week"] = {"done": week_done + done, "count": int(props.get("schedule_per_week") or 1)}
+    if state == "resting" and not schedule.scheduled_on(props, day) and schedule.days_words(props):
         out["rest_days"] = schedule.days_words(props)  # the days it is scheduled, in words
-    return out, state == "active" and target > done + skipped  # and whether it still has work left
+        out["actions"] = [a for a in out["actions"] if a not in ("plan_for_today", "do_it_anyway")]
+
+
+def _mark_habit_offer(query, states, props):
+    """A Step the AI heard come back, with no answer yet to the offer of a Habit and a place for one: the page offers the card in its sheet."""
+    from intendora.ops.habit_offer import habit_home
+
+    for node_id, state in states.items():
+        p = props[node_id]
+        if (
+            state["type"] == "step"
+            and p.get("comes_back") is True
+            and not p.get("habit_offer_answered")
+            and habit_home(query, node_id)
+        ):
+            state["habit_offer"] = True
+
+
+def _week_dones(query, habit_ids, props, day):
+    """{id: the person's counted Dones from Monday to the day before `day`} for the weekly Habits among `habit_ids`; {} when there are none."""
+    weekly = [i for i in habit_ids if schedule.counts_by_the_week(props[i])]
+    out = {i: 0 for i in weekly}
+    if not weekly:
+        return out
+    for back in range(day.weekday(), 0, -1):  # Monday up to yesterday: none on a Monday
+        for e in query(q.DAY_EVENTS_OF, {"ids": weekly, "day": day - timedelta(days=back)}):
+            if _counts(e):
+                out[e["id"]] += 1
+    return out
 
 
 def _milestone_target(typ, props, state, next_step, done):
@@ -611,24 +744,174 @@ def _base_actions(typ, state, target, slot_mode, waiting, done, open_slot=True):
     return ["done", "skip", *tail]
 
 
-def _mark_next(states, open_ids, placements, props, owned=frozenset()):
-    """Exactly one square is next: the open square of the highest priority, then a Step the person picked first, then a Step dated ahead of one undated (the earlier date first), then rank, position and id."""
+SLOT_ORDER = ("morning", "midday", "noon", "afternoon", "evening", "night")
+
+
+def slot_rank(state):
+    """Where a Habit's first time slot still to do falls in the day (0 morning ... ); a square with none sorts after every such Habit."""
+    pending = [t["name"] for t in state.get("time_slots") or [] if t["status"] == "pending"]
+    if not pending:
+        return len(SLOT_ORDER) + 1
+    name = str(pending[0]).strip().lower()
+    return SLOT_ORDER.index(name) if name in SLOT_ORDER else len(SLOT_ORDER)
+
+
+def _mark_order(query, states, open_ids, placements, props, owned, day, aside=frozenset()):  # noqa: C901 - one top-to-bottom ordering
+    """Number the day's squares and mark the one that is next.
+
+    Every placed square with a count today (an evening Habit has none) gets `day_order`, 1 first, done ones too so a Done renumbers
+    nothing. The order is: priority; then a Habit's time slot still to do, slot by slot (morning, midday, evening), before every square without one; a Step whose date is due within seven days or has passed, the soonest first; the person's
+    picked order; any later date; rank, position, id. A square that follows a square with work left says `waits_behind`. `suggested_next`
+    is the lowest number that still has work and does not wait; `first_because` says on that square alone whether its date or its
+    pick put it there. A Milestone's own Steps keep their planned order: no date, no pick.
+    """
     best = {}
     for _cell, node_id, rank, position in placements:
         best[node_id] = min(best.get(node_id, (LATE, LATE)), (rank, position))
-    if not open_ids:
+    counted = [i for i in best if states[i]["target"] > 0 and not states[i].get("evening")]
+    if not counted:
         return
-    due = {i: None if i in owned else _due_text(states[i], props[i]) for i in open_ids}
-    picked = {i: None if i in owned or states[i]["type"] != "step" else props[i].get("picked") for i in open_ids}
-    pick = min(
-        open_ids,
-        key=lambda i: (PRIORITY_ORDER[states[i]["priority"]], picked[i] or LATE, due[i] or "9999-12-31", *best[i], i),
+    soon = (day + timedelta(days=7)).isoformat()
+    due = {i: None if i in owned else _due_text(states[i], props[i]) for i in counted}
+    picked = {i: None if i in owned or states[i]["type"] != "step" else props[i].get("picked") for i in counted}
+    near = {i: due[i] is not None and due[i] <= soon for i in counted}
+
+    today = day.isoformat()
+
+    def soonest(i):
+        """Among the dates within the week: the one dated today first, then the leftovers (earlier dates), then the days ahead, each soonest first."""
+        if not near[i]:
+            return (3, "")
+        return (0 if due[i] == today else 1 if due[i] < today else 2, due[i])
+
+    def key(i):
+        return (
+            PRIORITY_ORDER[states[i]["priority"]],
+            slot_rank(states[i]), soonest(i), picked[i] or LATE,
+            due[i] or "9999-12-31", *best[i], i,
+        )  # fmt: skip
+
+    order = sorted(counted, key=key)
+    behind = {r["from_id"]: r["to_id"] for r in query(q.LIVE_FOLLOWS)}
+    for n, node_id in enumerate(order, 1):
+        states[node_id]["day_order"] = n
+        if behind.get(node_id) in open_ids:
+            states[node_id]["waits_behind"] = behind[node_id]
+    _hold_undated(states, order, open_ids, due, day, aside, picked)
+    first = next(
+        (i for i in order if i in open_ids and "waits_behind" not in states[i] and not _off_today(states[i])), None
     )
-    states[pick]["suggested_next"] = True
-    if picked[pick]:  # why this one is first, said only when true
-        states[pick]["first_because"] = {"why": "picked", "order": picked[pick]}
-    elif due[pick]:
-        states[pick]["first_because"] = {"why": "due", "date": due[pick]}
+    if first is None:
+        return
+    states[first]["suggested_next"] = True
+    mine = picked[first]
+    earlier = [
+        picked[i]
+        for i in order
+        if i in open_ids and i != first and picked[i] and states[i]["priority"] == states[first]["priority"]
+    ]
+    if mine and all(mine < other for other in earlier):  # why this one is first, said only when true
+        states[first]["first_because"] = {"why": "picked", "order": mine}
+    elif due[first]:
+        states[first]["first_because"] = {"why": "due", "date": due[first]}
+
+
+def _off_today(state):
+    """A Step dated after today, an undated one Today leaves out, or a square put off for the day: none is raised."""
+    return bool(state.get("later") or state.get("held") or state.get("not_today"))
+
+
+def first_key(nodes):
+    """The square whose key the page raises first on Today, from the day's own squares: the one the closing words and the morning line name, so they say what the person sees.
+
+    It follows the tray (`tray.js`, `ordered`): the squares of the day that carry a count and are not resting, put off for the day, waiting for another square, held or dated later; their day order, lowest first, a square without a number after the numbered ones, an evening Habit last. A Milestone with a next Step counts, and is named by that Step (`next_step`), as its key is."""
+
+    def rank(n):
+        return 2 if n.get("evening") else 0 if isinstance(n.get("day_order"), int) else 1
+
+    shown = [
+        n
+        for n in nodes
+        if n["type"] in ("habit", "step", "quest", "milestone")
+        and (n.get("target") or 0) > 0
+        and n["state"] not in ("parked", "resting")
+        and not n.get("later")
+        and not n.get("held")
+        and (n.get("done_today") or 0) < n["target"]
+    ]
+    shown.sort(key=lambda n: (rank(n), n["day_order"] if rank(n) == 0 else 0))
+    return next((n for n in shown if not n.get("waits_behind") and not n.get("not_today")), None)
+
+
+def _hold_undated(states, order, open_ids, due, day, aside=frozenset(), picked=None):
+    """Today lists the open Steps dated today or yesterday; with none, it suggests exactly one open Step so it is never empty: the oldest Step
+    whose day went by (it then carries no date), else the first undated one in the day's order; a Step put off for the day ("Not today") is
+    skipped and stays listed, without its date. Every other waiting Step, undated or passed, is `held`: off Today, listed under its pillar's "Waiting, no day yet"."""
+    today = day.isoformat()
+    steps = [i for i in order if states[i]["type"] == "step"]
+    stale_before = (day - timedelta(days=1)).isoformat()
+    stale = sorted((i for i in steps if due[i] and due[i] < stale_before and i in open_ids), key=lambda i: (due[i], i))
+    due_now = any(
+        (due[i] or "9999") <= today for i in steps if i in open_ids and i not in stale
+    )  # a Milestone's own Steps keep no date here, as in the order
+    undated = [i for i in steps if not due[i] and i in open_ids]
+    chosen = None
+    if not due_now:
+        chosen = next((i for i in [*stale, *undated] if "waits_behind" not in states[i] and i not in aside), None)
+    # The day's total is fixed when the day starts: the Step that a Done lets Today suggest (it was not the one suggested before that Done) is
+    # `released`: it shows as a key and can be done, but it is not counted in the day's total. A Step the person put on the day on purpose (a date of
+    # today, a place in the day) is never the one suggested here, so it counts.
+    gone = {
+        i for i in steps if states[i]["done_today"] > 0 and i not in open_ids
+    }  # the Steps a Done of today took off the open ones
+    if gone:
+        at_start = [i for i in steps if i in open_ids or i in gone]
+        due_then = any((due[i] or "9999") <= today for i in at_start)
+        stale_then = sorted((i for i in at_start if due[i] and due[i] < stale_before), key=lambda i: (due[i], i))
+        undated_then = [i for i in at_start if not due[i]]
+        chosen_then = None
+        if not due_then:
+            chosen_then = next(
+                (i for i in [*stale_then, *undated_then] if "waits_behind" not in states[i] and i not in aside), None
+            )
+        for i in [c for c in (chosen, *gone) if c is not None]:
+            dated = bool(due[i]) and due[i] >= stale_before
+            if not dated and i != chosen_then and not (picked or {}).get(i):
+                states[i]["released"] = True
+    for i in [*stale, *undated]:
+        if i == chosen or i in aside:
+            for name in ("due_date", "later"):
+                states[i].pop(name, None)
+        else:
+            states[i]["held"] = True
+            for name in ("due_date", "aged", "later"):
+                states[i].pop(name, None)
+
+
+def _name_pillars(query, states, edges, steps_of):
+    """A held Step says `pillar`: the title of the live pillar it hangs under (through its Quest when it is one's Step), for its row under
+    "Waiting, no day yet"."""
+    held = [i for i, s in states.items() if s["type"] == "step" and s.get("held")]
+    if not held:
+        return
+    parents = {}
+    for e in edges:
+        parents.setdefault(e["child"], []).append(e["parent"])
+    for quest, items in steps_of.items():
+        for item in items:
+            parents.setdefault(item["node_id"], []).append(quest)
+    pillars = {r["id"]: r["title"] for r in query(q.LIVE_PILLARS)}
+    for i in held:
+        seen, queue = {i}, [i]
+        while queue:
+            at = queue.pop(0)
+            if at in pillars:
+                states[i]["pillar"] = pillars[at]
+                break
+            for up in parents.get(at, []):
+                if up not in seen:
+                    seen.add(up)
+                    queue.append(up)
 
 
 def _due_text(state, props):

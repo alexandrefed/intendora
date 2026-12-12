@@ -216,3 +216,15 @@ def test_tapping_a_node_opens_it_in_the_grid_at_its_position(scene):
     at_view(page, "block", 2)  # the block centred on g-pantry, where the Step sits
     assert until(page, lambda: page.locator('[data-view="block"] [data-node="s-clean-out"]').first.is_visible())
     assert page.locator(SCREEN).count() == 0 or not page.locator(SCREEN).first.is_visible()
+
+
+def test_each_open_key_names_the_square_it_opens(scene):
+    page, _, phone = scene
+    open_deep_dive(page, phone)
+    keys = page.locator(f'{SCREEN} button[data-action="open-in-grid"]')
+    assert keys.count() > 1
+    names = [keys.nth(i).inner_text().strip() for i in range(keys.count())]
+    assert len(set(names)) == len(names), f"two keys read the same: {names}"
+    assert all(
+        n.startswith("Open ") and n.endswith(" in the grid") and len(n) > len("Open  in the grid") for n in names
+    ), names

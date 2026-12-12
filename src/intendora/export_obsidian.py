@@ -34,14 +34,16 @@ def _inside(path, folder):
 
 
 def _refuse_unsafe(store, out_dir):
-    out = pathlib.Path(out_dir).absolute()
+    out = pathlib.Path(out_dir).resolve()
     held = getattr(store, "path", None)
     if held is not None and _inside(out, held):
         raise Refused("an_export_never_goes_inside_the_store", "Name a folder outside the store.", "out_dir")
     for folder in (out, *out.parents):
         if (folder / ".git").exists():
             raise Refused(
-                "an_export_never_goes_inside_a_repository", "Name a folder outside any repository.", "out_dir"
+                "an_export_never_goes_inside_a_repository",
+                f"{out} is inside a repository: name a folder outside any repository.",
+                "out_dir",
             )
 
 

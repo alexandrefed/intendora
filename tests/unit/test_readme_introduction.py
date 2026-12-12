@@ -90,14 +90,16 @@ def test_the_three_patterns_match_their_own_kind_of_sentence_and_not_the_others(
     assert not NO_PATH.search("Anyone with one goal that matters, who keeps losing it in the noise of the day.")
 
 
-def test_who_it_is_for_names_the_three_starting_points():
-    who = paragraph(r"Who")
-    missing = [
-        name
-        for name, p in (("no goal yet", NO_GOAL), ("too many goals", TOO_MANY), ("one goal, no path", NO_PATH))
-        if not p.search(who)
-    ]
-    assert missing == [], f"the 'who' paragraph leaves out: {missing}\n{who}"
+def test_who_it_is_for_says_what_the_person_feels_and_what_the_app_does_about_it():
+    # The owner's wording: three lines on what the person feels, then one sentence on what the app does about it. It is a
+    # label, a short list and a closing sentence, so read everything up to the next bold label.
+    found = re.search(r"\*\*Who.*?(?=\n\*\*What)", introduction(), re.S)
+    assert found, "the introduction has no 'Who it is for' before 'What it does'"
+    who = " ".join(found.group(0).split())
+    for feeling in ("ambitions", "picture where you want to be", "getting closer"):
+        assert feeling in who, f"the 'who' part leaves out: {feeling}\n{who}"
+    for does in ("focus", "set your goal", "break it into pieces"):
+        assert does in who, f"the 'who' part leaves out what the app does: {does}\n{who}"
 
 
 # ------------------------------------------------------------------------------------------------------------- (c) what
@@ -105,7 +107,7 @@ def test_who_it_is_for_names_the_three_starting_points():
 
 def test_what_it_does_names_the_centre_goal_the_eight_pillars_and_milestones_quests_habits():
     what = paragraph(r"What")
-    assert re.search(r"centre goal", what), what
+    assert re.search(r"(centre|main) goal", what), what  # the owner's word for the gold square is "the main goal"
     assert re.search(r"(eight|\b8\b) pillars", what), what
     for word in ("Milestones", "Quests", "Habits"):
         assert word in what, f"'{word}' is not in the 'what' paragraph:\n{what}"

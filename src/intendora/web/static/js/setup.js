@@ -1,6 +1,7 @@
 // The setup: one small screen. What it shows is `GET /api/setup/state` (the next question, what is saved); what it sends is `save`.
 // It decides no order and matches no words: the service says what is next and what is still missing. Text is always written through the DOM.
 import { read, write } from "./api.js";
+import { followTheGraph } from "./watch.js";
 
 const WORDS = {
   next: "Next",
@@ -10,12 +11,14 @@ const WORDS = {
   pasteHere: "Paste the AI's answer here",
   use: "Use these",
   mainGoal: "Make this the main goal",
-  loose: "Not under a goal yet",
+  loose: "Not under a pillar yet",
   said: "What you said",
-  moveUnder: "Move under another goal",
+  moveUnder: "Move under another pillar",
   back: "Back",
+  fold: "Your setup goes on with your AI, whenever you next talk. If your AI drifts, say: refocus.",
+  unfold: "See the next question",
   done: "Your setup is done.",
-  intro: "Intendora puts one goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link.",
+  intro: "Intendora puts one main goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link.",
 };
 const PLACES = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 3], 5: [3, 3], 6: [3, 2], 7: [3, 1], 8: [2, 1] }; // a square of a block: [row, column]
 const SAID_LABELS = { told_as: "In your words", reason: "How it helps", test_of_done: "Test of done", target_date: "By", due_date: "By", minimum: "Smallest version", schedule: "Days", when_where: "Cue" }; // the plain label of each field the person said
@@ -89,12 +92,53 @@ function goalRoles(state, saveNode) {
   return { node: list, value: () => day };
 }
 
+// The entries of a typed list: one per line (a bullet or a number in front is dropped), else one per semicolon, else one per comma when there are three or more.
+export function listEntries(words) {
+  const text = String(words || "").trim();
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  if (lines.length > 1) return lines;
+  const one = lines[0] || "";
+  const bySemicolon = one.split(";").map((x) => x.trim()).filter(Boolean);
+  if (bySemicolon.length > 1) return bySemicolon;
+  const byComma = one.split(/\s*,\s*(?:and\s+)?|\s+and\s+/).map((x) => x.trim()).filter(Boolean);
+  return one.split(",").length >= 3 ? byComma : [one].filter(Boolean);
+}
+
+// What a typed answer to a pillar question saves, one body for each pillar named (the batch the save takes), or null when the question is not one that names pillars.
+function pillarsNamed(next, value) {
+  const save = next.save || {};
+  if (typeof value !== "string" || value === WORDS.notYet || save.field) return null;
+  const naming = save.type === "Goal" && save.fields?.role === "pillar"; // the main parts of the goal
+  const others = next.names_pillars === true; // the other goals or areas that belong around it (4.o1): they become pillars, not a note
+  if (!naming && !others) return null;
+  const entries = listEntries(value).slice(0, 12);
+  if (!entries.length || (naming && entries.length < 2)) return null; // one entry takes the ordinary way
+  const base = naming ? save : { type: "Goal", fields: { role: "pillar" } };
+  const { answers, ...own } = base;
+  return entries.map((title) => ({ ...own, fields: { ...(own.fields || {}), title } }));
+}
+
 // What is asked, with its input and its keys. `send(fields)` saves; `stop` is the refusal's place.
 function question(next, send, state, saveNode) {
   const card = el("div", null, { class: "sq-box" });
-  const text = el("p", next.say, { class: "stext", "data-say": "" });
+  // The words are drawn as the service gives them in paragraphs: the part's title, each method text on its own, the why, and the question last.
+  let text;
+  if (next.shown) {
+    text = el("div", null, { class: "stext", "data-say": "" });
+    text.append(el("p", next.shown.title, { class: "stext-lead" }));
+    for (const line of [...next.shown.methods, next.shown.why]) if (line) text.append(el("p", line, { class: "stext-rest stext-method" }));
+    if (next.shown.ask) text.append(el("p", next.shown.ask, { class: "stext-rest stext-ask" }));
+  } else {
+    text = el("p", next.say, { class: "stext", "data-say": "" });
+    // A long question is a title on its first sentence and plain text for the rest (the words, and their order, are the same).
+    const cut = next.say.search(/[.?!]\s/);
+    if (next.say.length > 120 && cut > 0) {
+      text.textContent = "";
+      text.append(el("span", next.say.slice(0, cut + 1), { class: "stext-lead" }), " ", el("span", next.say.slice(cut + 2), { class: "stext-rest" }));
+    }
+  }
   const choosing = next.save.field === "goals_chosen_on"; // 4.5 and 4.9: each goal is ring or later, then the day is recorded on the centre
-  const pathLines = next.save.field === "path" || next.save.field === "path_kept_on" || next.save.field === "grid_chosen_on"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
+  const pathLines = next.save.field === "path" || next.save.field === "path_kept_on" || next.save.field === "grid_chosen_on" || next.save.field === "reviews_offered"; // GR32, GR37: the path is the setup's pick; the page shows a key to keep it and each other path's line with a key to take it, never an empty box
   const input = choosing ? goalRoles(state, saveNode) : pathLines ? { node: document.createDocumentFragment(), value: () => null } : inputFor(next);
   const message = el("p", null, { class: "sstatus", role: "status" });
   const keys = el("div", null, { class: "skeys" });
@@ -103,7 +147,7 @@ function question(next, send, state, saveNode) {
     const value = input.value();
     if (value !== null) return send(value, message);
     // GR28: Next with nothing chosen says what to do, in plain words
-    const noAnswer = next.choices?.length && next.kind !== "text" ? "Pick one" : "Write an answer";
+    const noAnswer = next.kind === "date" ? "Pick a month, or pick a day instead" : next.choices?.length && next.kind !== "text" ? "Pick one" : "Write an answer"; // a date control holds only a date: words typed into it never reach the page
     message.textContent = next.not_yet_known && !choosing ? `${noAnswer}, or answer "${WORDS.notYet}".` : `${noAnswer} first.`;
   }, "primary"));
   // a question may carry other answers, each with its own save (set a goal aside, start with another goal): one key each, its save sent as it is
@@ -123,7 +167,7 @@ function block(centre, nodes) {
     if (title) sq.append(el("span", title, { class: "dbtitle" }));
     grid.append(sq);
   };
-  cell("dbcentre", centre.title, [2, 2]);
+  cell(centre.role === "centre" ? "dbcentre dbmain" : "dbcentre", centre.title, [2, 2]);
   for (const place of Object.keys(PLACES)) {
     const n = nodes.find((x) => String(x.square) === place);
     cell(n ? "dbsaved" : "dbempty", n?.title, PLACES[place], n ? { "data-node": n.id } : {});
@@ -137,7 +181,16 @@ function saidLines(n, state) {
   return Object.entries(n.fields || {}).flatMap(([field, words]) => {
     const label = field === "reason" && under ? `How it helps ${under.title}` : SAID_LABELS[field];
     if (!label) return []; // a stored field the person never said (a flag, a day recorded) is not shown
-    return [el("p", `${label}: ${[].concat(words).join(", ")}`, { class: "sremind", "data-said-field": field })];
+    // a day is written as everywhere else in the page ("By Dec 30, 2026"), never as the stored 2026-12-30
+    const day = (field === "target_date" || field === "due_date") && /^(\d{4})-(\d{2})-(\d{2})/.exec(String(words));
+    const month = (field === "target_date" || field === "due_date") && /^(\d{4})-(\d{2})$/.exec(String(words)); // a date given as a month: "By April 2027", as the page says it elsewhere
+    const lang = document.documentElement.lang || undefined;
+    const said = day
+      ? `By ${new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(+day[1], +day[2] - 1, +day[3]))}`
+      : month
+        ? `By ${new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date(+month[1], +month[2] - 1, 1))}`
+        : `${label}: ${[].concat(words).join(", ")}`;
+    return [el("p", said, { class: "sremind", "data-said-field": field })];
   });
 }
 
@@ -216,7 +269,7 @@ function paste(refresh) {
 }
 
 // `back`: the screen was opened from the menu in place of what is on show, and its key puts that back.
-export function mountSetup({ host, back = false, goal = null, compact = false, initial = null }) {
+export function mountSetup({ host, back = false, goal = null, compact = false, initial = null, folded = false }) {
   const root = el("section", null, { id: compact ? "setup-home" : "setup", class: "setup" });
   if (compact) host.before(root); // Home (GR28): while a setup is going on, the card sits above the grid, so the next question is in the first screen
   else host.replaceWith(root);
@@ -224,6 +277,7 @@ export function mountSetup({ host, back = false, goal = null, compact = false, i
   if (!compact && !back && !goal) root.append(el("p", WORDS.intro, { class: "stext sintro", "data-intro": "" })); // the empty first screen says what Intendora is (GR28)
   root.append(card);
   root.hidden = true; // shown with its first answer: never an empty card
+  let fold = compact && folded; // an AI asks the questions: the card is one quiet line until the person asks to see the next one
 
   // Sends a body (or nothing), then reads the state again and draws it. A refusal is shown in `message`, where the person acted.
   async function send(body, message) {
@@ -237,11 +291,19 @@ export function mountSetup({ host, back = false, goal = null, compact = false, i
     await draw();
   }
 
+  const stateRead = () => read(goal ? `/api/setup/state?goal=${encodeURIComponent(goal)}` : "/api/setup/state");
+  let shown = ""; // the state last drawn: a stamp that moved for the page's own save redraws nothing
+  let typed = null; // the words the person just typed here: if the next question asks for their own words, these are those words
   let finished = null; // whether the setup was finished the last time it was drawn
   let seed = compact && initial?.next?.save?.field !== "goals_chosen_on" ? initial : null; // the Home card's first drawing needs only the question the day already carries
   async function draw(saved = []) {
-    const out = seed ? { ok: true, answer: seed } : await read(goal ? `/api/setup/state?goal=${encodeURIComponent(goal)}` : "/api/setup/state");
+    const out = seed ? { ok: true, answer: seed } : await stateRead();
     seed = null;
+    shown = out.ok ? JSON.stringify(out.answer) : "";
+    const words = typed;
+    typed = null;
+    const again = out.ok && words && out.answer.next?.save?.field === "told_as" ? out.answer.next.save : null;
+    if (again && (await write("save", { id: again.id, fields: { told_as: words } })).ok) return draw(); // never asked twice for what was just typed
     card.replaceChildren();
     root.hidden = false;
     if (!out.ok) {
@@ -264,6 +326,9 @@ export function mountSetup({ host, back = false, goal = null, compact = false, i
       if (compact && !state.next) return root.remove();
       const ask = (value, message) => {
         const { field, ...target } = state.next.save; // a new node: next.save is the body, role and predecessor_id already in `fields`
+        const named = pillarsNamed(state.next, value); // the pillars: each entry of a typed list is a pillar of its own
+        if (named) return send({ items: named }, message);
+        typed = typeof value === "string" && value !== WORDS.notYet ? value : null;
         // a square and the reason of a link are named at the top of the body; every other answer is a field of the node
         const top = state.next.kind === "square" ? "square" : field === "reason" ? "reason" : null;
         return send(top ? { ...target, fields: target.fields || {}, [top]: value } : { ...target, fields: { ...target.fields, [field || "title"]: value } }, message);
@@ -283,23 +348,35 @@ export function mountSetup({ host, back = false, goal = null, compact = false, i
     if (back) {
       const keys = el("div", null, { class: "skeys" });
       keys.append(key(WORDS.back, () => root.replaceWith(host)));
+      // another menu screen chosen: this one is put away (one screen at a time)
+      const putAway = () => {
+        document.removeEventListener("intendora:menu-close", putAway);
+        if (root.isConnected) root.replaceWith(host);
+      };
+      document.addEventListener("intendora:menu-close", putAway);
       card.append(keys);
     }
   }
-  draw();
-  // GR22: an AI may save while the page is open. Coming back to the page (focus, or the tab becoming visible) reads the day again, so the question is the AI's; never on a timer, and never over words being typed.
-  let reading = false;
-  async function catchUp() {
-    if (reading || !root.isConnected || document.visibilityState !== "visible") return;
-    if ([...card.querySelectorAll("input, textarea")].some((i) => i.value && i.type !== "hidden")) return;
-    reading = true;
-    try {
+  if (fold) {
+    card.append(
+      el("p", WORDS.fold, { class: "stext", "data-fold": "" }),
+      key(WORDS.unfold, () => {
+        fold = false;
+        draw();
+      }, "low", { "data-unfold": "" }),
+    );
+    root.hidden = false;
+  } else draw();
+  // An AI may save while the page is open: the question is the graph's (watch.js). Words being typed are never replaced: the next check asks again.
+  followTheGraph(async () => {
+    if (!root.isConnected || fold) return true;
+    if ([...card.querySelectorAll("input, textarea")].some((i) => i.value && i.type !== "hidden")) return false;
+    const out = await stateRead();
+    if (out.ok && JSON.stringify(out.answer) !== shown) {
+      seed = out.answer;
       await draw();
-    } finally {
-      reading = false;
     }
-  }
-  window.addEventListener("focus", catchUp);
-  document.addEventListener("visibilitychange", catchUp);
+    return true;
+  });
   return root;
 }

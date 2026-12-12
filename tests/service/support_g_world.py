@@ -65,11 +65,19 @@ LEAKS = (
     ("a snake_case name", re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")),
     ("a failed render", re.compile(r"\b(undefined|null|NaN|None)\b")),
 )
+GUIDE_NAMES = re.compile(
+    r"\bguide(?:\.[a-z_]+)+|\b(?:daily_time|days_a_week|review_weekday|told_as|comes_back|reason_words|how_often_said|days_said|title_original)\b"
+)  # and the names of the save's own fields the AI is told to write
 LEAK_KEYS = ("item", "scope", "session", "handle", "question")
 
 
-def leaks_in(text):
-    """What a person or an AI must never read in `text`: the names of the leaks found."""
+def leaks_in(text, ai_only=False):
+    """What a person or an AI must never read in `text`: the names of the leaks found.
+
+    `ai_only` is true only for text no person reads: the guide's `for_you` part, which tells the AI which fields to write and where to look (`guide.for_you.still_missing`, `days_a_week`).
+    Those names are allowed there and nowhere else: the page's words and the lines to say are checked in full."""
+    if ai_only:
+        text = GUIDE_NAMES.sub("", text)
     return [f"{name} ({m.group(0)!r})" for name, pattern in LEAKS for m in [pattern.search(text)] if m]
 
 
@@ -107,6 +115,36 @@ def words_of(value):
     elif isinstance(value, (list, tuple)):
         for v in value:
             yield from words_of(v)
+
+
+# The AI's own instructions, where it is told which fields to write and where to look: a packet's `for_you`, the `start` of a read, a question's `ai_note`.
+AI_ONLY_KEYS = ("for_you", "start", "ai_note")
+
+
+def person_words_of(value):
+    """`words_of` without the AI-only parts: what a person reads, or an AI is told to say."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k not in DATA_KEYS and k not in AI_ONLY_KEYS:
+                yield from person_words_of(v)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            yield from person_words_of(v)
+    elif isinstance(value, str):
+        yield value
+
+
+def ai_only_words_of(value):
+    """The strings under an AI-only key, at any depth: the part of a packet only an AI reads."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if k in AI_ONLY_KEYS:
+                yield from words_of(v)
+            elif k not in DATA_KEYS:
+                yield from ai_only_words_of(v)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            yield from ai_only_words_of(v)
 
 
 def refusal_of(fn, *args, **kwargs):
@@ -230,10 +268,10 @@ class World:
 
 # ---------------------------------------------------------------- the invented person
 GOAL_WORDS = (
-    "Pass the bar exam", "Sail the old dinghy across the Sound", "Start a reading club for teenagers",
-    "Walk the whole coast path", "Learn to steam-bend wood", "Write a short book about the harbour",
-    "Run a half marathon", "Save the deposit for a flat", "Learn Portuguese properly", "Build a garden shed",
-)  # fmt: skip
+    "Pass the bar exam", "Sail the old dinghy", "Start a reading club",
+    "Walk the coast path", "Learn to steam-bend wood", "Write a harbour book",
+    "Run a half marathon", "Save a flat deposit", "Learn Portuguese", "Build a garden shed",
+)  # fmt: skip  # at most 24 characters: a title an AI saves is 28 at most, with the counter after it
 STEP_WORDS = (
     "Email the club secretary",
     "Buy the first plank",
@@ -288,12 +326,17 @@ class Person:
         self._n += 1
         return f"{base} ({self._n:04d})"  # fixed width: "(7)" inside "(71)" would read as the same words to the old-reason refusal
 
+    def short_unique(self, base):
+        """A title an AI saves: 28 characters at most, so the counter is three digits with no brackets."""
+        self._n += 1
+        return f"{base} {self._n:03d}"
+
     def title(self, node_type):
         if node_type == "Goal":
             base = self.goals[self._n % len(self.goals)]
         else:
             base = self.rng.choice({"Habit": HABIT_WORDS, "Step": STEP_WORDS}.get(node_type, STEP_WORDS))
-        return self.unique(base)
+        return self.short_unique(base)
 
     def date(self, as_month=False, mistake=False):
         """The person's date: ISO by default (the form every door reads); the same day in words when `mistake` (an AI's natural slip)."""
@@ -308,6 +351,8 @@ class Person:
         """The person's words for one field of the schema: by kind, never by name."""
         kind = f.kind
         if kind == "text":
+            if f.name == "title":  # a title an AI saves is a few words, 28 characters at most
+                return self.short_unique(self.rng.choice(STEP_WORDS))
             return self.unique(self.rng.choice(TEXT_WORDS))
         if kind == "date":
             return self.date(as_month=self.rng.random() < 0.3, mistake=mistake)
@@ -365,40 +410,44 @@ def _kind_said(person, node_type, fields):
     return {"lasting": kind.choice((True, False))} if kind.random() < 0.5 else {}
 
 
-def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=None):
-    """The `save` body that answers one `next.save` target (`{"id", "field"}` to fill a field, `{"type", "under"}` to create a node).
+def _field_body(world, person, target, mistake, not_yet_known):
+    """The `save` body that fills one field."""
+    node_id, name = target["id"], target["field"]
+    if name == "path_kept_on":  # GR37: the person keeps the path the setup took; the day is recorded
+        return {"id": node_id, "fields": {name: world.clock.date().isoformat()}}
+    if (
+        name == "reviews_offered"
+    ):  # the offer of the two reviews near the end of the first sitting: the invented person takes them
+        return {"id": node_id, "fields": {name: "yes"}}
+    if (
+        name == "start_goal"
+    ):  # GR32: 4.7 is answered with one of the pillars, by its id (the keys `Start with <pillar>` carry the same save)
+        pillars = [n for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar"]
+        return {"id": node_id, "fields": {name: person.rng.choice(pillars)["id"]}}
+    node_type = type_holding(world, node_id, name)
+    f = field_of(node_type, name)
+    if not_yet_known and f is not None and f.not_yet_known:
+        value = NOT_YET_KNOWN
+    elif name == "reason":
+        value = person.unique(person.rng.choice(TEXT_WORDS))
+        return {"id": node_id, "reason": value}
+    elif f is None:
+        raise AssertionError(f"next asks for {name!r} of a {node_type}, which the schema has no field for")
+    elif name == "test_of_done" and any(
+        n.get("id") == node_id and n.get("role") == "pillar" for n in world.state()["nodes"]
+    ):
+        value = person.unique(
+            "It is done when it is on paper"
+        )  # a finishing pillar's line: no draw, so no other answer of the walk moves
+    else:
+        value = person.value(f, mistake=mistake)
+    if name == "square" or (f is not None and f.kind == "square"):
+        return {"id": node_id, "square": value}
+    return {"id": node_id, "fields": {name: value}}
 
-    The reason and the square travel in their own keys of the body (1.4); every other field in `fields`.
-    """
-    if "field" in target:
-        node_id, name = target["id"], target["field"]
-        if name == "path_kept_on":  # GR37: the person keeps the path the setup took; the day is recorded
-            return {"id": node_id, "fields": {name: world.clock.date().isoformat()}}
-        if (
-            name == "start_goal"
-        ):  # GR32: 4.7 is answered with one of the pillars, by its id (the keys `Start with <pillar>` carry the same save)
-            pillars = [n for n in world.state()["nodes"] if n["type"] == "Goal" and n.get("role") == "pillar"]
-            return {"id": node_id, "fields": {name: person.rng.choice(pillars)["id"]}}
-        node_type = type_holding(world, node_id, name)
-        f = field_of(node_type, name)
-        if not_yet_known and f is not None and f.not_yet_known:
-            value = NOT_YET_KNOWN
-        elif name == "reason":
-            value = person.unique(person.rng.choice(TEXT_WORDS))
-            return {"id": node_id, "reason": value}
-        elif f is None:
-            raise AssertionError(f"next asks for {name!r} of a {node_type}, which the schema has no field for")
-        elif name == "test_of_done" and any(
-            n.get("id") == node_id and n.get("role") == "pillar" for n in world.state()["nodes"]
-        ):
-            value = person.unique(
-                "It is done when it is on paper"
-            )  # a finishing pillar's line: no draw, so no other answer of the walk moves
-        else:
-            value = person.value(f, mistake=mistake)
-        if name == "square" or (f is not None and f.kind == "square"):
-            return {"id": node_id, "square": value}
-        return {"id": node_id, "fields": {name: value}}
+
+def _new_node_body(person, target, role):
+    """The `save` body that creates one node."""
     node_type = target["type"]
     schema = mod("model").SCHEMA[node_type]
     fields = {}
@@ -425,6 +474,16 @@ def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=
         if target.get(key):
             body[key] = target[key]
     return body
+
+
+def body_for(world, person, target, *, mistake=False, not_yet_known=False, role=None):
+    """The `save` body that answers one `next.save` target (`{"id", "field"}` to fill a field, `{"type", "under"}` to create a node).
+
+    The reason and the square travel in their own keys of the body (1.4); every other field in `fields`.
+    """
+    if "field" in target:
+        return _field_body(world, person, target, mistake, not_yet_known)
+    return _new_node_body(person, target, role)
 
 
 def starts_with_the_asked_goal(world, body):

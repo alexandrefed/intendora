@@ -20,6 +20,7 @@ beside two that must stay quiet: `m-dinner-party` (2027-01-31, not passed; on th
 """
 
 import json
+import re
 import socket
 import threading
 import time
@@ -301,3 +302,17 @@ def test_a_research_step_asks_yes_or_no_and_the_answer_is_done_and_undo_keeps_th
     again = open_details(page, phone, "s-clean-out")
     pause(page, 300)
     assert question(again, "research").count() == 0, "asked again after the Undo"
+
+
+def test_opening_a_milestone_whose_date_has_passed_asks_the_calm_question_in_its_card_and_one_key_goes_to_the_choices(
+    scene,
+):
+    page, _, phone = scene
+    open_panel(page, '[role="gridcell"][data-node="m-cook-three"]', phone)
+    block = page.locator('[role="dialog"] [data-card-question="date"]')
+    assert until(page, lambda: block.count() == 1), "the card does not ask"
+    assert MILESTONE_Q in block.inner_text()
+    assert not re.search(r"overdue|late|missed", block.inner_text(), re.I)
+    tap(page, block.get_by_role("button", name="Answer it"), phone)
+    at_view(page, "square")
+    assert question(page.locator('[data-view="square"]')).count() == 1

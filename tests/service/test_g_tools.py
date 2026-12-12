@@ -18,9 +18,10 @@ from support_g_world import (
     QUESTION_ID,
     READ_SETUP_DESCRIPTION,
     Person,
+    ai_only_words_of,
     answer_next,
     leaks_in,
-    words_of,
+    person_words_of,
 )
 
 from conftest import ROOT, mod
@@ -31,7 +32,7 @@ OTHER_FAMILIES = {
     "propose", "apply_with_yes", "read_proposals", "read_method_guide", "edit_guide",
 }  # fmt: skip
 OLD_SETUP_TOOLS = {"read_session_script", "save_draft", "set_path", "open_session", "skip_session"}
-NEW = {"read_setup", "save", "remove"}
+NEW = {"read_setup", "read_setup_questions", "save", "remove"}
 PSTACK = pathlib.Path(
     os.environ.get("INTENDORA_PSTACK_CHECKS", "pstack_checks.py")
 )  # the private planning repo holds it; the public repo has none, so the test then skips
@@ -70,14 +71,14 @@ def test_each_new_tool_has_the_annotations_the_connector_rules_ask_for(name):
     assert a.get("destructiveHint") is False
     assert a.get("openWorldHint") is False
     assert isinstance(a.get("idempotentHint"), bool)
-    assert a.get("readOnlyHint") is (name == "read_setup")
-    assert tool.writes is (name != "read_setup")
+    assert a.get("readOnlyHint") is (name in ("read_setup", "read_setup_questions"))
+    assert tool.writes is (name not in ("read_setup", "read_setup_questions"))
 
 
 def test_the_three_descriptions_are_the_designs_words_and_nothing_judges_an_answer():
     expected = {
         "read_setup": READ_SETUP_DESCRIPTION,
-        "save": "Saves one goal, Milestone, step, Habit or note in the person's setup. Without an id it creates one; with an id it changes that one.",
+        "save": "Saves one goal, Milestone, step, Habit or note in the person's setup, or with items several in one go: all of them or none. Without an id it creates one; with an id it changes that one.",
         "remove": "Removes a thing the person no longer wants, while the setup is going on.",
     }
     for name, text in expected.items():
@@ -109,7 +110,9 @@ def test_the_save_tool_lists_every_schema_field_with_its_words():
 
 def test_the_connector_text_is_short_facts():
     text = (ROOT / "src" / "intendora" / "content" / "connector.md").read_text()
-    assert 0 < len(text) <= 512, f"connector.md is {len(text)} characters; the brief allows 512"
+    assert 0 < len(text.split()) < 200, (
+        f"connector.md is {len(text.split())} words; the stance stays under 200"
+    )  # 2.2.0: was 512 characters
 
 
 def test_the_setup_prompt_names_read_setup_and_no_old_tool():
@@ -168,4 +171,5 @@ def test_a_scripted_walk_through_the_tools_leaks_no_code_to_the_ai(world):
     assert not QUESTION_ID.search(text), QUESTION_ID.search(text).group(0)
     for key in ('"item"', '"scope"', '"session"', '"new:'):
         assert key not in text, key
-    assert leaks_in("\n".join(words_of(seen))) == []
+    assert leaks_in("\n".join(person_words_of(seen))) == []
+    assert leaks_in("\n".join(ai_only_words_of(seen)), ai_only=True) == []

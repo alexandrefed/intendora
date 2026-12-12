@@ -32,7 +32,7 @@ from conftest import mod
 
 ADDRESS = "https://phone.example.org"
 LOCAL = "http://127.0.0.1:8791"
-BREAK_SOONER = "to break one down sooner, open it in Intendora and press Break this goal down."
+BREAK_SOONER = "to break one down sooner, open it in Intendora and press Break this pillar down."
 LANGUAGE = (
     "Speak the person's language from the first question: when they write in another language, say every question and every line "
     "handed to you in their language, translated faithfully with nothing added or left out, and save their words exactly as they typed them."
@@ -57,6 +57,7 @@ def handover(live, waiting, *, start, when, notes=True):
         parts.append(f"Waiting: {listed(waiting)}, until {when}; {BREAK_SOONER}")
     if start:
         parts.append(f"Start here: {start}, the first key under Today; press Done when it is done.")
+        parts.append("Tomorrow morning the page opens with one line: what you did today and the one thing for the day.")
     if notes:
         parts.append("Everything else you said is kept in your notes, in your words.")
     return " ".join(parts)
@@ -74,7 +75,7 @@ def the_closing_of(made, *, pillars_live=1, when=None, notes=True, address=ADDRE
     titles = [p["title"] for p in made.pillars]
     when = when or review_on(made.world.clock)
     words = handover(titles[:pillars_live], titles[pillars_live:], start=start_here(made.world), when=when, notes=notes)
-    return f"Your setup is saved. {words} Open {address} on your phone and add it to your home screen."
+    return f"Your setup is saved. {words} Open {address} on your phone, press Show a code on my computer and type the code your computer shows; then add it to your home screen, and it opens like an app."
 
 
 # ---------------------------------------------------------------- 1 the handover, in order
@@ -243,6 +244,9 @@ def test_a_settings_save_that_answers_the_last_required_question_finishes_the_se
         "the one question left is a Settings one"
     )
     assert not world.state()["settings"].get("setup_complete_on")
+    world.page(
+        {"id": "settings", "fields": {"worst_day": "Not yet known"}}
+    )  # the end now offers the worst-day list once: left, it asks nothing more
     world.page({"id": "settings", "fields": {"start_goal": pillar}})
     assert world.state()["settings"].get("setup_complete_on") == world.clock.date().isoformat()
     assert world.needs()["finished"] is True
@@ -259,6 +263,9 @@ def test_a_remove_that_takes_away_the_only_thing_lacking_a_required_field_finish
         for title in ("Loose one", "Loose two")
     ]
     world.ai({"id": made.stopped["save"]["id"], "fields": {"target_date": "2027-02-07"}})
+    world.ai(
+        {"id": "settings", "fields": {"reviews_offered": "no"}}
+    )  # the offer of the two reviews comes at the end: answered, it is not what is left
     assert world.needs()["finished"] is False, "two Habits still lack what they need"
     day = world.clock.date().isoformat()
 
@@ -275,6 +282,6 @@ def test_a_remove_that_takes_away_the_only_thing_lacking_a_required_field_finish
 def test_a_remove_while_something_else_still_lacks_a_field_does_not_finish_the_setup(tmp_path):
     made = sitting(tmp_path, pillars=1, stop_at=("Milestone", "target_date"), tomorrow_first=True)
     world = made.world
-    extra = add_pillar(world, "A pillar with nothing under it")
+    extra = add_pillar(world, "A pillar with nothing under")
     world.ai_remove({"id": extra})
     assert not world.state()["settings"].get("setup_complete_on"), "the milestone still lacks its date"

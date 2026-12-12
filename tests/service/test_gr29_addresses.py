@@ -30,13 +30,18 @@ def state_of(store, **kw):
 
 
 def test_a_store_no_app_has_served_has_only_its_folder(store):
-    assert setup_needs.read(store, PERSON)["addresses"] == {"app": None, "connector": None, "graph": str(store.path)}
+    assert setup_needs.read(store, PERSON)["addresses"] == {
+        "app": None,
+        "connector": None,
+        "graph": str(store.path),
+        "here": None,
+    }
 
 
 def test_with_no_address_known_the_app_and_connector_are_null(store, monkeypatch):
     monkeypatch.delenv("INTENDORA_APP_URL", raising=False)
     monkeypatch.delenv("INTENDORA_PUBLIC_BASE_URL", raising=False)
-    assert state_of(store) == {"app": None, "connector": None, "graph": str(store.path)}
+    assert state_of(store) == {"app": None, "connector": None, "graph": str(store.path), "here": None}
 
 
 def test_the_app_setting_names_the_app_and_a_trailing_slash_goes(store, monkeypatch):

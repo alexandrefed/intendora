@@ -5,10 +5,6 @@ nothing else is stored: undoing the Done takes the reward out of every count.
 """
 
 _MATTERS = "e.after_json CONTAINS '\"matters\": true' AND NOT EXISTS { MATCH (e)<-[:REVERSES]-(:Event) }"
-REWARD_PREVIOUS = (
-    f"MATCH (e:Event {{kind: 'done'}}) WHERE {_MATTERS} "
-    "RETURN e.seq AS seq, e.day AS day, e.after_json AS after_json ORDER BY e.seq DESC LIMIT 1"
-)
 REWARD_ALL = (  # every kept Done that mattered, oldest first: the lines shown, for the 180-day guard, min_seen and the arcs
     f"MATCH (e:Event {{kind: 'done'}}) WHERE {_MATTERS} "
     "RETURN e.seq AS seq, e.day AS day, e.after_json AS after_json ORDER BY e.seq"
@@ -17,6 +13,7 @@ REWARD_TODAY = (
     f"MATCH (e:Event {{kind: 'done'}}) WHERE e.day = $day AND {_MATTERS} "
     "RETURN e.seq AS seq, e.after_json AS after_json ORDER BY e.seq"
 )
+REWARD_EVER_DONE = "MATCH (e:Event {kind: 'done'}) RETURN e.id AS id LIMIT 1"  # a Done of any kind, kept or undone: the store's first Done is the one with none before it
 REWARD_ANY_TODAY = f"MATCH (e:Event {{kind: 'done'}}) WHERE e.day = $day AND {_MATTERS} RETURN e.id AS id LIMIT 1"
 REWARD_RANK_FIRST = (
     "MATCH (n:Node {id: $id})-[r:SUPPORTS]->(p:Node) WHERE r.ended_at IS NULL AND r.rank IS NOT NULL AND p.archived_at IS NULL "

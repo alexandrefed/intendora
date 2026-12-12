@@ -57,7 +57,9 @@ def done_yesterday(store):
 def open_strip(browser, svc):
     p = Page(browser, svc.url, PHONE)
     assert p.poll(
-        lambda: p.page.locator("section#strip").count() == 1 and p.page.locator("[data-tray] .is-next .done").count() == 1
+        lambda: (
+            p.page.locator("section#strip").count() == 1 and p.page.locator("[data-tray] .is-next .done").count() == 1
+        )
     ), "the morning strip is not on the page"
     return p
 

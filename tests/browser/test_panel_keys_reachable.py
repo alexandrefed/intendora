@@ -26,6 +26,8 @@ def test_a_person_sees_and_taps_why_and_history_on_a_milestone_panel(browser, ac
             p.open_panel("m-cook-three")
             settle(p.page)
             p.settle()
+            p.hit('[role="dialog"] [data-more]')  # `Why it matters` and `What was done` stand behind `More`
+            p.page.wait_for_timeout(300)
             found = p.page.evaluate(AT_CENTRE, action)
             assert found["seen"], f"{action} is covered by {found['covered_by']} at the centre of the key"
             assert found["bottom"] <= found["viewport"], (

@@ -28,6 +28,7 @@ const WORDS = {
   endTitle: "To look at once",
   quiet: "Nothing else needs a look.",
   finished: "This week's review is done.",
+  askAi: "Your AI can draft this week with you: tell it Plan my week in Intendora.",
 };
 
 const el = (tag, cls, text) => {
@@ -140,7 +141,11 @@ export async function mount(app) {
   function startStep(data) {
     const step = el("div", "wr-step");
     step.dataset.step = "start";
-    step.append(el("h3", "", WORDS.lines));
+    const ask = el("p", "wr-none");
+    const said = /^(.*tell it )(.*?)\.$/.exec(WORDS.askAi); // the phrase to say is set apart, in quotes, so the line does not read as a broken sentence
+    if (said) ask.append(said[1], el("q", "wr-phrase", said[2]), ".");
+    else ask.textContent = WORDS.askAi;
+    step.append(el("h3", "", WORDS.lines), ask);
     const lines = data.lines.filter((r) => ["sleep", "went_well", "differently"].some((k) => r[k]));
     if (!lines.length) step.append(el("p", "wr-none", WORDS.nothing));
     for (const r of lines) {
@@ -172,7 +177,14 @@ export async function mount(app) {
       if (w.evidence) box.append(el("p", "wr-evidence", w.evidence));
       step.append(box);
     }
-    step.append(el("p", "wr-ask", WORDS.decide));
+    // The question and its three keys stand together, as the experience spec orders them: keep, change or park first, then the next Step.
+    const decideLine = el("p", "wr-ask", WORDS.decide);
+    decideLine.id = `wr-decide-${goalId}`;
+    step.append(decideLine);
+    const decideKeys = el("div", "wr-keys");
+    decideKeys.setAttribute("role", "group");
+    decideKeys.setAttribute("aria-labelledby", decideLine.id);
+    step.append(decideKeys);
     const field = (label, cls) => {
       const row = el("div", "wr-field");
       const input = el("input", "pit");
@@ -220,7 +232,8 @@ export async function mount(app) {
       sending = false;
       if (out) say.textContent = out;
     });
-    keys.append(keep, change, park, unknown, add);
+    decideKeys.append(keep, change, park);
+    keys.append(unknown, add);
     step.append(keys);
     return step;
   }
@@ -260,12 +273,18 @@ export async function mount(app) {
     const line = el("p", "wr-none", WORDS.finished);
     const keys = el("div", "wr-nav");
     const close = key("close", WORDS.close);
-    close.addEventListener("click", () => region.remove());
+    const closeDone = () => {
+      region.remove();
+      view = null;
+    };
+    close.addEventListener("click", closeDone);
     keys.append(close);
     region.append(title, line, keys);
     region.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") region.remove();
+      if (e.key === "Escape") closeDone();
     });
+    if (view) view.remove();
+    view = region;
     app.main.el.before(region);
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
@@ -363,4 +382,8 @@ export async function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "weekly-review" && open());
+  document.addEventListener("intendora:menu-close", () => {
+    if (view) view.remove();
+    view = null;
+  }); // one screen at a time
 }

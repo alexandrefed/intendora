@@ -1,8 +1,8 @@
 ---
 title: "The Intendora method guide"
-version: "2.0"
+version: "2.2.1"
 not-a-duplicate-of: "method-guide-v1.md — v1 (1.1) is the guide served today and is checked byte for byte against the app's guide.md by a check in the build; this is version 2.0, served together with setup script 2.0 once both are packaged, after which v1 is retired"
-change_note: "2.0 (25 Nov 2026): follows setup script 2.0. The setup is a first sitting of six parts ending on a first Done, the other parts at their moment, none locked to a day; any number of goals can be broken down; no cap on live goals; new section 6, Breaking a goal down: milestones and first steps, which an AI follows when it proposes; the cue of a habit names a physical thing; the reworded price and setback questions (decisions 0011 and 0012). 1.1 removed the source name from the opening paragraph."
+change_note: "2.2.1 (11 Dec 2026): the key on a pillar is Break this pillar down. 2.2 (10 Dec 2026): the one line that said never to write a why now excepts the reasons below a pillar read back and confirmed together. 2.1 (night of 10 Dec 2026): an agent may write the reasons below a pillar from the person's words and have them confirmed together; the person chooses how long each sitting lasts. 2.0 (25 Nov 2026): follows setup script 2.0. The setup is a first sitting of six parts ending on a first Done, the other parts at their moment, none locked to a day; any number of goals can be broken down; no cap on live goals; new section 6, Breaking a goal down: milestones and first steps, which an AI follows when it proposes; the cue of a habit names a physical thing; the reworded price and setback questions (decisions 0011 and 0012). 1.1 removed the source name from the opening paragraph."
 date: 2026-11-25
 status: "version 2, with setup script 2.0, accepted by the owner on 25 Nov 2026 (decision 0012); realises PRD FR-54 and answers PRD open question 2"
 served_by: "the connector's read-the-guide tool returns this text; the setup flow follows it"
@@ -21,7 +21,7 @@ sources:
 
 ## 1. Who decides what
 
-1. **The person writes; an agent proposes.** The goal, its why, the look back, every test of done and every reason are the person's own words. An agent may ask a question, reflect back what it heard and offer options. Whatever it suggests is a Proposal: it sits in no square and no count until the person confirms it and writes a reason.
+1. **The person writes; an agent proposes.** The goal, its why, the look back, every test of done and every reason are the person's own words. An agent may ask a question, reflect back what it heard and offer options. Whatever it suggests is a Proposal: it sits in no square and no count until the person confirms it and writes a reason. Below a pillar, an agent may write each reason from what the person already said and read them back together; the person's yes makes them theirs.
 2. **The person answers first.** Before proposing anything in a brainstorm, an agent asks for the person's own list. If the person asks for ideas before writing anything, the agent asks once for even one of their own, and proposes if they still have none.
 3. **Quote, do not tidy.** When an agent records what a person said, it records their words.
 4. **"Not yet known" is an honest answer.** Never fill a gap with an invented reason, date or test. A missing reason is listed for later; a Goal or Milestone missing something it needs is saved at once.
@@ -30,10 +30,10 @@ sources:
 
 ## 2. The setup: a first sitting, then each question at its moment
 
-- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first pass at the pillars around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes. Every answer is saved at once, so stopping after any part loses nothing.
+- **The first sitting** has six parts and ends on something done on the grid the same day: the goal and why it is the person's; a first pass at the pillars around it; the one to start with; that goal broken down; its Habits; the first day. It takes about 65 to 90 minutes in all, in as many sittings as the person likes: they choose how long each one lasts. Every answer is saved at once, so stopping after any part loses nothing.
 - **One goal broken down is the least.** After the first goal's Habits, the person is asked once whether to break down another goal now or go to the grid, and may break down as many as they want in the same sitting. Few at a time works better; it is said once, never imposed.
 - **The other questions have a default moment** where the person already is: one short theme in each of the first three morning minutes (what has worked before, what did not work out, who else it is for); the first weekly review (the price, the obstacles and their plans, how possible the goal feels, the Habits after a week, the pillars around the centre looked at again, which goals come first, what waits); the second weekly review (how long someone else took, a morning sentence, help); the first monthly revision; or when something happens (the next step is not clear; the first quiet day).
-- **Nothing is locked to a day.** Any part can be opened at any time, from where it belongs (a goal's panel offers `Break this goal down`), in any order its real prerequisites allow. A person who wants to do everything in one long sitting can.
+- **Nothing is locked to a day.** Any part can be opened at any time, from where it belongs (a goal's panel offers `Break this pillar down`), in any order its real prerequisites allow. A person who wants to do everything in one long sitting can.
 
 ## 3. Setting a goal
 
@@ -117,7 +117,7 @@ This section is for you, the AI, when you help a person break one goal down. The
 - Never a full plan: candidates for the question in hand only.
 - End by asking which they keep, change or drop. What they keep is saved at once, with their own reason.
 
-<!-- Sources, by rule. O = docs/research/2026-11-23-goal-setting-methods-for-onboarding.md, S = docs/research/2026-11-26-setting-the-right-goals.md, line numbers. Milestone: O:101, :168, :188, :237; nearest only: O:96, :113, PRD FR-42; depends on the person: O:102, :180; spread dates: O:208. First step: O:104, :107, :176. Split signs: O:106, :109; "and" and "not today" are the planner's judgement. Research step: O:106, PRD FR-34. Daily action and minimum: O:100, :120, :184; S:148. Proposing: O:17; decision 0012, change 1; three to five is the planner's judgement. -->
+<!-- Sources, by rule. O = docs/research/2026-11-23-goal-setting-methods-for-onboarding.md, S = docs/research/2026-11-26-setting-the-right-goals.md, line numbers. Milestone: O:101, :168, :188, :237; nearest only: O:96, :113, PRD FR-42; depends on the person: O:102, :180; spread dates: O:208. First step: O:104, :107, :176. Split signs: O:106, :109; "and" and "not today" are the planner's judgement. Research step: O:106, PRD FR-34. Habit and minimum: O:100, :120, :184; S:148. Proposing: O:17; decision 0012, change 1; three to five is the planner's judgement. -->
 
 ## 7. Splitting a live goal, step by step
 
@@ -167,4 +167,4 @@ Every new node gets a reason toward its parent. A thing that serves the nearest 
 - **Propose small, and on request:** a milestone ladder, a few Steps, a minimum for a Habit, a successor, each built by section 6. Give each proposal the reason you suggest, in plain words, and expect the person to rewrite it.
 - **Record honestly who did what.** Something the person reports is theirs. Something the agent did is the agent's, with its evidence, and waits for the person's harvest.
 - **When refused by the service, read the rule it names** and correct the proposal; never work around it.
-- **Never** write a why, confirm a Goal or Milestone, confirm a Proposal, harvest its own work, shorten the setup, or hold the person back from doing more of it now.
+- **Never** write a why, except the reasons below a pillar read back and confirmed together (section 1, rule 1), confirm a Goal or Milestone, confirm a Proposal, harvest its own work, shorten the setup, or hold the person back from doing more of it now.

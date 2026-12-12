@@ -104,7 +104,9 @@ def sign_in(page):
     expect(field).to_be_visible()
     field.fill(the_code(page.world))
     page.get_by_role("button", name="Sign in").tap()
-    expect(page.locator('[data-node="g-a"]').first).to_be_visible()
+    expect(
+        page.locator('[data-node="g-a"]:visible').first
+    ).to_be_visible()  # the board, or the pillar's 3x3 it starts in
 
 
 STILL = "Promise.all(document.getAnimations().map((a) => a.finished))"
@@ -113,9 +115,10 @@ STILL = "Promise.all(document.getAnimations().map((a) => a.finished))"
 def open_the_habit(page):
     """Press the related goal (it travels to its 3x3), let the travel end, then press the Habit's square in that 3x3: its panel opens with `Done`.
     While the block travels in, the overview's copy of the Habit is still painted but the block lies over it, so the overview copy is never the one to tap."""
-    goal = page.locator('[data-view="overview"] [role="gridcell"][data-node="g-a"]:visible').first
-    goal.wait_for(state="visible")
-    goal.tap()
+    if page.locator('[data-view="block"]').count() == 0:  # with one pillar the page already starts in its 3x3
+        goal = page.locator('[data-view="overview"] [role="gridcell"][data-node="g-a"]:visible').first
+        goal.wait_for(state="visible")
+        goal.tap()
     page.wait_for_selector('[data-view="block"]', state="attached")
     page.evaluate(STILL)
     habit = page.locator('[data-view="block"] [data-node="h-daily"]')

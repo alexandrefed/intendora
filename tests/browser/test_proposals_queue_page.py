@@ -321,6 +321,7 @@ def test_the_panel_of_a_square_a_proposal_touches_offers_a_row_to_that_proposal_
             open_panel_of(p.page, f'[data-view="overview"] [data-node="{PARENT}"]', phone=True)
             dialog = p.need('[role="dialog"]')
             row = dialog.locator('button[data-action="open_proposal"]')
+            p.hit('[role="dialog"] [data-more]')  # the proposal's row stands behind `More`
             p.need('[role="dialog"] button[data-action="open_proposal"]')
             assert (
                 row.count() == 2
@@ -339,5 +340,36 @@ def test_the_panel_of_a_square_a_proposal_touches_offers_a_row_to_that_proposal_
             assert other.locator('button[data-action="open_proposal"]').count() == 0, (
                 "a square no proposal touches got a row to one"
             )
+        finally:
+            p.close()
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_confirming_says_what_happened_and_the_confirmed_one_leaves(browser, viewport):
+    with service(seed=batch) as svc:
+        p = Page(browser, svc.url, viewport)
+        try:
+            open_queue(p)
+            field(p).fill(OWN)
+            p.hit_and_wait_for(key(p, "Confirm"), "decide_proposal")
+            assert p.poll(lambda: "Added to your grid." in p.page.locator("#notice").inner_text()), p.page.locator(
+                "#notice"
+            ).inner_text()
+            assert TITLE_A not in shown_title(p) and TITLE_B in shown_title(p)
+        finally:
+            p.close()
+
+
+def test_a_suggestion_with_no_reason_shows_no_empty_reason_line_and_no_key_that_fills_nothing(browser):
+    def bare(store):
+        propose(store, who(store), {"position": 4, "type": "Step", "title": TITLE_A})
+
+    with service(seed=bare) as svc:
+        p = Page(browser, svc.url, PHONE)
+        try:
+            open_queue(p)
+            text = p.visible_text(ONE)
+            assert TITLE_A in text and "Suggested:" not in text, text
+            assert p.page.locator(f'{ONE} button[data-action="use-these-words"]').count() == 0
         finally:
             p.close()

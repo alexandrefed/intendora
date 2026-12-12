@@ -370,13 +370,11 @@ def test_read_setup_opens_with_what_is_left_and_the_words_to_ask(store):
         "handed to you in their language, translated faithfully with nothing added or left out, and save their words exactly as they typed them."
     )
     assert out["start"].startswith(language)
+    assert out["start"].removeprefix(language).lstrip().startswith("Not finished yet. Still to do: ")
     assert (
-        out["start"]
-        .removeprefix(language)
-        .lstrip()
-        .startswith(("Not finished yet. Still to do: ", "Ask this next, in these words: "))
-    )
-    assert out["next"]["say"] in out["start"]
+        mod("ops.setup_needs").FREE_LINE in out["start"]
+    )  # an AI is handed the stance and the picture, not a script to recite
+    assert out["next"]["say"] not in out["start"]
 
 
 def test_two_centre_moves_in_a_row_keep_every_earlier_reason(store):

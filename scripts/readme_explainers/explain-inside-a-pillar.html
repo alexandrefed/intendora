@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Inside a pillar</title>
+<link rel="stylesheet" href="/app/css/tokens.css"><link rel="stylesheet" href="/app/css/app.css"><link rel="stylesheet" href="/ex/explainers.css">
+</head><body><div id="stage"></div>
+<script type="module">
+import { height, theme, prog, lerp, spring, ease, settle, panel, square, setPillarColours, word, fade, stage, MAIN, PILLARS, action, done } from "/ex/common.js";
+
+// The pillar's own block fills with a Step, a Quest, a Milestone and a Habit, 0.9 s apart, each named as it comes. Then the squares become a small graph:
+// the Steps lead to the Milestone, the Milestone to the Pillar, the Pillar to the main goal, each arrow with its reason. Step 1 goes green, Step 2 is next.
+const T = { first: 1.0, every: 0.9, toGraph: 4.7, arrows: 5.7, end: 8.6 };
+window.DURATION = T.end;
+
+const CENTRE = [360, 336], PITCH = 200, SIZE = 184, G = 120, K = G / SIZE, LABEL_Y = 664;
+const at = (r, c) => [CENTRE[0] + c * PITCH, CENTRE[1] + r * PITCH];
+const RING = [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]];
+
+setPillarColours(PILLARS.map((p) => p.node_id));
+const PILLAR = PILLARS[4]; // Smooth payments
+const MS = action("checkout-live", "milestone", "Checkout works live");
+const S1 = action("paste-link", "step", "Paste checkout link", { priority: "iu", level: 0 });
+const S2 = action("test-charge", "step", "Run one test charge", { priority: "i" });
+const QU = action("list-errors", "quest", "List every payment error", { priority: "u" });
+const HA = action("check-failed", "habit", "Check failed payments", { priority: "i", target: 1 });
+
+const board = panel(40, 16, 640, 640);
+const empties = RING.map(([r, c]) => ({ at: at(r, c), sq: square(null, { size: SIZE }) }));
+const pillar = square(PILLAR, { size: SIZE });
+const items = [[S1, 0, "Step"], [QU, 1, "Quest"], [MS, 2, "Milestone"], [HA, 3, "Habit"]].map(([n, ring, label]) => ({ n, ring, label, sq: square(n, { size: SIZE }) }));
+const step2 = square(S2, { size: SIZE });
+const step1Done = square(done(S1), { size: SIZE });
+const main = square(MAIN, { isCentre: true, size: SIZE });
+const words = items.map((i) => {
+  const el = document.createElement("div");
+  el.className = "pill";
+  el.textContent = i.label;
+  const [x, y] = at(...RING[i.ring]);
+  el.style.left = `${x}px`; el.style.top = `${y + SIZE / 2 - 46}px`; el.style.opacity = "0";
+  stage.append(el);
+  return el;
+});
+
+// the graph: the chain stands on the left, the reasons beside its arrows
+const POS = { main: [230, 78], pillar: [230, 238], ms: [230, 398], s1: [160, 590], s2: [300, 590] };
+const REASON = {
+  gp: ["No user number one on my laptop", 340, 126],
+  pm: ["A demo until money really goes through", 340, 286],
+  s1: ["Step 1", "Nobody can pay through a placeholder button", 380, 488],
+  s2: ["Step 2", "Localhost is no proof a payment clears", 380, 574],
+};
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.createElementNS(NS, "svg");
+svg.setAttribute("class", "arrow");
+svg.setAttribute("width", "720"); svg.setAttribute("height", "720"); svg.setAttribute("viewBox", "0 0 720 720");
+stage.append(svg);
+function arrow(from, to) {
+  // from the top edge of one square to the bottom edge of the next, with a small head
+  const [x1, y1] = [from[0], from[1] - G / 2 - 6];
+  const [x2, y2] = [to[0], to[1] + G / 2 + 8];
+  const line = document.createElementNS(NS, "path");
+  line.setAttribute("d", `M ${x1} ${y1} L ${x2} ${y2}`);
+  line.setAttribute("pathLength", "1");
+  line.style.strokeDasharray = "1";
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const head = document.createElementNS(NS, "path");
+  const hx = (d) => [x2 - 13 * Math.cos(a + d), y2 - 13 * Math.sin(a + d)];
+  head.setAttribute("d", `M ${hx(0.5)[0]} ${hx(0.5)[1]} L ${x2} ${y2} L ${hx(-0.5)[0]} ${hx(-0.5)[1]}`);
+  svg.append(line, head);
+  return { line, head };
+}
+const A = { gp: arrow(POS.pillar, POS.main), pm: arrow(POS.ms, POS.pillar), s1: arrow(POS.s1, POS.ms), s2: arrow(POS.s2, POS.ms) };
+const mkReason = (parts, x, y) => {
+  const el = document.createElement("div");
+  el.className = "reason";
+  el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.width = "322px"; el.style.opacity = "0";
+  el.innerHTML = parts.length === 3 ? `<b>${parts[0]}</b>  “${parts[1]}”` : `“${parts[0]}”`;
+  stage.append(el);
+  return el;
+};
+const R = {
+  gp: mkReason([REASON.gp[0]], REASON.gp[1], REASON.gp[2]),
+  pm: mkReason([REASON.pm[0]], REASON.pm[1], REASON.pm[2]),
+  s1: mkReason([REASON.s1[0], REASON.s1[1], 1], REASON.s1[2], REASON.s1[3]),
+  s2: mkReason([REASON.s2[0], REASON.s2[1], 1], REASON.s2[2], REASON.s2[3]),
+};
+const mkTag = (text) => { const el = document.createElement("div"); el.className = "tag"; el.textContent = text; el.style.opacity = "0"; stage.append(el); return el; };
+const tagDone = mkTag("Done"), tagNext = mkTag("Next");
+const kinds = [["Main goal", POS.main], ["Pillar", POS.pillar], ["Milestone", POS.ms]].map(([text, [x, y]]) => { const el = mkTag(text); el.style.left = `${x + G / 2 + 22}px`; el.style.top = `${y - 17}px`; return el; });
+
+const draw = (a, p) => { a.line.style.strokeDashoffset = String(1 - settle(prog(p, 0, 0.85))); a.line.style.opacity = p > 0 ? "1" : "0"; a.head.style.opacity = String(settle(prog(p, 0.7, 1))); };
+const show = (el, p, dy = 8) => { el.style.opacity = String(settle(p)); el.style.transform = `translateY(${(1 - settle(p)) * dy}px)`; };
+
+window.render = (t) => {
+  // the block, then the graph: the block (frame, empties, the Quest and the Habit, the words) fades out fully, THEN the chain's squares fade in where they stand; nothing travels over another
+  const outP = settle(prog(t, T.toGraph, T.toGraph + 0.2));
+  const inP = settle(prog(t, T.toGraph + 0.3, T.toGraph + 0.6));
+  const inGraph = t >= T.toGraph + 0.25;
+  const frame = 1 - outP;
+  board.style.opacity = String(frame);
+  empties.forEach((e, k) => e.sq.place(e.at[0], e.at[1], 1, frame * (k < items.length ? 1 - settle(prog(t, T.first + k * T.every - 0.2, T.first + k * T.every - 0.02)) : 1))); // a place's empty outline is gone before its square arrives
+  // the pillar: the block's centre, then a step of the chain
+  pillar.place(inGraph ? POS.pillar[0] : CENTRE[0], inGraph ? POS.pillar[1] : CENTRE[1], inGraph ? K : 1, inGraph ? inP : frame);
+  pillar.rise(theme.goalHeight);
+  // the four squares come in one by one
+  items.forEach((it, i) => {
+    const t0 = T.first + i * T.every;
+    const a = prog(t, t0, t0 + 0.7);
+    const [x, y] = at(...RING[it.ring]);
+    const home = { 0: POS.s1, 2: POS.ms }[i];
+    const px = home && inGraph ? home[0] : x, py = home && inGraph ? home[1] : y;
+    const sc = lerp(0.7, 1, spring(a, 0.8)) * (home && inGraph ? K : 1);
+    const arrived = settle(prog(t, t0, t0 + 0.4));
+    it.sq.place(px, py, sc, home && inGraph ? inP * (i === 0 && t >= 7.4 ? 0 : 1) : arrived * (1 - outP));
+    it.sq.rise(it.n.type === "milestone" ? theme.milestone : height(0));
+    // the word of the kind, while it is the newest
+    fade(words[i], settle(prog(t, t0 + 0.2, t0 + 0.6)) * (1 - outP));
+  });
+  // Step 2 joins the Steps as the graph forms
+  const s2 = prog(t, T.toGraph + 0.5, T.toGraph + 1.3);
+  step2.place(POS.s2[0], POS.s2[1], lerp(0.5, K, spring(s2, 0.8)), settle(prog(t, T.toGraph + 0.5, T.toGraph + 1.0)));
+  step2.rise(height(0));
+  // the main goal arrives at the top of the chain
+  const m = prog(t, T.toGraph + 0.4, T.toGraph + 1.3);
+  main.place(POS.main[0], POS.main[1], lerp(0.5, K, spring(m, 0.8)), settle(prog(t, T.toGraph + 0.4, T.toGraph + 0.9)));
+  main.rise(theme.goalHeight * spring(m));
+  kinds.forEach((el, i) => fade(el, settle(prog(t, T.toGraph + 0.9 + i * 0.1, T.toGraph + 1.5 + i * 0.1))));
+  // arrows and their reasons
+  const A1 = T.arrows, A2 = T.arrows + 0.6, A3 = T.arrows + 1.1;
+  draw(A.s1, prog(t, A1, A1 + 0.6)); draw(A.s2, prog(t, A1 + 0.1, A1 + 0.7));
+  draw(A.pm, prog(t, A2, A2 + 0.6)); draw(A.gp, prog(t, A3, A3 + 0.6));
+  show(R.s1, prog(t, A1 + 0.3, A1 + 0.9)); show(R.s2, prog(t, A1 + 0.5, A1 + 1.1));
+  show(R.pm, prog(t, A2 + 0.3, A2 + 0.9)); show(R.gp, prog(t, A3 + 0.3, A3 + 0.9));
+  // Step 1 is done: it rises, turns green and says so; Step 2 is next
+  const d = prog(t, 7.4, 8.2);
+  step1Done.place(POS.s1[0], POS.s1[1], K, d > 0 ? 1 : 0); // the done square replaces the open one, which is hidden at once: never both
+  step1Done.rise(height(spring(d)));
+  const place = (el, [x, y], dy, p) => { el.style.left = `${x}px`; el.style.top = `${y + dy}px`; el.style.transform = "translateX(-50%)"; el.style.opacity = String(settle(p)); };
+  place(tagDone, POS.s1, 66, prog(t, 7.9, 8.4));
+  place(tagNext, POS.s2, 66, prog(t, 8.0, 8.5));
+};
+window.render(0);
+</script></body></html>

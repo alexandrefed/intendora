@@ -43,8 +43,8 @@ export function createNotice(host) {
   };
 
   return {
-    // The change was recorded: show it, with an Undo that lasts 10 seconds.
-    recorded(onUndo, words = "") {
+    // The change was recorded: show it, with an Undo that lasts 10 seconds. `lead` is the first sentence ("Moved off today." for Another day).
+    recorded(onUndo, words = "", lead = "Recorded.") {
       clearProblem();
       clearNotice();
       const undo = document.createElement("button");
@@ -57,7 +57,7 @@ export function createNotice(host) {
       };
       undo.addEventListener("click", run);
       pendingUndo = run;
-      notice.append(document.createTextNode(words ? `Recorded. ${words} ` : "Recorded. "), undo);
+      notice.append(document.createTextNode(words ? `${lead} ${words} ` : `${lead} `), undo);
       noticeTimer = setTimeout(clearNotice, SECONDS * 1000);
     },
     problem(message) {

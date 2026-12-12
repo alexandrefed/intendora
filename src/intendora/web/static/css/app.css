@@ -1,6 +1,8 @@
 /* The shell of the new page: the board in Quiet relief. Colours come from tokens.css; none is typed twice. */
 
 :root {
+  --left-w: 280px;
+  --right-w: 340px;
   color-scheme: light dark;
   --flat-face: rgba(255, 255, 255, 0.42);
   --lit-top: rgba(255, 255, 255, 0.3);
@@ -12,6 +14,7 @@
   :root {
     --flat-face: rgba(255, 255, 255, 0.06);
     --ground: rgba(0, 0, 0, 0.4);
+    --lit-top: rgba(255, 255, 255, 0.12); /* a lighter lit edge: white text on a dark face keeps 4.5:1 under it */
   }
 }
 
@@ -106,22 +109,36 @@ body {
 
 .sq > svg { width: 58%; height: 58%; pointer-events: none; fill: currentColor; }
 
-/* GR28: a square's title shows at desktop width, where it fits; the phone keeps the icons. */
+/* GR28: a square's title shows at desktop width, where it fits; the phone keeps the icons.
+   A title is read before it is looked at, so it has the room first: the square is a column (count, icon, title), the title keeps the height of its own lines (three at most, and the browser's own "…"
+   at the end of the last one), and the icon takes what is left and shrinks, down to nothing. A word breaks only when it alone is wider than the square, and then it is hyphenated. */
 .sq .sq-name { display: none; }
 @media (min-width: 700px) {
-  .board .sq:not(.empty) { align-content: center; gap: 1px; padding: 2px 3px; }
+  .board .sq:not(.empty) { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 1px; padding: 6px 5px; min-height: 0; }
+  .board .sq[data-type="quest"]:not(.empty) { padding: 6px; } /* inside its second line */
+  .board .sq:not(.empty):has(> .mk-underline) { padding-bottom: 9px; } /* above the suggested-next line */
+  .board .sq:not(.empty):has(> .mk-underline) .mk-count, .board .sq:not(.empty):has(> .mk-underline) .mk-over { margin-bottom: 1px; }
+  .board .sq.goal:not(.empty) { padding: 7px 5px; } /* inside the goal's inner line */
+  .board .sq.main:not(.empty) { padding: 8px 6px; }
   /* GR40 B1: a square box, so its height no longer resolves against a content-sized grid row (it drew 5.8 px). */
-  .board .sq:not(.empty) > svg { width: 38%; height: auto; aspect-ratio: 1; flex: none; }
+  .board .sq:not(.empty) > svg { width: 38%; height: auto; aspect-ratio: 1; flex: 0 1 auto; min-height: 0; order: 1; }
+  .board .sq:not(.empty) > .sq-name { order: 2; }
   .board .sq .sq-name {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 100%;
-    font-size: clamp(10px, 1.55cqi, 12px); line-height: 1.1; font-weight: 650; text-align: center; overflow-wrap: anywhere; pointer-events: none;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; max-width: 100%; flex: 0 0 auto;
+    font-size: clamp(11px, 1.55cqi, 12px); line-height: 1.1; font-weight: 650; letter-spacing: -0.01em; text-align: center; pointer-events: none;
+    overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 8 3 3; text-wrap: balance;
   }
-  .board .sq.goal .sq-name { max-width: calc(100% - 14px); }
+    /* The count is a line of its own above the title, never a corner mark that meets it. */
+  .board .sq .mk-count, .board .sq .mk-over, .board .sq .mk-check, .board .sq .mk-hourglass { position: static; order: 0; flex: none; font-size: 11px; line-height: 1; margin-bottom: 1px; }
+  .board .sq .mk-check, .board .sq .mk-hourglass { width: 11px; height: 11px; }
+  /* A Milestone's title starts under its folded corner. */
+  .board .sq.milestone .mk-count, .board .sq.milestone .mk-over, .board .sq.milestone .mk-check, .board .sq.milestone .mk-hourglass { margin-bottom: 3px; }
+  .board .sq.milestone:not(:has(.mk-count, .mk-over, .mk-check, .mk-hourglass)) > .sq-name { margin-top: 13px; }
   .board-row { --gutter-extra: max(0px, calc(var(--spacing-block-gap-desktop) - 2 * var(--spacing-grid-gap))); }
   .board-row:nth-child(4), .board-row:nth-child(7) { margin-top: calc(var(--spacing-block-gap-desktop) - var(--spacing-grid-gap)); }
 }
 @container (min-width: 760px) {
-  .board .sq .sq-name { -webkit-line-clamp: 3; line-clamp: 3; }
+  .board .sq .sq-name { hyphenate-limit-chars: 10 3 3; }
 }
 .sq .goal-btn { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; appearance: none; -webkit-appearance: none; cursor: inherit; outline: none; -webkit-tap-highlight-color: transparent; }
 
@@ -161,8 +178,9 @@ body {
 .sq.flat > svg { opacity: 0.45; width: 46%; height: 46%; }
 .sq.main.flat > svg { width: 52%; height: 52%; }
 
-/* Resting: flush, a dashed contour and the moon. Parked: flush, its own icon at low contrast, no contour of its own. */
-.sq.resting { border: var(--components-square-resting-border-width) dashed var(--square-resting-line); background-color: var(--flat-face); }
+/* Resting: flush, its kind's contour in the resting line colour and the moon. Parked: flush, its own icon at low contrast and its kind's contour at half strength. */
+.sq.resting { background-color: var(--flat-face); }
+.sq.flat:not(.goal), .sq.flat:not(.goal):active { box-shadow: none; } /* the kind's contour is the line; no second inset line */
 
 .sq.empty {
   border: var(--components-square-empty-border-width) dotted var(--square-empty-line-soft, var(--square-empty-line));
@@ -174,39 +192,113 @@ body {
 }
 .sq.empty > svg { width: 22%; height: auto; aspect-ratio: 1; opacity: 0.45; }
 
-/* A Milestone: its own neutral face (square.js) and an inset frame. */
-.sq.milestone::after {
+/* One contour per kind, drawn on the square's ::after (square.js sets --edge, the face a good deal darker). A Goal keeps its inner line, an empty place its dotted outline.
+   Step: solid. Habit: dashed (the only dashed contour). Quest: a double line. Milestone: solid, and a folded corner (the fold mark). */
+.sq { --contour-w: 1.5px; --fold-ground: var(--surface-page); }
+.sq[data-type="habit"]::after, .sq[data-type="step"]::after, .sq[data-type="quest"]::after, .sq[data-type="milestone"]::after,
+.tk.sq[data-contour="habit"]::after, .tk.sq[data-contour="step"]::after, .tk.sq[data-contour="quest"]::after, .tk.sq[data-contour="milestone"]::after { /* a key's square carries `data-contour` in place of `data-type`, which only the page's squares wear */
   content: "";
   position: absolute;
-  inset: 4px;
-  border-radius: calc(var(--rounded-square) - 3px);
-  border: var(--components-square-milestone-border-width) solid currentColor;
-  opacity: 0.55;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  border: var(--contour-w) solid var(--edge, currentColor);
   pointer-events: none;
+}
+.sq[data-type="habit"]::after, .tk.sq[data-contour="habit"]::after { border-style: dashed; }
+.sq[data-type="quest"]::after, .tk.sq[data-contour="quest"]::after { border-width: var(--components-square-base-border-width); outline: 1px solid var(--edge, currentColor); outline-offset: -4px; }
+.sq.resting:not(.goal)::after, .sq.parked:not(.goal)::after { border-color: var(--square-resting-line); outline-color: var(--square-resting-line); }
+.sq.parked:not(.goal)::after { opacity: 0.5; }
+.tile.sq, .tk.sq { --contour-w: 2px; }
+.tile.sq[data-type="quest"]::after, .tk.sq[data-contour="quest"]::after { border-width: var(--components-square-mark-diamond-border-width); outline-width: 1.5px; outline-offset: -5px; }
+.sq.milestone { border-top-right-radius: 0; }
+.mk-fold {
+  right: 0; top: 0; width: 28%; height: 28%; z-index: 3;
+  background: linear-gradient(225deg, var(--fold-ground) 0 calc(50% - 0.75px), var(--edge, currentColor) calc(50% - 0.75px) calc(50% + 0.75px), var(--fold-flap, currentColor) calc(50% + 0.75px));
+}
+/* A tile of an opened 3x3 holds no marks (views.js rebuilds its inside), so its Milestone draws the same fold on ::before, at most 22 px so a title still fits beside it. */
+.tile.sq.milestone .name { padding-right: 0; overflow-wrap: normal; } /* the first line only clears the folded corner: a floated gap, one line tall; a word that does not fit beside it moves below it whole */
+.tile.sq.milestone .name::before { content: ""; float: right; width: 20px; height: 1.15em; }
+.tile.sq.milestone::before {
+  content: "";
+  position: absolute; right: 0; top: 0; width: min(28%, 22px); aspect-ratio: 1; z-index: 3; pointer-events: none;
+  background: linear-gradient(225deg, var(--fold-ground) 0 calc(50% - 0.75px), var(--edge, currentColor) calc(50% - 0.75px) calc(50% + 0.75px), var(--fold-flap, currentColor) calc(50% + 0.75px));
 }
 
 /* The marks: small, in a corner, never colour alone (a shape or a word each). */
 .mk { position: absolute; z-index: 2; pointer-events: none; line-height: 1; color: inherit; }
 .mk svg { display: block; width: 100%; height: 100%; fill: currentColor; }
-.mk-notch {
-  left: 0; top: 0; width: 9px; height: 9px;
-  background: currentColor;
-  opacity: 0.7;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-  border-top-left-radius: inherit;
-}
-.mk-ticks { right: 4px; top: 3px; width: 9px; height: 7px; display: flex; justify-content: space-between; }
-.mk-ticks i { display: block; width: 1.5px; height: 100%; background: currentColor; transform: skewX(-18deg); border-radius: 1px; }
-.mk-count, .mk-over { right: 3px; bottom: 2px; font-size: 7.5px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.mk-check { right: 3px; bottom: 2px; width: 11px; height: 11px; }
-.mk-hourglass { right: 3px; bottom: 2px; width: 12px; height: 12px; }
+.mk-count, .mk-over { right: 7px; bottom: 6px; font-size: 7.5px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mk-check { right: 7px; bottom: 6px; width: 11px; height: 11px; }
+.mk-hourglass { right: 7px; bottom: 6px; width: 12px; height: 12px; }
 .mk-diamond {
-  left: 4px; bottom: 4px; width: 7px; height: 7px;
+  left: 6px; bottom: 6px; width: 7px; height: 7px;
   border: var(--components-square-mark-diamond-border-width) solid currentColor;
   transform: rotate(45deg);
   border-radius: 1px;
 }
-.mk-underline { left: 22%; right: 22%; bottom: 3px; height: 2.5px; border-radius: 2px; background: currentColor; }
+.sq:has(> .mk-underline) .mk-count, .sq:has(> .mk-underline) .mk-over { bottom: 10px; } /* above the underline, never over it */
+.mk-underline { left: 22%; right: 22%; bottom: 6px; height: 2.5px; border-radius: 2px; background: currentColor; }
+
+/* Plain drawings: part way to its count, a square fills from the bottom in its face darkened (square.js sets --p and --fill). */
+.pf {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(var(--p) * 100%);
+  background: var(--fill);
+  border-bottom-left-radius: inherit; border-bottom-right-radius: inherit;
+  pointer-events: none; z-index: 0;
+  transition: height var(--motion-square-rise) ease;
+}
+.board .sq .pf { transform: var(--lift); }
+.pf ~ .sq-name { position: relative; z-index: 1; } /* the title stays above the fill */
+@media (prefers-reduced-motion: reduce) { .pf { transition: none; } }
+
+/* The other progress drawings (Dots, Ring, Bars): in the icon's place, in the square's own text colour, never behind the title. */
+.sq > .pd { display: grid; place-items: center; width: 50%; aspect-ratio: 1; pointer-events: none; color: inherit; }
+.sq > .pd > svg { width: 100%; height: 100%; fill: none; overflow: visible; }
+.board .sq .pd { transform: var(--lift); transition: transform var(--motion-square-rise) ease; }
+.board .sq .pd svg { transform: none; }
+@media (min-width: 700px) { .board .sq:not(.empty):has(> .sq-name) > .pd { width: 40%; flex: none; } }
+@media (prefers-reduced-motion: reduce) { .board .sq .pd { transition: none; } }
+
+/* The Illustrated glyphs carry the kind and the progress, so they fill about two thirds of the face; beside a title they take the upper half. */
+.sq > svg.kg { width: 66%; height: 66%; }
+.board .sq:not(.empty) > svg.kg { width: 66%; height: auto; aspect-ratio: 1; }
+@media (min-width: 700px) { .board .sq:not(.empty):has(> .sq-name) > svg.kg { width: 46%; } }
+/* The glyph is whole at done, so the check is not drawn over it; Illustrated, Dots and Bars say the count themselves, so the corner count is not shown. */
+html[data-drawings="illustrated"] .sq .mk-check { display: none; }
+html:is([data-drawings="illustrated"], [data-drawings="dots"], [data-drawings="bars"]) :is(.board:not([data-tight]) .sq, .tk.sq, .tile.sq) .mk-count { display: none; }
+/* A board square between the icon line and the drawing line has its title and count and no room for a drawing: the drawing is left out, the count carries the progress. */
+.board[data-tight]:not([data-small]) .sq:has(> .sq-name) > :is(.pd, svg.kg) { display: none; }
+
+/* A square drawn under 40 px (the panel's head, the chain in "Why it matters") shows its face and contour only: no progress drawing. */
+.mini.sq > .pf, .mini.sq > .pd, .mini.sq > svg.kg, .wc-sq.sq > .pf, .wc-sq.sq > .pd, .wc-sq.sq > svg.kg { display: none; }
+
+/* A 3x3 tile: the progress drawing lives in the tile's free area, between its words and its bottom row (views.js, fitText, sizes and places it, or leaves it out when the area is under 40 px): never under a key, never across a line of text. It is drawn in the tint opposite to the words so it cannot lower their contrast. */
+.tile.sq > .pd, .tile.sq > svg.kg { position: absolute; display: none; left: 50%; top: 0; width: 40px; height: 40px; transform: translateX(-50%); opacity: 0.55; z-index: 0; pointer-events: none; }
+.tile.sq > .pd > svg { width: 100%; height: 100%; }
+.tile.sq > :is(.pd, svg.kg) ~ :not(.pd):not(.kg) { position: relative; z-index: 1; } /* the words and keys stand above the drawing (a tile without one is left as it was) */
+/* A tile of about 90 px: the title (two lines), then the count beside a Done key that leaves it room. No date, no next step, no drawing. */
+@container tile (max-width: 80px) {
+  .tile.sq:not(.empty) .by, .tile.sq:not(.empty) .inside { display: none; }
+  .tile.sq:not(.empty) .name { -webkit-line-clamp: 2; line-clamp: 2; }
+  .tile.sq:not(.empty) .top { gap: 4px; }
+  .tile.sq:not(.empty) .count { font-size: 14px; }
+  .tile.sq:not(.empty) .done { min-width: 36px; padding: 0 3px; font-size: 13px; }
+}
+
+/* A small live sample of a drawing style beside its name in Settings: flat, 28 px, fully inside its key. The keys sit in a grid of equal widths. */
+.srest-sheet { container-type: inline-size; }
+.stiles.srest-tiles:has(.has-sample) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stile.has-sample { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px; text-align: left; }
+.drawing-sample { display: grid; flex: none; width: 28px; height: 28px; margin: 0; }
+.drawing-sample > .sq > .pd { width: 72%; }
+.drawing-sample > .sq > svg.kg { width: 80%; height: 80%; }
+.drawing-sample > .sq { width: 28px; height: 28px; transform: none !important; box-shadow: none !important; border-radius: 6px; }
+@container (min-width: 520px) {
+  .stiles.srest-tiles:has(.has-sample) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .stile.has-sample { flex-direction: column; justify-content: center; gap: 8px; padding: 10px 6px; }
+}
 
 /* The loading skeleton: the 9 x 9 positions before the day arrives, no information, no colour. */
 .loading { margin: 0 0 var(--spacing-2, 8px) var(--board-pad); color: var(--text-secondary); font-size: var(--typography-small-font-size); }
@@ -245,63 +337,245 @@ body {
   :root:not([data-theme="light"]) {
     --sheet-edge: rgba(255, 255, 255, 0.14);
     --sheet-glow: rgba(0, 0, 0, 0.6);
+    --tray-sheen: 0.08;
   }
 }
 
 :root[data-theme="dark"] {
   --sheet-edge: rgba(255, 255, 255, 0.14);
   --sheet-glow: rgba(0, 0, 0, 0.6);
+  --tray-sheen: 0.08;
 }
 
 html.sheet-open { overflow: hidden; }
 
 .side { display: contents; }
 
+/* ---------- the card: what a square opens as ----------
+   A card in the middle of the screen with the board dimmed behind it; the squares around the one shown (before, next, toward, inside) are smaller
+   cards on the same layer. It grows out of the square pressed and shrinks back into it. One material: the slab the panel was cut from. */
+:root { --scrim: rgba(18, 24, 28, 0.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --scrim: rgba(0, 0, 0, 0.62); } }
+:root[data-theme="dark"] { --scrim: rgba(0, 0, 0, 0.62); }
+.cardlayer { position: fixed; inset: 0; z-index: 60; }
+.cardlayer[inert] { pointer-events: none; }
+.cardlayer .scrim { position: absolute; inset: 0; background: var(--scrim); }
+html.sheet-open .notices, html.sheet-open .notices:has(.notice:not(:empty)) { z-index: 70; } /* the notice and its Undo stay above the dimmed board */
+.walk {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 88px 12px 10px; /* room at the top for the notice, which stays above the dimmed board */
+  gap: 10px 14px;
+  align-items: center;
+  align-content: center; /* the stack never slides: a card taller than its room scrolls inside itself, its band and the cards around it stay put */
+  justify-items: center;
+  justify-content: center;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(0, 170px) minmax(0, 360px) minmax(0, 170px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: ". toward ." "before card next" "inside inside inside";
+}
+.below, .inside { display: contents; }
 .sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  height: min(560px, 80dvh);
+  position: relative;
+  grid-area: card;
+  width: 100%;
+  max-width: 360px;
   display: flex;
   flex-direction: column;
+  max-height: 100%;
+  min-height: 0;
   color: var(--text-primary);
   background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
-  border-radius: 18px 18px 0 0; /* --rounded-slab-top */
-  box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -7px 0 var(--sheet-side), 0 -22px 34px -18px var(--sheet-glow);
-  overscroll-behavior-y: contain;
+  border-radius: 18px; /* --rounded-slab-top */
+  box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 5px 0 var(--sheet-side), 0 28px 44px -14px var(--sheet-glow);
   will-change: transform;
   outline: none;
 }
-
-.sheet .grab {
-  flex: none;
-  height: 44px; /* a finger's floor; the bar drawn in it stays thin and the panel keeps its height: the extra 16 px is taken back by the margins */
-  min-width: 44px;
-  margin: -8px 0;
-  position: relative;
-  z-index: 1; /* above what its margins overlap, so a press at its edge reaches it */
+.cardlayer.sub .nbr { visibility: hidden; }
+.sheet .x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  color: var(--text-primary); /* a key of the slab, readable on any face, light or dark */
+  background: var(--key-low);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
+  transition: transform var(--motion-goal-press) ease-out;
 }
-.sheet .grab::before { content: ""; width: 38px; height: 5px; border-radius: 3px; background: currentColor; opacity: 0.28; }
-.sheet .grab:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; border-radius: 10px; }
+.sheet .x svg { width: 20px; height: 20px; fill: currentColor; }
+.sheet .x.down { transform: scale(0.94); }
+.sheet:has(.band.milestone) .x { top: 14px; right: 36px; } /* clear of the folded corner */
+.cardlayer.sub .sheet .x { color: var(--text-primary); background: var(--key-low); }
+.sheet:has(.band.milestone) .back-key { margin-right: 0; }
+.sheet .band.sq.milestone { padding-right: 96px; } /* the title stops short of the Close key and the folded corner */
 
-.sheet .in {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 18px calc(22px + env(safe-area-inset-bottom));
-  /* A key brought into view by a scroll (a focus, a script) comes to rest with the panel's own bottom padding under it, never flush
-     with the screen's edge, where a fraction of a pixel of font rounding can leave its last row cut. */
-  scroll-padding-block: 8px calc(22px + env(safe-area-inset-bottom));
+/* The band: the square made big, with its own face and contour; the words beside its drawing. */
+.sheet .band.sq {
+  aspect-ratio: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 76px;
+  margin: 0;
+  padding: 14px 58px 14px 16px;
+  border-radius: 18px 18px 0 0;
+  text-align: left;
+  transform: none;
+  box-shadow: none;
+  transition: none;
+  cursor: default;
+}
+.sheet .band.sq.milestone { border-top-right-radius: 0; }
+.sheet .band.sq.milestone::before {
+  content: "";
+  position: absolute; right: 0; top: 0; width: 30px; aspect-ratio: 1; z-index: 3; pointer-events: none;
+  background: linear-gradient(225deg, var(--sheet-a) 0 calc(50% - 0.75px), var(--edge, currentColor) calc(50% - 0.75px) calc(50% + 0.75px), var(--fold-flap, currentColor) calc(50% + 0.75px));
+}
+.sheet .band.sq.goal::after { inset: 5px; border-radius: 13px; }
+.sheet .band .ic { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, 0.18); }
+.sheet .band .ic svg { width: 28px; height: 28px; fill: currentColor; }
+.sheet .band > div, .sheet .band .bw { min-width: 0; }
+.sheet .who:not(.band) { padding: 16px 62px 4px 16px; }
+.sheet .panel:not(.card-body) { padding: 0 16px 8px; } /* a card with no band (an empty place, a form): its keys and fields keep the card's inner margin */
+.sheet .panel:not(.card-body) > .who:not(.band) { padding-left: 0; padding-right: 46px; } /* a card with no band (an empty place, a form) keeps its heading off the edge and clear of Close */
+.sheet .band h3 { margin: 0; font-family: var(--typography-heading-font-family); font-size: 20px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 680; overflow-wrap: anywhere; color: inherit; }
+.sheet .band p { margin: 2px 0 0; font-size: 13px; color: inherit; }
+.sheet .band .by { opacity: 1; color: inherit; }
+.sheet .band .status { margin-top: 2px; }
+.sheet .band.sq.flat { background-image: none; color: var(--text-primary); }
+.sheet .band.sq.flat.resting, .sheet .band.sq.flat.parked { background-color: var(--flat-face); }
+.sheet .band.sq[aria-selected] { outline: none; }
+
+.sheet .in { padding: 0 0 16px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; }
+.sheet .card-body > .band { position: sticky; top: 0; z-index: 2; } /* the band stays put while the words and keys scroll under it */
+.sheet .card-body { display: flex; flex-direction: column; gap: 10px; }
+.sheet .card-body > :not(.band) { margin-left: 16px; margin-right: 16px; }
+.sheet .card-body > .band { margin-bottom: 2px; }
+.sheet .card-words { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.sheet .card-words[hidden], .sheet .card-words .sec[hidden] { display: none; }
+.sheet .card-words .lab { display: block; margin: 0 0 2px; font-size: 12.5px; font-weight: 650; color: var(--text-secondary); }
+.sheet .card-words p { margin: 0; overflow-wrap: anywhere; }
+.sheet .card-words .words { font-size: 17px; line-height: 1.35; }
+.sheet .card-words .when { font-size: 15px; font-weight: 650; }
+.sheet .card-words .why { font-size: 15px; line-height: 1.35; }
+.sheet .first-reason { margin-top: 4px; font-size: 15px; line-height: 1.35; }
+
+/* The keys: the one key to press, a quiet More, and behind it the rest, each with a line on what it does. */
+.sheet .keys { display: contents; } /* its parts sit in the card's own column, so the key row can stay put at the foot while the words scroll */
+.sheet .pr { display: flex; flex-direction: column; gap: 7px; }
+/* The card's one key and its More key stay whole at the foot of the card while its words scroll above them: a card taller than its room never cuts them. */
+.sheet .keys > * { margin-left: 16px; margin-right: 16px; max-width: calc(100% - 32px); }
+.sheet .keys > .pr { position: sticky; bottom: 0; z-index: 1; padding: 14px 0 12px; margin-bottom: -12px; background: linear-gradient(to bottom, transparent, var(--sheet-b) 14px); }
+.sheet:not(.more-below) .keys > .pr::before { display: none; }
+.sheet .keys > .pr::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; background: linear-gradient(to bottom, transparent, var(--sheet-b)); pointer-events: none; } /* the words fade out above the pinned keys: no half-cut line shows against them */
+.sheet .card-next { margin: 0 16px 2px; font-size: 14px; line-height: 1.3; color: var(--text-secondary); overflow-wrap: anywhere; }
+.sheet .card-next[data-state="done"] { color: var(--text-primary); font-weight: 650; }
+.sheet .rows.more { display: none; margin-top: 0; }
+.sheet .rows.more[data-open] { display: flex; }
+.sheet .rows.more .row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 7px 14px; }
+.sheet .rows.more .row span { flex: none; font-weight: 600; font-size: 16px; }
+.sheet .rows.more .row[data-hint]:not([data-hint=""])::after { content: attr(data-hint); color: var(--text-secondary); font-size: 12.5px; line-height: 1.3; }
+.sheet .rows.more .row.quiet { box-shadow: 0.83px 1px 0 var(--sheet-side), 1px 1.2px 0 var(--sheet-side); }
+.sheet .rows.more .row.quiet-first { margin-top: 6px; }
+.sheet .row.quiet.more-key { justify-content: center; min-height: 44px; font-size: 15px; }
+.sheet .rows.more .stiles { margin: 0; }
+.sheet .inside-list { padding-top: 16px; }
+.sheet .inside-list > * { margin-left: 16px; margin-right: 16px; }
+.sheet .il-title { margin: 8px 16px 10px; font-size: 20px; }
+
+/* The smaller cards around it: a band and, under it, how it stands to the card in the middle. */
+.nbr {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 170px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border-radius: 14px;
+  color: var(--text-primary);
+  background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
+  box-shadow: 0 1px 0 var(--sheet-edge) inset, 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side), 0 14px 22px -10px var(--sheet-glow);
+  font-family: var(--typography-action-font-family);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--motion-goal-press) ease-out;
+}
+.nbr.down, .nbr:active { transform: scale(0.97); }
+.nbr .band.sq::after { display: none; } /* a neighbour's band is one shape: the Goal square's own inner outline is not drawn in it */
+/* The way up: one low key, cut as every list row is (see .sheet .row): the key's own radius and side, no outline inside. The square above stands on its left as a small relief square whose radius is the key's minus the 6 px it is inset. */
+.nbr.toward-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  min-height: 44px;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--rounded-key-low);
+  background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b)); /* the card's own slab: opaque, the dimmed page does not show through */
+  box-shadow: 1px 1px 0 var(--sheet-edge) inset, 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side), 0 14px 22px -10px var(--sheet-glow); /* the low key's side, and the card's soft ground shadow */
+  transform: translate(-1.6px, -2px);
+  font-size: 14px;
+  transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
+}
+.nbr.toward-row.down, .nbr.toward-row:active { transform: none; box-shadow: none; }
+@media (min-width: 700px) { .nbr[data-area="toward"].toward-row { align-self: end; margin-bottom: 24px; } } /* the computer's card stays where it stood: the way up took a 69 px card's place */
+.toward-row .mini.sq { --h: 1.5px !important; flex: none; width: 30px; height: 30px; aspect-ratio: auto; margin: 0; border-radius: calc(var(--rounded-key-low) - 6px); transition: none; }
+.toward-row .mini.sq svg { width: 56%; height: 56%; }
+.toward-row .mini.sq .mk, .toward-row .mini.sq .pf, .toward-row .mini.sq::after { display: none; }
+.toward-row .tw-word { flex: none; color: var(--text-secondary); font-weight: 500; }
+.toward-row .tw-title { flex: 1 1 auto; min-width: 0; font-weight: 680; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toward-row .tw-chev { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--text-secondary); }
+.toward-row .tw-chev svg { width: 100%; height: 100%; fill: currentColor; }
+.toward-row .rl { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* "Toward · up to the main goal" stays for a screen reader */
+.nbr:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.nbr[data-area="toward"] { grid-area: toward; max-width: 250px; }
+.nbr[data-area="before"] { grid-area: before; }
+.nbr[data-area="next"] { grid-area: next; }
+.nbr .band.sq { aspect-ratio: auto; display: flex; align-items: center; gap: 8px; min-height: 48px; width: 100%; padding: 9px 10px; border-radius: 14px 14px 0 0; transform: none; box-shadow: none; transition: none; text-align: left; }
+.nbr .band.sq.milestone { border-top-right-radius: 0; }
+.nbr .band.sq.milestone::before { width: 16px; background: linear-gradient(225deg, var(--sheet-a) 0 calc(50% - 0.75px), var(--edge, currentColor) calc(50% - 0.75px) calc(50% + 0.75px), var(--fold-flap, currentColor) calc(50% + 0.75px)); content: ""; position: absolute; right: 0; top: 0; aspect-ratio: 1; z-index: 3; }
+.nbr .band .ic { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 5px; background: rgba(255, 255, 255, 0.18); }
+.nbr .band .ic svg { width: 19px; height: 19px; fill: currentColor; }
+.nbr .band .bw { display: flex; flex-direction: column; min-width: 0; }
+.nbr .band .bt { font-size: 13.5px; line-height: 1.15; font-weight: 680; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.nbr .band .bk { font-size: 11.5px; opacity: 0.9; }
+.nbr .rl { display: block; padding: 5px 10px 7px; font-size: 12px; font-weight: 650; color: var(--text-secondary); }
+.nbr.more { justify-content: center; align-items: flex-start; min-height: 74px; }
+.nbr.more .mt { display: block; padding: 14px 10px 0; font-size: 14px; font-weight: 680; }
+.inside .nbr { max-width: 150px; flex: 1 1 0; }
+.inside { grid-area: inside; width: 100%; max-width: 520px; justify-content: center; }
+@media (min-width: 700px) {
+  .inside { display: flex; gap: 8px; flex-wrap: nowrap; }
+  .inside .nbr .band.sq { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .inside .nbr .band .bk { display: none; }
+}
+@media (max-width: 699px) {
+  .walk { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; align-content: flex-start; padding: 104px 10px calc(14px + env(safe-area-inset-bottom)); gap: 8px; }
+  .sheet { max-width: none; flex: 0 1 auto; }
+  .nbr[data-area="toward"] { max-width: none; flex: none; }
+  /* before, next and inside sit in one row that scrolls sideways; its right edge fades while there is more */
+  .below { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 2px 2px 10px; flex: none; position: relative; -webkit-overflow-scrolling: touch; }
+  /* the row says it scrolls by the next card standing partly in view; no fade is laid over the cards, which let the dimmed page show through them */
+  .inside { display: contents; }
+  .below .nbr { flex: 0 0 min(40vw, 170px); max-width: none; scroll-snap-align: start; }
+  /* a phone's card starts at the top of the screen: the Toward card shrinks to one slim row above it and the card takes the height that is left */
+  .walk { padding-top: calc(12px + env(safe-area-inset-top)); gap: 0; }
+  .nbr[data-area="toward"] { margin-bottom: 6px; }
+  .below { padding-top: 8px; }
 }
 
 .who { display: flex; gap: 14px; align-items: center; margin: 4px 0 14px; }
@@ -350,7 +624,7 @@ html.sheet-open { overflow: hidden; }
   color: var(--key-text);
   background-color: var(--key-green);
   background-image: linear-gradient(135deg, var(--lit-top), rgba(255, 255, 255, 0) 55%);
-  box-shadow: 3.2px 4px 0 var(--key-green-side), 7px 10px 14px var(--ground);
+  box-shadow: 0.8px 1px 0 var(--key-green-side), 1.6px 2px 0 var(--key-green-side), 2.4px 3px 0 var(--key-green-side), 3.2px 4px 0 var(--key-green-side), 7px 10px 14px var(--ground);
   transform: translate(-3.2px, -4px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
 }
@@ -371,36 +645,60 @@ html.sheet-open { overflow: hidden; }
   font-size: 16px;
   color: inherit;
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   transform: translate(-1.6px, -2px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
 }
 .sheet .row span { flex: 1; }
 .sheet .row.down { transform: none; box-shadow: none; }
 
+/* A sub-sheet's way back: the sheet's own low key, first in the sheet, with a left arrow. */
+.sheet .back-key { margin-bottom: 12px; }
+.sheet .back-key svg { width: 20px; height: 20px; flex: none; }
+.sheet .back-key span { flex: 0 1 auto; }
+
+/* The primary key of a square that has no Done: `Reached?` cut like the green Done. */
+.sheet .row.primary {
+  justify-content: center;
+  min-height: 56px;
+  border-radius: var(--rounded-key-primary);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--key-text);
+  background-color: var(--key-green);
+  background-image: linear-gradient(135deg, var(--lit-top), rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0.8px 1px 0 var(--key-green-side), 1.6px 2px 0 var(--key-green-side), 2.4px 3px 0 var(--key-green-side), 3.2px 4px 0 var(--key-green-side), 7px 10px 14px var(--ground);
+  transform: translate(-3.2px, -4px);
+}
+.sheet .row.primary span { flex: 0 1 auto; }
+.sheet .row.primary.down { transform: none; box-shadow: 0 0 0 var(--key-green-side), 0 0 0 transparent; }
+.sheet .primary + .rows { margin-top: 16px; }
+
+/* The quieter rows that change where a square stands: set apart after a gap, flatter, in the secondary colour. */
+.sheet .row.quiet { min-height: 48px; color: var(--text-secondary); box-shadow: 0.83px 1px 0 var(--sheet-side), 1px 1.2px 0 var(--sheet-side); transform: translate(-1px, -1.2px); }
+.sheet .row.quiet.down { transform: none; box-shadow: none; }
+.sheet .row.quiet-first { margin-top: 12px; }
+
 /* The shell makes room for the panel: a right column, reserved before any selection, so no square ever moves. */
 @media (min-width: 700px) {
+  /* Today Tray: three columns above one tray. The name, a sentence and the legend at the left, the board in the middle, the panel or the why-chain at the right.
+     The board is sized by the screen's height so the tray's raised key and its Done are on the first screen (`--above` is what stands above and under the board). */
   .shell {
-    --board-w: clamp(640px, min(calc(100dvh - 460px), calc(100vw - 340px - 24px - 56px)), 900px);
-    max-width: calc(var(--board-w) + 24px + 340px + 2 * var(--spacing-page-padding-desktop));
+    --above: calc(392px + var(--strip-h) + var(--guided-h));
+    --board-w: var(--board-fit, clamp(320px, min(calc(100dvh - var(--above)), calc(100vw - 740px)), 760px));
+    max-width: calc(var(--left-w) + var(--board-w) + var(--right-w) + 2 * 24px + 2 * var(--spacing-page-padding-desktop));
     display: grid;
-    grid-template-columns: minmax(0, var(--board-w)) 340px;
+    grid-template-columns: var(--left-w) minmax(0, var(--board-w)) var(--right-w);
     column-gap: 24px;
     align-items: start;
   }
   .shell .top { grid-column: 1 / -1; }
-  .side { display: block; grid-column: 2; grid-row: 2; position: sticky; top: var(--spacing-3); min-width: 0; max-height: calc(100dvh - 2 * var(--spacing-3)); overflow: auto; }
-  .sheet {
-    position: static;
-    height: auto;
-    max-height: calc(100dvh - 2 * var(--spacing-3));
-    border-radius: var(--rounded-grid-surface);
-    box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
-    transform: none !important;
-    will-change: auto;
-  }
-  .sheet .grab { display: none; }
-  .sheet .in { padding-top: 22px; }
+  .shell > * { grid-column: 2; }
+  .shell > .top, .shell > .tray { grid-column: 1 / -1; }
+  .shell > .tray { grid-row: 14; }
+  .shell > .c-left { grid-column: 1; grid-row: 3 / 14; align-self: stretch; contain: size; overflow: auto; min-width: 0; }
+  .side { display: block; grid-column: 3; grid-row: 2 / 14; position: sticky; top: var(--spacing-3); min-width: 0; max-height: calc(100dvh - 2 * var(--spacing-3)); overflow: auto; align-self: stretch; contain: size; }
   /* GR43 direction C: while nothing is selected the reserved column shows why the next square matters, cut from the same slab as the panel. */
   .why-column {
     padding: 22px 18px;
@@ -421,7 +719,6 @@ html.sheet-open { overflow: hidden; }
   .wc-sq.sq > svg { width: 60%; height: 60%; }
   .wc-title { display: block; font-family: var(--typography-heading-font-family); font-size: 17px; font-weight: 680; letter-spacing: -0.02em; line-height: 1.15; }
   .wc-kind { display: block; margin-top: 1px; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
-  .tray { grid-column: 1; }
 }
 
 /* GR40 B3: the legend under the board: small relief squares and what they mean, in words by meaning. */
@@ -429,12 +726,18 @@ html.sheet-open { overflow: hidden; }
 .lg-item { display: inline-flex; align-items: center; gap: 8px; }
 .lg-ic { flex: none; width: 16px; height: 16px; margin: 0 2px; color: var(--text-primary); }
 .lg-ic svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.lg-kind { flex: none; position: relative; width: 16px; height: 16px; margin: 0 2px; box-sizing: border-box; border-radius: 5px; border: var(--components-square-mark-diamond-border-width) solid var(--text-secondary); background: var(--flat-face); }
+.lg-kind[data-contour="dashed"] { border-style: dashed; }
+.lg-kind[data-contour="double"] { border-width: var(--components-square-base-border-width); outline: 1px solid var(--text-secondary); outline-offset: -4px; }
+.lg-kind[data-contour="fold"] { border-top-right-radius: 0; }
+.lg-kind[data-contour="fold"]::after { content: ""; position: absolute; right: 0; top: 0; width: 5px; height: 5px; background: linear-gradient(225deg, var(--surface-page) 0 calc(50% - 0.5px), var(--text-secondary) calc(50% - 0.5px) calc(50% + 0.5px), var(--flat-face) calc(50% + 0.5px)); }
 .kind-line { margin: 0 0 12px; font-size: var(--typography-small-font-size); line-height: 1.35; color: var(--text-secondary); overflow-wrap: anywhere; }
 .lg-ramp { display: inline-flex; gap: 3px; }
-.lg-sw { flex: none; width: 16px; height: 16px; border-radius: 5px; margin: 0 2px 2px 0; }
-.lg-sw[data-swatch="goal"] { margin: 0 4px 4px 0; }
-.lg-sw[data-swatch="empty"] { box-sizing: border-box; border: var(--components-square-empty-border-width) dotted var(--square-empty-line-soft, var(--square-empty-line)); }
-@media (min-width: 700px) { .legend { grid-column: 1; } }
+.lg-sw { flex: none; width: 16px; height: 16px; border-radius: 5px; margin: 0 2px 0 0; }
+.lg-sw[data-swatch="goal"] { margin: 0 4px 0 0; }
+.lg-sw[data-swatch="parked"] { box-sizing: border-box; border: var(--components-square-empty-border-width) solid var(--square-resting-line); }
+.lg-mark { flex: none; position: relative; width: 16px; height: 16px; margin: 0 2px; box-sizing: border-box; border-radius: 5px; border: var(--components-square-mark-diamond-border-width) solid var(--text-secondary); background: var(--flat-face); color: var(--text-primary); }
+.lg-sw[data-swatch="empty"] { box-sizing: border-box; border: var(--components-square-empty-border-width) dotted var(--square-empty-line); } /* the dots in the line colour a person can see on the board */
 
 /* GR43 direction C: today's squares as large keys in a tray under the board. A key is a square drawn by square.js: ONE solid block, its face
    and its wall together (the wall is the box-shadow of the same element), rising with the day's count. The tray itself is a pit pressed
@@ -466,8 +769,6 @@ html.sheet-open { overflow: hidden; }
 .tk.sq > svg { width: 46%; height: 46%; }
 .tk .mk-count, .tk .mk-over { right: 7px; bottom: 5px; font-size: 13px; }
 .tk .mk-check, .tk .mk-hourglass { right: 6px; bottom: 5px; width: 20px; height: 20px; }
-.tk .mk-notch { width: 16px; height: 16px; }
-.tk .mk-ticks { right: 7px; top: 6px; width: 15px; height: 11px; }
 .tk .mk-diamond { left: 7px; bottom: 7px; width: 10px; height: 10px; }
 .tk .mk-underline { bottom: 6px; height: 3px; }
 /* The next key: bigger, ringed in the Done key's green, with its Done key beside it, so the row stays low on a phone. */
@@ -502,6 +803,30 @@ html.sheet-open { overflow: hidden; }
   .tk-cell .done { margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .tray .done { transition: none; } }
+/* The day's rhythm on a key: a step's size beside its title, the square it follows, and the quiet line before what is only possible today. */
+.tk-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tk-head .tk-title { min-width: 0; }
+.tk-size, .tk-after, .panel .size, .panel .after { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tk-size { flex: none; white-space: nowrap; }
+.tk-size[hidden], .tk-after[hidden] { display: none; }
+.panel .size { margin-left: 8px; }
+.panel .after { margin: 0; }
+.tk-also-cell { flex: none; display: flex; align-items: center; }
+.tk-also { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--rounded-key-low); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--typography-small-font-size); touch-action: manipulation; }
+@media (max-width: 699.98px) {
+  .tk-also-cell { width: 100%; }
+  .tray-keys[data-also="folded"] .tk-cell[data-also] { display: none; }
+}
+/* "Coming up": the Steps dated after today, folded under one quiet line; nothing there carries a Done. */
+.tray-coming { margin: 0 0 6px; padding: 0 4px; }
+.tray-coming[hidden], .tray-coming-list[hidden] { display: none; }
+.tray-coming-list { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.tc-item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.tc-day { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Under a Step that has stayed open: one quiet choice (44 px). */
+.tk-aged { margin-top: 4px; }
+.tk-another { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--rounded-key-low); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--typography-small-font-size); touch-action: manipulation; }
+.pillar-ready { margin: 0 0 8px; padding: 0 4px; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 
 /* The phone's why-line: under the tray, two lines at most. A computer has the column instead. */
 .why-line { margin: 6px 4px 0; font-size: var(--typography-small-font-size); line-height: 1.3; }
@@ -518,12 +843,12 @@ html.sheet-open { overflow: hidden; }
 /* ---------- the notice: a dark, low pill in a band of its own between the top bar and the grid ----------
    The band is always there, so the grid never moves when a notice comes or goes; the pill sits inside it, never over the title
    or a square. */
-.notices { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.notices { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 @media (min-width: 700px) {
-  .notices { grid-column: 1; grid-row: 2; }
-  /* The column spans the rows beside the board but adds nothing to their height (size containment): filling it never moves the board. */
-  .side { grid-row: 2 / span 4; align-self: stretch; contain: size; }
+  .notices { grid-column: 1 / 3; grid-row: 2; }
 }
+/* The band takes its room while it holds a line (the tap hint, the install line, a notice), and always above the 9x9, where a notice must never move the board; on any other screen, empty, it is no blank strip between the top bar and Today. */
+.notices:has(.tap-hint, .install-line, .not-set-up, .notice:not(:empty)), .shell:has([data-view="overview"]:not([hidden])) > .notices { min-height: 52px; }
 /* The words take the first column and Undo the second, so a long line wraps in its own column and never runs under the key;
    the day's closing sentence (a later item) takes a row of its own below both. */
 .notice {
@@ -531,7 +856,8 @@ html.sheet-open { overflow: hidden; }
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 6px;
-  max-width: min(calc(100vw - 24px), 420px);
+  width: min(calc(100vw - 24px), 420px); /* every notice is the same card, whatever it says */
+  max-width: 100%;
   padding: 4px 4px 4px 14px;
   border-radius: 22px;
   font-family: var(--typography-small-font-family, inherit);
@@ -563,7 +889,9 @@ html.sheet-open { overflow: hidden; }
 /* ---------- the overview: a square's face and wall are lifted on a layer of their own ----------
    The square itself never moves, so every cell of the 9 x 9 keeps the same row and column whatever its height. */
 .board .sq {
-  --lift: translate(calc(-1 * var(--relief-side-across-per-down) * var(--h)), calc(-1 * var(--h)));
+  --lift-x: calc(-1 * var(--relief-side-across-per-down) * var(--h));
+  --lift-y: calc(-1 * var(--h));
+  --lift: translate(var(--lift-x), var(--lift-y));
   isolation: isolate;
   transform: none;
   box-shadow: none;
@@ -587,16 +915,21 @@ html.sheet-open { overflow: hidden; }
 }
 .board .sq svg { transform: var(--lift); transition: transform var(--motion-square-rise) ease; }
 .board .sq.goal::after { transform: var(--lift); transition: transform var(--motion-square-rise) ease; }
-.board .sq:active { --lift: translate(0, 0); transform: none; box-shadow: none; }
+.board .sq { --fold-ground: var(--board-wash-mid); }
+.board .sq[data-type="habit"]::after, .board .sq[data-type="step"]::after, .board .sq[data-type="quest"]::after, .board .sq[data-type="milestone"]::after,
+.board .sq .mk-fold { transform: var(--lift); transition: transform var(--motion-square-rise) ease; }
+/* The title and the other marks rise with the face (a square's face stands h above its cell; the corner marks and the title used to stay on the cell, so they slid toward the edge of the raised face). The `translate` property, so the diamond keeps its own rotation. */
+.board .sq .sq-name, .board .sq .mk:not(.mk-fold) { translate: var(--lift-x) var(--lift-y); transition: translate var(--motion-square-rise) ease; }
+.board .sq.flat:not(.goal)::before { box-shadow: none; }
+.board .sq:active { --lift-x: 0px; --lift-y: 0px; --lift: translate(0, 0); transform: none; box-shadow: none; }
 .board .sq:active::before { box-shadow: none; transition-duration: var(--motion-square-press); }
-.board .sq:active svg, .board .sq:active::after { transition-duration: var(--motion-square-press); }
+.board .sq:active svg, .board .sq:active::after, .board .sq:active .mk-fold, .board .sq:active .sq-name, .board .sq:active .mk { transition-duration: var(--motion-square-press); }
 .board .sq.flat::before { background-image: none; box-shadow: inset 0 0 0 var(--components-square-empty-border-width) var(--square-empty-line); }
 .board .sq.empty::before { background-image: none; box-shadow: none; transform: none; background-color: transparent; }
 .board .sq.empty, .board .sq.flat { background-image: none; }
 .board .sq.empty { background-color: transparent; }
-.board .sq.goal { z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .board .sq, .board .sq::before, .board .sq svg, .board .sq.goal::after { transition: none; }
+  .board .sq, .board .sq::before, .board .sq svg, .board .sq.goal::after, .board .sq[data-type]::after, .board .sq .mk-fold, .board .sq .sq-name, .board .sq .mk { transition: none; }
 }
 @media (prefers-contrast: more) {
   .board .sq { box-shadow: none; }
@@ -626,7 +959,7 @@ html.sheet-open { overflow: hidden; }
   font-size: 16px;
   color: var(--text-primary);
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   transform: translate(-1.6px, -2px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
   touch-action: manipulation;
@@ -639,6 +972,8 @@ html.sheet-open { overflow: hidden; }
 .low:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .low.zoom { padding: 0; width: 44px; font-size: 22px; line-height: 1; }
 
+.mapbox { display: flex; align-items: center; gap: 8px; }
+.minimap-label { white-space: nowrap; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .minimap {
   flex: none;
   display: grid;
@@ -664,9 +999,11 @@ html.sheet-open { overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
   will-change: transform;
 }
+.block .sq { --fold-ground: var(--board-wash-mid); }
 .block-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .block-row + .block-row { margin-top: 4px; }
 .tile.sq {
+  container: tile / size;
   aspect-ratio: auto;
   height: var(--tile-h, 140px);
   min-height: 0;
@@ -685,29 +1022,72 @@ html.sheet-open { overflow: hidden; }
 .tile.sq.empty > svg { width: 28px; height: 28px; aspect-ratio: auto; }
 .tile.sq.empty .add { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .tile.sq.goal { border-radius: var(--rounded-goal-block); }
+.tile.sq.goal:not(.empty) { padding: 9px 10px; } /* inside the goal's inner line */
+.block[data-tight] .tile.sq.goal:not(.empty) { padding: 9px 9px 8px; }
 .tile.sq.goal::after { border-radius: calc(var(--rounded-goal-block) - 2px); }
-.tile .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.tile .top svg { width: 24px; height: 24px; flex: none; }
-.tile .count { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tile .name { font-size: 14px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.tile.sq .name, .tile.sq .next { min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; text-overflow: ellipsis; }
-.tile.sq .name { -webkit-line-clamp: 2; line-clamp: 2; flex: 0 1 auto; }
-.tile.sq .next { -webkit-line-clamp: 2; line-clamp: 2; flex: 0 1 auto; }
+/* A filled tile is a grid, read top to bottom: the title (three lines, full width), its date on a line of its own, what is inside (the next step and today's count in words), then ONE bottom row: the icon and the count on the left, the Done key on the right.
+   The rows are as tall as their content, so no neighbour can squeeze a title; what does not fit a short tile goes in this order: the count in words, the next step's second line, the title's third line. */
+.tile.sq:not(.empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: max-content max-content max-content minmax(0, 1fr) max-content;
+  grid-template-areas: "name name" "by by" "inside inside" "room room" "top done";
+  place-items: stretch;
+  gap: 0 6px;
+  padding: 8px 10px;
+}
+.tile .top { grid-area: top; align-self: end; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tile .top svg { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.tile .count { font-size: 16px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Words break between words; a word wider than its box is hyphenated (the document's language), and only the browser's own "…" ever ends a title. */
+.tile .name, .tile .next, .tile .unbroken { min-width: 0; max-width: 100%; justify-self: stretch; overflow-wrap: break-word; word-break: normal; hyphens: auto; hyphenate-limit-chars: 16 4 3; }
+.tile .name { grid-area: name; font-size: var(--tf, clamp(15px, calc(min(17.5cqw, 15cqh) * var(--fit, 1)), 22px)); line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; } /* the title grows with its tile: about 22 px on a computer's, 17 px on a phone's, never under 15 */
+.tile.sq .name, .tile.sq .next { min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+.tile.sq .name { -webkit-line-clamp: var(--nl, 5); line-clamp: var(--nl, 5); text-wrap: balance; } /* the lines are set by views.js (fitText): as many as the tile's free height allows, up to five */
+.tile .inside { grid-area: inside; display: flex; flex-direction: column; gap: 1px; min-width: 0; margin-top: 1px; }
+.tile.sq .next { -webkit-line-clamp: var(--nx, 5); line-clamp: var(--nx, 5); }
+.tile .name[data-len="short"] { --fit: 1.25; }
+.tile .name[data-len="middle"] { --fit: 1.12; }
+.tile .name[data-len="long"] { --fit: 1; }
+.tile .name[data-len="longest"] { --fit: 0.9; }
+.tile .unbroken, .tile .words { font-size: clamp(12px, 13.1cqw, 16.5px); line-height: 1.25; opacity: 0.85; }
+.tile .words { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tile.sq .top, .tile.sq .done { flex: none; }
-/* Tight screen (cards above the block): no room for a stacked name, so the name sits beside the icon and the count, the next step is dropped, and the Done key keeps its 44 px. */
-.block[data-tight] .tile.sq { flex-flow: row wrap; align-content: space-between; padding: 6px 6px 0; gap: 2px 6px; }
-.block[data-tight] .tile.sq .top { gap: 4px; }
-.block[data-tight] .tile.sq .name { flex: 1 1 0; min-width: 0; -webkit-line-clamp: 2; line-clamp: 2; font-size: 13px; overflow-wrap: break-word; }
-.block[data-tight] .tile.sq .next { display: none; }
-.block[data-tight] .tile.sq .done { flex: 0 0 auto; width: 44px; margin: 0 0 0 auto; font-size: 14px; padding: 0; transform: none; }
+@container tile (max-width: 130px) {
+  .tile .name, .tile .next, .tile .unbroken { hyphenate-limit-chars: 15 4 3; }
+  .tile .done .slot { display: none; } /* "Done, Evening" reads "Done" on a narrow tile; the key keeps its full name for a screen reader */
+}
+.tile .words { display: none; }
+/* Where the tile is narrow its next step loses the word "Next:" (the step reads as the line under the date) and keeps all the room for the step. */
+@container tile (max-width: 150px) {
+  .tile .next .label { display: none; }
+}
+/* A wide tile (a desktop) has the room to put the Done key beside its words, at the bottom of the right-hand side. */
+@container tile (min-width: 200px) {
+  .tile.sq:not(.empty) {
+    grid-template-rows: max-content max-content max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "name done" "by done" "inside done" "room done" "top done";
+  }
+  .tile.sq:not(.empty) .done { margin-top: 0; }
+}
+/* A short screen (cards above the block) trims the gaps between the rows of tiles. */
 .block[data-tight] .block-row + .block-row { margin-top: 0; }
 .block[data-tight] .moves { margin-top: 6px; }
-.tile.goal .name { font-size: 15px; font-weight: 700; }
-.tile .next { font-size: 12px; line-height: 1.25; opacity: 0.85; overflow-wrap: anywhere; }
+.tile.goal .name { font-weight: 700; }
+.tile .next { font-size: clamp(12px, 13.1cqw, 16.5px); line-height: 1.25; opacity: 1; } /* full strength: a faded line on a coloured face fell under 4.5:1 */
 .tile .next .label { font-weight: 700; }
+.tile .by, .panel .by { font-size: 12px; line-height: 1.2; opacity: 1; font-variant-numeric: tabular-nums; }
+.tile .by { grid-area: by; align-self: start; white-space: nowrap; font-size: clamp(12px, 13.1cqw, 16.5px); }
+.panel .by, .who:not(.band) .by { opacity: 1; color: var(--text-secondary); } /* on the slab the date is the secondary colour itself, not a faded copy of it */
+.panel .by, .who .by { margin-left: 8px; }
 .tile .done {
-  margin-top: auto;
+  grid-area: done;
+  align-self: end;
+  justify-self: end;
+  margin: 8px 0 0 0; /* eight pixels of air above it; the tile's padding is the air below and beside it */
   min-height: 44px;
+  min-width: 44px;
+  white-space: nowrap;
   padding: 0 10px;
   border: 0;
   border-radius: 10px;
@@ -717,7 +1097,7 @@ html.sheet-open { overflow: hidden; }
   color: var(--key-text);
   background-color: var(--key-green);
   background-image: linear-gradient(135deg, var(--lit-top), rgba(255, 255, 255, 0) 55%);
-  box-shadow: 2px 2.5px 0 var(--key-green-side);
+  box-shadow: 0.8px 1px 0 var(--key-green-side), 1.6px 2px 0 var(--key-green-side), 2px 2.5px 0 var(--key-green-side);
   transform: translate(-2px, -2.5px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
   touch-action: manipulation;
@@ -726,10 +1106,11 @@ html.sheet-open { overflow: hidden; }
 .tile .done.down, .tile .done:active { transform: none; box-shadow: none; }
 .tile .done:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .blockwrap { position: relative; }
-.moves { display: flex; gap: var(--spacing-key-gap); margin-top: 14px; }
-.moves .move { flex: 1; padding: 0; font-size: 20px; }
-.moves [data-action="overview"] { flex: 2; }
-.moves [data-action="goal_panel"] { flex: 0 0 auto; min-width: 44px; padding: 0 10px; font-size: 14px; }
+.moves { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); margin-top: 14px; } /* on a narrow column Overview drops to its own row instead of being squeezed */
+.moves .move { flex: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 16px; }
+.moves .move svg { width: 22px; height: 22px; }
+.moves [data-action="overview"] { flex: 2 1 96px; white-space: nowrap; }
+.moves [data-action="goal_panel"] { flex: 0 0 auto; min-width: 44px; padding: 0 14px; font-size: 16px; }
 .moves [data-action="goal_panel"][hidden] { display: none; }
 
 /* ---------- the single square ---------- */
@@ -822,7 +1203,7 @@ html.sheet-open { overflow: hidden; }
   font-size: 16px;
   color: inherit;
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   transform: translate(-1.6px, -2px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
   touch-action: manipulation;
@@ -861,7 +1242,7 @@ html.sheet-open { overflow: hidden; }
 }
 .crumb .low { min-height: 44px; font-size: 15px; }
 .crumb .here { overflow-wrap: anywhere; font-weight: 700; color: var(--text-primary); }
-.crumb .sep { opacity: 0.6; }
+.crumb .sep { opacity: 1; }
 
 /* ---------- offline: the last saved view, read only ---------- */
 .offline { padding: 0 var(--board-pad) var(--spacing-3); color: var(--text-secondary); font-size: var(--typography-small-font-size); }
@@ -876,13 +1257,21 @@ html.sheet-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
-  min-height: calc(100dvh - 140px);
   padding: var(--spacing-4) var(--spacing-4) calc(var(--spacing-4) + env(safe-area-inset-bottom));
   color: var(--text-primary);
   background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
   border-radius: var(--rounded-slab-top);
   box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
 }
+#setup .scard { min-height: calc(100dvh - 140px); }
+/* The menu's screens are cut from the one slab (the setup's own): History, the weekly review and Waiting for your harvest, like Settings and Traceability. Their Back and Close keys are the same low key. */
+.hist, .wr, .ack-list {
+  color: var(--text-primary);
+  background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
+  border-radius: var(--rounded-slab-top);
+  box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
+}
+:is(.hist, .wr, .pq, .ack-list) .low { min-height: 48px; }
 .sremind { margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); overflow-wrap: anywhere; }
 .swords { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .sq-box { display: flex; flex-direction: column; gap: var(--spacing-3); }
@@ -895,6 +1284,9 @@ html.sheet-open { overflow: hidden; }
   font-weight: 680;
   overflow-wrap: anywhere;
 }
+.stext-rest { font-size: 16px; line-height: 1.4; font-weight: 400; letter-spacing: 0; }
+div.stext > p { margin: 0 0 8px; }
+div.stext > p:last-child { margin-bottom: 0; }
 .pit {
   display: block;
   width: 100%;
@@ -919,10 +1311,15 @@ html.sheet-open { overflow: hidden; }
 .soffline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); color: var(--notice); }
 .soffline:empty { display: none; }
 .slist { display: flex; flex-direction: column; gap: var(--spacing-3); }
-.skeys { display: flex; flex-direction: column; gap: var(--spacing-key-gap); margin-top: auto; position: sticky; bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); }
+.skeys { display: flex; flex-direction: column; gap: var(--spacing-key-gap); margin-top: auto; }
+/* A question's own keys stay in reach on a long question: a ground of the slab with a short fade above it, so what scrolls under it is covered, never printed over. */
+.sq-box > .skeys { position: sticky; bottom: calc(var(--spacing-2) + env(safe-area-inset-bottom)); padding-top: 14px; background: linear-gradient(to bottom, transparent, var(--sheet-b) 14px); }
 .skeyrow { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); }
 .skeyrow .skey { flex: 1 1 0; }
 .stiles { display: flex; flex-wrap: wrap; gap: var(--spacing-key-gap); }
+/* A Step's sheet: its four sizes are one compact line of four tiles sharing the width, so the sheet stays short on a phone. */
+.stiles[data-sizes] { flex-wrap: nowrap; }
+.stiles[data-sizes] .stile { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; font-size: 15px; }
 
 .skey, .stile {
   font-family: var(--typography-action-font-family);
@@ -941,12 +1338,12 @@ html.sheet-open { overflow: hidden; }
   border: 0;
   border-radius: var(--rounded-key-low);
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   transform: translate(-1.6px, -2px);
 }
 .skey.low.down, .skey.tile.down { transform: none; box-shadow: none; }
 .skey.tile { align-self: flex-start; }
-.skey.tile[aria-pressed="true"], .stile[aria-pressed="true"] { transform: translate(-3px, -4px); box-shadow: 3px 4px 0 var(--sheet-side); font-weight: 700; }
+.skey.tile[aria-pressed="true"], .stile[aria-pressed="true"] { transform: translate(-3px, -4px); box-shadow: 0.75px 1px 0 var(--sheet-side), 1.5px 2px 0 var(--sheet-side), 2.25px 3px 0 var(--sheet-side), 3px 4px 0 var(--sheet-side); font-weight: 700; }
 .stile {
   min-height: 48px;
   padding: 0 14px;
@@ -967,7 +1364,7 @@ html.sheet-open { overflow: hidden; }
   color: var(--key-text);
   background-color: var(--key-green);
   background-image: linear-gradient(135deg, var(--lit-top), rgba(255, 255, 255, 0) 55%);
-  box-shadow: 3.2px 4px 0 var(--key-green-side), 7px 10px 14px var(--ground);
+  box-shadow: 0.8px 1px 0 var(--key-green-side), 1.6px 2px 0 var(--key-green-side), 2.4px 3px 0 var(--key-green-side), 3.2px 4px 0 var(--key-green-side), 7px 10px 14px var(--ground);
   transform: translate(-3.2px, -4px);
 }
 .skey.primary.down { transform: none; box-shadow: 0 0 0 var(--key-green-side), 0 0 0 transparent; }
@@ -980,6 +1377,7 @@ html.sheet-open { overflow: hidden; }
 .dbgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(88px, auto)); gap: var(--spacing-grid-gap, 2px); }
 .dbsq { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; min-width: 0; padding: var(--spacing-2); border-radius: var(--rounded-tile); overflow-wrap: anywhere; box-shadow: none; }
 .dbcentre { background: var(--goal-default); color: var(--goal-default-text); }
+.dbcentre.dbmain { background: var(--goal-main); color: var(--goal-main-text); } /* the main goal is gold in every picture of the grid */
 .dbsaved { border: var(--components-selection-outline-border-width) solid var(--border); background: transparent; color: var(--text-primary); }
 .dbempty { border: var(--components-selection-outline-border-width) dotted var(--border); background: transparent; }
 .dbtitle { font-size: 0.8rem; font-weight: 600; line-height: 1.25; }
@@ -1002,5 +1400,262 @@ html.sheet-open { overflow: hidden; }
 .install-line button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .install-line > .install-close { position: absolute; right: 0; top: 50%; transform: translateY(-50%); text-decoration: none; font-size: 1.25rem; }
 /* GR30: the one-time sign-in code, a line that fills the notices band while an AI's sign-in waits: laid over the band's own height, so the grid never moves. */
-.notices > .notice.signin-code { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 2px 14px; border-radius: 14px; text-align: center; overflow: hidden; overflow-wrap: anywhere; font-size: var(--typography-small-font-size); line-height: 1.25; }
+.notices > .notice.signin-code { position: absolute; inset: 0; width: auto; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 2px 14px; border-radius: 14px; text-align: center; overflow: hidden; overflow-wrap: anywhere; font-size: var(--typography-small-font-size); line-height: 1.25; }
 .notices > .notice.signin-code:empty { display: none; }
+
+/* Today first. The tray stands above the board; every key says what to do in whole words beside its square, never clipped to one line;
+   in the 9x9 an empty place is a quiet dotted outline (its plus shows in an opened 3x3, where a place is big enough to press). */
+.tray { margin: 0 0 14px; }
+.tk-cell:not(.is-next) { display: grid; width: auto; grid-template-columns: var(--tk) minmax(120px, 170px); column-gap: 12px; align-items: start; }
+.tk-title { -webkit-line-clamp: 3; line-clamp: 3; }
+.tk-toward { font-size: 13px; line-height: 1.25; color: var(--text-secondary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.tk-toward[hidden] { display: none; }
+@media (min-width: 700px) { .tk-title { -webkit-line-clamp: 3; line-clamp: 3; } }
+@media (max-width: 699.98px) { .tray { margin: 4px 0 10px; } }
+.board[data-view="overview"] .sq.empty > svg { opacity: 0; }
+/* On a phone today's keys are a list, one under the other: nothing of the day hides off the right edge. */
+@media (max-width: 699.98px) {
+  .tray-keys { flex-wrap: wrap; overflow-x: visible; row-gap: 14px; padding-bottom: 16px; }
+  .tk-cell:not(.is-next) { width: 100%; grid-template-columns: var(--tk) 1fr; }
+}
+/* On a phone, while a 3x3, a single square or the weekly review is open, Today folds to its first key and an "and N more" line, so the opened block is not pushed down the screen. */
+.tray-more { display: none; margin: 0; padding: 6px 4px 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+@media (max-width: 699.98px) {
+  body:has([data-view="block"]:not([data-start]), [data-view="square"], [data-view="weekly-review"]) .tray .tk-cell:not(:first-child) { display: none; }
+  body:has([data-view="block"]:not([data-start]), [data-view="square"], [data-view="weekly-review"]) .tray .tray-more:not([hidden]) { display: block; }
+  body:has([data-view="block"]:not([data-start]), [data-view="square"], [data-view="weekly-review"]) .tray-keys { padding-bottom: 8px; }
+}
+/* The starting view (the goal has one side): the 3x3 stands where the board would, Today keeps its place, and the arrows that lead to empty blocks stay away; the Overview key is always there. */
+.block[data-start] .move { display: none; }
+.whole-board-line { margin: 0 0 10px; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+/* With Today first the board is lower on a phone: a notice follows the screen, so `Recorded. Undo` is in view wherever the press was. */
+.notices:has(.notice:not(:empty)) { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; } /* the empty band, and the tap hint in it, stay in the flow: nothing prints over what scrolls under it */
+.notices { pointer-events: none; } .notices > .notice, .notices > .install-line, .notices > .not-set-up { pointer-events: auto; } /* the empty band never swallows a press on the square under it */
+
+/* The first visit (one open Step on the grid): its square wears the raised key's ring, its key says what a tap shows, its sheet opens with the reason. */
+.board [role="gridcell"][data-first-visit="true"] { outline: 3px solid var(--key-green); outline-offset: 3px; }
+.tk-hint { display: block; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.tk-hint[hidden] { display: none; }
+.first-reason { margin: 0 0 10px; font-size: var(--typography-small-font-size); line-height: 1.35; }
+.tc-open { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tray-waiting .tc-item { padding: 0; }
+.tray-waiting .tc-day { white-space: normal; text-align: right; }
+.tray-guided { margin: 0 0 10px; padding: 0 4px; font-size: var(--typography-small-font-size); line-height: 1.4; color: var(--text-secondary); }
+.tray-guided[hidden], .tray-prepare[hidden] { display: none; }
+.tray-prepare { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; padding: 0 4px; }
+.tray-prepare-line { flex: 1 1 0; margin: 0; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.tray-prepare .tk-another { flex: none; }
+.tk-cell > .tk-aged { margin-top: 0; text-align: center; }
+.tk-cell > .tk-aged .tk-another { padding: 0; white-space: nowrap; }
+
+/* What stands above the board on some mornings, so the board is sized to leave the raised key on the first screen: the morning strip (taller with an evening Habit asked) and the guided line. */
+body { --strip-h: 0px; --guided-h: 0px; }
+body:has(#strip) { --strip-h: 52px; }
+body:has(#strip-last-night) { --strip-h: 100px; }
+body:has([data-tray-guided]:not([hidden])) { --guided-h: 34px; }
+
+/* ---------- Today Tray: today as keys in a tray under the board ----------
+   On a computer three columns stand above the tray (the name, a sentence and the legend; the board; the panel or the chain of why the next one matters) and the
+   tray runs under all three: the count of the day, then one key for each thing of the day, the next one bigger, ringed and raised with the wide Done. On a phone
+   the count is in the top bar, the board is a little smaller so the raised key and its Done stay on the first screen, and the keys are a list. Everything here is
+   scoped to `.tray`. */
+.tray {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  color: var(--text-primary);
+  background: linear-gradient(160deg, var(--sheet-a), var(--sheet-b));
+  border-radius: var(--rounded-grid-surface);
+  box-shadow: 0 1px 0 var(--sheet-edge) inset, 0 -4px 0 var(--sheet-side), 0 18px 34px -20px var(--sheet-glow);
+}
+.tray [hidden] { display: none !important; }
+.tray .tray-heading { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tray .tray-keys {
+  --tk: 72px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  scroll-snap-type: none;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.tray .tray-empty { padding: 4px 0; }
+/* the count of the day */
+.tray-tally { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.tally-n { font-family: var(--typography-heading-font-family); font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tally-label { margin-top: 5px; font-size: 15px; line-height: 1.25; color: var(--text-secondary); white-space: nowrap; }
+.tally-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.tally-dot { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 5px; color: var(--key-text); box-shadow: 0.71px 1px 0 var(--sheet-side), 1px 1.4px 0 var(--sheet-side); background: var(--flat-face); }
+.tally-dot svg { width: 70%; height: 70%; }
+/* a key: its own square at the left, what to do, one quiet line, and the Done key (raised) or the quiet Not today */
+.tray .tk-cell {
+  --tk: 56px;
+  position: relative;
+  flex: 1 1 190px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--tk) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: space-between;
+  gap: 8px 12px;
+  align-items: start;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, var(--tray-sheen, 0.5)), rgba(255, 255, 255, 0) 30%), var(--key-low); /* the sheen on a tray key's top edge: faint in the dark, where it would lift the ground under light text */
+  box-shadow: 0.75px 1px 0 var(--sheet-side), 1.5px 2px 0 var(--sheet-side), 2.25px 3px 0 var(--sheet-side), 3px 4px 0 var(--sheet-side), 0 14px 24px -14px var(--sheet-glow);
+  transform: translate(-3px, -4px);
+  scroll-snap-align: none;
+}
+.tray .tk-cell.is-next {
+  --tk: 72px;
+  flex: 1.5 1 270px;
+  grid-template-areas: none;
+  box-shadow: 0.83px 1px 0 var(--sheet-side), 1.67px 2px 0 var(--sheet-side), 2.5px 3px 0 var(--sheet-side), 3.33px 4px 0 var(--sheet-side), 4.17px 5px 0 var(--sheet-side), 5px 6px 0 var(--sheet-side), 0 22px 34px -14px var(--sheet-glow);
+  transform: translate(-5px, -6px);
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}
+.tray .tk-cell.is-done { box-shadow: none; transform: none; opacity: 0.88; }
+.tray .tk-cell .tk { grid-area: auto; grid-column: 1; grid-row: 1; width: var(--tk); outline: none; }
+.tray .tk-cell.is-next .tk { outline: none; }
+.tray .tk-cell .tk:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.tray .tk-cell .tk-label { grid-area: auto; grid-column: 2; grid-row: 1; min-width: 0; align-self: start; gap: 2px; }
+.tray .tk-title { display: block; font-size: 15px; font-weight: 640; line-height: 1.22; letter-spacing: -0.005em; overflow: visible; -webkit-line-clamp: unset; line-clamp: unset; overflow-wrap: break-word; hyphens: manual; }
+.tray .tk-head { display: block; }
+.tray .tk-head .tk-title { display: inline; }
+.tray .tk-head .tk-size { display: inline; margin-left: 6px; }
+.tray .tk-sub, .tray .tk-toward, .tray .tk-count, .tray .tk-after, .tray .tk-even, .tray .tk-hint { display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: unset; white-space: normal; text-overflow: clip; font-size: 13px; line-height: 1.3; color: var(--text-secondary); overflow-wrap: break-word; }
+.tray .tk-count { font-variant-numeric: tabular-nums; }
+.tray .tk-cell .done { grid-area: auto; grid-column: 1 / -1; grid-row: 2; width: 100%; min-height: 54px; margin: 2px 0 0; padding: 0 8px; font-size: 19px; line-height: 1.1; }
+.tray .tk-acts { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 8px; align-items: stretch; margin: 2px 0 0; }
+.tray .tk-acts > .tk-aged { flex: 1 1 0; min-width: 0; margin: 0; }
+.tray .tk-acts > .done { flex: 1 1 0; min-width: 0; width: auto; min-height: 44px; margin: 0; padding: 0 8px; font-size: 16px; font-weight: 650; color: var(--text-primary); background: var(--key-low); background-image: none; box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side); transform: translate(-1.6px, -2px); }
+.tray .tk-acts > .done.down { transform: none; box-shadow: none; }
+.tray .tk-acts > .tk-aged .tk-another {
+  display: block; width: 100%; min-height: 44px; padding: 0 10px; white-space: nowrap; font-size: 14px; color: var(--text-secondary);
+  background: var(--surface-subtle); box-shadow: 0.75px 1px 0 var(--sheet-side), 1.2px 1.6px 0 var(--sheet-side); transform: translate(-1.2px, -1.6px);
+  transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
+}
+.tray .tk-acts > .tk-aged .tk-another:active { transform: none; box-shadow: none; }
+/* the badges on the board: the number of each key, in a layer over the board (js/tray.js) */
+.views > .badge-layer { grid-area: 1 / 1; position: relative; z-index: 4; pointer-events: none; }
+.views:has(> .board[hidden]) > .badge-layer { display: none; }
+.badge-layer .tk-badge { position: absolute; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; font: 700 10.5px/1 var(--typography-action-font-family); font-variant-numeric: tabular-nums; color: var(--surface-page); background: var(--text-primary); box-shadow: 0 0 0 1.5px var(--surface-page); }
+.badge-layer .tk-badge::before { content: attr(data-badge); }
+/* quiet rows under the keys: asked-for preparation, the AI message, Coming up, Waiting, Kept */
+.tray .tray-guided { padding: 0 2px; margin: 0 0 10px; }
+.tray .tray-prepare { margin: 8px 0 0; padding: 0; }
+.tray .tray-prepare-line { text-wrap: pretty; }
+.tray .tk-also-cell { align-self: center; }
+.tray .tray-coming { margin: 4px 0 0; padding: 0; }
+.tray .why-line { margin: 10px 2px 0; }
+.c-left > .c-intro { margin: 0 0 22px; font-size: 17px; line-height: 1.4; color: var(--text-secondary); text-wrap: pretty; }
+.c-intro[hidden] { display: none; }
+.c-left > .legend { margin: 0; padding: 0; flex-direction: column; align-items: flex-start; gap: 10px; }
+@media (min-width: 700px) {
+  .tray { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  .tray > * { grid-column: 1 / -1; }
+  .tray > .tray-tally { grid-column: 1; grid-row: 2; }
+  .tray > .tray-keys, .tray > .tray-empty { grid-column: 2; grid-row: 2; }
+  .tray > .tray-guided { grid-row: 1; }
+  .tray > .tray-handover { display: contents; }
+  .tray > .tray-handover .tk-another, .tray > .tray-prepare .tk-another { grid-column: 3; grid-row: 2; justify-self: end; }
+  .tray > .tray-prepare { display: contents; }
+  .tray > .tray-prepare .tray-prepare-line { grid-column: 2; grid-row: 3; margin-top: 8px; }
+  .tray > .tray-coming { grid-row: auto; }
+  .tray .tk-another { background: var(--key-low); box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side); transform: translate(-1.6px, -2px); }
+  .tray .tray-more { display: none; }
+  .tray .tray-heading { grid-row: 1; }
+}
+/* A computer's top bar is one line (the name, then the date) so the board can be taller; the view keys stand at the foot of the left column. */
+@media (min-width: 700px) {
+  .shell > .top { grid-template-columns: auto minmax(0, 1fr) auto; padding-bottom: 4px; align-items: center; }
+  .shell > .top > h1 { grid-column: 1; grid-row: 1; }
+  .shell > .top > #day-label { grid-column: 2; grid-row: 1; margin-left: 12px; align-self: center; }
+  .shell > .top .demo-mark, .shell > .top .rehearsal-mark { grid-column: 1 / 3; grid-row: 2; }
+  .shell > .top > .menubtn { grid-column: 3; grid-row: 1 / span 2; }
+  .stage { position: relative; }
+  .stage > .tools .low { white-space: nowrap; }
+  .c-left > .tools { position: static; margin: 16px 0 0; padding: 0; }
+  .shell > .c-left { padding-top: 8px; }
+}
+@media (min-width: 700px) and (max-height: 880px) {
+  .tray { padding: 12px 16px; }
+  .tray .tk-cell { padding: 10px; gap: 6px 12px; }
+}
+/* A phone: the count stands in the top bar, the keys are a list, the raised one first and bigger, the others rows with the quiet Not today at the right. */
+@media (max-width: 699.98px) {
+  .shell { --board-pw: clamp(300px, calc(100dvh - 446px - var(--strip-h) - var(--guided-h)), calc(100vw - 20px)); }
+  .board[data-view="overview"] { width: var(--board-fit, var(--board-pw)); max-width: 100%; margin-inline: auto; }
+  .tray { margin: 10px 0 0; padding: 10px; }
+  /* The tray is a column: the raised key, then the one line of why it matters, then the other keys, then the quiet rows. */
+  .tray { display: flex; flex-direction: column; gap: 9px; }
+  .tray .tray-keys { display: contents; }
+  .tray .tray-keys > li { order: 4; }
+  .tray .tray-keys > li.is-next { order: 1; }
+  .tray .why-line { order: 2; margin: 0 2px; }
+  .tray .tray-more { order: 5; }
+  .tray .tray-prepare { order: 6; }
+  .tray .tray-handover { order: 0; } /* the guided line and its one key stand above the keys */
+  .tray .tray-coming { order: 7; }
+  .tray .tk-cell, .tray .tk-cell.is-next { flex: none; }
+  .tray .tk-cell { --tk: 46px; align-content: start; width: 100%; grid-template-columns: var(--tk) minmax(0, 1fr) auto; grid-template-rows: auto; gap: 0 10px; align-items: center; padding: 6px 10px; border-radius: 13px; }
+  .tray .tk-cell .tk-label { grid-column: 2; grid-row: 1; }
+  .tray .tk-acts { display: contents; }
+  .tray .tk-acts > .done { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 96px; min-width: 76px; flex: none; font-size: 15px; line-height: 1.15; padding: 4px 6px; }
+  .tray .tk-acts > .tk-aged { grid-column: 2; grid-row: 2; justify-self: start; }
+  .tray .tk-acts > .tk-aged .tk-another { display: inline-block; width: auto; min-width: 0; padding: 0; min-height: 44px; background: none; box-shadow: none; transform: none; text-decoration: underline; text-underline-offset: 3px; }
+  .tray .tk-cell:has(> .tk-acts) { grid-template-rows: auto auto; row-gap: 0; }
+  .tray .tk-cell:has(> .tk-acts) .tk { grid-row: 1 / span 2; align-self: start; }
+  .tray .tk-cell.is-next { --tk: 56px; padding: 11px 12px; grid-template-columns: var(--tk) minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .tray .tk-cell.is-next .tk-label { grid-column: 2; }
+  .tray .tk-cell.is-next .done { grid-column: 1 / -1; grid-row: 2; min-height: 56px; }
+  .tray .tk-also-cell { width: 100%; }
+  .tray .tray-prepare { display: flex; }
+  .tray .tray-tally { display: none; }
+  .c-left > .c-intro { display: none; }
+  .c-left { display: contents; }
+  .c-left > .legend { margin: 14px 4px 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .top > .tray-tally { grid-column: 1; grid-row: 2; flex-direction: row; align-items: baseline; justify-content: flex-start; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; }
+  .top > .tray-tally .tally-n { font-size: 17px; letter-spacing: -0.02em; }
+  .top > .tray-tally .tally-label { margin: 0; font-size: 13px; }
+  .top > .tray-tally .tally-dots { margin: 0 0 0 4px; gap: 5px; align-self: center; }
+  .top > .tray-tally .tally-dot { width: 15px; height: 15px; }
+  /* On a phone a key's words are capped so a long day's tray stays compact: the title (with its size) takes two lines, each quiet line one; a cut ends in three dots at a whole word. */
+  .tray .tk-head { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tray .tk-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } /* a date alone, or one slot and a date, is one line; two or three slots and a date take two whole lines, never a cut */
+  .tray .tk-toward, .tray .tk-count, .tray .tk-after, .tray .tk-even, .tray .tk-hint { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+}
+
+/* ---------- a small square (under 40 px: the Why column's chain, the phone's board) ----------
+   It carries what it can carry whole: its face colour, its contour and one icon. The Why chain's 24 px squares hold no count, mark, fill or title, and a goal's doubled inner frame is not drawn at that size.
+   The phone's 38 px board squares keep their marks but no "///" over a goal's icon and no doubled frame; a count is 11 px there, and the bar under it is dropped. */
+.wc-sq .mk, .wc-sq .pf, .wc-sq .sq-name, .wc-sq .goal-btn { display: none; }
+.wc-sq.goal::after { display: none; }
+/* A board square under 56 px (`data-small` on the board, set where its squares measure less than 56 px: the phone, and a laptop's narrow board) shows its face colour, its contour and ONE icon, centred; no mark, no count, no fill, no title and no doubled frame.
+   The counts and marks are in its panel and in the Today key. */
+.board[data-small] .sq:not(.empty) { display: grid; place-items: center; padding: 0 !important; } /* over the padding that made room for a count or a bar */
+.board[data-small] .sq:not(.empty) > svg { width: 46%; height: auto; aspect-ratio: 1; order: 0; }
+.board[data-small] .sq .mk:not(.mk-fold), .board[data-small] .sq .pf, .board[data-small] .sq .sq-name { display: none; } /* a Milestone's folded corner is its contour, not a mark: it stays */
+.board[data-small] .sq.goal::after { display: none; }
+/* The panel's head square (40 px, under the icon line) is a picture of the square: its kind's or goal's icon centred on the face and its contour; its count and marks are said in the words beside it. */
+.who .mini.sq .mk, .who .mini.sq .pf { display: none; }
+.who .mini.sq > svg { width: 52%; height: 52%; }
+
+/* A Today key's square: the icon of its kind, centred. Its count is the small text under the key's title, and what is important or urgent is said in words, so no count, notch, ticks, bar or diamond is drawn in the square. A done key shows its check in place of the icon. */
+.tk .mk-count, .tk .mk-over, .tk .mk-underline, .tk .mk-diamond, .tk .pf { display: none; }
+.tk:has(.mk-check, .mk-hourglass) > svg { display: none; }
+.tk .mk-check, .tk .mk-hourglass { right: auto; bottom: auto; left: 50%; top: 50%; width: 44%; height: 44%; translate: -50% -50%; }
+.tk > svg { width: 50%; height: 50%; }
+
+/* The badge on the board: 16 px, centred on the square's top-left corner, so half of it lies outside; the square's icon keeps clear of it (46% of the square leaves the corner free: the badge reaches 7 px into its own square and 8 px into its neighbour's), and badges of neighbours are a square apart. */
+.badge-layer .tk-badge { box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 2px; border-radius: 8px; font-size: 10px; box-shadow: 0 0 0 1px var(--surface-page); }
+
+/* A raised square stands up to 9 px above its cell and 7.2 px to the left of it: the board and an opened block keep that room at their top and left, so no square is clipped or sticks out of them (a desktop's padding already holds it). */
+@media (max-width: 699.98px) {
+  .board, .block { padding-top: 10px; padding-left: 8px; }
+}

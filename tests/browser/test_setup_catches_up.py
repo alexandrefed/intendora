@@ -1,4 +1,4 @@
-"""GR22: the setup page shows the same next question as the AI after the AI saves, by reading the day again when the page is focused or becomes visible. Never on a timer. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1)."""
+"""GR22: the setup page shows the same next question as the AI after the AI saves, by reading the day again when the page is focused or becomes visible (and by itself while it is visible: see test_page_follows_the_graph.py). BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1)."""
 
 # ruff: noqa: F811  (a pytest fixture is used by naming it as a test argument)
 import os
@@ -27,7 +27,6 @@ def test_the_page_asks_what_the_ai_asks_after_the_ai_saves(browser, event):
             first = screen.say()
             ai_answers(world)
             reads = len([r for r in screen.requests if r.url.endswith("/api/setup/state")])
-            assert screen.say() == first, "the page moved with no event: it must not poll"
             screen.page.evaluate(event)
             assert poll_until(lambda: screen.say() != first, 6, page=screen.page), "the page kept the stale question"
             assert screen.say() == " ".join(state_say(world).split())

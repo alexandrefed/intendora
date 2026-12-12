@@ -212,3 +212,9 @@ def test_node_state_names_the_main_goal_for_the_page():
     """W10: the main goal is named as such wherever its panel opens, including from its own 3x3."""
     node = {"id": "c", "type": "Goal", "title": "Half-marathon", "role": "centre"}
     assert mod("view").node_state(node, target=0, done_today=0, state="open")["goal_kind"] == "main"
+
+
+def test_a_count_never_passes_its_number_for_the_day_in_the_square_label():
+    v = mod("view")
+    past = {**READ, "target": 1, "done_today": 3, "time_slots": []}
+    assert v.label(past) == "Read, Habit, 1 of 1 today"

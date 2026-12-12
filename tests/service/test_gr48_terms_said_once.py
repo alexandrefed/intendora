@@ -26,7 +26,9 @@ def run_through(world, door, max_calls=300):
         needs = world.needs(door)
         if needs["finished"] or needs["next"] is None:
             return asked
-        asked.append(needs["next"]["say"])
+        asked.append(
+            " ".join([needs["next"]["say"], *(needs["guide"]["say"] if door == "ai" else [])])
+        )  # an AI is handed the sentences beside the question
         answer_next(world, rng, person, door=door)
     raise AssertionError("the setup did not finish")
 
@@ -44,14 +46,14 @@ def test_each_term_sentence_comes_once_in_a_whole_setup(world, door):
 
 
 def test_the_pillar_sentence_sits_after_the_parts_title_before_the_why_line(world):
-    asked = run_through(world, "ai")
+    asked = run_through(world, "page")
     say = next(s for s in asked if PILLAR in s)
     assert say.startswith("A first draft of the pillars around it. " + PILLAR + " "), say
 
 
 def test_the_kinds_come_with_the_3x3_sentence_before_the_first_breakdown_question(world):
     """W10: a Habit or a Step can be saved at the breakdown's first question, so the three kinds are said there, after the 3x3 that names them."""
-    asked = run_through(world, "ai")
+    asked = run_through(world, "page")
     say = next(s for s in asked if MILESTONE in s)
     three = SENTENCES["three_by_three"]
     assert three in say
@@ -72,13 +74,12 @@ def test_a_sentence_counts_as_said_when_its_question_is_answered_and_not_before(
     person = Person(rng, "one_goal")
     for _ in range(300):
         needs = world.needs("ai")
-        say = needs["next"]["say"]
-        if PILLAR in say:
+        if PILLAR in needs["guide"]["say"]:
             assert "pillar" not in (world.state()["settings"].get("terms_said") or [])
-            assert PILLAR in world.needs("ai")["next"]["say"]  # still there until it is answered
+            assert PILLAR in world.needs("ai")["guide"]["say"]  # still there until a save goes through
             answer_next(world, rng, person)
             assert "pillar" in world.state()["settings"]["terms_said"]
-            assert PILLAR not in (world.needs("ai")["next"] or {"say": ""})["say"]
+            assert PILLAR not in world.needs("ai")["guide"]["say"]
             return
         answer_next(world, rng, person)
     raise AssertionError("the pillars part was never asked")
@@ -94,8 +95,6 @@ def test_the_test_of_done_line_comes_after_its_answer_and_the_quest_line_after_a
 def test_in_a_chat_the_9x9_comes_in_front_of_the_first_question_and_the_page_does_not_repeat_it(world):
     nine = setup_needs.NINE_BY_NINE
     chat = world.needs("ai")
-    assert nine in chat["start"] and chat["start"].index(nine) < chat["start"].index(
-        "What do you want to have achieved?"
-    )
+    assert chat["guide"]["say"][0] == nine  # an AI is handed it beside the first question
     assert nine not in chat["next"]["say"]
     assert nine not in world.needs("page")["next"]["say"]

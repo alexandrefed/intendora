@@ -1,4 +1,4 @@
-"""The connector shows Intendora's logo in the AI app (Alexandre's ask, 1 Dec morning). Written by the lead.
+"""The connector shows Intendora's logo in the AI app (asked for on 1 Dec). Written by the lead.
 
 The MCP answer to `initialize` names the server's icons (MCP 2025-11-25 `Implementation.icons`, FastMCP's `icons=`) and its `websiteUrl`, as
 addresses under the public base: the app icon of decision 0008 as PNG 192 and 512, then the SVG. Clients that look for the domain's favicon find

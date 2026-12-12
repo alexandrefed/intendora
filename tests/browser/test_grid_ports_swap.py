@@ -42,7 +42,9 @@ def done_on(page, node_id):
     open_panel(page, square(node_id))
     with page.expect_response(lambda r: "/api/ops/record_event" in r.url and r.request.method == "POST"):
         press_key(page, "done")
-    assert wait_until(lambda: dialogs(page) == 0), "the panel stayed open after the Done"
+    assert dialogs(page) == 1, "the card stays open after a Done"
+    page.keyboard.press("Escape")
+    assert wait_until(lambda: dialogs(page) == 0), "Esc did not close the card"
     settled(page)
 
 
@@ -136,13 +138,12 @@ def test_a_write_whose_answer_names_another_day_is_followed_by_one_read_of_the_d
         try:
             assert marks(page, SLOTS, "count") == 1  # Monday: two slots to do
             clock.advance(days=1)  # the phone wakes up on Tuesday and taps before anything re-read the day
-            open_panel(page, square(HABIT))
-            with page.expect_request(
-                lambda r: r.method == "GET" and r.url.split("?")[0].endswith("/api/day"), timeout=8000
-            ):
-                press_key(
-                    page, "done"
-                )  # the re-read is waited for, not a time: it follows the write, or this times out
+            raised = page.locator("[data-tray] .is-next")
+            assert raised.get_attribute("data-tray-node") == HABIT, (
+                "the raised key of Today is not the Habit this walk is about"
+            )
+            # Done on Today's raised key opens no sheet, so nothing re-reads the day before the write
+            raised.locator(".done").tap()
             assert wait_until(lambda: marks(page, HABIT, "check") == 1, 6.0), "the square does not show Tuesday's Done"
             assert wait_until(lambda: marks(page, SLOTS, "count") == 0, 6.0), (
                 "the square still shows Monday's two slots"

@@ -103,14 +103,20 @@ def _section(title):
     raise AssertionError(f"the README has no '## {title}' section")
 
 
-def test_the_readme_opens_with_judges_and_then_the_four_headings_in_order():
+def test_the_readme_opens_with_a_pointer_to_try_it_and_then_the_four_headings_in_order():
+    # REWRITTEN (README rebuilt on the owner's choices): the "For judges" block above the first heading is gone; the testing path is the
+    # "Try it" section near the bottom, and the opening points to it in one line.
     text = (ROOT / "README.md").read_text()
     heads = [m.group(1).strip() for m in re.finditer(r"^## (.+)$", text, re.M)]
-    assert heads[:4] == FOUR_HEADINGS, heads[:4]
-    first = text.index("## ")
-    judges = text.index("**For judges**")
-    assert judges < first, "the For judges block must come before the first heading"
-    assert "uv run intendora demo" in text[judges:first], "the no-key demo is not in the judges block"
+    # The owner's order: the organisers' "Use case" first, then the person's journey ("How you get there"), then the organisers' other three in their order.
+    assert heads[:2] == [FOUR_HEADINGS[0], "How you get there"], heads[:2]
+    assert heads[2:5] == FOUR_HEADINGS[1:], heads[2:5]
+    opening = text[: text.index("## ")]
+    assert "(#try-it)" in opening, "the opening must point to the Try it section"
+    assert "uvx intendora demo" in opening, "the opening must carry the no-key demo command"
+    assert "Try it" in heads, "the README has no Try it section"
+    assert "uv run intendora demo" in _section("Try it"), "the no-key demo is not in the Try it section"
+    assert "**For judges**" not in text, "the For judges block moved into Try it"
 
 
 def test_setup_and_run_holds_the_steps_in_order():

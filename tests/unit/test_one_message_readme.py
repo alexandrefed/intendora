@@ -36,6 +36,13 @@ def fold():
     raise AssertionError('Setup and run has no fold "What it does for each AI app"')
 
 
+def web_fold():
+    for m in re.finditer(r"<details[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>", setup_and_run(), re.S):
+        if "an ai app on the web" in re.sub(r"<[^>]+>", "", m.group(1)).lower():
+            return m.group(2)
+    raise AssertionError('Setup and run has no fold "An AI app on the web or your phone"')
+
+
 def test_setup_and_run_comes_before_the_commands():
     text = readme()
     assert text.index("## Setup and run") < text.index("## Commands")
@@ -60,7 +67,8 @@ def test_it_gives_the_one_message():
 
 
 def test_the_web_ais_are_named_in_the_fold_and_share_is_nowhere():
-    body = fold()
+    # The web AIs sit in the fold "An AI app on the web or your phone"; ChatGPT Free and Copilot in the line above the folds.
+    body = web_fold() + setup_and_run()
     for cloud in ("Claude", "ChatGPT", "Gemini", "Grok"):
         assert cloud in body, cloud
     assert "(coming)" not in readme()

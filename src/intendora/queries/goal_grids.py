@@ -16,10 +16,10 @@ GOALS_WITH_GRANDCHILD = (
 )
 
 # ---- Statements of the not-broken-down step: which Goals have something under them.
-# the Goals with a Milestone or a Step under them: a live link from a node that is not archived. A Habit placed in the block does not count.
+# the Goals with a Milestone, a Step or a Habit under them: a live link from a node that is not archived.
 GOALS_BROKEN_DOWN = (
     "MATCH (c:Node)-[r:SUPPORTS]->(g:Node:Goal) "
-    "WHERE r.ended_at IS NULL AND c.archived_at IS NULL AND (c:Milestone OR c:Step) "
+    "WHERE r.ended_at IS NULL AND c.archived_at IS NULL AND (c:Milestone OR c:Step OR c:Habit) "
     "RETURN DISTINCT g.id AS id"
 )
 
@@ -27,6 +27,6 @@ GOALS_BROKEN_DOWN = (
 MILESTONE_ITEMS = (
     "MATCH (c:Node)-[r:SUPPORTS]->(p:Node:Milestone) "
     "WHERE p.id IN $ids AND r.ended_at IS NULL AND r.position IS NOT NULL AND c.archived_at IS NULL "
-    "RETURN p.id AS milestone, c.id AS child, c.title AS title, labels(c) AS labels, r.position AS position "
+    "RETURN p.id AS milestone, c.id AS child, c.title AS title, labels(c) AS labels, r.position AS position, c.due_date AS due "
     "ORDER BY p.id, r.position, c.id"
 )  # GR37: what a Milestone's square works through, in planned order: its Steps and its Quests, by position (a Quest's Steps come from QUEST_STEPS)

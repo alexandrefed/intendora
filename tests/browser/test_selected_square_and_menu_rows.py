@@ -151,6 +151,8 @@ def test_the_outline_survives_a_repaint_of_the_square_after_a_write(browser, tmp
             open_panel(page, square("s-clean-out"))
             press_key(page, "done")
             wait_for_notice(page)
+            assert dialogs(page) == 1, "the card stays open after a Done"
+            page.keyboard.press("Escape")
             assert wait_until(lambda: dialogs(page) == 0)
             open_panel(page, square("s-clean-out"))  # the panel of the square that was just repainted
             assert selected(page) == [cell]
@@ -339,7 +341,7 @@ def test_the_goals_panel_opens_from_a_small_key_beside_the_arrows_inside_its_blo
         gk.first.tap()
         assert wait_until(lambda: dialogs(page) == 1), "the key opened no panel"
         text = page.locator('[role="dialog"]').inner_text()
-        assert "Cooking suppers" in text and "Goal" in text, text
+        assert "Cooking suppers" in text and "Pillar" in text, text
         assert {"open_goal_grid", "details"} <= {a for a, _ in keys(page)}, keys(
             page
         )  # the panel of the Goal, with its own rows
@@ -374,11 +376,11 @@ def test_every_panel_has_why_and_history_last_and_none_has_mark_delivered(browse
     try:
         open_panel_of(page, square(node_id))
         names = [n.lower() for n in panel_buttons(page)]
-        actions = [a for a, _ in keys(page)]
+        actions = [a for a, _ in keys(page) if a]  # a Step's row of size tiles sits under its keys and has no action
         assert "mark delivered" not in names and "mark_delivered" not in actions, names
-        assert "why" in names and "why" in actions  # Why has its key since 16a: its chain opens from it
+        assert "why it matters" in names and "why" in actions  # Why has its key since 16a: its chain opens from it
         assert "details" in actions  # must-allow beside it: the key that works is still there
-        assert "history" in names and actions[-1] == "history", (
+        assert "what was done" in names and actions[-1] == "history", (
             actions
         )  # History has its key since 10e2: its screen opens from it, and it comes last
     finally:

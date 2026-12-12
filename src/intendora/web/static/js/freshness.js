@@ -1,7 +1,8 @@
 // Keeps the open page in step with the service without ever polling. The page learns it is behind from a write's answer
-// (its patch was taken at another seq), when it comes back into view, and when the day changes (one timer, set for the
+// (its patch was taken at another seq), when the graph's stamp moved or it comes back into view (watch.js), and when the day changes (one timer, set for the
 // service's own next_day_start_at). Each time it makes one read of the day and paints only what differs.
 import { read, onAnswer, seenSeq } from "./api.js";
+import { followTheGraph } from "./watch.js";
 
 const REARM_MS = 60000;
 const MAX_MS = 2 ** 31 - 1;
@@ -111,9 +112,9 @@ export function createFreshness({ day, trail, menu, onDay, onRefreshFailed = () 
     sync();
   });
 
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") return;
-    sync().then((r) => r?.newDay && say("A new day has started."));
+  followTheGraph(async (stamp) => {
+    if (stamp !== seq) (await sync())?.newDay && say("A new day has started.");
+    return true;
   });
 
   if (day.next_day_start_at) arm(day.next_day_start_at);

@@ -79,14 +79,16 @@ def test_1_beside_it_a_save_after_the_setup_is_finished_writes_its_event(world):
 
 
 # ---------------------------------------------------------------- 2: the person's reason is the confirmation of a link
-def test_2_a_ring_goal_saved_without_a_reason_has_no_link_and_next_asks_how_it_helps(world):
+def test_2_a_ring_goal_saved_without_a_reason_waits_on_its_square_and_next_asks_how_it_helps(world):
     centre = made(world.ai(CENTRE))
     world.ai(
         {"id": centre, "fields": {"told_as": "I want to run a half"}}
     )  # GR7: the centre's own words, then the path, come first
     world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})
     ring = made(world.ai(RING))
-    assert live_links_to(world, centre) == [], "a ring goal with no reason is linked to the centre"
+    (link,) = live_links_to(world, centre)
+    assert (link["from"], link["reason"], link["reason_source"]) == (ring, "", "not_asked")
+    assert world.node(ring)["waits_for_id"] == centre
     assert world.node(ring)["role"] == "pillar"
     asked = world.needs("ai")["next"]
     assert asked["save"] == {"id": ring, "field": "reason"}, asked["save"]
@@ -142,7 +144,11 @@ def test_4_the_first_save_makes_the_settings_with_the_apps_time_zone_and_a_secon
     ZoneInfo(settings["time_zone"])
     assert settings["day_start"] == mod("model").DEFAULT_DAY_START
     made(world.ai({**RING, "reason": "It keeps me on the road"}))
-    assert world.state()["settings"] == settings, "a later save changed the Settings"
+    later = world.state()["settings"]
+    # what the person has met is kept in the Settings and grows with the squares they save; everything else stays as the first save made it
+    assert {k: v for k, v in later.items() if k != "met"} == {k: v for k, v in settings.items() if k != "met"}, (
+        "a later save changed the Settings"
+    )
 
 
 # ---------------------------------------------------------------- 5: the lowest free square

@@ -194,7 +194,7 @@ export async function mount(app) {
       ctx.views.openDetails(nodeId);
     });
 
-    app.sheet.open(root, { labelledby: h.id, from, snap: "full" });
+    app.sheet.sub(root, { labelledby: h.id, from, snap: "full" }); // over the square's sheet when it is open: its `Back` returns to it
   }
 
   // ---------------------------------------------------------------- the panel's key

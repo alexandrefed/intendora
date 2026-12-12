@@ -174,7 +174,7 @@ def key(p, name):
 
 def keys(p):
     return p.page.eval_on_selector_all(
-        '[role="dialog"] button:not(.grab)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
+        '[role="dialog"] button:not(.x)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
     )
 
 

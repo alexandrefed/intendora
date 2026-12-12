@@ -11,7 +11,7 @@ Contract (derived):
     lists them in NAMES, so the file is regenerated from the package and never typed by hand.
   * A Goal whose projection `icon` is one of the 85 paints that icon on every one of its squares (a related Goal has two) and not
     the `target` icon; a Goal whose `icon` is not in `icons.js`, or that has none, paints `target`; the centre Goal paints
-    `target`; a Habit, a Milestone and a Quest keep their type icon (a Habit `repeat`, a Quest `list-numbers`; see test_quest_habit_icons_page.py).
+    `target`; a Habit, a Milestone and a Quest draw no type icon in the default Plain style and a glyph of their kind in the Illustrated one (see test_drawings_inside.py).
 """
 
 import importlib.util
@@ -19,7 +19,7 @@ import os
 import re
 
 import pytest
-from support_look import COMBOS, look_grid, open_page, projection, serve
+from support_look import COMBOS, VIEWPORTS, look_grid, open_page, projection, serve
 
 from conftest import ROOT
 
@@ -208,9 +208,16 @@ def test_each_goal_paints_its_own_icon_and_an_unknown_one_falls_back(browser, ba
             for sq in squares:
                 assert held[want] in sq["icons"], (node_id, sq["cell"], "does not paint", want)
                 assert held["target"] not in sq["icons"], (node_id, sq["cell"], "still paints the type icon")
+        assert held.get("compass"), "icons.js has no compass"
+        # a pillar with no icon of its own (or an unknown name) shows the neutral one: only the main goal carries the target
+        for node_id in ("g-pantry", "g-guests"):
+            for sq in shown(node_id):
+                assert held["compass"] in sq["icons"], (node_id, sq["cell"], "falls back to the neutral icon")
+                assert held["target"] not in sq["icons"], (node_id, sq["cell"], "a pillar never shows the target")
+        for sq in shown("g-kitchen"):  # the main goal
+            assert held["target"] in sq["icons"], ("g-kitchen", sq["cell"], "the main goal carries the target")
         for node_id in ("g-pantry", "g-guests", "g-kitchen"):
             for sq in shown(node_id):
-                assert held["target"] in sq["icons"], (node_id, sq["cell"], "falls back to target")
                 assert held["cooking-pot"] not in sq["icons"] and held["stethoscope"] not in sq["icons"]
         for node_id, type_icon in (
             ("h-cook-supper", "repeat"),
@@ -218,6 +225,38 @@ def test_each_goal_paints_its_own_icon_and_an_unknown_one_falls_back(browser, ba
             ("q-knife", "list-numbers"),
         ):
             for sq in shown(node_id):
-                assert held[type_icon] in sq["icons"], (node_id, "keeps its type icon")
+                assert held[type_icon] in sq["icons"], (node_id, "a task square always shows the icon of its kind")
+    finally:
+        context.close()
+
+
+@BROWSER
+@pytest.mark.parametrize("viewport,scheme", COMBOS)
+def test_illustrated_draws_a_glyph_of_its_kind_in_place_of_the_type_icon(browser, base_url, viewport, scheme):
+    """A Habit, a Milestone and a Quest keep a drawing of their kind in the Illustrated style: a 24-unit glyph, never the bold type icon."""
+    w, h = VIEWPORTS[viewport]
+    context = browser.new_context(
+        viewport={"width": w, "height": h}, color_scheme=scheme, has_touch=viewport == "phone"
+    )
+    context.add_init_script("localStorage.setItem('intendora-drawings', 'illustrated')")
+    page = context.new_page()
+    try:
+        page.goto(base_url + "/app", wait_until="load", timeout=15000)
+        page.wait_for_function("() => document.querySelectorAll('[role=gridcell]').length >= 81", timeout=15000)
+        held = icons_js()
+        for node_id, type_icon in (
+            ("h-cook-supper", "repeat"),
+            ("m-dinner-party", "flag-pennant"),
+            ("q-knife", "list-numbers"),
+        ):
+            squares = page.evaluate(SQUARES, node_id)
+            assert squares, node_id
+            for sq in squares:
+                assert held[type_icon] not in sq["icons"], (node_id, "the bold type icon is gone")
+            glyphs = page.evaluate(
+                """(id) => [...document.querySelectorAll(`[role="gridcell"][data-node="${id}"] > svg`)].map(s => s.getAttribute('viewBox'))""",
+                node_id,
+            )
+            assert glyphs and set(glyphs) == {"0 0 24 24"}, (node_id, glyphs)
     finally:
         context.close()

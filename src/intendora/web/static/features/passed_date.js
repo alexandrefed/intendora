@@ -3,7 +3,11 @@
 // after an answer. The service decides what an answer does (`answer_date_question`, `answer_research`); the page asks once because it notes the
 // question when it paints it (`note_shown`), and the square keeps its look: no mark, no red.
 
+import { read } from "/static/js/api.js";
+import { decoratePanel } from "/static/js/panel.js";
+
 const WORDS = {
+  answerIt: "Answer it",
   milestone: "The target date has passed. Change the plan, re-date with a reason, shrink it, or drop it?",
   centre: "The target date has passed. Change the plan, re-date with a reason, shrink it, or rethink the goal?",
   research: "Time is up: what is the yes or no?",
@@ -80,7 +84,7 @@ export async function mount(app) {
 
   function redateForm(node, block) {
     const form = el("div", "pd-redate");
-    const date = el("input");
+    const date = el("input", "pit");
     date.type = "date";
     date.id = `pd-date-${node.id}`;
     const dateLabel = el("label", "", WORDS.dateLabel);
@@ -112,6 +116,28 @@ export async function mount(app) {
     block.append(form);
     date.focus({ preventScroll: true });
   }
+
+  // Opening a Milestone or Goal whose date has passed asks the same calm question where the person opens it, in the card: the sentence, and one key that goes to its four choices. Nothing is marked on the square, and the question is noted as asked only when its choices are painted.
+  decoratePanel((panel, node) => {
+    if (!["milestone", "goal"].includes(node.type)) return;
+    read(`/api/node/${encodeURIComponent(node.node_id)}`).then((got) => {
+      const full = got?.ok ? got.answer?.node : null;
+      const words = panel.querySelector("[data-card-words]");
+      if (!full || !words || !panel.isConnected || kindOf(full) !== "date") return;
+      const block = el("section", "pd-card-question");
+      block.dataset.cardQuestion = "date";
+      block.append(el("p", "pd-ask", full.role === "centre" ? WORDS.centre : WORDS.milestone));
+      const go = el("button", "row quiet", WORDS.answerIt);
+      go.type = "button";
+      go.dataset.action = "answer-date-question";
+      go.addEventListener("click", () => {
+        app.sheet.close();
+        lastCtx().views.openDetails(node.node_id);
+      });
+      block.append(go);
+      words.before(block);
+    });
+  });
 
   app.decorate("details", async (view, data) => {
     const node = data.node;

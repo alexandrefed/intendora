@@ -71,7 +71,7 @@ def add_pillar(world, title, *, broken=False):
 
 def break_down(world, pillar_id, *, title=None):
     """A complete Milestone under the pillar: something sits under it, so it is live."""
-    title = title or f"A first finish line for {pillar_id}"
+    title = title or f"First finish line {pillar_id[-5:]}"  # 28 characters at most: an AI saves a short title
     return world.ai(
         {
             "type": "Milestone",
@@ -153,7 +153,7 @@ def sitting(
         elif save.get("field") == "schedule":  # every day, so that the clock's day has an open square to start with
             made.finishing = world.ai({"id": save["id"], "fields": {"schedule": list(EVERY_DAY)}})
         elif save.get("field") == "review_weekday":
-            world.ai({"id": "settings", "fields": {"review_weekday": weekday}})
+            made.finishing = world.ai({"id": "settings", "fields": {"review_weekday": weekday}})
         else:
             made.finishing = answer_next(world, rng, person)["out"]
         made.calls += 1
@@ -170,12 +170,15 @@ def in_a_read(world, work):
 
 
 def start_here(world):
-    """The title of the day's suggested next square, read from the day's own projection: what the closing words must name. Fails when the world has none."""
+    """The title of the first key of the day, read from the day's own projection (`day.first_key`, the page's own rule): what the closing words must name. Fails when the world has none."""
 
     def work(query, ctx):
         day = mod("ops.day").project(query, ctx, ctx.today())
-        return [n["title"] for n in day["nodes"] if n.get("suggested_next")]
+        first = mod("ops.day").first_key(
+            day["nodes"]
+        )  # the key the page raises first; a Milestone is named by its next Step
+        return [(first.get("next_step") or first)["title"]] if first else []
 
     found = in_a_read(world, work)
-    assert len(found) == 1, f"the world should have exactly one suggested next square, it has {found}"
+    assert len(found) == 1, f"the world should have a first key on Today, it has {found}"
     return found[0]

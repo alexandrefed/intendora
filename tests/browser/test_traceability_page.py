@@ -1,5 +1,5 @@
 """Step 16b: Traceability lists by name what is in the way, with no number (Story 11.2; EXPERIENCE.md `Traceability`: "One screen that lists by name, with no percentage, share or number: what blocks a
-Milestone, the links that have no reason (a reason answered `Not yet known` included), and the things done today that trace to no goal; today only, never compared across days"; view "3. Traceability" of
+Milestone, the links that have no reason (a reason answered `Not yet known` included), and the things done today that trace to no pillar; today only, never compared across days"; view "3. Traceability" of
 views-2026-11-24/lists-and-states.html). BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/. Marked `browser`, skipped unless INTENDORA_BROWSER=1.
 Run: INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_traceability_page.py
 
@@ -7,8 +7,8 @@ Pins what a person sees at 390 and 1280 wide. Words in backticks are copied from
   * the main menu has a row `Traceability`; choosing it shows `[data-view="traceability"]` with the heading `Traceability` and the line `Today only. Nothing here is compared with another day.`;
   * five lists, each a `[data-list="<name>"]` with its own heading and one `button[data-open="<node id>"]` per item, holding the item's NAME (its title), never an id: `blocks-milestone` (heading
     `What blocks a Milestone`; the item is the Milestone, with `Waiting on <the blockers' names>`), `no-reason` (heading `Links with no reason`; one item per link, `<name> to <parent's name>`, and `Reason: Not yet known`
-    or `No reason written`), `carried`, `suggested` (the links whose reason is carried from an earlier position or suggested by an agent or Intendora; their headings are Alexandre's wording, so only their being
-    there and not empty is pinned) and `done-no-goal` (heading `Done today that trace to no goal`; the item with `Nothing above it in the grid`);
+    or `No reason written`), `carried`, `suggested` (the links whose reason is carried from an earlier position or suggested by an agent or Intendora; their headings are the product's own wording, so only their being
+    there and not empty is pinned) and `done-no-goal` (heading `Done today that trace to no pillar`; the item with `Nothing above it in the grid`);
   * one low key per item, at least 44 px tall on a phone; tapping an item opens that node in the grid at its position;
   * the page's text has no digit, no `%` and no word of grading (it covers today only, so there is nothing to compare);
   * a carried or suggested reason the person rewrites (`edit_link`, as the person) is no longer listed when Traceability is read again; the links that were not touched stay;
@@ -168,7 +168,7 @@ def test_what_is_in_the_way_is_listed_by_name_under_its_heading(browser, served,
         got = lists(page)
         assert got["blocks-milestone"]["heading"] == "What blocks a Milestone"
         assert got["no-reason"]["heading"] == "Links with no reason"
-        assert got["done-no-goal"]["heading"] == "Done today that trace to no goal"
+        assert got["done-no-goal"]["heading"] == "Done today that trace to no pillar"
         blocks = got["blocks-milestone"]["items"]
         assert [i["open"] for i in blocks] == ["m-dinner-party"], blocks
         assert (

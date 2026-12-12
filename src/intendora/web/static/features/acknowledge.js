@@ -144,4 +144,5 @@ export async function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "awaiting" && open());
+  document.addEventListener("intendora:menu-close", leave); // one screen at a time
 }

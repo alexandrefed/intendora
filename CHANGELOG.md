@@ -2,6 +2,92 @@
 
 All notable changes to Intendora are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.0.0] - 2026-12-11
+
+Intendora 1.0.0 is the first version meant to be read, tried and judged as a whole. Since 0.3.10, a press on a square opens a card with its words, why it matters and the neighbouring cards for what comes before and after; the setup's script (2.2.8) takes notes the person hands over, keeps a problem of today for later without losing it, gives its instructions why first, and lets a person list their things as a brainstorm; the two example grids come with a finished setup and `intendora demo --play` runs one with an AI connected; two pages for judges show a whole setup and the graph underneath; small squares carry only their colour and one icon, with optional drawings; and the README is rebuilt for a reader who has never seen the app.
+
+### Removed
+- The Glance view: its menu row, its screen and its link target. `#see=glance` now opens the board with the Today tray, as `#see=today` does; Today already shows the same keys.
+
+### Changed
+- One maximum height for every square: the main goal, the pillars and a finished Step, Quest or Habit all stand at 5 px, and a square part way through its day stands in between, rounded. A raised square's side is drawn joined to its face at every corner, in the app, the icon and the README's pictures; a check refuses a side drawn apart from its square.
+- The page follows the graph: when your AI, or another window, changes the store, the open page shows it within about two seconds, with one reader for every screen and less code than before. Words being typed in a box are kept.
+- In the setup page, a person who has just typed their goal is no longer asked for it again "in your own words": the words they typed are kept as their own words. With an AI nothing changes.
+- The Today tray gives a Milestone whose Steps are all done its "Reached?" key.
+- Settings has its Back key at the top as well, and Esc takes it too.
+- The dependencies are raised to their current versions, and the public checks run on Ubuntu 26.04.
+- The README opens on the film and three explained steps, with the app's own screens as loops at the end.
+- Visual repairs found by looking at every screen: the tap hint and the notices band no longer print over text as a screen scrolls and an empty band takes no room; Back keys follow their content; History, the weekly review and Waiting for your harvest are cut from the one slab; the main goal is gold in its own 3x3 and in the setup picture; each menu row has its own icon; History and the passed-date field are pits; Traceability rows carry a small square of their kind; History and the deep dive's audits speak in plain words; the secondary text colour is darker; the legend lists the marks the board shows; the 3x3's moves are icons of one size and its Overview key wraps instead of squeezing.
+- A new walk test visits every surface of both demo grids at both sizes in both colour schemes and fails on overlapping, clipped, tiny, covered, browser-default or low-contrast text.
+- No square, tile or small square carries a mark for important or urgent any more (the three strokes and the filled corner): the colour says it, and the words on the Today key and in the card. On a phone a Today key's title takes at most two lines and each quiet line one.
+- A tile of an opened 3x3 shows a counted square's count ("1/3") where its kind icon was and never repeats the icon beside it; a Milestone's tile never holds the flag (its folded corner says what it is). A tile ends a text in three dots only when it is full, at a whole word.
+- A board square under 48 px (the phone's, and a laptop's narrow board) is its face colour, its contour and one icon, centred: no mark, count, fill, title or doubled frame. A Habit, Step, Quest or Milestone always shows the icon of its kind. The Today badges on the board are 16 px, on a square's top-left corner, clear of every icon and of each other. A Today key's square shows the icon of its kind with its count as words under the title and none of the important or urgent marks.
+- Today is the Today Tray again, as chosen: the tray of the day's keys stands under the board, with the name, a sentence about the goal and the legend at the left of the board and the chain of why the next one matters at its right (on a phone, the count in the top bar, the keys as a list, the legend last). Each key shows its own square, its priority or time in words and its own Done (the raised one wide and green, the others small, with Not today beside or under it). A count block reads how many of the day's things are done, and today's squares on the board carry small numbers that match the keys. The board is sized so the raised key and its Done are on the first screen.
+
+### Added
+- The setup's script, version 2.2.8, says why first and trusts the AI with the how: the first-goal question keeps what the person says with its typos corrected, the "I don't know" line reads how it was said, and question 5.1 lets the person list their things as a brainstorm or one by one, then says the list back with a kind for each before saving each on its own.
+- Kept for later: a problem of today brought up in the middle of a question is kept as a note in the person's words and the AI goes back to the question; each kept thing is offered back once, at the pillars or at a breakdown, and to solve it now the AI suggests a separate conversation. The tray folds the kept things under one quiet line.
+- `intendora demo --play` starts the demo with a finished setup (Doug's) and prints the line to connect an AI, in a copy that is deleted when it stops. Two example grids with a finished setup ship with the app.
+- Two pages for judges: a replay of a whole setup, and the graph that lies under the page.
+- The darker lower half is no longer drawn in any style: part way to its count a square's kind icon gives way to the kind's own drawing in Illustrated only; Plain, the default, keeps its kind icon at every count. A 3x3 tile draws its progress (a Habit's closing ring) in the free area between its words and its bottom row, never under a key or across a line of text, and leaves it out under 40 px of free area. A tile of about 90 px shows its title in two lines, its count beside a Done key, and nothing else.
+- A title your AI saves is a few whole words (28 characters at most) with your own words kept beside it; a longer title, or one that ends in a cut, is refused with the fix said in plain words. The square shows the short title and its sheet shows your whole words under "In your words".
+- A pillar's icon: your AI can save one from the app's own list and is told once to give each pillar one that fits it.
+- Hand over your notes to the setup: at any moment the person may give their AI a summary or a file; the AI maps it to the setup's questions (the new read-only tool `read_setup_questions` lists every question with what it saves), confirms each in the person's own words, and saves it. `intendora notes` writes what a graph holds as one Markdown file to hand over. Setup script 2.2.3 (rule 16).
+- A press on a square opens a card in the middle of the screen over the dimmed board, in place of the right-hand sheet and the bottom sheet. Its top is the square made big; under it the person's words, the date and why it matters; one green key and a quiet More that holds the rest, with plain words for what each does. Around it are smaller cards for what comes before, what comes next, what it leads toward and what is inside it; pressing one makes that square the card. A Done leaves the card open and shows the change at once, with the notice and its Undo above it.
+- Every form, list or question a square's card opens (Add what comes after this, Reached?, Colour and icon, the form to add a square, Make live, the full list of what is inside) has a Back key at its top left that returns to the card as it was; Esc goes back one level and closes the card only from the first.
+- Settings has a row "Drawings in the squares" with five choices, each shown with a small live sample square and kept on this device: Plain (the default, stored as fill; an old stored "plain" is the same choice), Dots, Ring, Bars and Illustrated. A Habit, Step, Quest or Milestone always shows the icon of its kind and shows its progress while it is part way through its count (Dots, Ring and Bars draw it in the icon's place). Plain keeps the icon at every count, the colour, the height and the count carrying the progress; Dots, Ring and Bars draw in the middle of the square, empty at nothing done (so it says how many it takes) and whole at done, with Dots and Bars holding up to five counts (past five they keep the plain icon). In Illustrated, Dots and Bars the corner count is not shown. Illustrated draws a large glyph of each kind, traced from a reference sheet, that shows the kind and the progress in itself and is whole at done with no check over it: a page inside a ring of three thick segments that fill dark one by one, a loop arrow around a pencil whose arc darkens as it closes, stairs that fill from the bottom under an outlined star that lights when all are filled, and a flag on a pole with a ball and a base that rises to the top, plus the duotone weight of the same goal icons. A square drawn under 40 px shows no progress drawing. All are vector drawings in the square's own text colour.
+- `scripts/fetch_icons.py --weight duotone` builds `icons-duotone.js` from the Phosphor duotone files; the page asks for it only in the Illustrated style.
+- The day says which squares fit the minutes the person has, how long each Step takes, and how many days of Steps are ready under each pillar. A save can set a Step's size and its place in the order, what is important and urgent, an evening Habit, a weekly count and the days of the week.
+- The morning strip shows last night's evening Habit at the top with one Done key that records it for yesterday.
+- Today folds the Notes kept for later under one quiet line that opens to them.
+- Another day sets a Step aside for the rest of today and says "Moved off today" with an Undo.
+- A Done the person reports through their AI earns the app's dry line, which goes back to the AI to say.
+- The time zone picker finds a city without accents or capital letters and offers this device's zone first. A save accepts a time zone name, and says in plain words when it does not know one.
+- The app can say which page view is due (a 3x3, Today or Settings), and the page opens it from a link.
+- A Step that comes back is offered once as a weekly Habit in its sheet: Yes puts the Habit in the Step's square, No keeps the Step and the offer is gone. A Step under a Milestone is offered a Habit under the nearest Goal above it, and with no free place there the card does not show.
+- A Step's sheet has a row of four size keys (5 min, 15 min, 30 min, 1 h) below its action keys, so Done and Undo stay first, and a size changes in one press.
+- One save can carry several things at once, keeping the person's own words beside a reason, and a Step saved with no size says how it is counted.
+- The weekly sitting: one read gives the AI the week to draft with the person, three offers let the plan follow what the person says about their rhythm, and the answer to the finish line is kept by day.
+- What the person has met (the kinds of square, the keys and the lines in a sheet) is kept in their store, so a second device or browser does not say them again.
+- A press on an empty place in the 9x9 opens its sheet when the block has a Goal.
+
+### Changed
+- An opened 3x3's tile reads from the top: the title (three lines, whole), its date on a line of its own, what is inside (the next step for a Milestone or Quest, the smallest version for a Habit, and today's count in words), then the count on the left and one Done key on the right on one line. A Milestone's key reads "Done" and the next step is the line above it; a short tile loses the count in words first, then the next step's second line.
+- A square under 40 px holds its face colour, its contour and one icon and nothing else; a title and the marks of a raised square rise with its face; a goal on the phone's board draws no urgent ticks over its icon and no doubled frame; a count is never under 11 px, and the bar under it is dropped where a count stands.
+- A goal that is not broken down keeps its title in its 3x3 tile, and a tile's icon takes the colour of its title instead of black.
+- Titles read whole in the squares: they wrap between words and are hyphenated only when a word alone is wider than its square, the title has the room before the icon (the icon shrinks), a count sits in the face and never in a corner mark, an opened 3x3's tile gives its title the whole width on up to three lines with the date on its own short line ("By 14 Dec"), and the demo grids hold short titles and an icon on every pillar.
+- Only the main goal carries the target: a pillar with no icon of its own shows a neutral compass.
+- A square's sheet lists its keys with the most used first: Done, or Reached? when the square has no Done, then what is done most, then What comes next, Details, Why and History, and after a gap Move, Retire and Archive as quieter rows. No key changes its words.
+- A square's face follows one five-colour ramp, from red to green. An important and urgent square starts at the reddest colour and every other square one step later; each press takes the count one colour closer to green, and a square that is done is green. A Milestone with a count takes the ramp too; one with no count keeps its quiet face.
+- The main goal is gold. The eight goals around it take eight colours that run from night blue to sea green, clockwise from the top left, and a goal keeps its colour in the middle block and at the centre of its own block. A goal with a colour of its own keeps it.
+- The legend names the ramp, where important and urgent squares start, the main goal and a pillar.
+- Each kind of square has its own contour: a Step is solid, a Habit dashed, a Quest a double line, a Milestone solid with a folded corner. The contour is the square's face a good deal darker, so it reads against any face.
+- A resting square (a Habit off its day, for one) is flush and draws its contour in the resting line colour with the moon; a parked square draws its contour at half strength. The old dashed frame of a resting square and the inset frame of a Milestone are gone.
+- The legend shows the four contours with their words, and says what rests today.
+- Today stands above the board and lists only today. Steps dated later wait under a closed Coming up line, and a Step with no day waits under its pillar in Waiting, no day yet. With nothing dated for today, one open Step is suggested so the morning is never empty. On a phone, Today folds to its first key with an "and N more" line while a 3x3 is open.
+- Today's keys follow the day's order: what is important and urgent first, then a date within the week, then the order the person picked. Habits with a time of day come in that order, morning first. The keys show sizes, weekly counts and evening Habits, and a key with a count of one shows no count. A Milestone's key names the Step it now asks for.
+- Weekly Habits, evening Habits and Habits resting off their day each behave as they say: an evening Habit is asked the next morning and counts for yesterday, a resting Habit says on which days it is scheduled and offers Done yesterday instead of Plan for today.
+- The first Done has no line of its own; it takes the dry line any Done may take. The day's closing sentence follows only a Done of what the person marked as important.
+- What the AI is told is shorter and plainer: a short stance that welcomes dry humour, a first Done asked for in the answer that saves the first Step, a short queue of ready Steps before a short sitting ends, links that use the public address, kinds of square said in plain words, and each read or save handing back one part for the AI and the lines to say once for the person.
+- A pillar or Step named without its reason is placed on the grid at once and its reason is still asked for; an item that still owes its reason is listed as missing it.
+- The page no longer says "Not set up yet" once a goal is on the grid and an AI is connected; an unfinished setup folds to one line under Today.
+- The demo grids give no goal a colour of its own, so the demo shows the night-to-sea pillars.
+- A goal with one side opens on that side's 3x3, or on the main goal's own 3x3 while it has none. The Overview key is always there, and a second pillar brings the whole grid with one sentence that says so.
+- Reaching a Milestone is two presses, with one line and one Undo in the notice.
+- Today's keys show Not today on every key but the first, a row asks for more steps when fewer than two days are ready, and a line speaks to the two mornings after the setup. Today adds no height above the grid, and opening a sheet moves nothing above it.
+- The AI is told the time first, tonight's count, the cards and the batch of reasons, in fewer words.
+
+### Removed
+- The Palette row of Settings: there is one ramp now. The saved palette setting is left alone.
+
+### Fixed
+- Undo in the notice puts a square back exactly as it was, including the order of its drawing properties.
+- A pillar that still waits for its reason no longer stops the main goal's title from being corrected.
+- A meeting point counts as handed only when the answer carried a link.
+- A decided proposal's answer keeps the held mark of an undated Step.
+
 ## [0.3.10] - 2026-12-09
 
 ### Changed

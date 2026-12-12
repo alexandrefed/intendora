@@ -51,7 +51,9 @@ def test_the_path_question_shows_each_path_line_and_a_key_to_take_it_and_no_empt
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url + "/app", wait_until="load")
-        page.wait_for_selector("#setup, .board", state="visible")
+        page.wait_for_selector(
+            "#setup:visible, .board:visible, .block:visible"
+        )  # the board, or the pillar's 3x3 the page starts in
         if not page.locator("#setup").is_visible():
             page.get_by_role("button", name="Menu").first.click()
             page.locator('#main-menu [data-item="setup"]').click()

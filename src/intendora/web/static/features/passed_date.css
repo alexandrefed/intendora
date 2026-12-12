@@ -10,3 +10,6 @@
 .pd-redate input[type="date"] { min-height: 44px; font-size: 16px; }
 .pd-redate textarea { font-size: 16px; min-height: 80px; }
 .pd-alert { color: var(--notice); }
+
+.pd-card-question { display: flex; flex-direction: column; gap: 8px; }
+.pd-card-question .pd-ask { margin: 0; font-size: 15px; line-height: 1.35; }

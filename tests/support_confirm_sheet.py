@@ -214,6 +214,26 @@ def snapshot(url, ids):
     return {"day": get_json(url, "/api/day"), "nodes": {i: get_json(url, f"/api/node/{i}") for i in ids}}
 
 
+def unchanged(before, after, message="something changed"):
+    """`after` equals `before` in everything, with one allowance: opening a sheet on a kind of square for the first time records that the person has met that kind.
+
+    Each such note adds one kind to the header's `met` list and moves the day's sequence counter by exactly one. Any other write, or a counter that moves more than the new kinds, fails.
+    """
+    met_before, met_after = before["day"]["header"].get("met") or [], after["day"]["header"].get("met") or []
+    added = [kind for kind in met_after if kind not in met_before]
+    assert set(met_before) <= set(met_after), f"{message}: a kind was dropped from what the person has met"
+    assert after["day"]["seq"] - before["day"]["seq"] == len(added), (
+        f"{message}: the counter moved by {after['day']['seq'] - before['day']['seq']} for {len(added)} new kind(s) met"
+    )
+
+    def rest(snap):
+        day = {k: v for k, v in snap["day"].items() if k != "seq"}
+        day["header"] = {k: v for k, v in day["header"].items() if k != "met"}
+        return {**snap, "day": day}
+
+    assert rest(after) == rest(before), message
+
+
 @contextlib.contextmanager
 def serve_9d(tmp_path):
     """The grid, loaded into a fresh store, served on a free port with the day's clock fixed; `seed` has run. Yields the url."""

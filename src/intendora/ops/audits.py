@@ -13,12 +13,12 @@ from intendora.ops.context import context_for
 
 AUDITS = (
     ("a_reason_is_never_empty", "A link with an empty reason"),
-    ("a_link_names_its_real_parent", "A link whose parent_id is not its parent"),
-    ("a_goal_never_supports_itself", "A chain of SUPPORTS links that loops back"),
-    ("a_node_has_one_kind_of_label", "A node with a missing or extra label"),
-    ("an_event_day_matches_its_moment", "An event whose day disagrees with its moment"),
-    ("an_event_belongs_to_a_node", "An event that belongs to nothing"),
-    ("two_nodes_do_not_share_a_title", "Nodes with the same title"),
+    ("a_link_names_its_real_parent", "A link that points to the wrong square above it"),
+    ("a_goal_never_supports_itself", "A chain of links that leads back to where it started"),
+    ("a_node_has_one_kind_of_label", "A square with no kind, or with two kinds"),
+    ("an_event_day_matches_its_moment", "An entry filed under a different day from the one it happened on"),
+    ("an_event_belongs_to_a_node", "An entry that belongs to no square"),
+    ("two_nodes_do_not_share_a_title", "Squares that share one title"),
 )
 
 

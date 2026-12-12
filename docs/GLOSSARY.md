@@ -36,7 +36,7 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 | Quest | A finite series of Steps with a one-line result; its square shows the next Step. | `type: "quest"`, id prefix `q-` | project, task list |
 | Step | One concrete one-time action. | `type: "step"`, id prefix `s-` | task, todo |
 | picked | The order in which the person dated a Step first during the setup, at "Which of these will you start this week", 1 first; the day's first square is the open Step picked first | `picked` on the Step, written by `src/intendora/ops/setup_effects.py`; read by `_mark_next` in `src/intendora/ops/day.py` | — |
-| Habit | An action repeated on a schedule, with a written minimum, a count and optional time slots. Never "done" as a whole. | `type: "habit"`, id prefix `h-` | routine (on screen "daily action" is used in the setup) |
+| Habit | An action repeated on a schedule, with a written minimum, a count and optional time slots. Never "done" as a whole. | `type: "habit"`, id prefix `h-` | routine, daily action (retired on 1 Dec 2026: "Habit" is the one name a person reads, in the setup too) |
 | time slot | A scheduled chance of a Habit (morning, lunch, evening) with a status of pending, done, skipped or not scheduled. | `time_slots[]`, operation `skip_time_slot` | slot on its own |
 | test of done | One line, written when a Goal or Milestone is created, that someone else could check. | `test_of_done` | criteria, definition of done |
 | successor | The node that takes a reached Goal's or Milestone's place in one parent relationship. | the FOLLOWS link from it to the node it follows, written by `src/intendora/ops/follows.py` (a grid file and a setup save name it with `predecessor_id`); the helper `place_successor` in `src/intendora/ops/placement.py` | next goal, replacement |
@@ -47,7 +47,7 @@ Read with `docs/coding-standards.md` and the decision records in `docs/adr/`.
 
 | Term | Its one meaning | Code name | Never used for it |
 |---|---|---|---|
-| session (code) / part (screen) | One named unit of the setup script that whose answers are saved at once; 23 of them, some repeated per goal. The code calls it a session; the screen calls it a part. | `sessions[]` in `src/intendora/content/sessions.json` (`id` such as `centre`, `ring`); `read_session_script`, `next_session`, the body field `session` | sitting, step, stage, module |
+| session (code) / part (screen) | One named unit of the setup script that whose answers are saved at once; 22 of them, some repeated per goal. The code calls it a session; the screen calls it a part. | `sessions[]` in `src/intendora/content/sessions.json` (`id` such as `centre`, `ring`); `read_session_script`, `next_session`, the body field `session` | sitting, step, stage, module |
 | sitting | A moment at which several parts run one after another, such as the first sitting (six parts). The screen counts parts inside it: `First sitting · 1 of 6`. | a session's `moment`, such as `first_sitting`; its `label` | session, part |
 | question id | The number of a question in the script, such as `4.2` or `5.1b`. Shown to no one. | `id` of a question; `question_id` in the setup position; body field `question` | question number on screen |
 | item | One answer of a question that is asked once per thing, numbered 1, 2 and so on, or the end mark `end`. | the saved answer's `item`; a question asked per item carries `repeat`, one asked once per thing carries `for_each` | node, entry |

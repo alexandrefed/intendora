@@ -54,7 +54,7 @@ def test_our_page_takes_every_argument_the_library_passes():
 
 
 def test_the_keys_say_connect_and_deny_as_on_the_shared_page(real):  # noqa: F811
-    # Alexandre, 1 Dec: "use Connect and Deny on both pages" (the page of `intendora share` already says them); the values posted are unchanged.
+    # 1 Dec: both pages use Connect and Deny (the page of `intendora share` already says them); the values posted are unchanged.
     text = page_of(real).text
     assert re.search(r'value="approve"[^>]*>Connect</button>', text), (
         "the approve key does not say Connect"

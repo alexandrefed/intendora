@@ -9,7 +9,7 @@ const WORDS = {
   title: "History",
   day: "Day",
   close: "Close",
-  nextGoal: "Start the next goal when you are ready",
+  nextGoal: "Start the next pillar when you are ready",
   reverse: "Reverse",
   reopen: "Reopen",
   confirm: "Reopen it",
@@ -36,7 +36,7 @@ const key = (action, label, cls = "low") => {
 const clock = (iso) => (typeof iso === "string" && iso.length >= 16 ? iso.slice(11, 16) : "");
 
 export function mount(app) {
-  registerMenuRow({ id: "history", label: WORDS.title, icon: "list", before: "deep-dive" });
+  registerMenuRow({ id: "history", label: WORDS.title, icon: "clock-counter-clockwise", before: "deep-dive" });
   let view = null;
   const lastCtx = () => app.trail[app.trail.length - 1];
 
@@ -50,7 +50,7 @@ export function mount(app) {
     const heading = el("h2", "hist-title", nodeId && title ? `${WORDS.title}: ${title}` : WORDS.title);
     heading.id = "hist-title";
     const dayBox = el("label", "hist-day");
-    const dayField = el("input");
+    const dayField = el("input", "pit"); // a pit pressed into the slab, never the browser's own date box
     dayField.type = "date";
     dayField.dataset.field = "day";
     dayField.value = app.day?.day || "";
@@ -183,6 +183,10 @@ export function mount(app) {
   });
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "history" && open());
+  document.addEventListener("intendora:menu-close", () => {
+    if (view) view.remove();
+    view = null;
+  }); // one screen at a time
   // The confirmation's receipt has a History key too: it says which node, and the same view opens for it as from the node's own panel.
   document.addEventListener("open-history", (e) => {
     const id = e.detail?.node_id;

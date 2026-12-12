@@ -173,7 +173,9 @@ def test_a_screen_reader_reads_each_goal_square_as_a_not_pressed_button_with_the
                 assert props.get("pressed") in ("false", False), (
                     f"{cell}: the tree reads pressed={props.get('pressed')!r}, expected false"
                 )
-                assert names[c["node"]] in name and "Goal" in name, f"{cell}: the button's name is {name!r}"
+                assert names[c["node"]] in name and any(w in name for w in ("Pillar", "Main goal", "Goal")), (
+                    f"{cell}: the button's name is {name!r}"
+                )
                 _, _, cell_props = ax_of(page, cdp, cell)
                 assert "pressed" not in cell_props, f"{cell}: the gridcell itself reads as pressable: {cell_props}"
                 n += 1

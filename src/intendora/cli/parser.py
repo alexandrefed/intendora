@@ -3,7 +3,13 @@
 import argparse
 
 from intendora import guide_words as words
-from intendora.cli.backup import backup_command, export_command, export_obsidian_command, restore_command
+from intendora.cli.backup import (
+    backup_command,
+    export_command,
+    export_obsidian_command,
+    notes_command,
+    restore_command,
+)
 from intendora.cli.connect import connect_command
 from intendora.cli.grid import check, done, guide_command, load, reflect_command, tasks_check, today, undo
 from intendora.cli.keys import connect_ai_command, phones_command
@@ -137,6 +143,13 @@ def build_parser():
     )
     p.set_defaults(run=export_obsidian_command)
     p = sub.add_parser(
+        "notes",
+        parents=[common],
+        description="write what the store holds as one Markdown file you can hand to your AI",
+    )
+    p.add_argument("--out", help="the file to write (default: `exports/intendora-notes-<date>.md` beside --store)")
+    p.set_defaults(run=notes_command)
+    p = sub.add_parser(
         "guide", parents=[common], description="the setup guide in the store: export it, or change one question's words"
     )
     guide_sub = p.add_subparsers(dest="guide_action", required=True, metavar="action")
@@ -192,6 +205,11 @@ def build_parser():
         help=f"the port to listen on (default {DEFAULT_PORT}; the next free one if busy)",
     )
     p.add_argument("--no-browser", action="store_true", help="do not open the page in the browser")
+    p.add_argument(
+        "--play",
+        action="store_true",
+        help="play Doug with your own AI: serves a copy of Doug's grid in a temporary folder with the AI connector, prints the line that connects your AI, and deletes the copy when you stop",
+    )
     p.set_defaults(run=demo_command)
     from intendora import share as share_mod
 

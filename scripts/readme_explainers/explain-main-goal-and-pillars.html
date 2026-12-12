@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The main goal and its pillars</title>
+<link rel="stylesheet" href="/app/css/tokens.css"><link rel="stylesheet" href="/app/css/app.css"><link rel="stylesheet" href="/ex/explainers.css">
+</head><body><div id="stage"></div>
+<script type="module">
+import { height, theme, prog, lerp, spring, ease, settle, panel, square, setPillarColours, word, fade, MAIN, PILLARS, action } from "/ex/common.js";
+
+// The main goal stands alone in the middle of an empty block; the eight pillars take their places one by one, clockwise from the top left, each in the
+// night-to-sea colour of its place; then the first pillar moves to the middle and opens as a block of its own. Times in seconds on the timeline.
+const T = { main: 1.0, pillars: 2.5, step: 0.36, open: 6.0, end: 8.6 };
+window.DURATION = T.end;
+
+// a panel that fills the canvas, and a label line under it
+const SIZE = 184, PITCH = 200, CENTRE = [360, 336], LABEL_Y = 664;
+const at = (r, c) => [CENTRE[0] + c * PITCH, CENTRE[1] + r * PITCH];
+const RING = [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]];
+
+panel(40, 16, 640, 640);
+setPillarColours(PILLARS.map((p) => p.node_id));
+const empties = [[0, 0], ...RING].map(([r, c]) => ({ at: at(r, c), sq: square(null, { size: SIZE }) }));
+const main = square(MAIN, { isCentre: true, size: SIZE });
+const pillars = PILLARS.map((p) => square(p, { size: SIZE }));
+// the opened pillar's block: the first two squares come in around it, a Milestone and a Habit
+const MS = action("checkout-live", "milestone", "Checkout works live");
+const HA = action("check-failed", "habit", "Check failed payments", { target: 1 });
+const firstTwo = [[MS, 2], [HA, 3]].map(([n, ring]) => ({ at: at(...RING[ring]), sq: square(n, { size: SIZE }) }));
+const mainWord = word("Main goal", LABEL_Y);
+const pillarWord = word("Eight pillars", LABEL_Y);
+const ownWord = word("Its own 3x3", LABEL_Y);
+
+window.render = (t) => {
+  // empty places
+  empties.forEach((e, i) => {
+    const i8 = i - 1; // 0 is the middle; 1..8 the ring
+    const a = i === 0 ? T.main : T.pillars + i8 * T.step; // the place's own newcomer arrives then: the empty outline is gone first (0.18 s), never under it
+    const gone = prog(t, a - 0.2, a - 0.02);
+    const out = prog(t, T.open, T.open + 0.2);
+    e.sq.place(e.at[0], e.at[1], 1, (1 - settle(gone)) * (1 - settle(out)) * (i === 0 ? 1 : 1));
+  });
+  // the main goal arrives in the middle
+  const m = prog(t, T.main, T.main + 0.9);
+  const mOut = prog(t, T.open, T.open + 0.2); // the main goal leaves fully before the first pillar moves to the middle
+  main.place(CENTRE[0], CENTRE[1], lerp(0.72, 1, spring(m, 0.8)) * lerp(1, 0.8, settle(mOut)), settle(prog(t, T.main, T.main + 0.5)) * (1 - settle(mOut)));
+  main.rise(theme.goalHeight * spring(m));
+  // each pillar takes its place
+  pillars.forEach((p, i) => {
+    const t0 = T.pillars + i * T.step;
+    const a = prog(t, t0, t0 + 0.75);
+    const [x, y] = at(...RING[i]);
+    const out = prog(t, T.open, T.open + 0.2);
+    if (i === 0) {
+      const move = ease(prog(t, T.open + 0.25, T.open + 1.3));
+      const [cx, cy] = at(0, 0);
+      p.place(lerp(x, cx, move), lerp(y, cy, move), lerp(0.72, 1, spring(a, 0.8)), settle(prog(t, t0, t0 + 0.45)));
+    } else {
+      p.place(x, y, lerp(0.72, 1, spring(a, 0.8)) * lerp(1, 0.8, settle(out)), settle(prog(t, t0, t0 + 0.45)) * (1 - settle(out)));
+    }
+    p.rise(theme.goalHeight * spring(a));
+  });
+  // a Milestone and a Habit come in around the opened pillar
+  firstTwo.forEach((e, i) => {
+    const t0 = T.open + 1.5 + i * 0.6;
+    const a = prog(t, t0, t0 + 0.7);
+    e.sq.place(e.at[0], e.at[1], lerp(0.72, 1, spring(a, 0.8)), settle(prog(t, t0, t0 + 0.4)));
+    e.sq.rise((e.sq.node.type === "milestone" ? theme.milestone : height(0)) * spring(a));
+  });
+  // the words: the main goal while it stands alone, the pillars while they arrive, the block once it is open
+  const OUT = 0.18; // a caption: the old one is out fully before the next fades in
+  const swap = (a, b) => settle(prog(t, a, a + OUT)) * (1 - settle(prog(t, b, b + OUT)));
+  fade(mainWord, swap(T.main + 0.5, T.pillars - 0.4));
+  fade(pillarWord, swap(T.pillars + 0.2, T.open - 0.4));
+  fade(ownWord, swap(T.open + 1.4, 99));
+};
+window.render(0);
+</script></body></html>

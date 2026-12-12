@@ -179,10 +179,11 @@ def test_the_ai_route_says_it_asks_a_few_questions_before_any_fold():
 def test_the_manual_archive_route_sits_inside_a_fold_and_the_first_screen_does_not_carry_it():
     s = start_here()
     folds = re.findall(r"<details[^>]*>.*?</details>", s, re.S)
-    assert len(folds) >= 2, "Setup and run needs two folds: the script/manual route, and what it does for each AI app"
+    assert len(folds) >= 2, "Setup and run needs folds: the script/manual route, and one per place the AI runs"
     assert any("archive/refs/tags/v" in f for f in folds)
     assert "archive/refs/tags/v" not in re.sub(r"<details[^>]*>.*?</details>", "", s, flags=re.S)
-    assert any("what it does for each ai app" in f.lower() for f in folds)
+    # "What it does for each AI app" is now one fold per place the AI runs; the local apps' fold carries the per-app commands.
+    assert any("an ai app on your computer" in f.lower() and "intendora connect claude-code" in f for f in folds)
 
 
 def test_intendora_share_appears_nowhere_in_the_readme():

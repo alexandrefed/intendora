@@ -1,7 +1,7 @@
-"""Slice 7d (service part): which Goals offer `Open goal grid`, and what the day read centred on a Goal gives the page.
+"""Slice 7d (service part): which Goals offer `Open this pillar's grid`, and what the day read centred on a Goal gives the page.
 Written by the tester; the builder never edits tests/.
 
-Story 5.6: a Goal at least one of whose positioned children has positioned children of its own offers `Open goal grid`; a Goal
+Story 5.6: a Goal at least one of whose positioned children has positioned children of its own offers `Open this pillar's grid`; a Goal
 without one does not. The action is a new word of the day projection's `actions` vocabulary, `open_goal_grid`, listed after
 `open_block` (which stays first: it is the first row of the panel). Derived: a node waiting for a position is not positioned, so
 it does not make a grandchild; the main centre Goal and the Goal at the centre of the grid being read do not offer to open the

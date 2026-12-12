@@ -33,8 +33,17 @@ def after_save(tx, ctx, node, before):
     if node.get("type") == "Settings" and node.get(
         "review_weekday"
     ):  # the settings door pops this input; the day is kept only on the weekly review Habit
+        settings = (tx.query(q.GET_SETTINGS) or [{"props": {}}])[0]["props"]
         for centre in tx.query(CENTRE):
-            _reviews(tx, ctx, centre, node["review_weekday"])
+            # the two reviews are never made after a no (`reviews_offered`); the setup asks the day only after a yes; with a review Habit already there, a new day only moves the weekly one
+            _reviews(
+                tx,
+                ctx,
+                centre,
+                node["review_weekday"],
+                node,
+                make=(node.get("reviews_offered") or settings.get("reviews_offered")) != "no",
+            )
     if node.get("type") == "Habit" and before is not None:  # going over a Habit answers the choice to start with fewer
         for goal in tx.query(ASKING):
             tx.query(SET_ASKED, {"id": goal["id"], "day": ctx.today().isoformat()})
@@ -49,21 +58,24 @@ def after_save(tx, ctx, node, before):
         tx.query(SET_PICKED, {"id": node["id"], "n": highest + 1})
 
 
-def _reviews(tx, ctx, centre, weekday):
+def _reviews(tx, ctx, centre, weekday, given=None, make=True):
     """The weekly review and monthly revision Habits, from the guide's template, under the centre: made once, and a new day moves the weekly one."""
     have = {row["props"].get("role") for row in tx.query(q.ROLE_HABITS)}
     for template in next(p for p in content.load_script()["sessions"] if p["id"] == "routine")["creates"]:
         role = template["role"]
-        if role in have:
+        if role in have or not make:
             continue
         schedule = {"schedule_kind": "weekdays", "schedule_weekdays": [weekday]} if "from_question" in template["schedule"] else {
             "schedule_kind": template["schedule"]["kind"], "schedule_nth": template["schedule"]["nth"], "schedule_weekday": template["schedule"]["weekday"],
         }  # fmt: skip
         node_id = _free_id(tx, role)
+        title = str(
+            (given or {}).get(f"{role}_title") or template["title"]
+        )  # the person's language, when the AI passes it
         props = {
-            "id": node_id, "title": template["title"], "minimum": template["minimum"], "role": role, "daily_target": template["daily_target"],
+            "id": node_id, "title": title, "minimum": template["minimum"], "role": role, "daily_target": template["daily_target"],
             "mode": template["mode"], "time_slots": [], **schedule, "important": False, "urgent": False, "owner": "person",
-            "said": template["title"], "rev": 1, "created_at": ctx.clock(), "created_by": ctx.actor,
+            "said": title, "rev": 1, "created_at": ctx.clock(), "created_by": ctx.actor,
         }  # fmt: skip
         tx.query(CREATE_HABIT, {"props": props})
         link = {

@@ -93,8 +93,6 @@ function achievedSquare(node, achievedOn) {
   return sq;
 }
 
-const UNDO_WINDOW_MS = 10_000; // the same window as the plain notice's Undo
-
 const PAUSE_WORDS = {
   minute: "Take a minute with it.",
   went_well: "What went well?",
@@ -217,7 +215,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
 
     const question = make("p", { class: "ask", text: "Is this true now?" });
     const refusal = make("p", { class: "refusal", data: { part: "refusal" } });
-    const yes = press(make("button", { type: "button", class: "done", data: { key: "primary" }, text: "Yes, achieved" }));
+    const yes = press(make("button", { type: "button", class: "done", data: { key: "primary" }, text: "Yes, reached" }));
     const notYet = press(make("button", { type: "button", class: "row", data: { key: "low" } }, make("span", { text: "Not yet" })));
     const other = press(make("button", { type: "button", class: "row", data: { key: "low" } }, make("span", { text: "Reached another way" })));
     const lows = make("div", { class: "rows" }, notYet, other);
@@ -240,7 +238,9 @@ function mountConfirm({ sheet, context, apply, notice }) {
       const before = nodeOf(node.id) ? { ...nodeOf(node.id) } : null;
       apply(ctx, out.answer.patch || {}, true);
       if (mine !== ticket) return; // the sheet was closed meanwhile; the squares are right and nothing else is owed
-      receipt(root, node, before, out.answer, successor, ctx, mine);
+      receipt(root, node, before, out.answer, successor, ctx);
+      sheet.end?.(); // the receipt is the end of this flow: Esc closes the sheet, it does not go back to a panel that is out of date
+      notice.recorded(() => reopen(node.id, ctx, mine), "", out.answer.result?.line || undefined); // the one Undo is the notice's
     };
 
     yes.addEventListener("click", () => {
@@ -273,22 +273,33 @@ function mountConfirm({ sheet, context, apply, notice }) {
       const back = press(make("button", { type: "button", class: "row", data: { key: "low" } }, make("span", { text: "Back" })));
       archive.addEventListener("click", choose("archive"));
       keep.addEventListener("click", choose("keep"));
+      const outer = () => root.closest(".sheet")?.querySelector(".back-key"); // the card's own Back: one Back at a time while this step has its own
       back.addEventListener("click", () => {
         ask.replaceWith(keys);
+        if (outer()) outer().hidden = false;
         yes.focus({ preventScroll: true });
       });
       ask.append(make("div", { class: "rows" }, archive, keep, back));
       keys.replaceWith(ask);
+      if (outer()) outer().hidden = true;
       archive.focus({ preventScroll: true });
     });
     return { root, title, mine };
   }
 
-  function receipt(root, node, before, answer, successor, ctx, mine) {
+  async function reopen(nodeId, ctx, mine) {
+    const out = await write("reopen", { node_id: nodeId }, ctx.centre);
+    if (!out.ok) return notice.problem(out.message);
+    if (pause?.nodeId === nodeId) pause = null; // the node is open again: a minute with it is not owed
+    apply(ctx, out.answer.patch || {}, true);
+    if (mine === ticket) sheet.close();
+  }
+
+  function receipt(root, node, before, answer, successor, ctx) {
     const achieved = (answer.events || []).find((e) => e.kind === "achieved");
     const on = (achieved?.day) || answer.day || "";
     const painted = before || { node_id: node.id, title: node.title, type: node.type.toLowerCase() };
-    const heading = make("h3", { id: "confirm-title", tabindex: "-1", text: "Achieved" });
+    const heading = make("h3", { id: "confirm-title", tabindex: "-1", text: "Reached" });
     const box = make("div", { class: "receipt", data: { part: "receipt" } });
     box.append(
       achievedSquare(painted, on),
@@ -307,36 +318,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
         centre ? pathEvent(node.id, node.title) : new CustomEvent("open-history", { bubbles: true, detail: { node_id: node.id } }),
       );
     });
-    const undo = press(make("button", { type: "button", class: "row", data: { action: "undo" } }, make("span", { text: "Undo" })));
-    const word = make("p", { class: "meta", data: { part: "undo-state" } });
-    let live = true;
-    let sending = false;
-    const timer = setTimeout(() => {
-      if (!live) return;
-      live = false;
-      undo.disabled = true;
-      undo.setAttribute("aria-disabled", "true");
-      word.textContent = "This can no longer be undone here.";
-    }, UNDO_WINDOW_MS);
-    undo.addEventListener("click", async () => {
-      if (!live || sending) return;
-      sending = true;
-      word.removeAttribute("role");
-      word.textContent = "";
-      const out = await write("reopen", { node_id: node.id }, ctx.centre);
-      sending = false;
-      if (!out.ok) {
-        word.setAttribute("role", "alert");
-        word.textContent = out.message;
-        return;
-      }
-      live = false;
-      clearTimeout(timer);
-      pause = null; // the node is open again: a minute with it is not owed
-      apply(ctx, out.answer.patch || {}, true);
-      if (mine === ticket) sheet.close();
-    });
-    box.append(make("div", { class: "rows" }, history, undo), word);
+    box.append(make("div", { class: "rows" }, history));
 
     // The quiet pause: a minute, two optional lines and one key. Nothing is sent for lines nobody wrote.
     const lines = (name) => {
@@ -391,7 +373,8 @@ function mountConfirm({ sheet, context, apply, notice }) {
     const node = { ...out.answer.node, node_id: nodeId };
     if (shown && !node.title) node.title = shown.title;
     const built = build(node, out.answer, ctx);
-    sheet.open(built.root, {
+    notice.clearNotice?.(); // a line about an earlier action does not stay over this question
+    sheet.sub(built.root, {
       labelledby: "confirm-title",
       from: opener,
       keep: () => false,
@@ -406,7 +389,7 @@ function mountConfirm({ sheet, context, apply, notice }) {
       },
     });
     sheetGone = false;
-    ticket = built.mine; // `sheet.open` does not call onClose of the panel it replaces
+    ticket = built.mine; // `sheet.sub` does not call onClose of the panel it covers: `Back` and a close do
     built.title.focus({ preventScroll: true });
   }
 

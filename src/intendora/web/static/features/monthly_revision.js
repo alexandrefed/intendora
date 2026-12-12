@@ -42,8 +42,8 @@ export function mount(app) {
   registerMenuRow({
     id: "monthly-revision",
     label: WORDS.title,
-    icon: "calendar-check",
-    before: "glance",
+    icon: "calendar-dots",
+    before: "setup",
     when: (header) => ((header?.review_due_today) || []).some((e) => e.role === "monthly_revision"), // only while a monthly review is due
   });
   let view = null;
@@ -136,4 +136,8 @@ export function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "monthly-revision" && open());
+  document.addEventListener("intendora:menu-close", () => {
+    if (view) view.remove();
+    view = null;
+  }); // one screen at a time
 }

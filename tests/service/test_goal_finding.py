@@ -1,4 +1,4 @@
-"""Sharpening the goal-finding (Alexandre's "yes to all", 1 Dec, on the review page "Sharpening goal-finding and refining"; setup script
+"""Sharpening the goal-finding (the "yes to all" of 1 Dec, on the review page "Sharpening goal-finding and refining"; setup script
 2.0.9). Written by the lead.
 
 Three changes before the filing, the page's wording word for word, as the last three bullets of the guide's section 3 (so no anchor moves):

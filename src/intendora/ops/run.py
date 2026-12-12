@@ -30,7 +30,18 @@ def read(store, *, actor, via, work, now=None, connection=None):
     return store.transaction(job)
 
 
-UNDOABLE = ("done", "skipped", "planned_today", "extra", "delivered", "acknowledged", "low_capacity")
+UNDOABLE = ("done", "skipped", "planned_today", "extra", "not_today", "delivered", "acknowledged", "low_capacity")
+
+
+def date_cleared(event):
+    """True for the event of an edit that took a Step's date away ("Another day"): the day read holds the Step off Today for that day."""
+    if event.get("op") != "edit_node" or not event.get("after_json"):
+        return False
+    try:
+        after = json.loads(event["after_json"])
+    except ValueError:
+        return False
+    return isinstance(after, dict) and "due_date" in after and after["due_date"] is None
 
 
 def _handle(event):
@@ -40,6 +51,7 @@ def _handle(event):
     undoable = (
         event["kind"] in UNDOABLE
         or event.get("op") in ("answer_date_question", "let_it_go")
+        or date_cleared(event)
         or swap.recorded(event.get("after_json")) is not None
     )  # its `changed` event restores `before_json`; a swap's event puts the swap back
     return {"operation": "reverse_event", "event_id": event["id"]} if undoable else None

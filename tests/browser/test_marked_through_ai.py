@@ -300,7 +300,8 @@ def test_the_list_sits_above_the_board_and_covers_no_square(browser, viewport):
             assert lb["y"] + lb["height"] <= bb["y"] + 1, (
                 f"the list ends at {lb['y'] + lb['height']}, the board starts at {bb['y']}"
             )
-            assert bb["x"] == pytest.approx(board_without["x"], abs=1)
+            # The board is sized so the day's raised key stays on the first screen, so a list above it makes it a little smaller: its middle stays where it was
+            assert bb["x"] + bb["width"] / 2 == pytest.approx(board_without["x"] + board_without["width"] / 2, abs=1)
             assert bb["y"] >= board_without["y"] - 1, "the list pushed the board up"
             assert p.page.evaluate(
                 """() => { const l = document.querySelector('[data-list="marked-through-ai"]');

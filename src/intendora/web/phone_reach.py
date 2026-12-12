@@ -36,6 +36,7 @@ APP_PHONE_OPERATIONS = (
     "reverse_event",
     "mark_delivered",
     "acknowledge",
+    "answer_habit_offer",
     "set_settings",
     "save_reflection",
     "save_pause",

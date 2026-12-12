@@ -21,6 +21,7 @@ VERBS = {
     "skipped": "skipped",
     "undone": "undid an entry on",
     "planned_today": "planned for today",
+    "not_today": "put off for today",
     "extra": "did extra on",
     "acknowledged": "harvested the work on",
     "achieved": "confirmed",
@@ -31,6 +32,15 @@ VERBS = {
     "proposal_confirmed": "confirmed a proposal for",
     "proposal_rejected": "turned down a proposal for",
     "changed": "changed",
+}
+
+
+# What an event with no square says, in a person's words (a `kind` is the program's word, never shown).
+NO_SQUARE = {
+    "low_capacity": "turned on a low-capacity day",
+    "undone": "undid an earlier entry",
+    "guide_edited": "edited the guide",
+    "changed": "changed the settings",
 }
 
 
@@ -49,7 +59,7 @@ def _wording(row):
     if kind == "reflection":
         return f"{_who(row['actor'])} wrote the morning lines."
     if row["node_id"] is None:
-        return f"{_who(row['actor'])} changed the settings." if kind == "changed" else f"{_who(row['actor'])} {kind}."
+        return f"{_who(row['actor'])} {NO_SQUARE.get(kind, kind.replace('_', ' '))}."
     name = str(row["title"] or row["node_id"]).rstrip(".")  # the sentence ends once, whatever the title ends with
     if row.get("op") == "roll_day":  # the day turned: a finished Step leaves its square and keeps its link
         return f"Intendora moved {name} off today's grid: it was finished on an earlier day."

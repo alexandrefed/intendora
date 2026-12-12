@@ -311,11 +311,19 @@ def test_the_strip_folds_the_lines_about_yesterday_and_no_longer_carries_the_fir
                 "minimum": "Boil an egg and eat it at the table.",
             }
             assert [
-                r for r in c.requests if r.method == "GET" and "/api/" in r.url and "/api/signin-code" not in r.url
+                r
+                for r in c.requests
+                if r.method == "GET"
+                and "/api/" in r.url
+                and "/api/signin-code" not in r.url
+                and not r.url.endswith("/api/health")
             ] == [], (
                 "the first line must come with the day, not from a second read"
             )  # GR30: the page's one read of the sign-in code is not a read of the day
-            assert c.page.locator("#strip-first").count() == 0 and c.page.locator('#strip button[data-action="strip_done"]').count() == 0
+            assert (
+                c.page.locator("#strip-first").count() == 0
+                and c.page.locator('#strip button[data-action="strip_done"]').count() == 0
+            )
             assert "First today" not in c.strip_text()
             raised = c.page.locator(f'[data-tray] [data-tray-node="{SUPPER}"].is-next')
             assert raised.count() == 1, "the first thing today is the tray's raised key"
@@ -520,6 +528,8 @@ def test_the_panel_offers_done_yesterday_and_it_writes_a_done_for_yesterday(brow
             c.page.wait_for_selector('[role="dialog"]', state="visible")
             key = c.page.locator('[role="dialog"] button[data-action="done_yesterday"]')
             assert key.count() == 1 and key.inner_text().strip() == "Done yesterday"
+            c.page.locator('[role="dialog"] [data-more]').tap()  # it stands behind `More`
+            c.page.wait_for_timeout(300)
             key.tap()
             posts = c.wait_for_post("record_event")
             assert len(posts) == 1, "tapping Done yesterday in the panel sent no single write"
@@ -733,13 +743,22 @@ def test_the_strip_adds_no_polling_and_one_note_shown_is_all_the_page_sends_by_i
             assert c.strip_shown()
             c.wait_for_strip_note()
             c.settle_load()  # every note the load sends (the strip's, the low-capacity banner's ...) is answered before the window opens
-            settled = len(c.requests)
-            watch_for(c.page, lambda: len(c.requests) != settled, 2.5, 0.1)
-            assert len(c.requests) == settled, [(r.method, r.url) for r in c.requests[settled:]]
+
+            def by_itself():  # the page's one light check of the store's stamp (GET /api/health) is the only thing it sends on its own
+                return [r for r in c.requests if not r.url.endswith("/api/health")]
+
+            settled = len(by_itself())
+            watch_for(c.page, lambda: len(by_itself()) != settled, 2.5, 0.1)
+            assert len(by_itself()) == settled, [(r.method, r.url) for r in by_itself()[settled:]]
             assert len(c.strip_notes()) == 1
             assert [r for r in c.requests if r.method == "POST" and "note_shown" not in r.url] == []
             assert [
-                r for r in c.requests if r.method == "GET" and "/api/" in r.url and "/api/signin-code" not in r.url
+                r
+                for r in c.requests
+                if r.method == "GET"
+                and "/api/" in r.url
+                and "/api/signin-code" not in r.url
+                and not r.url.endswith("/api/health")
             ] == []  # GR30: the sign-in code is read once at load, which settle_load has already waited for
         finally:
             c.close()

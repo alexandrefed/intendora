@@ -13,7 +13,7 @@ What it gives:
     long_date("2027-08-31") -> "31 August 2027"
 
 Every write is `POST /api/ops/<operation>` with an `idempotency_key`; when the shell carries `<meta name="intendora-csrf">`, every write also sends the
-header `Intendora-CSRF` with its content; nothing is polled (a page at rest makes no request).
+header `Intendora-CSRF` with its content; a page at rest makes only the light check of the store's stamp (`GET /api/health`).
 """
 
 import json

@@ -1,4 +1,4 @@
-"""GR25 (Alexandre, 6 Dec): after a main-goal change, each goal that was around the old main goal is asked how it helps the new one, with "It doesn't: set it aside for later" and a third answer, "It's part of <old main goal>", which puts it in the old main goal's own block. Both doors, Chloe's case (walk w54).
+"""GR25 (6 Dec): after a main-goal change, each goal that was around the old main goal is asked how it helps the new one, with "It doesn't: set it aside for later" and a third answer, "It's part of <old main goal>", which puts it in the old main goal's own block. Both doors, Chloe's case (walk w54).
 
 The page's key is the alternative's own save (setup.js sends `other.save` as it is); the AI's `read_setup` carries the same three choices and saves the same body.
 """

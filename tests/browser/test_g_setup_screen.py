@@ -6,8 +6,8 @@ The DOM contract (derived: the brief gives the screen's content in words, not it
   * `#setup` holds the screen. `#setup [data-say]` holds `next.say`, word for word, and nothing else on the screen says a question.
   * the input of the field's kind: a text field (role textbox), tiles for a choice (buttons with aria-pressed), a date field; one primary key named `Next` sends the answer.
   * each saved thing in words: `#setup [data-node="<node id>"]` with the node's title (there is no Keep key, no group and no draft word: see test_k_setup_screen.py).
-  * a Goal row has the key `Make this the main goal`; a Habit row has `Move under another goal`.
-  * every write is `POST /api/ops/<save|remove>`; after each answer the page reads `GET /api/setup/state` again and nothing is polled.
+  * a Goal row has the key `Make this the main goal`; a Habit row has `Move under another pillar`.
+  * every write is `POST /api/ops/<save|remove>`; after each answer the page reads `GET /api/setup/state` again; the page also checks the store's stamp (`GET /api/health`) every second or two while it is visible and reads the state again when it moved.
 """
 
 # ruff: noqa: F811  (a pytest fixture is used by naming it as a test argument)
@@ -70,7 +70,9 @@ class Screen:
 
     def open_questions(self):
         """Saved things are on the grid at once, so the questions are under Menu; an empty store shows them first."""
-        self.page.wait_for_selector("#setup, .board", state="visible")
+        self.page.wait_for_selector(
+            "#setup:visible, .board:visible, .block:visible"
+        )  # the board, or the pillar's 3x3 the page starts in
         if not self.page.locator("#setup").is_visible():
             self.page.get_by_role("button", name="Menu").first.tap()
             self.page.locator('#main-menu [data-item="setup"]').tap()
@@ -183,9 +185,9 @@ def test_the_main_goal_key_is_on_a_draft_goal_row_and_not_on_the_rows_of_other_d
         try:
             habit = screen.page.locator('#setup [data-node="read-ten-pages"]')
             assert habit.get_by_role("button", name="Make this the main goal").count() == 0
-            assert habit.get_by_role("button", name="Move under another goal").count() == 1
+            assert habit.get_by_role("button", name="Move under another pillar").count() == 1
             goal = screen.page.locator('#setup [data-node="learn-to-steam-bend"]')
             assert goal.get_by_role("button", name="Make this the main goal").count() == 1
-            assert goal.get_by_role("button", name="Move under another goal").count() == 0
+            assert goal.get_by_role("button", name="Move under another pillar").count() == 0
         finally:
             screen.close()

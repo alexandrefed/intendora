@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 
 CONTENT = Path(__file__).resolve().parents[2] / "src" / "intendora" / "content"
-SESSIONS_SHA256 = "8e05dc9134464e6ddca607ff6bc47d857279bbf3f12b1ef461b21246e50bfaf6"  # 2.1.4 (GR48): the path for several goals says what a pillar is; before it 2.1.3 (GR44): 4.1 and 4.3 say a named pillar is saved at once and kept when its reason is skipped; before it 2.1.2 (GR35 to GR37): 4.k and 4.t, the pillar's kind and its test of done, 1.pk, the path as a question, each item saved as its kind, the planning words; before it 2.1.1 (GR32): 5.1 saves an item the person repeats straight away as a Habit and the rest as Milestones, the overview step says the pillars around it; before it 2.1.0 (GR32): pillars, 4.4 and 5.5 and the part after-this-goal gone, 4.7 fills start_goal and is required, 1.p said not asked, the method heading and its anchors renamed, 5.1 saves each item as its own Milestone; before it 2.0.20 (GR32, schema 5): question 4.4 no longer stores `ongoing`, the one content line removed with the field; before it 2.0.20 (w55): question 4.o1, any other goals, a Note that answers it or the choice No other goals; before it 2.0.19 (GR23, the Keep leftovers): keep_writes, answer_shape, stores_nothing_because, value_map_1_5, the session `keep` marks, ai_draft and text_draft removed (nothing read them), and rule 14 no longer names `keep_writes`; before it 2.0.18 (GR22): 4.1 says a list of goals is saved at once as one Note, what has no field goes in a Note, only what was saved is said back; before it: value_map removed (nothing read it); Keep words removed from AI notes and rules (K1); the approved 2.0.17 file (start needs its ring goals to exist, no Keep; 1.1w and 1.p are guide questions, notes link to the question they answer; before it 2.0.16: the guide is read from the store, no Keep; before it 2.0.15: 5.9 names its steps in the person's words, walk F7); before it, 2.0.13: each question's why, how and ai_note (A2, 30 Nov) and 6.7c, the sharpest hours (excellence brief 5), 6.4 asks once what goes out of reach (brief 2), 4.8b the least kept up for a waiting foundation (brief 3), 6.8 the worst-day list in the first sitting (brief 1), 4.7 and 4.5 point at When the choice is hard, 1.d4 1.1b 1.d2 sharpened (goal-finding), Habit never daily action (decision 0018), the no-goal path walked (2.0.11)
-GUIDE_SHA256 = "a29c51734c29b81640c38b71d61544e0e8ef38eb3f580f521fc995ff4d983381"  # GR35: a pillar is lasting or finishing; before it GR32: section 5 is The pillars around the centre, pillars kept up and never reached; before it: Keep words removed (K1); the approved guide with the sharpest hours (section 8) and the pause after a reached goal (section 10), excellence briefs 5 and 4, and the cue bullet asking once what goes out of reach (brief 2), the least kept up for a waiting foundation and the planned rest day (brief 3), the worst-day list asked in the first sitting (brief 1), section 5 ending on When the choice is hard (5/25), section 3 ending on the three goal-finding bullets, section 8 The Habits (decision 0018)
+SESSIONS_SHA256 = "65500cec44746f398cd6741c3f0bdbb716856b9155c70ed9fbc9a4f58667df0c"  # 2.2.8: question 5.1 lets the list come as a brainstorm (his words); 2.2.7: the first-goal question and the I-don't-know line say why first (his edits), rule 8 lets a typo be corrected; 2.2.6: rule 17, kept for later; before it 2.2.5: rule 16 names told_as, the missing list follows the script order; before it 2.2.4: the time question moves to the breakdown, the reviews are offered near the end and made after a yes, Break this pillar down, the leftover Keep reworded; before it 2.2.3: rule 16, notes handed over at any moment (the AI maps them to the questions and confirms each); before it 2.2.2: the worst-day list offered once at the end, the weekly day may be left for later, the no-goal path poses its four questions then the goal again, the said keys named; before it 2.2.1: 6.5b saves a weekly count when no day is named or the day varies; before it 2.2.0: every note asks in the person's context and its own words, 4.o1 proposes pillars, 4.7 a hesitant pick is a pick, the reasons below a pillar are confirmed together; before it 2.1.4 (GR48): the path for several goals says what a pillar is; before it 2.1.3 (GR44): 4.1 and 4.3 say a named pillar is saved at once and kept when its reason is skipped; before it 2.1.2 (GR35 to GR37): 4.k and 4.t, the pillar's kind and its test of done, 1.pk, the path as a question, each item saved as its kind, the planning words; before it 2.1.1 (GR32): 5.1 saves an item the person repeats straight away as a Habit and the rest as Milestones, the overview step says the pillars around it; before it 2.1.0 (GR32): pillars, 4.4 and 5.5 and the part after-this-goal gone, 4.7 fills start_goal and is required, 1.p said not asked, the method heading and its anchors renamed, 5.1 saves each item as its own Milestone; before it 2.0.20 (GR32, schema 5): question 4.4 no longer stores `ongoing`, the one content line removed with the field; before it 2.0.20 (w55): question 4.o1, any other goals, a Note that answers it or the choice No other goals; before it 2.0.19 (GR23, the Keep leftovers): keep_writes, answer_shape, stores_nothing_because, value_map_1_5, the session `keep` marks, ai_draft and text_draft removed (nothing read them), and rule 14 no longer names `keep_writes`; before it 2.0.18 (GR22): 4.1 says a list of goals is saved at once as one Note, what has no field goes in a Note, only what was saved is said back; before it: value_map removed (nothing read it); Keep words removed from AI notes and rules (K1); the approved 2.0.17 file (start needs its ring goals to exist, no Keep; 1.1w and 1.p are guide questions, notes link to the question they answer; before it 2.0.16: the guide is read from the store, no Keep; before it 2.0.15: 5.9 names its steps in the person's words, walk F7); before it, 2.0.13: each question's why, how and ai_note (A2, 30 Nov) and 6.7c, the sharpest hours (excellence brief 5), 6.4 asks once what goes out of reach (brief 2), 4.8b the least kept up for a waiting foundation (brief 3), 6.8 the worst-day list in the first sitting (brief 1), 4.7 and 4.5 point at When the choice is hard, 1.d4 1.1b 1.d2 sharpened (goal-finding), Habit never daily action (decision 0018), the no-goal path walked (2.0.11)
+GUIDE_SHA256 = "e84ff45ae8a0b33b22e10b4e2bfd8fc9c469ab407e05bf9bb218de3bb57330ae"  # guide 2.2.1: the key on a pillar is Break this pillar down; before it guide 2.2: the never-write-a-why line excepts the reasons below a pillar; before it guide 2.1: an agent may write the reasons below a pillar and have them confirmed together, the sitting is as long as the person likes; before it GR35: a pillar is lasting or finishing; before it GR32: section 5 is The pillars around the centre, pillars kept up and never reached; before it: Keep words removed (K1); the approved guide with the sharpest hours (section 8) and the pause after a reached goal (section 10), excellence briefs 5 and 4, and the cue bullet asking once what goes out of reach (brief 2), the least kept up for a waiting foundation and the planned rest day (brief 3), the worst-day list asked in the first sitting (brief 1), section 5 ending on When the choice is hard (5/25), section 3 ending on the three goal-finding bullets, section 8 The Habits (decision 0018)
 
 
 def sha(name):
@@ -55,7 +55,7 @@ def test_the_guide_is_utf8_text_with_a_title():
 
 # The served files are version 2.
 SESSIONS_V2_SHA256 = "d0a88b452f7bc40177e6f41471862ee4435f206d4bcf45e37ad30bfc2ff84c43"
-GUIDE_V2_SHA256 = "a29c51734c29b81640c38b71d61544e0e8ef38eb3f580f521fc995ff4d983381"
+GUIDE_V2_SHA256 = "e84ff45ae8a0b33b22e10b4e2bfd8fc9c469ab407e05bf9bb218de3bb57330ae"  # guide 2.2.1 (Break this pillar down); before it guide 2.2 (2.2.1 of the script)
 
 
 def test_the_version_2_guide_is_byte_for_byte_the_approved_file():
@@ -65,13 +65,16 @@ def test_the_version_2_guide_is_byte_for_byte_the_approved_file():
 def test_the_version_2_script_is_format_2_version_2_0_12():
     doc = json.loads((CONTENT / "sessions.json").read_text(encoding="utf-8"))
     assert doc["format"] == "intendora-setup-sessions/2"
-    assert doc["version"] == "2.1.4"
+    assert doc["version"] == "2.2.8"
 
 
 def test_the_served_instructions_name_the_three_setup_tools():
     text = (CONTENT / "connector.md").read_text(encoding="utf-8")
-    for tool in ("read_setup", "save", "remove"):
-        assert f"`{tool}`" in text
+    for tool in (
+        "read_setup",
+        "save",
+    ):  # the short stance (2.2.0) names the two the AI uses; remove is described by its tool
+        assert tool in text
     assert len(text.split()) <= 1700
 
 
@@ -83,7 +86,7 @@ def served_script():
 def test_the_served_script_is_format_2_version_2_0_12():
     doc = served_script()
     assert doc["format"] == "intendora-setup-sessions/2"
-    assert doc["version"] == "2.1.4"
+    assert doc["version"] == "2.2.8"
 
 
 def test_question_1_1b_sits_right_after_1_1_in_the_centre_and_is_the_optional_short_name():

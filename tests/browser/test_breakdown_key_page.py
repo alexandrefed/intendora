@@ -1,4 +1,4 @@
-"""`Break this goal down` on the panel, in a real browser (brief T3): offered on a goal around the centre, not on a Goal nested below one. BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/.
+"""`Break this pillar down` on the panel, in a real browser (brief T3): offered on a goal around the centre, not on a Goal nested below one. BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/.
 
 Run on the box:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_breakdown_key_page.py     (390 by 844 with touch)
 The demo grid plus `g-inside` (`Knife skills`) supporting `g-meals` at position 4. A Goal's panel opens the decided way (decision 0013, `support_grid_pages.open_panel`): a Goal with a 3x3 (`g-pantry`) travels there and its panel opens from the key beside the arrows; a Goal without one (`g-inside`) opens its panel from a plain tap. Pinned: the panel of `g-inside`

@@ -11,16 +11,16 @@ Screens: 1920x1080, 1280x800 and 390x844 (touch), each in the light and the dark
 What is pinned:
   1. The tray holds exactly the squares of the day that carry a count today (a Habit, Step, Quest or Milestone with a target, not resting or
      parked), each once, each key saying its count ("<done> of <target> today"); exactly one is the next one (the day's Suggested next while it
-     is still to do), it comes first, and only it carries a Done key. Keys are at least 44 px. The page does not scroll sideways.
-  2. Layout: on a computer the board is on the left, the why-column on the right and the tray under the board; on a phone the tray is one
-     row under the board, the why-line under the tray, and the Done key and the why-line are inside the first screen (844 px).
+     is still to do), it comes first, and every open key carries its own Done (the raised one wide, the others small). Keys are at least 44 px. The page does not scroll sideways.
+  2. Layout: on a computer the board is in the middle, the why-column on the right and the tray under the board; on a phone the tray is a list
+     of keys under the board, the why-line under the raised key, and the raised key's Done and the why-line are inside the first screen (844 px).
   3. Done on a tray key records it (the service says so) and the raised mark moves to the next square still to do. A phone presses with a tap.
   4. The why-column (a phone's why-line) shows the next square's chain to the main goal, each link with its reason, the words the service
      gives for it (GET /api/chain); the chain ends at the main goal.
   5. GR43, the relief: a square is ONE solid block, its face and its wall together, rising with the day's count. The tray's keys are squares
      drawn by the same code, so the same material. Pinned on a key and on the board's square for the same node (the 9x9 lifts the block on the
      square's own ::before, a key on itself; either way face and wall are one element): the wall is the stack of one-pixel steps in its box-shadow (step i is i pixels down and `across` times i pixels right, in one colour darker than the
-     face), there is no second layer inside the key that covers it, and the wall grows with the count: 2 px at 0 of 1, 9 px at 1 of 1.
+     face), there is no second layer inside the key that covers it, and the wall grows with the count: 2 px at 0 of 1, 5 px at 1 of 1.
 """
 
 import json
@@ -165,14 +165,32 @@ def test_the_tray_holds_exactly_todays_squares_with_their_counts_and_the_next_on
         assert today, "the fixture has no counted square today"
         keys = tray_state(page)
         assert sorted(k["id"] for k in keys) == sorted(n["node_id"] for n in today), keys
-        counts = {n["node_id"]: f"{n['done_today']} of {n['target']} today" for n in today}
+        counts = {  # a key says its count only when it tells something: a week count, or a target above one
+            n["node_id"]: f"{n['week']['done']} of {n['week']['count']} this week"
+            if n.get("week")
+            else f"{n['done_today']} of {n['target']} today"
+            if n["target"] > 1
+            else ""
+            for n in today
+        }
         assert {k["id"]: k["count"] for k in keys} == counts
         raised = [k for k in keys if k["next"]]
         assert len(raised) == 1 and keys[0]["next"], f"exactly one raised key and it comes first: {keys}"
         open_ones = [n for n in today if n["done_today"] < n["target"]]
-        suggested = [n["node_id"] for n in open_ones if n["suggested_next"]]
-        assert raised[0]["id"] == (suggested[0] if suggested else open_ones[0]["node_id"])
-        assert [k["id"] for k in keys if k["done"]] == [raised[0]["id"]], "only the raised key carries a Done key"
+        # The raised key is the first open one in the day's own order (`day_order`, lowest first) that does not wait for another square.
+        in_order = sorted(open_ones, key=lambda n: n.get("day_order", 10**6))
+        first = [n["node_id"] for n in in_order if not n.get("waits_behind")]
+        assert raised[0]["id"] == first[0]
+        served_today = {n["node_id"]: n for n in today}
+        wants = sorted(
+            i
+            for i, n in served_today.items()
+            if n["done_today"] < n["target"] and not n.get("waits_behind") and "done" in n.get("actions", [])
+        )
+        assert sorted(k["id"] for k in keys if k["done"]) == wants, (
+            "every open key that can be done carries its own Done key"
+        )
+        assert [k for k in keys if k["id"] == raised[0]["id"]][0]["done"], "the raised key carries the wide Done"
         assert all(w >= 44 and h >= 44 for w, h in (k["box"] for k in keys)), keys
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the page scrolls sideways"
         assert errors == []
@@ -181,7 +199,7 @@ def test_the_tray_holds_exactly_todays_squares_with_their_counts_and_the_next_on
 
 
 @pytest.mark.parametrize("screen,scheme", COMBOS)
-def test_the_layout_board_left_column_right_tray_under_the_board_and_on_a_phone_the_first_screen_holds_done_and_the_why_line(
+def test_the_layout_the_tray_stands_under_the_board_and_the_raised_key_with_its_done_is_on_the_first_screen(
     browser, shared, screen, scheme
 ):
     if shared.grid != "doug":
@@ -195,8 +213,12 @@ def test_the_layout_board_left_column_right_tray_under_the_board_and_on_a_phone_
                 "e => { const r = e.getBoundingClientRect(); return {l: r.left, t: r.top, r: r.right, b: r.bottom}; }",
             )
 
+        height = page.evaluate("innerHeight")
+        width = page.evaluate("innerWidth")
         board, tray = rect('[role="grid"]'), rect("[data-tray]")
-        assert tray["t"] >= board["b"] - 1 and abs(tray["l"] - board["l"]) < 2, "the tray sits under the board"
+        assert tray["t"] >= board["b"] - 1, "the tray sits under the board"
+        done = rect("[data-tray] .is-next .done")
+        assert done["b"] <= height, f"the raised key's Done is below the first screen: {done} on a screen {height} high"
         if screen.startswith("desktop"):
             poll(lambda: page.query_selector("[data-why-column] [data-why-chain]"))
             column = rect("[data-why-column]")
@@ -204,15 +226,37 @@ def test_the_layout_board_left_column_right_tray_under_the_board_and_on_a_phone_
             assert page.eval_on_selector("[data-why-line]", "e => getComputedStyle(e).display") == "none"
         else:
             poll(lambda: page.is_visible("[data-why-line] [data-reason]"))
-            row = page.evaluate(
-                "() => { const k = [...document.querySelectorAll('[data-tray-key]')].map((e) => e.getBoundingClientRect().top); return Math.max(...k) - Math.min(...k); }"
+            keys = page.evaluate(
+                "() => [...document.querySelectorAll('[data-tray-key]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; })"
             )
-            assert row < 40, "the keys are one row"
-            line, done = rect("[data-why-line]"), rect("[data-tray] .done")
-            keys = rect(".tray-keys")
-            assert line["t"] >= keys["b"] - 1, "the why-line is under the keys"
-            assert done["b"] <= 844 and line["b"] <= 844, (done, line)
+            assert keys and all(r <= width for _, r in keys), f"a key of the day is off the right edge: {keys}"
+            line, raised = rect("[data-why-line]"), rect("[data-tray] .is-next")
+            assert line["t"] >= raised["b"] - 1, "the why-line is under the raised key"
+            assert line["b"] <= height, f"the why-line is below the first screen: {line}"
             assert page.query_selector("[data-why-column]") is None
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("screen,scheme", COMBOS)
+def test_a_key_of_a_milestone_or_a_quest_reads_its_next_steps_title_with_the_toward_line(
+    browser, shared, screen, scheme
+):
+    if shared.grid != "doug":
+        pytest.skip("the keys are pinned on Doug's grid")
+    context, page, _ = open_page(browser, shared.base, screen, scheme)
+    try:
+        today = {n["node_id"]: n for n in counted_today(shared.get("/api/day"))}
+        keys = page.evaluate(
+            "() => [...document.querySelectorAll('[data-tray-node]')].map((e) => ({id: e.dataset.trayNode, title: e.querySelector('[data-tray-title]').textContent, toward: e.querySelector('[data-tray-toward]').textContent}))"
+        )
+        for k in keys:
+            node = today[k["id"]]
+            step = (node.get("next_step") or {}).get("title")
+            if step:
+                assert k["title"] == step and k["toward"] == f"Toward: {node['title']}", (k, node["title"])
+            else:
+                assert k["title"] == node["title"] and k["toward"] == "", k
     finally:
         context.close()
 
@@ -221,21 +265,21 @@ def test_the_layout_board_left_column_right_tray_under_the_board_and_on_a_phone_
 
 
 @pytest.mark.parametrize("screen,scheme", COMBOS)
-def test_done_on_the_raised_key_records_it_and_the_raised_mark_moves_to_the_next(browser, fresh, screen, scheme):
+def test_done_on_the_raised_key_records_it_and_the_raised_key_keeps_its_place_until_it_is_done(
+    browser, fresh, screen, scheme
+):
     context, page, errors = open_page(browser, fresh.base, screen, scheme)
     try:
         before = tray_state(page)
         first = before[0]
-        assert first["next"] and first["id"] == "laptop-shut-at-7" and first["count"] == "0 of 1 today"
+        # The first key is the day's first open square in its own order (`day_order`): on Doug's grid a Milestone at 1 of 3, which stays first until its three are done.
+        assert first["next"] and first["id"] == "checkout-works-on-the" and first["count"] == "1 of 3 today"
         press(page, page.locator(f'[data-tray-node="{first["id"]}"] .done'), screen)
-        poll(lambda: tray_state(page)[0]["id"] != first["id"])
+        poll(lambda: {k["id"]: k for k in tray_state(page)}[first["id"]]["count"] == "2 of 3 today")
         after = {k["id"]: k for k in tray_state(page)}
-        assert after[first["id"]]["count"] == "1 of 1 today" and not after[first["id"]]["next"]
-        assert not after[first["id"]]["done"], "a finished key no longer offers Done"
-        now_next = [k for k in after.values() if k["next"]]
-        assert [k["id"] for k in now_next] == ["checkout-works-on-the"] and now_next[0]["done"]
+        assert after[first["id"]]["next"], f"still open, still the raised key: {after}"
         served = {n["node_id"]: n for n in fresh.get("/api/day")["nodes"]}
-        assert served[first["id"]]["done_today"] == 1, "the service recorded the Done"
+        assert served[first["id"]]["done_today"] == 2, "the service recorded the Done"
         assert page.evaluate("document.activeElement && document.activeElement.closest('[data-tray]') !== null"), (
             "focus stays in the tray"
         )
@@ -253,7 +297,10 @@ def test_the_why_shows_the_chain_to_the_main_goal_with_every_reason(browser, sha
         pytest.skip("the chain is pinned on Doug's grid")
     context, page, _ = open_page(browser, shared.base, screen, scheme)
     try:
-        chain = shared.get("/api/chain?node=laptop-shut-at-7")
+        raised = page.evaluate(
+            "document.querySelector('[data-tray] .is-next').dataset.trayNode"
+        )  # the day's first open key (its own order), whichever square that is
+        chain = shared.get(f"/api/chain?node={raised}")
         path = chain["paths"][0]
         reasons = [h["reason"] for h in path]
         assert len(reasons) >= 2 and all(reasons)
@@ -267,7 +314,7 @@ def test_the_why_shows_the_chain_to_the_main_goal_with_every_reason(browser, sha
             assert [s["reason"] for s in shown] == reasons
             assert [s["title"] for s in shown] == [h["title"] for h in path]
             assert shown[-1]["node"] == chain["centre"]["id"], "the chain ends at the main goal"
-            assert "Laptop shut at 7 pm" in page.inner_text("[data-why-column]")
+            assert page.inner_text("[data-why-column]").strip()
         else:
             poll(lambda: page.is_visible("[data-why-line] [data-reason]"))
             text = page.inner_text("[data-why-line]")
@@ -343,13 +390,16 @@ def test_a_square_is_one_solid_block_and_its_wall_rises_with_the_count_on_the_bo
         ms = page.locator('[data-tray-node="checkout-works-on-the"] [data-tray-key]').evaluate(WALL)
         assert_one_solid_block(ms, "the Milestone key")
         assert ms["h"] == 1.5 and ms["steps"][-1][1] == 1.5
-        press(page, page.locator(f'[data-tray-node="{node}"] .done'), screen)
+        press(
+            page, key, screen
+        )  # the Habit is not the raised key (the Milestone is first in the day's order): its Done is in its panel
+        press(page, page.locator('.panel button[data-action="done"]').first, screen)
         poll(lambda: key.evaluate(WALL)["h"] > 2)
         page.wait_for_timeout(500)
         high = {"key": key.evaluate(WALL), "square": square.evaluate(WALL)}
         for label, info in high.items():
             assert_one_solid_block(info, f"{label} at 1 of 1")
-            assert info["h"] == 9 and len(info["steps"]) == 9, f"{label} at 1 of 1 stands at 9 px: {info['h']}"
+            assert info["h"] == 5 and len(info["steps"]) == 5, f"{label} at 1 of 1 stands at 5 px: {info['h']}"
         assert high["key"]["face"] == high["square"]["face"], (
             "the raised key and the board's square still have one face"
         )

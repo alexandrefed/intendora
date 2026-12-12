@@ -81,8 +81,9 @@ export async function mount(app) {
     const titles = new Map([[nodeId, ownTitle]]);
     for (const path of chain.paths) for (const h of path) titles.set(h.to, h.title);
     if (chain.centre?.id) titles.set(chain.centre.id, chain.centre.title);
-    if (!chain.paths.length) return host.append(el("p", "why-none", WORDS.none));
-    for (const path of chain.paths) {
+    const isCentre = chain.centre?.id === nodeId;
+    if (!chain.paths.length && !isCentre) return host.append(el("p", "why-none", WORDS.none));
+    for (const path of chain.paths.length ? chain.paths : [[]]) { // the centre has no way up: its own why stands alone
       const list = el("ol", "why-path");
       list.dataset.chainPath = "";
       const item = (id, build) => {

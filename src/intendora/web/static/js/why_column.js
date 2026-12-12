@@ -1,7 +1,7 @@
 // GR43, direction C: why the next square matters, from the square up to the goal, with every link's reason (the Why chain the app already
 // reads: GET /api/chain). On a computer it is the column beside the board while nothing is selected (a selected square's panel takes its place);
 // on a phone it is one line under the tray. The chain is read once for each next square and nothing is written.
-import { paintSquare, readTheme, liftTo } from "./square.js";
+import { paintSquare, readTheme, liftTo, plainIcon } from "./square.js";
 import { panelHead } from "./panel.js";
 
 const DESKTOP = "(min-width: 700px)";
@@ -12,7 +12,7 @@ const WORDS = {
   main: "Your main goal",
   line: "Why it matters",
   allDone: "Everything counted today is done.",
-  nothing: "Nothing scheduled today",
+  forPillar: (title, reason) => `For ${title}: ${reason}`,
 };
 const MARKER_HEIGHT = 2; // px of wall on a chain marker: a small square, the board's own material
 
@@ -31,6 +31,16 @@ const sourceNote = (hop) => {
   return "";
 };
 
+// The reason a square gives: its own link's, else the nearest one above it, said as that square's ("For <pillar>: <reason>").
+export const reasonWords = (_node, path) => {
+  const own = path[0]?.reason;
+  if (own) return own;
+  for (let i = 1; i < path.length; i++) {
+    if (path[i].reason) return WORDS.forPillar(path[i - 1].title || path[i - 1].to, path[i].reason);
+  }
+  return WORDS.noReason;
+};
+
 // `side`: the column's place; `main`: the overview's context; `isOverview()`, `isPanelOpen()` say when to stand aside.
 // Returns `{ line, show(entry | null, entries), refresh }`: `line` is the phone's one line (the caller puts it under the tray).
 export function mountWhy({ side, main, isOverview, isPanelOpen }) {
@@ -41,7 +51,6 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
   let column = null;
   let current = null; // the next entry, or null
   let allDone = false;
-  let nothing = false;
   const embedded = (() => {
     try {
       return JSON.parse(document.querySelector(".shell")?.dataset.why || "{}");
@@ -59,6 +68,7 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
     const m = make("div");
     m.setAttribute("aria-hidden", "true");
     paintSquare(m, node, theme, node.state === "centre", true);
+    plainIcon(m);
     m.classList.add("wc-sq");
     m.removeAttribute("data-type");
     m.removeAttribute("aria-label");
@@ -71,10 +81,10 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
     const ol = make("ol", "why-chain");
     ol.dataset.whyChain = "";
     const path = data.paths[0];
-    for (const hop of path) {
+    for (const [i, hop] of path.entries()) {
       const li = make("li", "wc-item");
       li.dataset.chainNode = hop.to;
-      const reason = make("p", "wc-reason", hop.reason || WORDS.noReason);
+      const reason = make("p", "wc-reason", i === 0 ? reasonWords(current.node, path) : hop.reason || WORDS.noReason);
       reason.dataset.reason = "";
       const note = sourceNote(hop);
       if (note) reason.append(make("span", "wc-source", note));
@@ -98,13 +108,13 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
     el.setAttribute("aria-label", "Why the next square matters");
     el.append(make("h2", "why-heading", WORDS.heading));
     if (!current) {
-      el.append(make("p", "why-empty", nothing ? WORDS.nothing : allDone ? WORDS.allDone : WORDS.nothing));
+      el.append(make("p", "why-empty", WORDS.allDone)); // no square, no reason
       return el;
     }
     const { who } = panelHead(current.node);
     who.querySelector(".mini")?.removeAttribute("data-type"); // a picture, not one of the grid's squares
     el.append(who);
-    if (!chain || !chain.paths.length) el.append(make("p", "why-none", WORDS.none));
+    if (!chain?.paths.length) el.append(make("p", "why-none", WORDS.none));
     else el.append(chainList(chain, theme));
     return el;
   };
@@ -117,18 +127,18 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
       line.append(make("p", "wl-reason", WORDS.allDone));
       return;
     }
-    if (!chain || !chain.paths.length) return line.append(make("p", "wl-reason", WORDS.none));
+    if (!chain?.paths.length) return line.append(make("p", "wl-reason", WORDS.none));
     const path = chain.paths[0];
     const reason = make("p", "wl-reason");
     reason.dataset.reason = "";
-    reason.append(make("span", "wl-label", `${WORDS.line}: `), document.createTextNode(path[0].reason || WORDS.noReason));
+    reason.append(make("span", "wl-label", `${WORDS.line}: `), document.createTextNode(reasonWords(current.node, path)));
     const trail = make("p", "wl-trail", path.map((h) => h.title || h.to).join(" › "));
     line.append(reason, trail);
   };
 
   const refresh = () => {
     drawLine();
-    const show = desktop.matches && isOverview() && !isPanelOpen();
+    const show = desktop.matches && isOverview() && !isPanelOpen() && (current || allDone);
     if (!show) {
       column?.remove();
       column = null;
@@ -143,7 +153,6 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
   // The tray says which square is the next one.
   const show = (entry, entries = []) => {
     current = entry;
-    nothing = entries.length === 0;
     allDone = entries.length > 0 && !entry;
     chain = entry ? chainOf(entry.node.node_id) : null;
     refresh();
@@ -152,5 +161,10 @@ export function mountWhy({ side, main, isOverview, isPanelOpen }) {
   desktop.addEventListener("change", refresh);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refresh);
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ["data-palette", "data-theme"] });
-  return { line, show, refresh };
+  // The reason a square gives, in the words the page holds for it ("" when it holds none): the first visit puts it on top of the sheet.
+  const reasonFor = (id) => {
+    const data = chainOf(id);
+    return data?.paths[0]?.length ? reasonWords(main.grid.nodeOf(id), data.paths[0]) : "";
+  };
+  return { line, show, refresh, reasonFor };
 }

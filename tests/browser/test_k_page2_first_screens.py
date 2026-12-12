@@ -9,10 +9,12 @@ from support_page_steps import DESKTOP, PHONE, VIEWPORTS, Page, browser, service
 from test_g_setup_screen import served as blank
 from test_setup_goals_choice import served as going_on
 
+from conftest import mod
+
 pytestmark = pytest.mark.skipif(
     __import__("os").environ.get("INTENDORA_BROWSER") != "1", reason="browser test: INTENDORA_BROWSER=1 only"
 )
-INTRO = "Intendora puts one goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link."
+INTRO = "Intendora puts one main goal in the centre of a 9x9 grid and breaks it down until each day shows what to do next, with your reason on every link."
 HINT = "Tap a square to see what it is and why it is there"
 
 
@@ -51,11 +53,8 @@ def test_5_next_with_nothing_chosen_says_what_to_do_and_the_goal_is_not_asked_tw
             page.locator("#setup textarea").first.fill("Pass the bar exam")
             page.get_by_role("button", name="Next").click()
             page.wait_for_function("(t) => document.querySelector('#setup [data-say]').innerText !== t", arg=first)
-            page.get_by_role("button", name="Next").click()
-            assert (
-                page.locator("#setup .sstatus").first.inner_text().strip()
-                == 'Write an answer, or answer "Not yet known".'
-            )
+            # the typed words are also the goal's own words: the page does not ask "In your own words" (test_the_page_does_not_ask_the_goal_twice.py)
+            assert "own words" not in page.locator("#setup [data-say]").inner_text()
         finally:
             context.close()
 
@@ -100,12 +99,23 @@ def test_2_square_titles_show_at_desktop_width_and_the_phone_keeps_the_icons(bro
         phone = Page(browser, svc.url, PHONE)
         try:
             names = desktop.page.locator(".board .sq-name:visible")
-            assert names.count() > 0
-            assert any(t.strip() for t in names.all_inner_texts())
+            side = desktop.page.locator(".board .sq").first.bounding_box()["width"]
+            if side >= 56:  # a square under 56 px shows its icon alone, whatever the width of the screen
+                assert names.count() > 0
+                assert any(t.strip() for t in names.all_inner_texts())
+            else:
+                assert names.count() == 0
             assert phone.page.locator(".board .sq-name:visible").count() == 0
             box = phone.page.locator(".board").bounding_box()
             assert box["y"] + box["height"] <= PHONE["height"], (
                 "the whole 9x9 no longer fits the first screen of a phone"
+            )
+            # Today's keys stand under the board, and the raised key with its Done is on the same screen
+            tray = phone.page.locator("[data-tray]").bounding_box()
+            assert tray["y"] >= box["y"] + box["height"] - 1, "today's keys are not under the board"
+            done = phone.page.locator("[data-tray] .is-next .done").bounding_box()
+            assert done["y"] + done["height"] <= PHONE["height"], (
+                "the raised key's Done is below the first screen of a phone"
             )
         finally:
             desktop.close()
@@ -114,7 +124,9 @@ def test_2_square_titles_show_at_desktop_width_and_the_phone_keeps_the_icons(bro
 
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 def test_4_while_a_setup_goes_on_the_card_sits_above_the_grid(browser, tmp_path, viewport):
-    with going_on(tmp_path) as (url, _world, _needs):
+    with going_on(tmp_path) as (url, world, _needs):
+        # no AI connected: the card asks at once (with an AI it folds to one line, see test_morning_after_setup)
+        mod("ops.connections").revoke_ai(world.store, {"connection_id": world.connection}, actor="person", via="web")
         page = Page(browser, url, viewport)
         try:
             card = page.need("#setup-home [data-say]")

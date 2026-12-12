@@ -1,5 +1,6 @@
 // The 9 x 9 board: nine rows of nine squares (gridcells), one tab stop that moves with the arrow keys.
-import { paintSquare } from "./square.js";
+import { setPlaceColours, paintSquare, ICON_LINE_PX, DRAWING_LINE_PX } from "./square.js";
+import { isPillar } from "./kind.js";
 
 // A cell is "<row>-<col>": row 1 at the top, column 1 at the left (the server's view.cell_of).
 const where = (cell) => {
@@ -13,6 +14,7 @@ const cellAt = (row, col) => `${row + 1}-${col + 1}`;
 export function buildGrid(day, theme, centreId = null) {
   const cells = day.cells.map((c) => ({ ...c }));
   const nodes = new Map(day.nodes.map((n) => [n.node_id, n]));
+  if (!centreId) setPlaceColours(cells);
   // A node shown in two cells carries the marker once, on its first cell.
   const mark = (el, node, first) => {
     if (node?.suggested_next && first) el.dataset.suggested = "true";
@@ -21,7 +23,7 @@ export function buildGrid(day, theme, centreId = null) {
   const board = document.createElement("div");
   board.className = "board";
   board.setAttribute("role", "grid");
-  board.setAttribute("aria-label", centreId ? `Grid of ${nodes.get(centreId)?.title || "this goal"}` : "Today's grid");
+  board.setAttribute("aria-label", centreId ? `Grid of ${nodes.get(centreId)?.title || (isPillar(nodes.get(centreId)) ? "this pillar" : "this goal")}` : "Today's grid");
   board.dataset.view = "overview";
   if (centreId) board.dataset.centre = centreId;
   const squares = new Map();
@@ -111,5 +113,15 @@ export function buildGrid(day, theme, centreId = null) {
       paintSquare(squares.get(c.cell), c.node_id ? nodes.get(c.node_id) : null, newTheme, c.cell === "5-5" && !!centre);
     }
   };
+  // A board whose squares are under the icon line (ICON_LINE_PX, square.js) wide says so (data-small): its squares then show their face, contour and one icon, and nothing else (app.css). Measured, so the line falls exactly at the icon line at every width.
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      const side = board.querySelector(".sq")?.getBoundingClientRect().width || 0;
+      if (side > 0) {
+        board.toggleAttribute("data-small", side < ICON_LINE_PX);
+        board.toggleAttribute("data-tight", side < DRAWING_LINE_PX);
+      }
+    }).observe(board);
+  }
   return { board, repaint, apply, nodeOf: (id) => nodes.get(id), squareAt: (cell) => squares.get(cell), cells };
 }

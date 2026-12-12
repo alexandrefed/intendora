@@ -47,6 +47,7 @@
       },
       {
         "id": "worst_05",
+        "weekday": "tue",
         "text": "Minimum viable Tuesday. Logged with respect.",
         "safe_on_low_day": true
       },
@@ -247,6 +248,7 @@
       },
       {
         "id": "fod_05",
+        "time_window": [4, 12],
         "text": "Morning ledger opened properly.",
         "safe_on_low_day": true
       },
@@ -263,6 +265,38 @@
       {
         "id": "fod_08",
         "text": "A clean first square. No ceremony needed.",
+        "safe_on_low_day": true
+      }
+    ],
+    "reached": [
+      {
+        "id": "reached_01",
+        "text": "Montaigne: my life has been full of misfortunes, most of which never happened. This one is finished.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "reached_02",
+        "text": "The Oxford English Dictionary took seventy years to finish its first edition. One word at a time.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "reached_03",
+        "text": "Victor Hugo had his clothes locked away so he would finish Notre-Dame de Paris. You managed with clothes on.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "reached_04",
+        "text": "Beethoven moved house roughly sixty times in Vienna. You stayed put and finished the thing.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "reached_05",
+        "text": "Honey never spoils. Neither does a finished thing.",
+        "safe_on_low_day": true
+      },
+      {
+        "id": "reached_06",
+        "text": "Leonardo da Vinci left most of his commissions unfinished. You just outperformed a Renaissance genius.",
         "safe_on_low_day": true
       }
     ]
@@ -417,6 +451,7 @@
       "steps": [
         {
           "id": "riv_01",
+          "time_window": [4, 13],
           "text": "The person in the next grid over logged four things before lunch. No need to panic."
         },
         {
@@ -576,6 +611,7 @@
     },
     {
       "id": "core_15",
+      "time_window": [12, 24],
       "category": "core_dry",
       "text": "A little less distance than this morning.",
       "safe_on_low_day": true,
@@ -982,6 +1018,7 @@
     },
     {
       "id": "apoc_13",
+      "time_window": [12, 18],
       "category": "apocryphal",
       "text": "'It is a truth universally acknowledged that a person in possession of a free afternoon must be in want of a nap.' -- Jane Austen.",
       "safe_on_low_day": false,
@@ -1024,6 +1061,7 @@
     },
     {
       "id": "apoc_19",
+      "time_window": [4, 12],
       "category": "apocryphal",
       "text": "'Hell is other people's morning routines.' -- Jean-Paul Sartre.",
       "safe_on_low_day": false,
@@ -1052,6 +1090,7 @@
     },
     {
       "id": "apoc_23",
+      "weekday": "tue",
       "category": "apocryphal",
       "text": "'One must still have chaos in oneself to finish a Tuesday.' -- Friedrich Nietzsche, loosely.",
       "safe_on_low_day": false,

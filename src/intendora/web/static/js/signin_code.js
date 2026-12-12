@@ -1,6 +1,6 @@
 // GR30: while an AI's sign-in waits, the notices band shows its one-time code, so a person with no terminal can read it.
 // The page asks once when it opens and again each time the person comes back to it (the tab becomes visible, or the window takes
-// focus), never on a timer: an idle visible page sends no request. The line clears itself when the code's ten minutes are up.
+// focus), not on a timer of its own (the page's one light check of the store's stamp, watch.js, is the only thing an idle visible page sends). The line clears itself when the code's ten minutes are up.
 // The server answers only the page on this computer's own port; on any other way it answers 404, and the page stops asking.
 // Nothing is kept: the code is on the page only while the server still says it works.
 export function mountSigninCode(band, { read } = {}) {

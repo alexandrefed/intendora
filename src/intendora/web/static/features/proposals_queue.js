@@ -16,6 +16,8 @@ const WORDS = {
   edit: "Edit",
   save: "Save",
   reject: "Reject",
+  added: "Added to your grid.",
+  turnedDown: "Turned down.",
   close: "Close",
   yourWords: "Your reason, in your own words",
   about: "Things your AI suggested. None is on your grid until you keep it, with your reason.",
@@ -48,7 +50,7 @@ export function mount(app) {
   registerMenuRow({
     id: "proposals",
     label: WORDS.title,
-    icon: "list-checks",
+    icon: "lightbulb",
     before: "awaiting",
     count: (header) => header.proposals_waiting || 0,
   });
@@ -85,7 +87,8 @@ export function mount(app) {
     const title = el("h3", "pq-title", titleFor(p));
     head.append(title);
     card.append(head);
-    if (p.suggested_reason) card.append(el("p", "pq-suggested", `${WORDS.suggested} ${p.suggested_reason}`));
+    const hasWords = typeof p.suggested_reason === "string" && p.suggested_reason.trim() !== ""; // a suggestion with no reason shows no empty line and no key that would fill nothing
+    if (hasWords) card.append(el("p", "pq-suggested", `${WORDS.suggested} ${p.suggested_reason}`));
     const problem = el("p", "pq-problem");
     problem.setAttribute("role", "status");
     problem.hidden = true;
@@ -114,15 +117,30 @@ export function mount(app) {
       if (body.decision === "edit") p.payload = { ...p.payload, ...body.fields };
       else queue = queue.filter((x) => x.id !== p.id);
       paint();
+      if (body.decision !== "edit") {
+        // the page's own notice says what happened, with its Undo when the service gives one
+        const undo = out.answer.undo;
+        const lead = body.decision === "confirm" ? WORDS.added : WORDS.turnedDown;
+        const back = async () => {
+          const reversed = await write(undo.operation, { event_id: undo.event_id });
+          if (!reversed.ok) return app.notice.problem(reversed.message);
+          app.applyPatch(app.main, reversed.answer.patch || {}, true);
+          if (await load()) paint();
+        };
+        if (undo?.event_id) app.notice.recorded(back, "", lead);
+      }
       if (await load()) paint();
     };
 
     const keys = el("div", "pq-keys");
+    if (hasWords)
+      keys.append(
+        key(WORDS.use, "use-these-words", () => {
+          reasonField.value = p.suggested_reason || "";
+          shown.used = true;
+        }),
+      );
     keys.append(
-      key(WORDS.use, "use-these-words", () => {
-        reasonField.value = p.suggested_reason || "";
-        shown.used = true;
-      }),
       key(WORDS.confirm, "confirm", () => {
         const typed = reasonField.value.trim();
         const useSuggested = shown.used && typed === (p.suggested_reason || "").trim();
@@ -221,4 +239,8 @@ export function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "proposals" && open());
+  document.addEventListener("intendora:menu-close", () => {
+    if (region) region.remove();
+    region = null;
+  }); // one screen at a time
 }

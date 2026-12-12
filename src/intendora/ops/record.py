@@ -12,8 +12,8 @@ from intendora import queries as q
 from intendora.ops import Invalid, NotFound, Refused, events, run
 
 NEVER_BY_THE_CALLER = ("actor", "via", "at", "day", "seq", "connection", "about_day")
-RECORD_KINDS = ("done", "skipped", "planned_today", "extra")
-REVERSIBLE = ("done", "skipped", "planned_today", "extra", "delivered", "acknowledged", "low_capacity")
+RECORD_KINDS = ("done", "skipped", "planned_today", "extra", "not_today")
+REVERSIBLE = ("done", "skipped", "planned_today", "extra", "not_today", "delivered", "acknowledged", "low_capacity")
 
 
 def _fields(body, allowed):
@@ -142,7 +142,7 @@ def _judged_through(tx, node_id, typ):
 
 def _check_step_in_order(kind, state, explicit_step):
     """A Done or a skip that names a Quest's Step must name its next open one; a plan or an extra names no Step."""
-    if explicit_step is None or kind in ("planned_today", "extra"):
+    if explicit_step is None or kind in ("planned_today", "extra", "not_today"):
         return
     if state["next_step"] is None or state["next_step"]["node_id"] != explicit_step:
         raise Refused(
@@ -156,13 +156,13 @@ def _check_milestone(typ, kind, state):
     """GR37: a Milestone's square takes a Done, which lands on its next Step; nothing else is written on it."""
     if typ != "Milestone":
         return
-    if kind != "done":
+    if kind not in ("done", "not_today"):
         raise Refused(
             "a_milestone_takes_a_done_through_its_next_step",
             "A Milestone takes a Done, which counts its next Step.",
             "kind",
         )
-    if state["next_step"] is None:
+    if kind == "done" and state["next_step"] is None:
         raise Refused(
             "a_milestone_has_no_step_left",
             "Every Step of this Milestone is already resolved: confirm it reached.",
@@ -193,6 +193,8 @@ def _check_target(kind, late, state):
     if kind == "planned_today":
         if state["target"] > 0:
             raise Refused("it_is_already_planned_today", "This square is already planned for today.", "kind")
+    elif kind == "not_today" and state.get("not_today"):
+        raise Refused("it_is_already_off_today", "This square is already off today.", "kind")
     elif kind in ("done", "skipped") and state["target"] == 0:
         raise Refused(
             "a_resting_square_needs_plan_for_today_or_do_it_anyway",
@@ -224,8 +226,8 @@ def _landing_node(tx, typ, kind, state, rules_id):
 
 
 def _reward_earned(tx, ctx, before, rules_id, kind, late):
-    """The reward of a Done the person makes in the app, else None; a Quest is judged as the Quest, not as its Step."""
-    if kind == "done" and not late and ctx.actor == "person" and ctx.via == "web":
+    """The reward of a Done the person makes, on the page or through their AI, else None; a Quest is judged as the Quest, not as its Step."""
+    if kind == "done" and not late and ctx.actor == "person" and (ctx.via == "web" or ctx.via.startswith("ai:")):
         from intendora.ops import rewards
 
         return rewards.reward_for(tx, ctx, before, rules_id)
@@ -262,9 +264,11 @@ def record_event(store, body, *, actor, via, now=None, connection=None, centre=N
             evidence=evidence, after={"command": command, **({"matters": True, "reward": earned} if earned else {})},
             **({"day": on_day, "recorded_late": True} if late else {}),
         )  # fmt: skip
-        return {"replayed": False, "event_id": event["id"], "node_id": on, **({"reward": earned} if earned else {})}, [
-            event
-        ]
+        said = [x for x in (earned["line"], earned["day_line"]) if x] if earned and ctx.via.startswith("ai:") else []
+        return {
+            "replayed": False, "event_id": event["id"], "node_id": on,
+            **({"reward": earned} if earned else {}), **({"say": said} if said else {}),
+        }, [event]  # fmt: skip
 
     return run.write(
         store, actor=actor, via=via, op="record_event", idempotency_key=key, command=command, work=work, now=now,

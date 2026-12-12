@@ -115,13 +115,13 @@ def test_the_panel_of_a_milestone_and_a_goal_offers_what_comes_next_and_the_othe
             panel_of(s.page, node_id, s.phone)
             keys = dialog_keys(s.page)
             assert [k for k in keys if k[0] == "add_successor"], (node_id, keys)
-            assert [k[1] for k in keys if k[0] == "add_successor"] == ["What comes next"], keys
-            order = [k[0] for k in keys]
+            assert [k[1] for k in keys if k[0] == "add_successor"] == ["Add what comes after this"], keys
+            order = [k[0] for k in keys if k[0]]  # the card's `More` key names no action
             after = [a for a in ("details", "why", "history") if a in order]
             assert order.index("confirm_achieved") + 1 == order.index("add_successor"), (
                 node_id,
                 order,
-            )  # right after Confirm achieved
+            )  # right after Reached?
             assert all(order.index("add_successor") < order.index(a) for a in after) and after, (
                 node_id,
                 order,
@@ -406,7 +406,7 @@ def test_confirm_achieved_puts_the_next_dinner_in_its_square_and_the_details_sti
     press_key(page, "confirm_achieved")
     page.wait_for_selector('[role="dialog"][data-sheet="confirm"]', state="visible")
     settle(page)
-    tap(page, page.get_by_role("button", name="Yes, achieved", exact=True).first)
+    tap(page, page.get_by_role("button", name="Yes, reached", exact=True).first)
     page.wait_for_selector('[data-part="receipt"]', state="visible", timeout=6000)
     assert cells_of(SECOND) == before and not cells_of(FIRST), (before, cells_of(SECOND), cells_of(FIRST))
     page.keyboard.press("Escape")
@@ -438,7 +438,7 @@ def test_archive_of_a_milestone_with_something_waiting_is_refused_in_the_panel_a
     page.wait_for_selector('[role="gridcell"][data-node]')
     tap(page, page.locator(overview("g-pantry")).first)
     at_view(page, "block")
-    tap(page, page.locator('[data-view="block"] [data-node="s-clean-out"]').first)
+    page.locator('[data-view="block"] [data-node="s-clean-out"]').first.tap()
     assert wait_until(lambda: dialogs(page) == 1)
     settle(page)
     reach_key(page, "Archive")

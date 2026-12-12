@@ -21,7 +21,7 @@
   font-size: 16px;
   color: var(--text-primary);
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   transform: translate(-1.6px, -2px);
   transition: transform var(--motion-goal-press) ease-out, box-shadow var(--motion-goal-press) ease-out;
   touch-action: manipulation;
@@ -31,9 +31,9 @@
 }
 .strip-key:focus-visible, .strip input:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .strip-key:active, .strip-key.down { transform: none; box-shadow: none; }
-.strip-toggle, .strip-low-day, .strip-skip { font-size: var(--typography-small-font-size); }
-.strip-toggle, .strip-low-day { align-self: flex-start; }
-.strip-low-day { height: auto; text-align: left; flex: 1 1 200px; min-width: 0; } /* on a wide screen the question, the toggle and Skip share one row */
+.strip-toggle, .strip-low-day, .strip-review, .strip-skip { font-size: var(--typography-small-font-size); }
+.strip-toggle, .strip-low-day, .strip-review { align-self: flex-start; }
+.strip-low-day, .strip-review { height: auto; text-align: left; flex: 1 1 200px; min-width: 0; } /* on a wide screen the question, the toggle and Skip share one row */
 .strip-skip { align-self: flex-end; }
 @media (prefers-reduced-motion: reduce) { .strip-key { transition: none; } }
 .strip-lines { display: flex; flex-direction: column; gap: var(--spacing-3); }
@@ -42,6 +42,7 @@
 .strip-yesterday { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
 .strip-yesterday li { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3); }
 .strip-yesterday li span { min-width: 0; overflow-wrap: anywhere; }
+.strip-keys { display: flex; gap: var(--spacing-2); flex: none; }
 .strip-field { display: flex; flex-direction: column; gap: var(--spacing-1); }
 .strip-field span { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .strip input {
@@ -62,9 +63,7 @@
 .strip > .strip-skip { margin-left: auto; }
 .strip-plain { color: var(--text-secondary); }
 
-/* The side column of the sheet keeps its place beside the grid, whatever sits above it. It spans past the last row there can be (the notices, this strip, the low-capacity question,
-   then the board): a count that stops short of the board makes the column shorter than a tall panel and clips its last keys. Rows that do not exist have no height, and the column adds none (size containment). */
+/* On a computer the strip stands in the board's column, above the board (the side column spans every row beside it, app.css). */
 @media (min-width: 700px) {
-  .strip { grid-column: 1; }
-  .side { grid-row: 2 / span 8; }
+  .strip { grid-column: 2; }
 }

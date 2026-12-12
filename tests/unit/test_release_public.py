@@ -34,6 +34,10 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 SCRIPT = ROOT / "scripts" / "release-public.sh"
 
+needs_private_attributes = pytest.mark.skipif(
+    not (pathlib.Path(__file__).resolve().parents[2] / ".gitattributes").exists(),
+    reason=".gitattributes (which marks what stays home) is itself left out of the public tree",
+)
 needs_gitleaks = pytest.mark.skipif(shutil.which("gitleaks") is None, reason="gitleaks is not installed")
 
 # Assembled from pieces so this file never holds what the export scan refuses.
@@ -42,7 +46,7 @@ REVIEWS_DIR = "docs/" + "reviews"
 GOAL = "Mu" + "tora serving 1 million users who enjoy it and whose lives it improves"
 PLANTED = {
     "private-address": "x = '100." + "77.8.9'\n",
-    "home-path": "p = '/home/" + "alexandre/notes'\n",
+    "home-path": "p = '/home/" + "alex/notes'\n",
     "home-path-mac": "p = '/Users/" + "alex/Desktop/x'\n",
     "goal-text": "goal = '" + GOAL + "'\n",
     "task-id": "# see task " + "6573ebdd for why\n",
@@ -63,7 +67,7 @@ RULE_OF = {
 }
 SECRET_BITS = {
     "private-address": "100." + "77.8.9",
-    "home-path": "alexandre",
+    "home-path": "alex/notes",
     "home-path-mac": "alex/Desktop",
     "goal-text": "1 million users",
     "task-id": "6573ebdd",
@@ -417,6 +421,7 @@ def real_repository_copy(tmp_path):
     return copy
 
 
+@needs_private_attributes
 def test_the_repository_marks_its_internal_folders_export_ignore(tmp_path):
     copy = real_repository_copy(tmp_path)
     for path in (
@@ -451,7 +456,7 @@ def test_the_export_of_todays_main_holds_nothing_the_history_held(tmp_path):
     assert not any("intendora-trial" in n or n.endswith(".service") for n in names), names
     banned = {
         "the owner's goal sentence": GOAL,
-        "a home path": "/home/" + "alexandre",
+        "a home path": "/home/" + "alex",
         "a home path on the Mac": "/Users/" + "alex",
         "the secrets injector": "infisical" + "-run",
     }

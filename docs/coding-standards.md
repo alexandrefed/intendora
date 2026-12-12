@@ -27,7 +27,7 @@ Moved here from the build's planning notes on 29 Nov 2026, word for word. The st
   - the panel decorator: showPanel calls `decorate("panel", content, node)` right after the panel is built (content = the panel, node = the square's state), same registry (9a);
   - row decorators: `app.decorate(kind, fn)` registers `fn(row, info)`, which the code that renders a row of that kind calls as it builds the row; the first kind is `reason`, with info `{link_id, node_id, reason, source}` (10c). A feature never watches the page for rows (no MutationObserver): it registers a decorator;
   - api.js `write()`'s failure carries `code` and `rule` beside `message` (10a2), and every write's answer reaches `onAnswer` listeners (page-sync-7).
-  - page events between features (dispatched on `document`, listened for on `document`): `intendora:menu` (a menu row whose screen another feature owns), `intendora:group-middle` {detail: {parent_id}} (opens grouping under a new middle Goal), `intendora:break-down` {detail: {node_id}} (the panel's `Break this goal down` opens the block part for that goal, 13b2);
+  - page events between features (dispatched on `document`, listened for on `document`): `intendora:menu` (a menu row whose screen another feature owns), `intendora:group-middle` {detail: {parent_id}} (opens grouping under a new middle Goal), `intendora:break-down` {detail: {node_id}} (the panel's `Break this pillar down` opens the block part for that goal, 13b2);
   - setup.js's `placed()` context hook: the taken positions of the block being set up (13b2, used by the full-block screens).
   - `app.sheet.open(content, {snap: "full", ...})` rests a sheet at the top of the screen (for a form whose keys must be reachable at 390); without it a sheet behaves as before (9d; group-middle uses it);
   - `app.applyPatch(ctx, patch, true)` also applies the patch's changed cells to the grid the write was made for (9d);
@@ -60,7 +60,7 @@ A *walk* is an agent using the app at phone size like a person; the walks of 29 
 
 - Do: a feature that shows state listens with `onAnswer` (`src/intendora/web/static/js/api.js`) or goes through `applyPatch`, so a write made anywhere on the page reaches it.
 - Don't: keep a view's own copy of the day that only a reopen refreshes.
-- Source: review of step 7, finding 4 (the page never noticed other writes); the walk of the glance view, finding 1 (the open glance kept a finished square after a Done from a panel); the walk of the morning strip, finding 3.
+- Source: review of step 7, finding 4 (the page never noticed other writes); the walk of the morning strip, finding 3.
 
 ### 3.3 No handle, placeholder or raw value in any visible text
 
@@ -96,7 +96,7 @@ A *walk* is an agent using the app at phone size like a person; the walks of 29 
 
 - Do: give every key, tile and square a touch area of 44 px or more, and check with `document.elementFromPoint` at its centre that nothing is drawn over it.
 - Don't: ship a 28 or 32 px key, or a bar that sits over another key at rest. A key that scrolls clear of a sticky bar is allowed: that is the agreed design.
-- Source: review of step 7, finding 9 (a 32 px Undo); the walk of the whole setup, findings 5 and 9; the walk of the grid, findings 1 to 3; the walk of the glance view, finding 2.
+- Source: review of step 7, finding 9 (a 32 px Undo); the walk of the whole setup, findings 5 and 9; the walk of the grid, findings 1 to 3.
 
 ### 3.9 Every page event is answered
 

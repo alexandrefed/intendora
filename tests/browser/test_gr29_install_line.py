@@ -55,6 +55,13 @@ def test_iphone_sees_the_line_until_it_is_closed_and_the_grid_still_fits_the_fir
                 assert with_line["y"] + with_line["height"] <= viewport["height"], (
                     "the 9x9 no longer fits the first screen"
                 )
+                shown = page.locator("[data-install-line]").bounding_box()
+                assert shown["y"] + shown["height"] <= viewport["height"], "the install line is not on the first screen"
+                done = page.locator("[data-tray] .is-next .done").bounding_box()
+                assert (
+                    done["y"] >= with_line["y"] + with_line["height"] - 1
+                    and done["y"] + done["height"] <= viewport["height"]
+                ), "the tray is not under the board or its raised key's Done is below the first screen"
             page.locator("[data-install-line] .install-close").click()
             assert page.locator(".board").bounding_box() == with_line, "the line costs the grid some room"
             assert page.locator("[data-install-line]").count() == 0

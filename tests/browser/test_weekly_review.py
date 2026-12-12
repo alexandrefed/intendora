@@ -181,6 +181,18 @@ def test_a_branch_step_lists_the_weeks_events_by_date_without_a_count_the_agent_
             for action, word in (("keep", "Keep"), ("change", "Change"), ("park", "Park")):
                 key = p.page.locator(f'{STEP} button[data-action="{action}"]')
                 assert key.count() == 1 and key.inner_text().strip() == word and tall_enough(key.bounding_box()), action
+            group = p.page.locator(f'{STEP} [role="group"][aria-labelledby]')
+            assert (
+                group.count() == 1
+                and "Keep, change or park?" in p.page.locator(f"#{group.get_attribute('aria-labelledby')}").inner_text()
+            )
+            assert [
+                group.locator("button").nth(i).inner_text().strip() for i in range(group.locator("button").count())
+            ] == ["Keep", "Change", "Park"], "the question is tied to its three keys"
+            labels = p.page.locator(f"{STEP} label").all_inner_texts()
+            assert "What is the next Step?" in labels and any(t.startswith("How does this help") for t in labels), (
+                labels
+            )
             next_step(p)  # g-pantry holds the agent's work
             p.need(f'{VIEW} [data-step="branch"][data-branch="g-pantry"]')
             pantry = p.visible_text(STEP)

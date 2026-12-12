@@ -222,6 +222,29 @@ def test_the_script_exits_0_on_the_real_tokens_with_one_pass_line_per_palette():
     assert not re.search(r"\bfail\b", result.stdout, re.I), result.stdout
 
 
+def test_the_script_prints_a_pass_line_for_the_ramp_and_for_the_goals():
+    result = _run()
+    assert result.returncode == 0, _all(result)
+    lines = result.stdout.splitlines()
+    assert "ramp PASS" in lines and "goals PASS" in lines, result.stdout
+
+
+@pytest.mark.parametrize(
+    ("token", "wrong", "word"),
+    [
+        ("ramp-2", "#000000", "ramp"),
+        ("ramp-0-dark", "#FFFFFF", "ramp"),
+        ("pillar-8", "#FFFFFF", "goals"),
+        ("goal-main-dark", "#101418", "goals"),
+    ],
+)
+def test_a_ramp_or_goal_face_that_loses_its_text_exits_1_and_names_it(tmp_path, token, wrong, word):
+    result = _run("--tokens", str(_write_tokens(tmp_path, **{token: wrong})))
+    out = _all(result)
+    assert result.returncode == 1, out
+    assert f"{word} FAIL" in result.stdout and token in out
+
+
 def test_the_script_reports_every_distance_for_every_palette_scheme_and_kind():
     result = _run()
     assert result.returncode == 0, _all(result)

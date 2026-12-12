@@ -11,7 +11,7 @@ LABELS = {t: t for t in NODE_TYPES}  # the file's `type` is looked up here befor
 LINK_TYPES = ("SUPPORTS", "REQUIRES", "BLOCKS", "STEP_OF", "FOLLOWS")
 LINK_TYPES_WITH_REASON = ("SUPPORTS", "REQUIRES", "BLOCKS", "FOLLOWS")
 EVENT_KINDS = (
-    "done", "skipped", "undone", "planned_today", "extra", "acknowledged", "achieved", "reopened", "replaced",
+    "done", "skipped", "undone", "planned_today", "not_today", "extra", "acknowledged", "achieved", "reopened", "replaced",
     "delivered", "proposed", "proposal_confirmed", "proposal_rejected", "changed", "reflection", "low_capacity", "guide_edited",
 )  # fmt: skip
 
@@ -58,26 +58,28 @@ TYPE_KEYS = {
         "purposes", "look_back", "obstacles", "predecessor_id", "placement_reason",
         "placement_reason_source", "role", "whose_goal", "why_theirs", "flags",
         "habits_choice", "habits_asked_on", "goals_chosen_on", "ring_checked_on", "next_step", "review_weekday",
+        "finish_line_now", "finish_line_now_on",
     ),
     "Milestone": ("test_of_done", "target_date", "date_precision", "floor", "floor_date", "stretch", "predecessor_id", "placement_reason",
                   "placement_reason_source", "daily_target"),
     "Quest": ("result", "daily_target", "due_date"),
-    "Step": ("due_date", "decision", "predecessor_id", "placement_reason", "placement_reason_source"),
+    "Step": ("due_date", "decision", "predecessor_id", "placement_reason", "placement_reason_source", "minutes", "picked",
+             "comes_back", "habit_offer_answered"),
     "Habit": (
         "minimum", "daily_target", "mode", "time_slots", "schedule", "when_where", "month_result", "role",
-        "how_often_said", "days_said",
+        "how_often_said", "days_said", "evening",
     ),
     "Note": ("title", "let_go_at"),
 }  # fmt: skip
 LINK_KEYS = {
-    "SUPPORTS": ("type", "from", "to", "reason", "reason_source", "position", "rank"),
+    "SUPPORTS": ("type", "from", "to", "reason", "reason_source", "reason_words", "position", "rank"),
     "REQUIRES": ("type", "from", "to", "reason", "reason_source"),
     "BLOCKS": ("type", "from", "to", "reason", "reason_source"),
     "STEP_OF": ("type", "step", "quest", "pos"),
 }
 SETTINGS_KEYS = (
     "time_zone", "day_start", "daily_time", "worst_day", "review_weekday", "grid_time_and_place", "morning_sentence",
-    "worst_day_note", "agent_company", "sharpest_hours", "path", "start_goal",
+    "worst_day_note", "agent_company", "sharpest_hours", "path", "start_goal", "days_a_week", "rhythm_offer_declined_on",
 )  # fmt: skip
 SHARPEST_HOURS = ("morning", "midday", "afternoon", "evening", "it varies")  # 6.7c's choices (excellence brief 5)
 # What the connector's `read_settings` may show an AI: the settings the person sees on the page, never a secret, key or token.
@@ -118,7 +120,8 @@ COLOUR_FORM = re.compile(r"^#[0-9a-fA-F]{6}$")
 REASON_SOURCE_FORM = re.compile(r"^(person|not_yet_known|suggested:system|suggested:agent:[a-z0-9][a-z0-9_-]*)$")
 NOT_YET_KNOWN = "Not yet known"
 NOT_ASKED = "not_asked"  # the source of a link whose node was never asked a reason: its reason is empty and the page shows no reason line
-SCHEDULE_KINDS = ("daily", "weekdays", "monthly")
+SCHEDULE_KINDS = ("daily", "weekdays", "weekly", "monthly")
+STEP_MINUTES = (5, 15, 30, 60)  # the sizes a step may have
 ROLES = ("weekly_review", "monthly_revision")
 MODES = ("count", "time_slots")
 
@@ -138,6 +141,7 @@ _FLATTENED = {
     "schedule_weekdays",
     "schedule_nth",
     "schedule_weekday",
+    "schedule_per_week",
 }
 # Properties the loader owns on a node: it may set or remove these and leaves every other property alone.
 NODE_FILE_KEYS = frozenset(
@@ -151,9 +155,7 @@ SETTINGS_FILE_KEYS = frozenset(SETTINGS_KEYS)
 
 # ---------------------------------------------------------------- the schema table: the one place that says what a node needs
 MAIN_GOAL_KEY = "Make this the main goal"  # the page's button and the refusals that point to it
-MOVE_KEY = (
-    "Move under another goal"  # the page's key on a Habit's card, the only thing the page moves; refusals name no other
-)
+MOVE_KEY = "Move under another pillar"  # the page's key on a Habit's card, the only thing the page moves; refusals name no other
 REASON_IS_SAID = "A goal's card has no reason field: the person says a reason in the chat, and the AI saves it with `save` as the answer to the question about that goal."  # w55: what an AI tells the person about changing a kept reason
 
 
@@ -185,6 +187,8 @@ LOOK_BACK_AREAS = (
     "luck", "rest", "the_goals_own_craft",
 )  # fmt: skip
 _TITLE = Field("title", "text", "the node's title, in the person's words", not_yet_known=False)
+_IMPORTANT = Field("important", "bool", "whether the person says this matters most")
+_URGENT = Field("urgent", "bool", "whether the person says this cannot wait")
 SCHEMA = {
     t.name: t
     for t in (
@@ -320,6 +324,8 @@ SCHEMA = {
                 Field(
                     "predecessor_id", "ref", "the id of the goal or milestone this one follows", ("Goal", "Milestone")
                 ),
+                _IMPORTANT,
+                _URGENT,
             ),
         ),
         NodeType(
@@ -337,6 +343,11 @@ SCHEMA = {
                 Field("due_date", "date", "the day the step is due"),
                 Field("decision", "text", "the yes or no the answer to this step lets the person decide"),
                 Field("owner", "text", "who the step belongs to, when it is not a square on the grid"),
+                Field("minutes", "number", "how many minutes the step takes: 5, 15, 30 or 60"),
+                Field("picked", "number", "the place the person gives this step in the order of the day, 1 first"),
+                Field("comes_back", "bool", "whether the person said this step comes back"),
+                _IMPORTANT,
+                _URGENT,
             ),
         ),
         NodeType(
@@ -346,11 +357,23 @@ SCHEMA = {
             (
                 _TITLE,
                 Field("minimum", "text", "the smallest version of the habit that still counts", not_yet_known=False),
-                Field("schedule", "weekdays", "the days of the week the habit is done, or daily", not_yet_known=False),
+                Field(
+                    "schedule",
+                    "weekdays",
+                    "the days of the week the habit is done, or daily, or a number of times a week on any day such as 2 a week",
+                    real_to_keep=True,
+                ),
                 Field("when_where", "text", "when and where the habit is done", not_yet_known=False),
                 Field("daily_target", "number", "how many times a day the habit is done"),
                 Field("month_result", "text", "the result the person expects from the habit within a month"),
                 Field("role", "choice", "the review a habit is, when it is one", ROLES),
+                Field(
+                    "evening",
+                    "bool",
+                    "whether the habit is done late in the day, so it is marked the next morning for the day before",
+                ),
+                _IMPORTANT,
+                _URGENT,
             ),
         ),
         NodeType(
@@ -367,6 +390,8 @@ SCHEMA = {
                 _TITLE,
                 Field("result", "text", "the one result the series ends with", not_yet_known=False),
                 Field("due_date", "date", "the day the quest is due"),
+                _IMPORTANT,
+                _URGENT,
             ),
         ),
         NodeType(  # the person's one settings record: updated by `save`, never created
@@ -379,9 +404,24 @@ SCHEMA = {
                     "choice",
                     "the day of the week the person looks back over the week; it is not stored: it sets the weekly review Habit",
                     WEEKDAYS,
-                    not_yet_known=False,
+                    real_to_keep=True,
                 ),
-                Field("daily_time", "text", "how much time the person can give on an ordinary day"),
+                Field(
+                    "weekly_review_title",
+                    "text",
+                    "with the review day: the title of the weekly review Habit in the person's language; it is not stored on the settings",
+                ),
+                Field(
+                    "monthly_revision_title",
+                    "text",
+                    "with the review day: the title of the monthly revision Habit in the person's language; it is not stored on the settings",
+                ),
+                Field(
+                    "daily_time",
+                    "text",
+                    "how much time the person can give on an ordinary day, as a number of minutes or in their words",
+                ),
+                Field("days_a_week", "number", "how many days a week the person means to show up, 1 to 7"),
                 Field(
                     "sharpest_hours",
                     "choice",

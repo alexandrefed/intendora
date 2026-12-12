@@ -298,7 +298,9 @@ def test_start_demo_serves_the_same_doug_grid_as_the_demo_file_with_history_move
         assert got.get("reason_source") == link["reason_source"], link
     history = [e for e in events if e.get("via") == "demo_generator"]
     assert len({day_of(e["day"]) for e in history}) >= 14
-    assert all(LABEL in (e.get("note") or "").lower() for e in history)
+    assert all(
+        LABEL in (e.get("note") or "").lower() for e in history if e.get("kind") == "done"
+    )  # the week of morning lines are reflections, marked by their `via` alone
     today = datetime.date(2030, 3, 15)
     dates = [p["target_date"] for lab, p in nodes.values() if "Milestone" in lab and p.get("target_date")]
     assert dates and all(d > today for d in dates), "the passed-date question would meet the judge"

@@ -1,8 +1,8 @@
-"""`not_broken_down`: the day answer says which live Goal is not broken down yet (EXPERIENCE.md line 192 "Live Goal not yet broken down ... `Not broken down yet`, shown while the block has no Milestone and no
-Step"). Written by the tester; the builder never edits tests/.
+"""`not_broken_down`: the day answer says which live Goal is not broken down yet (EXPERIENCE.md line 192 "Live Goal not yet broken down ... `Not broken down yet`, shown while the block has no Milestone, no
+Step and no Habit"). Written by the tester; the builder never edits tests/.
 
 Pinned (the page's day read, `GET /api/day`, the one the header and the cells come from):
-    * each live Goal node (state `goal`) carries `not_broken_down`, true or false: true while no Milestone and no Step is under it; Habits placed in its block do not count;
+    * each live Goal node (state `goal`) carries `not_broken_down`, true or false: true while no Milestone, no Step and no Habit is under it;
     * a Goal that is not live (parked, achieved) and every node that is not a Goal carry no such key;
     * adding a Milestone or a Step under a Goal makes it false in the next day read; taking that node away (`archive_node`) makes it true again;
     * the centre Goal (state `centre`) carries NO such key, in the day answer and in the projection around another centre: its block holds the related Goals, never Milestones or Steps, so the rule would always say true;
@@ -76,10 +76,9 @@ def test_a_live_goal_with_nothing_under_it_is_not_broken_down(page):
     assert nodes(page)["g-d"][KEY] is True
 
 
-def test_habits_placed_in_the_block_do_not_count(page):
+def test_a_habit_placed_in_the_block_counts_as_broken_down(page):
     habit(page, "g-c", "First habit")
-    habit(page, "g-c", "Second habit")
-    assert nodes(page)["g-c"][KEY] is True
+    assert nodes(page)["g-c"][KEY] is False
 
 
 def test_a_goal_that_already_has_a_step_or_a_milestone_is_broken_down(page):
@@ -101,7 +100,6 @@ def test_a_parked_goal_and_every_node_that_is_not_a_goal_carry_no_key(page):
 
 # ---------------------------------------------------------------- adding and taking away
 def test_adding_a_milestone_makes_it_false_in_the_next_read_and_taking_it_away_makes_it_true_again(page):
-    habit(page, "g-c")
     assert nodes(page)["g-c"][KEY] is True
     made = milestone(page, "g-c")
     assert nodes(page)["g-c"][KEY] is False
@@ -110,7 +108,6 @@ def test_adding_a_milestone_makes_it_false_in_the_next_read_and_taking_it_away_m
 
 
 def test_adding_a_step_makes_it_false_in_the_next_read_and_taking_it_away_makes_it_true_again(page):
-    habit(page, "g-e")
     assert nodes(page)["g-e"][KEY] is True
     made = add(page, "Step", "g-e", "A step")
     assert nodes(page)["g-e"][KEY] is False

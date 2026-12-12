@@ -5,12 +5,12 @@ nothing new writes nothing. The day is the person's day (the day start), never t
 """
 
 from intendora import queries as q
-from intendora.ops import Invalid, NotFound, Refused, run
+from intendora.ops import Invalid, NotFound, Refused, met, run
 from intendora.ops.events import NothingMatched, append_event
 from intendora.ops.record import check_body
 
 WHATS = (
-    "morning_strip", "date_question", "research_question", "review_listing", "low_capacity_suggestion",
+    "morning_strip", "date_question", "research_question", "review_listing", "low_capacity_suggestion", "met",
 )  # fmt: skip
 NAMES_NOTHING = ("morning_strip", "low_capacity_suggestion")
 SETTING_OF = {
@@ -32,6 +32,8 @@ def _targets(body, what):
         return []
     if not isinstance(targets, list) or not targets or not all(isinstance(t, str) and t.strip() for t in targets):
         raise Invalid("targets_are_needed", f"'{what}' needs 'targets': a list of ids.", "targets")
+    if what == "met" and not all(met.known(t) for t in targets):
+        raise Invalid("a_met_target_is_a_kind_or_a_key_the_app_knows", "Name a kind or a key the app shows.", "targets")
     return list(dict.fromkeys(targets))
 
 
@@ -61,7 +63,11 @@ def note_shown(store, body, *, actor, via, now=None, connection=None, centre=Non
         if ctx.actor != "person":
             raise Refused("only_the_person_notes_what_was_shown", "The page notes this, for the person.", "what")
         before, after, on = {}, {}, None  # what changed, and the node the event sits on
-        if what in SETTING_OF:
+        if what == "met":
+            held = list(ctx.settings.get("met") or ())
+            if new := met.add(tx, targets):
+                before, after = {"met": held}, {"met": [*held, *new]}
+        elif what in SETTING_OF:
             prop, today = SETTING_OF[what], ctx.today()
             rows = tx.query(q.GET_SETTINGS)
             current = (rows[0]["props"] if rows else {}).get(prop)

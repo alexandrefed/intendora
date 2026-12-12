@@ -11,7 +11,7 @@ const WORDS = {
   group: "Group",
   cancel: "Cancel",
   few: "Tick two or more.",
-  unreadable: "The goals could not be read. Try again.",
+  unreadable: "The pillars could not be read. Try again.",
 };
 
 const el = (tag, cls, text) => {

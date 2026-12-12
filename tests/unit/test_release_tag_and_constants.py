@@ -110,7 +110,7 @@ def test_dry_run_pushes_neither_main_nor_the_tag(world):
 @needs_gitleaks
 def test_a_refused_release_for_another_reason_pushes_no_tag(world):
     with_installers(world)
-    world.write("src/leak.py", "p = '/home/" + "alexandre/x'\n")
+    world.write("src/leak.py", "p = '/home/" + "alex/x'\n")
     world.commit("leak")
     world.tag("0.1.0")
     proc = world.run("0.1.0")

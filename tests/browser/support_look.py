@@ -2,7 +2,7 @@
 
 `look_grid()` is the demo grid with extra squares in the block of the related Goal `g-health`, so that every mark and state exists once:
 
-  h-count    Habit, important and urgent, 1 of 3 done            notch, ticks and the count "1/3"
+  h-count    Habit, important and urgent, 1 of 3 done            the count "1/3"
   h-target   Habit, important, 1 of 1 done                       the check
   h-over     Habit, urgent, 2 of 1 done                          "1+"
   h-plain    Habit, neither, 0 of 2 done                         the count "0/2" and no other mark
@@ -37,7 +37,7 @@ SCHEMES = ("light", "dark")
 COMBOS = [(v, s) for v in VIEWPORTS for s in SCHEMES]
 DEMO = os.path.join(os.path.dirname(__file__), "..", "fixtures", "demo-grid.json")
 
-MARKS = ("notch", "ticks", "count", "check", "over", "diamond", "hourglass", "underline")
+MARKS = ("notch", "ticks", "count", "check", "over", "diamond", "hourglass", "underline", "fold")
 
 
 def _habit(node_id, title, important, urgent, target=1, schedule=None):

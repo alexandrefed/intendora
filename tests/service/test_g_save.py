@@ -17,11 +17,12 @@ import random
 from support_g_world import (
     Person,
     World,
+    ai_only_words_of,
     field_of,
     leaks_in,
+    person_words_of,
     refusal_of,
     run_to_finished,
-    words_of,
 )
 
 from conftest import mod
@@ -288,7 +289,8 @@ def test_no_save_result_carries_a_question_id_a_handle_or_a_code_key(world):
     text = json.dumps(out, default=str)
     for key in ('"item"', '"scope"', '"session"', '"new:'):
         assert key not in text, key
-    assert leaks_in("\n".join(words_of(out["result"]))) == [], "a sentence of the result carries a code"
+    assert leaks_in("\n".join(person_words_of(out["result"]))) == [], "a sentence of the result carries a code"
+    assert leaks_in("\n".join(ai_only_words_of(out["result"])), ai_only=True) == []
 
 
 # ---------------------------------------------------------------- the same body from the page and the AI

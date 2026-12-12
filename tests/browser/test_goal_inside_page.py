@@ -4,14 +4,14 @@ BROWSER TEST MACHINE ONLY. Written by the tester; the builder never edits tests/
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_goal_inside_page.py
 
 The situation: `g-inside` (`Knife skills`) is a Goal placed at position 4 of the 3x3 of `g-meals` (`Cooking suppers`). On the main 9x9 it
-has no 3x3 of its own (it is not the centre of any of the nine blocks there), and the server offers `Open goal grid` only to a Goal that
+has no 3x3 of its own (it is not the centre of any of the nine blocks there), and the server offers `Open this pillar's grid` only to a Goal that
 already has a placed grandchild, so a person could not open it to put anything under it. The fixture is in `support_goal_inside.py`.
-`g-meals` already has a grandchild in the demo grid, so its own `Open goal grid` exists. Tests marked GUARD pass on today's main: they
+`g-meals` already has a grandchild in the demo grid, so its own `Open this pillar's grid` exists. Tests marked GUARD pass on today's main: they
 pin what must stay true (and sit beside the tests that fail until the key exists, so a page that adds the key everywhere cannot pass).
 
 DOM contract the builder implements:
   * The panel of a Goal that has no 3x3 on the grid shown (it is not the centre of any of the nine blocks there) and is not that grid's own
-    centre carries one `button` with `data-action="open_goal_grid"` and the text `Open goal grid`, unless the server already lists
+    centre carries one `button` with `data-action="open_goal_grid"` and the text `Open this pillar's grid`, unless the server already lists
     `open_goal_grid` for it (then there is exactly one such key, the server's).
   * Choosing it closes the panel and makes exactly one `GET /api/day?centre=g-inside`; the nested 9x9 shows
     `[role=grid][data-view="overview"][data-centre="g-inside"]` with `g-inside` at `5-5`, a visible `Back`, and the breadcrumb
@@ -66,14 +66,14 @@ def browser():
 
 @pytest.fixture(scope="module")
 def plain_url(tmp_path_factory):
-    """`g-inside` has no children (the server does not offer it `Open goal grid`). Only tests that write nothing share it."""
+    """`g-inside` has no children (the server does not offer it `Open this pillar's grid`). Only tests that write nothing share it."""
     with serve_inside(tmp_path_factory.mktemp("gi-plain")) as url:
         yield url
 
 
 @pytest.fixture(scope="module")
 def grandchild_url(tmp_path_factory):
-    """`g-inside` has a Milestone and, under it, a Step (the server itself offers it `Open goal grid`). Read-only tests only."""
+    """`g-inside` has a Milestone and, under it, a Step (the server itself offers it `Open this pillar's grid`). Read-only tests only."""
     with serve_inside(tmp_path_factory.mktemp("gi-gc"), grandchild=True) as url:
         yield url
 
@@ -89,7 +89,7 @@ def open_inside_panel(page, phone=True):
 
 
 def open_inside_grid(page, phone=True):
-    """From the overview: `g-meals`'s 3x3, `g-inside`'s panel, `Open goal grid`; wait for its nested 9x9."""
+    """From the overview: `g-meals`'s 3x3, `g-inside`'s panel, `Open this pillar's grid`; wait for its nested 9x9."""
     open_inside_panel(page, phone)
     press_key(page, "open_goal_grid", phone)
     at_view(page, "overview")
@@ -106,7 +106,13 @@ def create_form(page, cell, phone=True):
 
 
 def dlg_key(page, name):
-    return page.locator('[role="dialog"]').get_by_role("button", name=name, exact=True)
+    from support_grid_pages import CARD_WORDS, reveal
+
+    word = CARD_WORDS.get(name, name)
+    key = page.locator('[role="dialog"] button').filter(has_text=re.compile(rf"^\s*{re.escape(word)}\s*$"))
+    if key.count() == 1:
+        reveal(page, key)  # a key behind `More` is reached through it
+    return key
 
 
 def pick_type(page, word, phone=True):
@@ -147,20 +153,20 @@ def test_no_other_panel_offers_open_goal_grid_the_centre_a_goal_with_its_3x3_and
             else:
                 open_goal_panel(page, node_id, phone)
             assert one_key(page, "open_goal_grid") == 0, (node_id, keys(page))
-            assert "Open goal grid" not in panel_buttons(page), (node_id, panel_buttons(page))
+            assert "Open this pillar's grid" not in panel_buttons(page), (node_id, panel_buttons(page))
     finally:
         context.close()
 
 
 @BOTH
 def test_a_goal_with_no_3x3_on_the_grid_shown_offers_open_goal_grid_once(browser, plain_url, phone):
-    """The key `Open goal grid` is missing on main (the server lists it only for a Goal with a grandchild, and `g-inside` has none)."""
+    """The key `Open this pillar's grid` is missing on main (the server lists it only for a Goal with a grandchild, and `g-inside` has none)."""
     assert "open_goal_grid" not in server_actions(plain_url, INSIDE), "the fixture: the server does not offer it here"
     context, page = page_for(browser, plain_url, phone)
     try:
         open_inside_panel(page, phone)
         assert one_key(page, "open_goal_grid") == 1, keys(page)
-        assert panel_buttons(page).count("Open goal grid") == 1, panel_buttons(page)
+        assert panel_buttons(page).count("Open this pillar's grid") == 1, panel_buttons(page)
     finally:
         context.close()
 
@@ -178,7 +184,7 @@ def test_when_the_server_lists_the_key_the_panel_has_exactly_one(browser, grandc
     try:
         open_inside_panel(page, phone)
         assert one_key(page, "open_goal_grid") == 1, keys(page)
-        assert panel_buttons(page).count("Open goal grid") == 1, panel_buttons(page)
+        assert panel_buttons(page).count("Open this pillar's grid") == 1, panel_buttons(page)
     finally:
         context.close()
 
@@ -330,7 +336,7 @@ def test_back_returns_to_the_overview_and_the_goal_still_offers_one_key_there(br
         assert page.locator(f'{sel("overview")} [data-cell="5-5"]').get_attribute("data-node") == "g-kitchen"
         open_inside_panel(page)  # it still has no 3x3 on the main grid
         assert one_key(page, "open_goal_grid") == 1, keys(page)
-        assert panel_buttons(page).count("Open goal grid") == 1, panel_buttons(page)
+        assert panel_buttons(page).count("Open this pillar's grid") == 1, panel_buttons(page)
     finally:
         context.close()
 
@@ -349,7 +355,9 @@ def test_its_panel_in_the_3x3_keeps_move_retire_and_archive_and_archive_is_refus
         try:
             open_inside_panel(page)
             names = set(panel_buttons(page))
-            assert {"Move", "Retire", "Archive"} <= names, panel_buttons(page)
+            assert {"Move to another place", "Take it out of its place", "Put it away"} <= names, panel_buttons(
+                page
+            )  # the card's words for Move, Retire and Archive
             if grandchild:
                 tap(page, dlg_key(page, "Archive"))
                 assert wait_until(lambda: STILL_SUPPORTS in page.locator('[role="dialog"]').inner_text()), page.locator(

@@ -193,8 +193,12 @@ def test_a_done_that_does_not_matter_says_only_recorded_undo_and_leaves_the_firs
     phone = viewport == "phone"
     context, page = open_page(browser, service, viewport)
     try:
+        # the store's very first Done carries its sentence whatever it is; it is the second, that does not matter, that says only this
+        assert press_done(page, "h-a", phone) == f"Recorded. {POOL[0]} Undo {DAY_LINE}"
         assert press_done(page, "h-b", phone) == "Recorded. Undo"
-        assert press_done(page, "h-m", phone) == FIRST
+        assert (
+            press_done(page, "h-m", phone) == "Recorded. Moves The boat floats forward. Undo"
+        )  # the line came once today, with the first Done
     finally:
         context.close()
 

@@ -957,6 +957,7 @@ def test_9_phone_reach_names_the_apps_own_routes_and_collects_the_modules():
         reach.APP_PHONE_ROUTES
     ) - FEATURE_ROUTES  # the page split's two answers are declared here or by a route module
     assert {
+        "answer_habit_offer",  # the person's answer to the offer of a Habit for a Step that comes back
         "record_event",
         "reverse_event",
         "mark_delivered",

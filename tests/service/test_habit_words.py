@@ -1,4 +1,4 @@
-"""One word list (decision 0018, Alexandre's grilling of 1 Dec; setup script 2.0.10). Written by the lead.
+"""One word list (decision 0018, the product owner's review of 1 Dec; setup script 2.0.10). Written by the lead.
 
 "Habit" everywhere a person or the AI reads the setup, never "daily action" (also wrong for a Habit done three times a week); "routine" out of every
 text read as prose. The part id `routine` stays as an internal name: in an `id`, in `needs` and `suggested_from`, and written in backticks; the

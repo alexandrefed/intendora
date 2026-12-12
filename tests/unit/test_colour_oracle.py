@@ -9,7 +9,7 @@ Interfaces fixed here (all of them are listed again in the tester's report):
       wall_oklab(face_hex, scheme)   -> (L, a, b)      BEFORE gamut clipping: the face's Oklab with L lowered by exactly
                                                        relief.side-darkening-light / -dark (a and b unchanged); no other term
       wall(face_hex, scheme)         -> '#RRGGBB'      wall_oklab converted to sRGB with the gamut clipping, nothing added
-      height(level)                  -> float          2 + 7 * level (px), level clamped to 0..1
+      height(level)                  -> float          2 + 3 * level (px), rounded; level clamped to 0..1
       a bad priority or scheme raises ValueError
   src/intendora/web/static/js/colour.js (an ES module, no colour value typed in it; the page passes the token values in):
       export mix(startHex, endHex, level) -> '#RRGGBB'
@@ -165,7 +165,7 @@ def test_every_priority_and_scheme_matches_the_reference_at_every_sample(colour)
 def test_a_level_outside_zero_to_one_is_clamped(colour):
     assert colour.face("i", -0.5, "light") == colour.face("i", 0, "light")
     assert colour.face("i", 1.7, "light") == colour.face("i", 1, "light")
-    assert colour.height(-1) == 2 and colour.height(3) == 9
+    assert colour.height(-1) == 2 and colour.height(3) == 5
 
 
 def test_the_wall_is_the_face_darkened_in_oklab_lightness(colour):
@@ -232,8 +232,8 @@ def test_neither_colour_file_carries_an_extra_darkening_term():
             assert word not in text, f"{path.name} still has {word!r}: the wall is L minus the amount, nothing more"
 
 
-def test_height_is_two_plus_seven_times_the_level(colour):
-    assert [colour.height(lv) for lv in SAMPLE_LEVELS] == pytest.approx([2, 3.75, 5.5, 7.25, 9])
+def test_height_goes_from_two_to_the_one_maximum_in_whole_pixels(colour):
+    assert [colour.height(lv) for lv in SAMPLE_LEVELS] == pytest.approx([2, 3, 4, 4, 5])
 
 
 def test_a_bad_priority_or_scheme_is_refused_and_a_good_one_is_not(colour):

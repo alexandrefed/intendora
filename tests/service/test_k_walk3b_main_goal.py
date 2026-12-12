@@ -203,9 +203,9 @@ def test_5_a_refusal_never_sends_a_person_to_a_key_the_page_lacks(walk):
     walk.page({"id": ids["climate"], "fields": {"role": "centre"}})
     said["centre"] = refusal_of(walk.ai, {"id": ids["bar"], "fields": {"role": "centre"}}).message
     for name, words in said.items():
-        for key in ("Move under another goal", "Make this the main goal"):
+        for key in ("Move under another pillar", "Make this the main goal"):
             if key in words:
                 assert f'"{key}"' in page_js, f"{name}: the AI is sent to '{key}', which the page does not draw"
     for name in ("goal", "step", "milestone"):
         assert "move" not in said[name].lower(), f"{name}: {said[name]}"
-    assert "Move under another goal" in said["habit"] and "Make this the main goal" in said["centre"]
+    assert "Move under another pillar" in said["habit"] and "Make this the main goal" in said["centre"]

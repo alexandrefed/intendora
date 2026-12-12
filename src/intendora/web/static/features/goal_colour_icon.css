@@ -10,7 +10,7 @@
   border-radius: var(--rounded-key-low);
   color: inherit;
   background: var(--key-low);
-  box-shadow: 1.6px 2px 0 var(--sheet-side);
+  box-shadow: 0.8px 1px 0 var(--sheet-side), 1.6px 2px 0 var(--sheet-side);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }

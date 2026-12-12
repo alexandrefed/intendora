@@ -342,6 +342,24 @@ def mark_write(tx, connection_id, stamp):
 
 READ_STAMP_SECONDS = 60
 
+REFRESH_SAY = "Intendora was updated since we last spoke, and what I can do in it changed. If something I try seems missing, refresh Intendora in your AI app's connector settings, or start a new conversation."
+
+
+def tools_changed(store, connection_id, fingerprint):
+    """True once when the tool list's fingerprint differs from the one this connection last saw; the first sight of a connection only records it."""
+
+    def job(tx):
+        rows = tx.query(q.GET_CONNECTION, {"id": connection_id})
+        if not rows or rows[0]["props"].get("revoked_at"):
+            return False
+        seen = rows[0]["props"].get("tools_seen")
+        if seen == fingerprint:
+            return False
+        tx.query(q.UPDATE_CONNECTION, {"id": connection_id, "props": {"tools_seen": fingerprint}})
+        return seen is not None
+
+    return store.transaction(job)
+
 
 def mark_read(store, connection_id, now=None):
     """Stamp `last_read_at` after a successful read: when it is empty or at least a minute old. Writes no event and moves no `Meta.seq`."""

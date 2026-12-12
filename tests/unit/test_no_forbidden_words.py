@@ -47,7 +47,7 @@ PRIVATE_PATTERNS = {
     "a sibling product name": re.compile("sur" + "sora", re.IGNORECASE),
     "a task id": re.compile(r"task [0-9a-f]{8}"),
 }
-# The one public address of the sibling's domain that may be published (Alexandre accepted it on 1 Dec): exactly this host, as a whole host.
+# The one public address of the sibling's domain that may be published (accepted on 1 Dec): exactly this host, as a whole host.
 PUBLIC_HOST = re.compile(r"(?<![\w.-])intendora\." + "sur" + r"sora\.com(?![\w-]|\.\w)", re.IGNORECASE)
 BUILD_FIXTURE = ROOT / "tests" / "fixtures" / "build-grid.json"
 SCANNED = ("src", "tests", "README.md", "pyproject.toml", "run")

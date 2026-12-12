@@ -12,11 +12,16 @@ COUNTED = frozenset(
 
 def label(state):
     """The accessible name: "Read, Habit, 1 of 2 today, Morning skipped, Evening done"."""
-    parts = [state["title"], state["type"].capitalize()]
+    kind = {"main": "Main goal", "lasting": "Pillar", "finishing": "Pillar"}.get(
+        state.get("goal_kind"), state["type"].capitalize()
+    )  # a screen reader says what the page says: a pillar is a Pillar, the centre the Main goal
+    parts = [state["title"], kind]
     if (
         state["type"].lower() in COUNTED and state["target"] > 0
     ):  # a Goal, a Milestone or a square due 0 times has no count
-        parts.append(f"{state['done_today']} of {state['target']} today")
+        parts.append(
+            f"{min(state['done_today'], state['target'])} of {state['target']} today"
+        )  # a count never passes its number for the day
     parts += [f"{slot['name']} {slot['status']}" for slot in state.get("time_slots") or []]
     return ", ".join(parts)
 
@@ -70,6 +75,17 @@ def node_state(node, *, target, done_today, state, **more):
         "ack_event_id": more.get("ack_event_id"),
         "seq": more.get("seq", 0),
     }
+    for key in (
+        "later",
+        "held",
+        "released",
+        "aged",
+        "due_date",
+        "target_date",
+        "date_precision",
+    ):  # only on the squares that carry them
+        if more.get(key) is not None:
+            out[key] = more[key]
     out["label"] = label(out)
     return out
 

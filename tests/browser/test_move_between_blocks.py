@@ -7,7 +7,7 @@ Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_mo
 Sources: Story 5.4 (its acceptance criteria are quoted in the test names), the goal button decision 0013, the design skill's
 motion rules, EXPERIENCE.md (every backticked word below is product copy, verbatim). Timings are read from the motion tokens
 in design/tokens.json (goal-press 90 ms, goal-settle 240 ms, goal-travel 340 ms) and the heights from its relief group
-(goal-off 6 px, goal-on 3 px, goal-down 0 px). They are measured by sampling once per animation frame in headless Chromium,
+(goal-off 5 px, goal-on 3 px, goal-down 0 px). They are measured by sampling once per animation frame in headless Chromium,
 so each has a stated tolerance: 80 ms on a time, 0.3 px on a rest height.
 
 DOM contract the builder implements (the tests rely on exactly these; the shell, grid and sheet are slices 6a3 and 7a1):
@@ -26,10 +26,10 @@ DOM contract the builder implements (the tests rely on exactly these; the shell,
     diagonal) and one `button[data-action="overview"]` with the text `Overview`.
   * The overview has a button named `3×3 view` (U+00D7) and two zoom buttons `button[data-zoom="in"]` and `[data-zoom="out"]`
     (the plus and the minus); the keys `+` and `-` do the same while the focus is in the grid.
-  * The Goal's relief height is the CSS custom property `--h` on its square (6px off, 0px down, 3px on); it is what the press
+  * The Goal's relief height is the CSS custom property `--h` on its square (5px off, 0px down, 3px on); it is what the press
     animates, so reading `getComputedStyle(el).getPropertyValue('--h')` every frame shows the press.
-  * In a block, the Goal at the centre rests at 3px; on the overview every Goal rests at 6px. Pressing the block's own Goal
-    returns to the overview and it rests at 6px again.
+  * In a block, the Goal at the centre rests at 3px; on the overview every Goal rests at 5px. Pressing the block's own Goal
+    returns to the overview and it rests at 5px again.
   * The panel's `Open its 3x3` row (a Goal's first row) opens the Goal's OWN block (the block whose centre it is), from either of its
     two squares. The panel's `Details` row opens the single square.
   * The single square `[data-view="square"]`: its text holds the title and the details of its type; every reason link is one
@@ -76,7 +76,7 @@ pytestmark = browser_only
 
 PRESS, SETTLE, TRAVEL = 90, 240, 340
 TIME_TOL = 80
-GOAL_OFF, GOAL_ON = 6.0, 3.0
+GOAL_OFF, GOAL_ON = 5.0, 3.0
 
 # Block neighbours of the 3x3 arrangement (no wrap, no diagonal), from the block number.
 NEIGHBOURS = {
@@ -155,7 +155,7 @@ def test_no_panel_but_a_goals_has_open_block_and_a_goals_own_panel_comes_from_in
     context, page = open_page(browser, base_url)
     try:
         open_goal_panel(page, "g-meals")
-        assert "Details" in panel_buttons(page)
+        assert "Change the words or the date" in panel_buttons(page)  # the card's words for Details
         close_panel(page)
         page.locator("[data-action=overview]").click()
         at_view(page, "overview")
@@ -265,7 +265,7 @@ def test_under_reduced_motion_the_travel_is_a_140_ms_cross_fade_and_the_height_c
         )
         heights = [f["h"] for f in frames if f["h"] is not None]
         assert all(h > 2.5 for h in heights), "the Goal went down to the board although motion is reduced"
-        assert {round(h) for h in heights} <= {6, 3}, (
+        assert {round(h) for h in heights} <= {5, 3}, (
             f"the height passed through {sorted(set(heights))} instead of changing at once"
         )
         declared = page.evaluate("window.__animations")
@@ -337,15 +337,22 @@ def test_a_block_shows_full_titles_counts_next_steps_and_an_inline_done_of_44_px
         context.close()
 
 
-def test_a_quest_shows_its_next_step_and_count_in_the_centre_block(browser, base_url):
+@pytest.mark.parametrize("tall", [False, True], ids=["short-screen", "tall"])
+def test_a_quest_shows_its_next_step_and_count_in_the_centre_block(browser, base_url, tall):
+    """A tile names its next step, shows its count and one-line Done key, on a short screen and a tall one.
+    (Today stands under the board, so the block sits high on the phone's real 844 px and is roomy there too; the tight layout is held at 560 px.)"""
     context, page = open_page(browser, base_url)
+    page.set_viewport_size({**page.viewport_size, "height": 1400 if tall else 560})
     try:
         page.locator('button:has-text("3×3 view")').click()  # nothing selected: the centre block
         at_view(page, "block", block=5)
         cells = {c["node"]: c for c in cells_of(page) if c["node"]}
-        assert "Buy a good chef's knife" in cells["q-knife"]["text"], cells["q-knife"]
+        assert "Learn the basic knife cuts" in cells["q-knife"]["text"], cells[
+            "q-knife"
+        ]  # a tile always names its next step
         assert re.search(r"\b0/1\b", cells["q-knife"]["text"])
-        assert page.locator(f'{sel("block")} [data-node="q-knife"] button.done').count() == 1
+        done = page.locator(f'{sel("block")} [data-node="q-knife"] button.done')
+        assert done.inner_text() == "Done" and done.get_attribute("aria-label") == "Done next step"
         assert page.locator(f'{sel("block")} [data-node="m-dinner-party"] button.done').count() == 0  # a Milestone
     finally:
         context.close()
@@ -407,18 +414,26 @@ def test_a_neighbouring_blocks_goal_rests_at_the_goal_on_height_too(browser, bas
         context.close()
 
 
+def from_the_first(rs):
+    """Each square's box measured from the first square's corner: Today above the grid folds while a 3x3 is open, which moves the whole grid and no square within it."""
+    x0, y0 = rs[0][0], rs[0][1]
+    return [[x - x0, y - y0, w, h] for x, y, w, h in rs]
+
+
 def test_a_round_trip_overview_block_neighbour_overview_moves_no_square(browser, base_url):
     context, page = open_page(browser, base_url)
     try:
-        before = rects(page, '[data-view="overview"] [role="gridcell"]')
+        before = from_the_first(rects(page, '[data-view="overview"] [role="gridcell"]'))
         assert len(before) == 81
         goal_block(page, "g-meals")
         page.locator('[data-move="right"]').click()
         at_view(page, "block", block=2)
         page.locator('[data-action="overview"]').click()
         at_view(page, "overview")
-        poll_until(lambda: same_rects(before, rects(page, '[data-view="overview"] [role="gridcell"]')), 5)
-        assert same_rects(before, rects(page, '[data-view="overview"] [role="gridcell"]'))
+        poll_until(
+            lambda: same_rects(before, from_the_first(rects(page, '[data-view="overview"] [role="gridcell"]'))), 5
+        )
+        assert same_rects(before, from_the_first(rects(page, '[data-view="overview"] [role="gridcell"]')))
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     finally:
         context.close()
@@ -464,8 +479,8 @@ def test_a_swipe_towards_a_missing_neighbour_a_short_touch_and_an_edge_swipe_mov
 
 
 @pytest.mark.parametrize(
-    "select_cell,block", [(None, 5), ("1-1", 1), ("1-4", 2), ("6-5", 5)]
-)  # squares that are not Goals: a press on a Goal travels (0013)
+    "select_cell,block", [(None, 5)]
+)  # a square is selected only while its card is open, and the card dims the page: the other three cases (1-1, 1-4, 6-5) are gone
 def test_the_3x3_view_control_goes_to_the_block_of_the_selected_square_or_the_centre_block(
     browser, base_url, select_cell, block
 ):

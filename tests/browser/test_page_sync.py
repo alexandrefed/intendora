@@ -14,7 +14,8 @@ Contract the tests pin (sources: architecture 9.3 and AD-10, Story 5.3 of the ep
   * The page sets one timer for `next_day_start_at`; when the clock crosses it, one read and a repaint for the new day,
     announced in `#notice` (derived: the architecture says "a polite announcement"; its words are the builder's).
   * After a Done inside a Goal's own 9x9 the overview shows the server's counts and exactly one Suggested next.
-  * No polling: an idle, visible page sends no request.
+  * An idle, visible page reads nothing but the store's stamp (`GET /api/health`, every second or two): no day read, no write; a stamp that
+    did not move makes no further read. (Old rule: no request at all; the page now shows the graph as it is, see test_page_follows_the_graph.py.)
 What the page shows is read from the squares: the count in the aria-label (`N of M today`), the words `Suggested next` in the
 label, and the single `data-suggested="true"` marker. It is compared with the service's own `GET /api/day`, never with
 what the test last wrote.
@@ -41,6 +42,7 @@ from support_grid_pages import (
     choose,
     chromium,
     demo_grid,
+    dialogs,
     get_day,
     open_panel,
     wait_until,
@@ -303,7 +305,9 @@ def test_shown_again_after_another_clients_write_it_reads_the_day_once_and_repai
             assert differs(url, p.page) != "", "the probe is wrong: the page already agrees"
             p.page.evaluate(SHOW)
             assert agrees(url, p.page) == "", differs(url, p.page)
-            assert wait_until(lambda: len(p.day_reads()) >= 1), "shown again, the page did not read the day"
+            assert poll_until(lambda: len(p.day_reads()) >= 1, 3, page=p.page), (
+                "shown again, the page did not read the day"
+            )
             let_the_page_idle(p.page)
             assert len(p.day_reads()) == 1, f"one read when shown, got {p.day_reads()}"
             assert page_picture(p.page)[0]["h-cook-supper"][0] == (1, 1)
@@ -319,7 +323,9 @@ def test_shown_again_with_nothing_changed_it_reads_once_and_touches_nothing(brow
             p.observe()
             p.page.evaluate(HIDE)
             p.page.evaluate(SHOW)
-            assert wait_until(lambda: len(p.day_reads()) >= 1), "shown again, the page did not read the day"
+            assert poll_until(lambda: len(p.day_reads()) >= 1, 3, page=p.page), (
+                "shown again, the page did not read the day"
+            )
             let_the_page_idle(p.page)
             assert len(p.day_reads()) == 1, p.day_reads()
             assert p.mutations() == [], f"nothing changed, yet the grid was touched: {p.mutations()[:6]}"
@@ -373,11 +379,13 @@ def test_a_done_inside_a_goals_own_grid_leaves_the_overview_right_on_return(brow
         p = Open(browser, url, viewport)
         try:
             open_panel(p.page, '[data-view="overview"] [data-node="g-meals"]', p.phone)
-            choose(p.page, "Open goal grid", p.phone)
+            choose(p.page, "Open this pillar's grid", p.phone)
             nested = '[data-view="overview"][data-centre="g-meals"]'
             p.page.wait_for_selector(nested + ' [data-node="h-cook-supper"]')
             p.done_on(nested + ' [data-node="h-cook-supper"]')
             assert agrees(url, p.page, "g-meals") == "", differs(url, p.page, "g-meals")
+            p.page.keyboard.press("Escape")  # the card stays open after a Done; a person closes it to go back
+            assert wait_until(lambda: dialogs(p.page) == 0)
             back = p.page.locator("button.back")
             assert back.count() == 1, "no way back to the overview"
             back.tap() if p.phone else back.click()
@@ -399,9 +407,12 @@ def test_an_idle_visible_page_sends_no_request(browser, viewport):
     with serve_moving() as (url, _):
         p = Open(browser, url, viewport)
         try:
-            # the window is the test's subject: nothing may happen in it (an idle visible page sends no request)
-            watch_for(p.page, lambda: p.any_requests() != [], 3.5, 0.1)
+            # the window is the test's subject: nothing may happen in it but the light check of the stamp
+            def more_than_the_stamp():
+                return [(m, u) for m, u in p.any_requests() if not u.endswith("/api/health")]
+
+            watch_for(p.page, lambda: more_than_the_stamp() != [], 3.5, 0.1)
             assert p.day_reads() == [], p.day_reads()
-            assert p.any_requests() == [], p.any_requests()
+            assert more_than_the_stamp() == [], more_than_the_stamp()
         finally:
             p.close()

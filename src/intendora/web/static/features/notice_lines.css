@@ -1,4 +1,4 @@
 /* The day's closing sentence sits after Undo in the notice, quieter than the rest of it. */
-.notice-day-line { display: block; margin-top: 2px; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.notice-day-line { display: block; margin-top: 2px; font-size: var(--typography-small-font-size); color: inherit; opacity: 0.82; } /* the notice is a dark card: its quiet line is the card's own near-white, lowered, never the page's grey */
 /* `Even just: ...` sits between the panel's heading and its Done key. */
 .even-just { margin: 0 0 var(--spacing-2); color: var(--text-secondary); overflow-wrap: anywhere; }

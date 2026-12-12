@@ -206,7 +206,7 @@ def square_key(page, action):
 
 def dialog_keys(page):
     return page.eval_on_selector_all(
-        '[role="dialog"] button:not(.grab)',
+        '[role="dialog"] button:not(.x)',
         "els => els.map(e => [e.dataset.action || null, e.textContent.replace(/\\s+/g, ' ').trim(), e.getBoundingClientRect().height])",
     )
 
@@ -269,26 +269,18 @@ def fill_milestone(page, title, test, date, reason, parent_title=PARENT_TITLE):
 
 
 def reach_key(page, word, phone=True):
-    """Tap the panel key named exactly `word` the way a person does: pull the sheet up by its handle until the key is wholly in view, then scroll the sheet's own content to it."""
-    from support_grid_pages import Finger
-    from support_panel_and_notice_pages import handle_centre
+    """Tap the card's key named exactly `word` the way a person does: open `More` when the key stands behind it, scroll the card into reach, press it."""
+    from support_grid_pages import CARD_WORDS, reveal
 
-    btn = page.locator('[role="dialog"] button:not(.grab)').filter(has_text=re.compile(rf"^\s*{re.escape(word)}\s*$"))
+    word = CARD_WORDS.get(word, word)
+
+    btn = page.locator('[role="dialog"] button:not(.x)').filter(has_text=re.compile(rf"^\s*{re.escape(word)}\s*$"))
     assert btn.count() == 1, (word, dialog_keys(page))
+    reveal(page, btn)
+    btn.first.scroll_into_view_if_needed()
     height = page.viewport_size["height"]
-
-    def in_view():
-        box = btn.first.bounding_box()
-        return box is not None and box["y"] >= 0 and box["y"] + box["height"] <= height
-
-    for _ in range(4):
-        if in_view():
-            break
-        if phone:
-            x, y = handle_centre(page)
-            Finger(page.context, page).swipe(x, y, 0, -500, steps=12, gap=0.03)
-            settle(page)
-        btn.first.scroll_into_view_if_needed()
-        settle(page)
-    assert in_view(), f"`{word}` is still outside the screen after pulling the sheet up and scrolling it"
+    box = btn.first.bounding_box()
+    assert box is not None and box["y"] >= 0 and box["y"] + box["height"] <= height, (
+        f"`{word}` is still outside the screen after scrolling the card"
+    )
     tap(page, btn.first, phone)

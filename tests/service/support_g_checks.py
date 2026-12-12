@@ -17,7 +17,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from support_g_world import leaks_in, words_of
+from support_g_world import ai_only_words_of, leaks_in, person_words_of
 
 NODE_LABELS = ("Goal", "Milestone", "Step", "Habit", "Note", "Quest")
 PLAIN_KEYS = {
@@ -198,18 +198,34 @@ def check_6_flags_on_the_centre(snap, flags_given):
 NOT_READ = object()  # the Home card was not read in this call
 
 
+def _the_question(next_step):
+    """The question itself: what it saves and its words, without the lines an AI is handed in `guide.say` (a kind's sentence, the kept-for-later line, the waiting proposals)."""
+    if next_step is None:
+        return None
+    from intendora.ops import setup_needs
+
+    say = next_step["say"]
+    for line in (setup_needs.KEPT_FOR_LATER, *(sentence for _k, _w, sentence in setup_needs.TERMS)):
+        say = say.replace(line, "")
+    say = re.sub(r"^\d+ things were proposed earlier .*?This is said once\. ", "", say)
+    return {**next_step, "say": " ".join(say.split())}
+
+
 def check_7_agree(ai, page, home=NOT_READ):
     """`ai` and `page` are the two `next` documents; `home` is the Home card's line (the words of `next`, or None when finished)."""
-    if ai != page:
+    if _the_question(ai) != _the_question(page):
         raise Violation(7, f"the AI reads the next step as {ai!r} and the page as {page!r}")
-    if home is not NOT_READ and home != (ai["say"] if ai else None):
+    if home is not NOT_READ and home != (page["say"] if page else None):
         raise Violation(7, f"the Home card says {home!r} and the next step says {(ai or {}).get('say')!r}")
 
 
-def check_8_no_code(texts):
+def check_8_no_code(texts, ai_only_texts=()):
+    """`texts` are read by a person or said as they are: checked in full. `ai_only_texts` are the packet's `for_you` part, where the names of the fields the AI writes are allowed."""
     found = []
     for t in texts:
         found += [f"{name} in {t[:90]!r}" for name in leaks_in(t)]
+    for t in ai_only_texts:
+        found += [f"{name} in {t[:90]!r}" for name in leaks_in(t, ai_only=True)]
     if found:
         raise Violation(8, "; ".join(found[:3]))
 
@@ -239,7 +255,7 @@ def check_9_habit_has_a_goal(snap):
             continue
         if (
             by_id.get(n.get("waits_for_id")) is not None
-        ):  # GR39: saved without its reason, it waits unlinked for it under the goal it names
+        ):  # GR39: saved without its reason, it waits for it under the goal it names
             continue
         parents = [by_id.get(p) for p in snap.parent_of(n["id"])]
         if not [p for p in parents if p is not None and p["type"] in ("Goal", "Milestone")]:
@@ -250,7 +266,15 @@ def words_read_by_a_person(*results):
     """Every sentence in the results a person or the AI reads (values, not the keys)."""
     out = []
     for r in results:
-        out += [t for t in words_of(r) if len(t) > 2]
+        out += [t for t in person_words_of(r) if len(t) > 2]
+    return out
+
+
+def words_read_by_an_ai_only(*results):
+    """The sentences of the `for_you` part of the results, which no person reads."""
+    out = []
+    for r in results:
+        out += [t for t in ai_only_words_of(r) if len(t) > 2]
     return out
 
 
@@ -267,7 +291,7 @@ def check_13_named_steps_saved(snap, named):
             )
         if not any(
             snap.parent_of(n["id"]) or n.get("waits_for_id") for n in found
-        ):  # GR39: saved without its reason it waits, unlinked, for the goal it names
+        ):  # GR39: saved without its reason it waits for the goal it names
             raise Violation(13, f"the {item['type']} {item['title']!r} was saved with no goal above it")
 
 
@@ -356,7 +380,7 @@ def check_18_other_goals_asked(question_answered, snap, finished):
 
 
 def check_20_no_item_linked_without_a_reason(snap, finished):
-    """GR39, GR44 and GR45: when the setup is finished, no pillar is linked to the main goal and no Milestone, Step, Quest or Habit is linked under the main goal, a pillar or a milestone without the person's reason (or their `not yet known`): saved without one it stood unlinked, and the question asked how it helps until it was answered. The system's own review Habits carry the system's reason."""
+    """GR39, GR44 and GR45: when the setup is finished, no pillar is linked to the main goal and no Milestone, Step, Quest or Habit is linked under the main goal, a pillar or a milestone without the person's reason (or their `not yet known`): saved without one it waited on its square, and the question asked how it helps until it was answered. The system's own review Habits carry the system's reason."""
     if not finished:
         return
     by_id = snap.by_id()
@@ -390,7 +414,7 @@ def check_20_no_item_linked_without_a_reason(snap, finished):
                 20,
                 f"the setup is finished and the {child['type']} {child['id']!r} is linked under {parent['id']!r} with no reason of the person's",
             )
-    waiting = [n["id"] for n in snap.nodes if n.get("waits_for_id") and not snap.parent_of(n["id"])]
+    waiting = [n["id"] for n in snap.nodes if n.get("waits_for_id")]
     if waiting:
         raise Violation(20, f"the setup is finished and {waiting[0]!r} still waits for the reason that links it")
 

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2] / "src" / "intendora"
 CONTENT = [ROOT / "content" / "guide.md", ROOT / "content" / "sessions.json", ROOT / "content" / "connector.md"]
 PAGE = [p for p in (ROOT / "web" / "static").rglob("*") if p.suffix in {".js", ".html"}]
 # Keys the guide sends a person to, by name, and where the page draws each one.
-NAMED_AND_DRAWN = ["Setup questions", "Break this goal down", "Keep", "Make this the main goal", "Not yet known"]
+NAMED_AND_DRAWN = ["Setup questions", "Break this pillar down", "Keep", "Make this the main goal", "Not yet known"]
+DRAWN_AS = {}
 # Keys the page no longer has: the part list's start key, the old Keep label.
 GONE = ["Do this now", "Keep these answers"]
 
@@ -18,7 +19,7 @@ GONE = ["Do this now", "Keep these answers"]
 def test_every_control_the_guide_names_is_on_the_page():
     page = "\n".join(p.read_text() for p in PAGE)
     named = "\n".join(p.read_text() for p in CONTENT if p.exists())
-    missing = [c for c in NAMED_AND_DRAWN if f"`{c}`" in named and f'"{c}"' not in page]
+    missing = [c for c in NAMED_AND_DRAWN if f"`{c}`" in named and f'"{DRAWN_AS.get(c, c)}"' not in page]
     assert not missing, f"the guide names keys the page does not draw: {missing}"
 
 

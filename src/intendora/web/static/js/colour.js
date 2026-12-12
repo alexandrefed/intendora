@@ -48,6 +48,15 @@ export function mix(startHex, endHex, level) {
   return fromLab(a.map((x, i) => x + (b[i] - x) * level));
 }
 
+// The ramp stop (0 reddest ... 4 green) of a counted square, the same rule as colour.py ramp_index; null when it has no count today.
+export function rampIndex(priority, done, target) {
+  if (!(target > 0)) return null;
+  if (done >= target) return 4;
+  const start = priority === "iu" ? 0 : 1;
+  const room = 4 - start;
+  return start + (target <= room ? done : Math.floor((done * room) / target));
+}
+
 export function wallOklab(faceHex, amount) {
   const [L0, a, b] = toLab(faceHex);
   return [Math.max(0, L0 - amount), a, b];
@@ -58,7 +67,7 @@ export function wall(faceHex, amount) {
 }
 
 export function height(level) {
-  return 2 + 7 * clamp(level);
+  return Math.round(2 + 3 * clamp(level));
 }
 
 const luminance = (hex) => {

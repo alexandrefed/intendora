@@ -1,4 +1,4 @@
-// A grid whose setup is not finished says so, in the notice band every screen shares (the day grid, a 3x3 block, the glance view): the person is
+// A grid whose setup is not finished says so, in the notice band every screen shares (the day grid, a 3x3 block): the person is
 // not in the right spot yet, and what to do. Never on the demo. It goes away once the setup is finished (the page's next load).
 // It is painted from the day already on the page, with no request of its own, and laid over the band's top half (see the css) so the grid never moves.
 const SAY = "Not set up yet.";
@@ -9,7 +9,8 @@ export function mount(app) {
   if (document.querySelector('meta[name="intendora-demo"]')?.getAttribute("content") === "1") return;
   if (document.querySelector('meta[name="intendora-offline"]')) return;
   const setup = app.day?.header?.setup;
-  if (!setup || setup.complete !== false) return;
+  if (setup?.complete !== false) return;
+  if (setup.ai_connected && !app.setupDue) return; // a goal is on the grid and an AI is connected: the setup goes on with it, and the page does not say to start
   const band = app.shell.querySelector(".notices");
   if (!band) return;
   const line = document.createElement("p");

@@ -2,7 +2,7 @@
 
 Run: lockf -k /tmp/intendora-mac-tests.lock env INTENDORA_BROWSER=1 PYTHONPATH=tests/service:tests/browser:tests INTENDORA_TAILSCALE_APP_BINARY=/nonexistent/tailscale uv run --group browser pytest -q -p no:cacheprovider tests/browser/test_k_setup_screen.py
 
-Derived (the plan gives the content of the screen, not its hooks): the setup screen `#setup` has no key or word `Keep`, no group (`[data-group]`) and no draft on the grid; it lists what is saved goal by goal, each Habit between its own goal's title and the next goal's title, in the person's own words. The "Make this the main goal" and "Move under another goal" keys stay (test_g_setup_screen.py). The page asks no `keep_session`.
+Derived (the plan gives the content of the screen, not its hooks): the setup screen `#setup` has no key or word `Keep`, no group (`[data-group]`) and no draft on the grid; it lists what is saved goal by goal, each Habit between its own goal's title and the next goal's title, in the person's own words. The "Make this the main goal" and "Move under another pillar" keys stay (test_g_setup_screen.py). The page asks no `keep_session`.
 """
 
 # ruff: noqa: F811  (a pytest fixture is used by naming it as a test argument)
@@ -80,6 +80,6 @@ def test_13_beside_it_the_persons_own_keys_are_still_on_a_goals_row(browser):
             row = screen.page.locator('#setup [data-goal-card="learn-to-steam-bend"]')
             assert row.get_by_role("button", name="Make this the main goal").count() == 1
             habit = screen.page.locator('#setup [data-node="read-ten-pages"]')
-            assert habit.get_by_role("button", name="Move under another goal").count() == 1
+            assert habit.get_by_role("button", name="Move under another pillar").count() == 1
         finally:
             screen.close()

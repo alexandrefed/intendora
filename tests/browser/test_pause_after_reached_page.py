@@ -9,8 +9,8 @@ Monday 2026-12-07. The WORDS block below holds every draft word of the brief: th
 one block and in the page.
 
 HOW THE PAUSE FITS WITH WHAT THE SHEET DOES TODAY (read from `features/50-confirm.js`, not guessed)
-  * There is no `Recorded. Undo` notice for a confirmation. After `Yes, achieved` the sheet's own body is replaced by the receipt
-    `[data-part="receipt"]` (the word `Achieved`, the date, `In its place: <successor>`, the keys `History` and `Undo`), and `Undo` stays live for
+  * There is no `Recorded. Undo` notice for a confirmation. After `Yes, reached` the sheet's own body is replaced by the receipt
+    `[data-part="receipt"]` (the word `Reached`, the date, `In its place: <successor>`, the key `History`; its Undo is the notice's), and `Undo` stays live for
     10 seconds. The receipt is the place of the pause: it is added INSIDE the receipt's sheet, below the receipt, so the person sees what was
     recorded and then the minute with it. The successor takes its place on the grid when the answer arrives, as today (the grid is patched
     before the receipt shows); "when the sheet closes" in the brief means the pause does not delay it: the pause is shown with the successor
@@ -21,20 +21,20 @@ HOW THE PAUSE FITS WITH WHAT THE SHEET DOES TODAY (read from `features/50-confir
     whether lines typed and not yet kept are saved by it (an open question put to the orchestrator).
 
 THE DOM CONTRACT (derived; the tests rely on exactly these)
-  * After `Yes, achieved` on a Milestone or on a Goal that is not the centre goal, the sheet `[role="dialog"][data-sheet="confirm"]` holds, besides
+  * After `Yes, reached` on a Milestone or on a Goal that is not the centre goal, the sheet `[role="dialog"][data-sheet="confirm"]` holds, besides
     the receipt, `[data-part="pause"]`: the line `Take a minute with it.`, two optional text fields named (accessible label) `What went well?` and
     `What would you do differently next time?` (textarea or input; `data-field="went_well"` and `data-field="differently"`), and one key named
     `Done`, at least 44 px tall and wide. No key named `Skip` and no `data-key="primary"` other than what the receipt already had.
-  * Nothing of the pause is on the sheet before `Yes, achieved` is answered, nor on a refused confirmation.
+  * Nothing of the pause is on the sheet before `Yes, reached` is answered, nor on a refused confirmation.
   * `Done` with both fields empty (or only spaces) sends NO request at all (the chosen answer to the brief's "no write, or one answering
     saved:false": no write), records no event, closes the sheet. `Done` or Escape with at least one line written sends exactly one
     `POST /api/ops/save_pause` with `{node_id: <the reached node>, went_well, differently, idempotency_key}` (a line left empty is "" or
     absent) and closes the sheet. Escape closes like `Done`: a written line is kept, an empty pause writes nothing.
   * History then lists `You wrote a pause after reaching <title>.` as one row of that node, dated the day of the sheet (2026-12-07).
   * The grid's painted squares, the day's counts and the reflections the weekly review reads are the same with and without a written pause.
-  * Centre goal (`g-kitchen`): after `Yes, achieved` the page does NOT show the pause sheet's minute as a gate and does not open Session 1. It shows
+  * Centre goal (`g-kitchen`): after `Yes, reached` the page does NOT show the pause sheet's minute as a gate and does not open Session 1. It shows
     the goal's whole path, `[data-view="history"]` for that node with every row of `GET /api/history?node_id=g-kitchen`, and a key named
-    `Start the next goal when you are ready` inside that view. Pressing it shows Session 1: `#setup` with the first question of the part `centre`
+    `Start the next pillar when you are ready` inside that view. Pressing it shows Session 1: `#setup` with the first question of the part `centre`
     (`#setup .stext`, the next question). Closing the view (its `Close` key or Escape) leaves no setup on the page.
     (Whether the pause is shown to the centre goal before the path page is the builder's choice: `reach_the_path` handles the pause sheet if it
     shows, and the tests never require it for the centre goal.)
@@ -67,7 +67,7 @@ WORDS = {
     "differently": "What would you do differently next time?",
     "done": "Done",
     "skip": "Skip",
-    "next_goal": "Start the next goal when you are ready",
+    "next_goal": "Start the next pillar when you are ready",
     "history_line": "You wrote a pause after reaching {title}.",
 }
 WENT_WELL = "I cooked for people I like and nobody went home hungry."
@@ -128,9 +128,9 @@ class Pause(ConfirmPage):
         return [r for r in self.requests if r.method == "POST" and r.url.endswith(f"/api/ops/{op}")]
 
     def confirm(self, node_id):
-        """Open the sheet for the node and answer `Yes, achieved`; returns the cell that opened it."""
+        """Open the sheet for the node and answer `Yes, reached`; returns the cell that opened it."""
         cell = self.open_confirm(node_id)
-        self.press(self.key("Yes, achieved"))
+        self.press(self.key("Yes, reached"))
         self.page.wait_for_selector(RECEIPT, state="visible")
         return cell
 
@@ -172,14 +172,14 @@ def written(post):
     return post.post_data_json
 
 
-# ================================================================ 1. the pause shows after Yes, achieved, and only then
+# ================================================================ 1. the pause shows after Yes, reached, and only then
 @pytest.mark.parametrize("node_id", [MILESTONE, GOAL])
 def test_after_yes_achieved_the_sheet_offers_a_minute_two_optional_lines_and_done_and_no_skip(both, node_id):
     """must-allow: a Milestone and a Goal that is not the centre goal. Its must-refuse twin is the first check: before the answer there is no pause."""
     both.open_confirm(node_id)
     assert both.pause().count() == 0, "the pause showed before the person said yes"
     assert WORDS["minute"] not in both.sheet_text()
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     both.page.wait_for_selector(PAUSE, state="visible")
     assert both.pause().count() == 1
     text = both.pause().inner_text()
@@ -192,9 +192,10 @@ def test_after_yes_achieved_the_sheet_offers_a_minute_two_optional_lines_and_don
     assert both.done().count() == 1
     assert both.sheet.get_by_role("button", name=re.compile(WORDS["skip"], re.I)).count() == 0, "a Skip key is offered"
     assert both.field("went_well").input_value() == "" and both.field("differently").input_value() == ""
-    # what the sheet had before stays: the receipt, History and the live Undo
+    # what the sheet had before stays: the receipt and History; the one Undo is the notice's
     assert both.sheet.locator('[data-part="receipt"]').count() == 1
-    assert both.sheet.get_by_role("button", name="Undo", exact=True).is_enabled()
+    assert both.sheet.get_by_role("button", name="Undo", exact=True).count() == 0
+    assert both.page.locator('#notice button[data-action="undo"]').is_enabled()
     assert both.sheet.get_by_role("button", name="History", exact=True).count() >= 1
     assert both.page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "the page scrolls sideways"
 
@@ -205,7 +206,7 @@ def test_a_refused_confirmation_shows_no_pause(both):
 
     both.open_confirm("m-solo")
     assert post_op(both.url, "confirm_achieved", {"node_id": "m-solo", "outcome": "yes"})["ok"] is True
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     assert both.wait(lambda: both.sheet.locator('[role="alert"], [data-part="refusal"]').count() >= 1)
     assert both.pause().count() == 0 and WORDS["minute"] not in both.sheet_text()
 
@@ -231,7 +232,7 @@ def test_every_key_of_the_pause_is_at_least_44_px(browser, url, viewport):
         p.page.wait_for_selector(PAUSE, state="visible")
         box = p.done().bounding_box()
         assert box["height"] >= 44 and box["width"] >= 44, box
-        for name in ("Undo", "History"):
+        for name in ("History",):
             key = p.sheet.get_by_role("button", name=name, exact=True).first.bounding_box()
             assert key["height"] >= 44, (name, key)  # the receipt's own keys keep their size beside the pause
         for field in p.page.locator(PAUSE + " textarea, " + PAUSE + " input").all():
@@ -333,8 +334,9 @@ def test_escape_closes_like_done_a_written_line_is_kept_and_an_empty_pause_write
 def test_undo_stays_live_beside_the_pause_and_a_pause_nobody_wrote_never_follows_it(both):
     """The pause does not take Undo's place or its window: one `reopen`, the Milestone back on its square, no save_pause."""
     cell = both.confirm(MILESTONE)
-    assert both.sheet.get_by_role("button", name="Undo", exact=True).is_enabled()
-    both.press(both.sheet.get_by_role("button", name="Undo", exact=True))
+    notice_undo = both.page.locator('#notice button[data-action="undo"]')
+    assert notice_undo.is_enabled()
+    both.press(notice_undo)
     assert both.wait(lambda: len(both.posts("reopen")) == 1), "Undo sent no reopen"
     assert both.wait(lambda: both.node_at(cell) == MILESTONE), "the Milestone is not back"
     assert both.posts("save_pause") == []
@@ -412,7 +414,7 @@ def setup_shown(p):
 
 def test_confirming_the_centre_goal_shows_its_whole_path_and_the_key_and_does_not_open_session_1(both):
     both.open_confirm(CENTRE)
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     view = reach_the_path(both)
     key = view.get_by_role("button", name=WORDS["next_goal"], exact=True)
     assert key.count() == 1, "the key to start the next goal is not on the path page"
@@ -433,7 +435,7 @@ def test_confirming_the_centre_goal_shows_its_whole_path_and_the_key_and_does_no
 def test_leaving_the_path_page_without_the_key_opens_nothing(both):
     """must-refuse: Close and Escape open no setup. Its must-allow twin is the key in the test above."""
     both.open_confirm(CENTRE)
-    both.press(both.key("Yes, achieved"))
+    both.press(both.key("Yes, reached"))
     view = reach_the_path(both)
     both.press(view.get_by_role("button", name="Close", exact=True))
     assert both.wait(lambda: both.page.locator(HISTORY).count() == 0)

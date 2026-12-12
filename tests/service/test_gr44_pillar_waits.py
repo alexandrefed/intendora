@@ -1,4 +1,4 @@
-"""GR44 (release 0.3.4): a pillar the person names without its reason is saved, waits unlinked to the main goal, and is asked again before the setup can finish.
+"""GR44 (release 0.3.4): a pillar the person names without its reason is saved, sits linked to the main goal with no reason asked yet, and is asked again before the setup can finish.
 
 Run: lockf -k /tmp/intendora-mac-tests.lock env PYTHONPATH=tests/service:tests/browser:tests INTENDORA_TAILSCALE_APP_BINARY=/nonexistent/tailscale uv run pytest -q -p no:cacheprovider tests/service/test_gr44_pillar_waits.py
 
@@ -11,7 +11,7 @@ from support_g_checks import ALL, Snap
 from support_g_world import Person, run_to_finished
 
 CENTRE = {"type": "Goal", "fields": {"title": "Write a children's book", "role": "centre"}}
-SKIPPED = {"type": "Goal", "fields": {"title": "Getting it read by real kids and edited", "role": "pillar"}}
+SKIPPED = {"type": "Goal", "fields": {"title": "Getting it read by kids", "role": "pillar"}}
 OTHER = {
     "type": "Goal",
     "fields": {"title": "The pictures", "role": "pillar"},
@@ -40,12 +40,18 @@ def links_of(world, node_id):
     ]
 
 
-def test_1_a_pillar_saved_without_a_reason_waits_unlinked_for_the_main_goal(world):
+def waits_on_its_square(world, node_id, parent):
+    """The node is linked once to its parent with no reason asked yet, and holds the mark that its reason is still to be asked."""
+    (link,) = links_of(world, node_id)
+    assert (link["to"], link["reason_source"], link["reason"]) == (parent, "not_asked", "")
+    assert world.node(node_id)["waits_for_id"] == parent
+
+
+def test_1_a_pillar_saved_without_a_reason_waits_for_its_reason_on_its_square(world):
     centre = start(world)
     pillar = made(world.ai(SKIPPED))
     assert world.node(pillar)["role"] == "pillar"
-    assert links_of(world, pillar) == []
-    assert world.node(pillar)["waits_for_id"] == centre
+    waits_on_its_square(world, pillar, centre)
 
 
 def test_1_a_blank_reason_and_the_not_asked_marker_wait_too(world):
@@ -53,8 +59,7 @@ def test_1_a_blank_reason_and_the_not_asked_marker_wait_too(world):
     for n, reason in enumerate(("", "   ", "not_asked")):
         body = {**SKIPPED, "fields": {**SKIPPED["fields"], "title": f"Pillar {n}"}, "reason": reason}
         pillar = made(world.ai(body))
-        assert links_of(world, pillar) == [], f"a reason of {reason!r} linked the pillar"
-        assert world.node(pillar)["waits_for_id"] == centre
+        waits_on_its_square(world, pillar, centre)  # a blank reason is none
 
 
 def test_2_next_asks_how_it_helps_the_main_goal_and_it_shows_under_the_main_goal(world):
@@ -62,7 +67,7 @@ def test_2_next_asks_how_it_helps_the_main_goal_and_it_shows_under_the_main_goal
     pillar = made(world.ai(SKIPPED))
     asked = world.needs("ai")["next"]
     assert asked["save"] == {"id": pillar, "field": "reason"}, asked["save"]
-    assert asked["say"].startswith("How does Getting it read by real kids and edited help Write a children's book?")
+    assert asked["say"].startswith("How does Getting it read by kids help Write a children's book?")
     assert asked["not_yet_known"] is True
     listed = next(n for n in world.needs("ai")["nodes"] if n["id"] == pillar)
     assert listed["under"]["id"] == centre
@@ -141,7 +146,9 @@ def test_7_a_change_of_main_goal_moves_the_wait_to_the_new_main_goal_and_the_new
     world.page({"id": other, "fields": {"role": "centre"}})
     assert world.node(other).get("waits_for_id") is None
     assert world.node(waiting)["waits_for_id"] == other
-    world.ai({"id": "settings", "fields": {"path": "kept_as_it_is"}})  # the new main goal asks where the person is first
+    world.ai(
+        {"id": "settings", "fields": {"path": "kept_as_it_is"}}
+    )  # the new main goal asks where the person is first
     asked = world.needs("ai")["next"]
     assert asked["save"] == {"id": waiting, "field": "reason"}
 

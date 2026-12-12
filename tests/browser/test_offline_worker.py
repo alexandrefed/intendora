@@ -31,7 +31,7 @@ DOM contract the builder implements (the tests rely on exactly these):
   * The worker never answers a 401 or a 403 from its caches and never stores one; both reach the page as the server sent them.
     A 401 with `error.code` `sign_in_on_this_phone` empties every cache and lands the page on `/signin`, for a navigation and
     for a fetch the page makes. A redirect on a navigation is passed through (the page lands where the server sent it).
-  * No polling: once the page and the worker are settled, neither sends a request of its own, online or offline.
+  * No polling: once the page and the worker are settled, neither sends a request of its own, online or offline, but the page's light check of the store's stamp (`GET /api/health`).
 """
 
 import contextlib
@@ -575,12 +575,12 @@ def test_a_redirect_is_not_what_the_phone_shows_offline_later(browser):
 
 
 def update_check(url):
-    """The browser's own check of the worker file and of the static files it already has is not polling."""
-    return url.endswith("/sw.js")
+    """The browser's own check of the worker file and of the static files it already has is not polling; neither is the page's one light check of the store's stamp (the page shows the graph as it is)."""
+    return url.endswith(("/sw.js", "/api/health"))
 
 
 def quiet(log):
-    return [(m, path) for m, path in log if path != "/sw.js"]
+    return [(m, path) for m, path in log if path not in ("/sw.js", "/api/health")]
 
 
 def test_nothing_polls_online_or_offline(browser):

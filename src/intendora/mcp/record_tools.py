@@ -13,7 +13,7 @@ WHO = ("person", "this_ai")
 
 
 def record_event(store, caller, kind=None, node_id=None, who_did_it=None, idempotency_key=None, now=None, **more):
-    """Record what happened on a Quest, Step or Habit square: a done, a skipped, a planned_today or an extra. Done is an event: it is written once, never edited, and the person can undo it. Say who did it: `person` for what the person told you they did (their square moves at once; record nothing as theirs that they did not say), `this_ai` for what you did yourself (it waits for the person to harvest it)."""
+    """Record what happened on a Quest, Step or Habit square: a done, a skipped, a planned_today, an extra or a not_today (the person puts it off for today; it comes back tomorrow). Done is an event: it is written once, never edited, and the person can undo it. Say who did it: `person` for what the person told you they did (their square moves at once; record nothing as theirs that they did not say), `this_ai` for what you did yourself (it waits for the person to harvest it)."""
     if who_did_it not in WHO:
         raise Invalid("who_did_it_is_person_or_this_ai", "Say who did it: the person, or this AI.", "who_did_it")
     if "done_yesterday" in more:
@@ -49,7 +49,7 @@ TOOLS = [
         parameters={
             "type": "object",
             "properties": {
-                "kind": {"type": "string", "enum": ["done", "skipped", "planned_today", "extra"]},
+                "kind": {"type": "string", "enum": ["done", "skipped", "planned_today", "extra", "not_today"]},
                 "node_id": {"type": "string", "description": "The Quest, Step or Habit the event is about."},
                 "who_did_it": {
                     "type": "string",

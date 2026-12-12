@@ -15,6 +15,7 @@ from intendora.cli.backup import (
     backup_command,
     export_command,
     export_obsidian_command,
+    notes_command,
     restore_command,
 )
 from intendora.cli.common import (
@@ -196,6 +197,7 @@ __all__ = [
     "export_obsidian_command",
     "guide_command",
     "load",
+    "notes_command",
     "phones_command",
     "reflect_command",
     "restore_command",

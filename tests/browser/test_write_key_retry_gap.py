@@ -196,7 +196,10 @@ def test_after_a_successful_done_the_next_done_of_a_two_slot_habit_sends_a_new_k
             tap_done_and_wait_for_the_request(p, SLOTS, 0)
             settle(p)
             assert len(done_events(store, SLOTS)) == 1
-            assert wait_until(lambda: dialogs(p.page) == 0), "the panel did not close after the Done"
+            assert dialogs(p.page) == 1, "the card stays open after a Done and says the change"
+            assert wait_until(
+                lambda: p.page.locator('[role="dialog"] [data-primary]').inner_text().strip() == "Done, Evening"
+            ), "the key did not move on to the evening slot"
             tap_done_and_wait_for_the_request(p, SLOTS, 1)  # the evening slot: a second, different Done
             settle(p)
             keys = record_keys(p)

@@ -93,6 +93,8 @@ def use_the_page(page):
     open_panel(page, STEP)
     press_key(page, "done")
     assert wait_until(lambda: "Recorded" in page.locator("#notice").inner_text(), 6.0), "the Done did not go through"
+    assert dialogs(page) == 1, "the card stays open after a Done"
+    page.keyboard.press("Escape")
     assert wait_until(lambda: dialogs(page) == 0)
 
 

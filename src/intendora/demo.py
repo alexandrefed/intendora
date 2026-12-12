@@ -266,8 +266,90 @@ def swap(store, grid, var):
         store.__init__(str(path))
 
 
+def _play_lines(url, token):
+    """What a judge sees once the copy is serving: the line that connects an AI, the page and the graph."""
+    return (
+        "",
+        "Connect your own AI to this copy, in another terminal. For Claude Code, paste this line once:",
+        f'  claude mcp add --transport http intendora-demo {url}mcp --header "Authorization: Bearer {token}"',
+        f"For another AI app, add a connector at {url}mcp with that Authorization header.",
+        'Then say, as Doug: "What is on my day today?", then "I shut the laptop at 7, mark it done", then "Add a step under Live and paid: call one tester, because hearing it from a user is the fastest way to learn."',
+        f"The page: {url}   The graph, as it is now: {url}api/graph (reload it after each turn).",
+        "This is Doug's demo on a copy that is deleted when you stop; nothing of yours is read or written.",
+    )
+
+
+def _play(args, grid):
+    """`demo --play`: a copy of Doug's grid in a temporary folder, served with the AI connector, one line to connect an AI; the folder is deleted at the end."""
+    import tempfile
+    import threading
+
+    from intendora import cli, client
+    from intendora.ops import Invalid
+    from intendora.web import app
+
+    home = pathlib.Path(tempfile.mkdtemp(prefix="intendora-play-"))
+    os.environ["INTENDORA_HOME"] = str(home)  # the copy, its connections and its port note live here and nowhere else
+    try:
+        store_path = make_copy(grid, today_for(grid), home)
+        port, held, skipped = cli._hold_free_port(args.port)
+        if port is None:
+            print(f"no_free_port: no port from {args.port} up is free. Name another with --port.", file=sys.stderr)
+            return cli.EXIT_REFUSED
+        url = f"http://127.0.0.1:{port}/"
+        (home / "service-port").write_text(str(port))
+        print(f"Intendora starts to play {grid}: a fresh copy in {store_path}", flush=True)
+        print("Press Control-C to stop (the Control key, also on a Mac). The copy is deleted then.", flush=True)
+
+        def say_the_line():
+            for _ in range(40):
+                try:
+                    _status, out = client.request(
+                        url[:-1], "POST", "/api/ops/connect_ai", {"name": "Your AI (demo)", "read_only": False}
+                    )
+                except client.NotAnswering:
+                    threading.Event().wait(0.5)
+                    continue
+                if out.get("ok"):
+                    for line in _play_lines(url, out["result"]["token"]):
+                        print(line, flush=True)
+                else:
+                    print(f"No token could be made: {out}", file=sys.stderr)
+                return
+
+        threading.Thread(target=say_the_line, daemon=True).start()
+        if not args.no_browser:
+            threading.Timer(1.5, lambda: __import__("webbrowser").open(url)).start()
+        try:
+            app.serve(
+                str(store_path),
+                "127.0.0.1",
+                port,
+                "Intendora",
+                [],
+                [],
+                None,
+                announce=False,
+                page_socket=held,
+                demo=grid,
+                demo_var=home,
+            )
+        except KeyboardInterrupt:
+            pass
+        except Invalid as e:
+            print(f"{e.rule}: {e.message}", file=sys.stderr)
+            return cli.EXIT_REFUSED
+        finally:
+            held.close()
+        return 0
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
+
+
 def demo_command(args):
     """Prepare the copy, then serve it on 127.0.0.1 until Control-C."""
+    if getattr(args, "play", False):
+        return _play(args, args.grid or "doug")
     import threading
     import webbrowser
 

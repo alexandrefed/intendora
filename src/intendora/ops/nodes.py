@@ -9,7 +9,7 @@ from datetime import date
 
 from intendora import model as m
 from intendora import queries as q
-from intendora.ops import Conflict, Invalid, NotFound, Refused, follows, ids, obstacles, run
+from intendora.ops import Conflict, Invalid, NotFound, Refused, follows, ids, met, obstacles, run
 from intendora.ops.events import NothingMatched, append_event, to_json
 from intendora.ops.links import MANAGED, check_for_door, source_for
 
@@ -57,6 +57,8 @@ def _flatten_habit(n, props):
     props["schedule_kind"] = sch["kind"]
     if sch["kind"] == "weekdays":
         props["schedule_weekdays"] = list(sch["weekdays"])
+    if sch["kind"] == "weekly":  # a number of times a week on any day, once unless the file says otherwise
+        props["schedule_per_week"] = sch.get("per_week") or 1
     if sch["kind"] == "monthly":  # one weekday of the month; the first Monday unless the file says otherwise
         props["schedule_nth"] = sch.get("nth") if sch.get("nth") is not None else 1
         props["schedule_weekday"] = sch.get("weekday") or "monday"
@@ -181,8 +183,13 @@ def retire_node(tx, ctx, node_id, existing, at):
 
 # ---------------------------------------------------------------- edit_node
 _NOT_EDITED = {"id", "type", "centre", "live", "role", "predecessor_id", "placement_reason", "placement_reason_source"}
-_SCHEDULE_FIELDS = ("schedule_kind", "schedule_weekdays", "schedule_nth", "schedule_weekday")
-_BOOLS = ("important", "urgent", "lasting")
+_SCHEDULE_FIELDS = ("schedule_kind", "schedule_weekdays", "schedule_nth", "schedule_weekday", "schedule_per_week")
+_BOOLS = ("important", "urgent", "lasting", "evening")
+_WHOLE_NUMBERS = {  # name -> (the words when it is wrong, least, greatest)
+    "minutes": ("A step takes 5, 15, 30 or 60 minutes.", None, None),
+    "picked": ("The place in the day is a whole number, 1 or more.", 1, None),
+    "schedule_per_week": ("Choose how many times a week, 1 to 7.", 1, 7),
+}
 _TEXTS = (
     "title", "description", "title_original", "test_of_done", "told_as", "floor", "stretch", "colour", "icon", "result",
     "decision", "minimum", "when_where", "month_result",
@@ -197,6 +204,18 @@ def editable_fields(typ):
     if typ == "Habit":
         keys |= set(_SCHEDULE_FIELDS)
     return keys - _NOT_EDITED - set(_NESTED)
+
+
+def _clean_whole_number(name, value, where):
+    """A step's size, its place in the day or a habit's times a week: a whole number as the field takes it; None clears a size or a place."""
+    words, least, most = _WHOLE_NUMBERS[name]
+    if value is None and name != "schedule_per_week":
+        return None
+    sizes = m.STEP_MINUTES if name == "minutes" else None
+    whole = isinstance(value, int) and not isinstance(value, bool)
+    if not whole or (sizes and value not in sizes) or (least and value < least) or (most and value > most):
+        raise Invalid("a_value_has_the_wrong_type", words, where)
+    return value
 
 
 def _clean_value(_typ, name, value):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
@@ -231,8 +250,12 @@ def _clean_value(_typ, name, value):  # noqa: C901 - one top-to-bottom sequence 
         return value
     if name == "schedule_kind":
         if value not in m.SCHEDULE_KINDS:
-            raise Invalid("a_schedule_is_daily_weekdays_or_monthly", "A schedule is daily, weekdays or monthly.", where)
+            raise Invalid(
+                "a_schedule_is_daily_weekdays_or_monthly", "A schedule is daily, weekdays, weekly or monthly.", where
+            )
         return value
+    if name in _WHOLE_NUMBERS:
+        return _clean_whole_number(name, value, where)
     if name == "schedule_weekdays":
         if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
             raise Invalid("a_value_has_the_wrong_type", "Choose the days of the week by name.", where)
@@ -503,6 +526,7 @@ def create_node(store, body, *, actor, via, now=None, connection=None, centre=No
         node_id, props, made = make_node(
             tx, ctx, typ, title, wanted, op="create_node", key=key, after={"command": command}, record=not one
         )
+        met.add(tx, met.kinds_of(typ, props))
         stepped = None
         if swap:
             stepped = swap_mod.demote_holder(tx, parent_id, position)  # the holder waits first, so the eight are seven

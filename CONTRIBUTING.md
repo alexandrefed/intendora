@@ -25,7 +25,7 @@ It also runs these two, which keep the code uniform; run them before you push:
 
 ```
 uv run ruff format --check .
-npx --yes @biomejs/biome@2.6.8 lint src/intendora/web/static
+npx --yes @biomejs/biome@2.6.10 lint src/intendora/web/static
 ```
 
 The browser tests are optional. They need Playwright (`uv run playwright install chromium`) and `INTENDORA_BROWSER=1`:
@@ -53,6 +53,10 @@ A change that touches how something looks or behaves comes with a test that woul
 - `src/intendora/web/static/js/`: the page's own code. `square.js` draws a square: change `paintSquare` there to redraw it, and nothing else.
 - `src/intendora/web/static/features/`: one file per feature, picked up automatically (the contract is in section 1 of the coding standards).
 - `tests/unit`, `tests/service`, `tests/browser`: tests by kind.
+
+## Settings that exist only for the checks
+
+Five settings exist only so the checks can run the real command against a stand-in; none is for a person to use. They are read in one file, `src/intendora/seams.py`, which says what each replaces and why it has to be set in the environment (the checks run the tunnel command, `start` and `service` as child processes, which a function argument cannot reach): `INTENDORA_SHARE_START_COMMAND` (the command the tunnel command starts in place of `intendora start`), `INTENDORA_ADDRESS_CHECK_BASE` (the base the own-address check asks in place of `https://<host>`), `INTENDORA_PROXY_SLOW_AFTER` (seconds before the tunnel command says the proxy is slow), `INTENDORA_TAILSCALE_APP_BINARY` (the Tailscale command used when none is on the PATH) and `INTENDORA_SERVICE_HEALTH_WAIT` (seconds `intendora service` waits for the started service).
 
 ## Code of conduct
 

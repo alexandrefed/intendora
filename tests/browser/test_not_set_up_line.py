@@ -3,14 +3,14 @@
 
 Run:  INTENDORA_BROWSER=1 uv run --group browser pytest -q tests/browser/test_not_set_up_line.py
 
-Pinned: a store with no `setup_complete_on` shows one line at the top of the day grid, of a 3x3 block and of the glance view, at 390 and at 1280 wide,
+Pinned: a store with no `setup_complete_on` shows one line at the top of the day grid, of a 3x3 block, at 390 and at 1280 wide,
 saying the grid is not set up and what to say ("Set up my Intendora"); with no AI connected it says to finish a connection in progress, else run `intendora connect`; the line hides the install line; a store whose setup is
 finished shows no such line; the demo shows none either.
 """
 
 import pytest
 from support_setup_app import BROWSER, DESKTOP, PHONE, pages, service  # noqa: F401
-from support_store import connect_who, loaded_store, set_setting
+from support_store import blank_store, connect_who, loaded_store, set_setting
 
 pytestmark = [pytest.mark.browser, BROWSER]
 
@@ -68,20 +68,31 @@ def test_the_line_wins_over_the_install_line_until_the_setup_is_finished(service
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_with_an_ai_connected_the_line_says_only_to_open_it(service, pages, size):
+def test_with_an_ai_connected_and_a_goal_on_the_grid_there_is_no_line(service, pages, size):
     url, _store, _ = service(connected)
+    p = open_page(pages, url, size)
+    p.page.wait_for_selector('[role="gridcell"][data-node]')
+    assert p.page.locator(LINE).count() == 0
+
+
+def empty_with_an_ai(path):
+    store = blank_store(path)
+    connect_who(store)
+    return store
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_with_an_ai_connected_and_an_empty_grid_the_line_says_only_to_open_it(service, pages, size):
+    url, _store, _ = service(empty_with_an_ai)
     p = open_page(pages, url, size)
     p.expect(p.page.locator(LINE)).to_contain_text("Open your connected AI app")
     assert "intendora connect" not in p.page.locator(LINE).inner_text()
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_the_line_stays_on_the_glance_view_and_a_block(service, pages, size):
+def test_the_line_stays_on_a_block(service, pages, size):
     url, _store, _ = service(fresh)
     p = open_page(pages, url, size)
-    p.expect(p.page.locator(LINE)).to_be_visible()
-    p.page.evaluate("document.dispatchEvent(new CustomEvent('intendora:menu', { detail: { item: 'glance' } }))")
-    p.page.wait_for_selector("#glance", state="attached")
     p.expect(p.page.locator(LINE)).to_be_visible()
     p.page.evaluate("document.dispatchEvent(new CustomEvent('intendora:menu', { detail: { item: 'overview' } }))")
     block = p.page.locator("[data-action='open-grid']").first

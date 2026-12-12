@@ -11,6 +11,6 @@
 .deep-type { font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .deep-link { margin: 0; overflow-wrap: anywhere; }
 .deep-kind { color: var(--text-secondary); }
-.deep-history { margin: 0; padding-left: var(--spacing-4, 1.2em); font-size: var(--typography-small-font-size); color: var(--text-secondary); }
+.deep-history { margin: 0; padding-left: 0; list-style: none; font-size: var(--typography-small-font-size); color: var(--text-secondary); }
 .deep-history:empty { display: none; }
 .deep-keys { position: static; flex-direction: row; flex-wrap: wrap; }

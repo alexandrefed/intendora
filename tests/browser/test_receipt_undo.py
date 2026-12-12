@@ -55,21 +55,12 @@ pytestmark = [
 
 NODE = "m-dinner-party"
 SUCCESSOR = "m-dinner-party-2"
-UNDO = RECEIPT + ' button[data-action="undo"]'
+UNDO = RECEIPT + ' button[data-action="undo"]'  # the receipt has none any more
 WINDOW_MS = 10_000
 DESKTOP = {"width": 1280, "height": 800}
 PHONE = {"width": 390, "height": 844}
 
-UNDO_STATE = """() => {
-  const box = document.querySelector('[data-sheet="confirm"] [data-part="receipt"]');
-  const b = box && box.querySelector('button[data-action="undo"]');
-  if (!b) return { shown: false, why: 'absent' };
-  const r = b.getBoundingClientRect(), s = getComputedStyle(b);
-  if (b.hidden || s.display === 'none' || s.visibility === 'hidden' || r.width === 0 || r.height === 0)
-    return { shown: false, why: 'hidden' };
-  return { shown: true, disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', text: box.innerText.toLowerCase() };
-}"""
-EXPIRED_WORDS = ("no longer", "too late", "expired", "can't be undone", "cannot be undone", "has passed", "window")
+NOTICE_UNDO = '#notice button[data-action="undo"]'  # the one Undo of a reached node is the notice's own
 
 
 @pytest.fixture(scope="module")
@@ -113,15 +104,15 @@ class Receipt(ConfirmPage):
 
     def confirm(self, node_id):
         cell = self.open_confirm(node_id)
-        self.press(self.key("Yes, achieved"))
+        self.press(self.key("Yes, reached"))
         self.page.wait_for_selector(RECEIPT, state="visible")
         return cell
 
     def forward(self, ms):
         self.page.clock.fast_forward(ms)
 
-    def undo_state(self):
-        return self.page.evaluate(UNDO_STATE)
+    def receipt_undo_keys(self):
+        return self.page.locator(UNDO).count()
 
 
 @pytest.fixture(params=["phone", "desktop"])
@@ -138,10 +129,9 @@ def test_undo_inside_the_window_sends_one_reopen_and_puts_the_milestone_back(bot
     assert both.wait(lambda: len(both.writes()) == 1)
     before = len(both.writes())
     assert before == 1, "the confirmation is one write"
-    both.forward(5_000)  # still inside the window
-    state = both.undo_state()
-    assert state["shown"] and not state["disabled"], f"the receipt's Undo is not live inside its window: {state}"
-    both.press(both.page.locator(UNDO))
+    both.forward(5_000)  # still inside the notice's window
+    assert both.receipt_undo_keys() == 0, "the receipt keeps an Undo of its own"
+    both.press(both.page.locator(NOTICE_UNDO))
     assert both.wait(lambda: len(both.posts("reopen")) == 1), "Undo sent no reopen"
     body = both.posts("reopen")[0].post_data_json
     assert body["node_id"] == NODE and body.get("idempotency_key"), body
@@ -163,16 +153,13 @@ def test_undo_inside_the_window_sends_one_reopen_and_puts_the_milestone_back(bot
 
 
 # ------------------------------------------------------------------ 2. after the window
-def test_after_the_window_the_receipt_does_not_offer_a_live_undo(both):
-    """must-refuse. Its must-allow twins are the test above and the one below (the same key, live inside the window)."""
+def test_after_the_window_the_notice_offers_no_undo_and_the_receipt_never_had_one(both):
+    """must-refuse. Its must-allow twins are the test above and the one below (the notice's key, live inside the window)."""
     both.confirm(NODE)
     both.forward(WINDOW_MS + 2_000)
-    state = both.undo_state()
-    if state["shown"]:
-        assert state["disabled"], f"a live-looking Undo is still offered after its window: {state}"
-        assert any(w in state["text"] for w in EXPIRED_WORDS), (
-            f"a disabled Undo with no words about it: {state['text']!r}"
-        )
+    assert both.page.locator(NOTICE_UNDO).count() == 0, "a live-looking Undo is still offered after its window"
+    assert both.receipt_undo_keys() == 0
+    assert "no longer be undone" not in both.page.locator(RECEIPT).inner_text()
     assert both.posts("reopen") == []
 
 
@@ -180,9 +167,8 @@ def test_just_before_the_window_ends_undo_is_still_live(both):
     """must-allow beside the refusal above: a page that hides the key at once cannot pass."""
     both.confirm(NODE)
     both.forward(WINDOW_MS - 3_000)
-    state = both.undo_state()
-    assert state["shown"] and not state["disabled"], state
-    both.press(both.page.locator(UNDO))
+    assert both.page.locator(NOTICE_UNDO).count() == 1
+    both.press(both.page.locator(NOTICE_UNDO))
     assert both.wait(lambda: len(both.posts("reopen")) == 1)
 
 

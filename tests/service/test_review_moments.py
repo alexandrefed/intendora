@@ -18,7 +18,7 @@ def next_on(world, day):
 
 def test_before_the_first_weekly_review_and_between_the_two_nothing_is_offered(tmp_path):
     world = finished_world(
-        tmp_path, seed=14
+        tmp_path, seed=15
     )  # GR39: the extra reason answers moved the seeded draws; this seed puts the weekly review on the day the test assumes
     try:
         dates = moment_dates(world)

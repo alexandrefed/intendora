@@ -39,6 +39,23 @@ HEADER_KEYS = {
     "low_capacity_suggested", "obstacle_plans", "setup", "proposals_waiting", "agent_work_waiting", "what_mattered_done", "palette", "reviews_done_today",
 }  # fmt: skip
 BODY_KEYS = {"day", "seq", "generated_at", "next_day_start_at", "header", "cells", "nodes"}
+DAY_KEYS = {
+    "later",  # a Step dated after the day
+    "aged",  # a Step open on a second day
+    "held",  # an undated Step Today leaves out
+    "pillar",  # a held Step names the pillar it waits under
+    "due_date",  # a Step's own date
+    "target_date",  # a Milestone's finish line
+    "date_precision",
+    "day_order",
+    "first_because",
+    "waits_behind",
+    "evening",
+    "week",
+    "rest_days",
+    "minutes",
+    "fits",
+}  # present only when they apply
 STATE_KEYS = {
     "node_id", "type", "state", "title", "icon", "image", "priority", "target", "done_today", "level", "badge", "time_slots",
     "next_step", "ready", "waiting_ack", "through_ai", "suggested_next", "goal_colour", "goal_kind", "label", "actions", "seq",
@@ -230,7 +247,9 @@ def test_the_build_fixture_shows_18_nodes_at_most_73_and_every_one_has_a_square(
     assert [c["node_id"] for c in body["cells"]].count(None) == 81 - 26
     for s in states.values():
         live_goal = s["type"] == "goal" and s["state"] == "goal"  # the centre carries none
-        assert set(s) == STATE_KEYS | ({"not_broken_down"} if live_goal else set())  # the one key a live Goal gains
+        extra = set(s) - STATE_KEYS - ({"not_broken_down"} if live_goal else set())  # the one key a live Goal gains
+        assert extra <= DAY_KEYS, f"a key outside the day's own: {extra}"
+        assert set(s) >= STATE_KEYS
         assert set(s["actions"]) <= ACTIONS and s["priority"] in ("iu", "i", "u", "n")
 
 

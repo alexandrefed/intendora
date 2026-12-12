@@ -117,19 +117,18 @@ def test_the_shipped_stylesheet_carries_the_start_names():
 
 
 @BROWSER
-def test_the_painted_faces_follow_the_start_names_with_no_code_change(tmp_path):
-    from support_look import COMBOS, look_grid, open_page, projection, record_look_day, serve
+def test_the_painted_faces_follow_the_ramp_names_with_no_code_change(tmp_path):
+    from support_look import COMBOS, look_grid, open_page, record_look_day, serve
 
     sync_api = pytest.importorskip("playwright.sync_api")
-    colour = mod("colour")
-    custom = {"iu": "#112233", "i": "#334455", "u": "#556677", "n": "#778899", "end": "#AABB00"}
-    probe = {"iu": "h-count", "i": "h-cook-supper", "u": "s-clean-out", "n": "h-plain"}
+    custom = ["#112233", "#334455", "#556677", "#778899", "#AABB00"]
+    # (square, the ramp stop it wears): an important-and-urgent Habit 1 of 3, a plain Habit 0 of 2, a Habit done, a Habit past its count
+    probe = {"h-count": 1, "h-plain": 1, "h-target": 4, "h-over": 4}
     with serve(tmp_path, look_grid(), record=record_look_day) as url, sync_api.sync_playwright() as p:
         browser = p.chromium.launch()
         for viewport, scheme in COMBOS:
             context, page = open_page(browser, url, viewport, scheme)
             try:
-                nodes = {n["node_id"]: n for n in projection(page)["nodes"]}
 
                 def face(node_id, page=page):
                     return tuple(
@@ -142,39 +141,29 @@ def test_the_painted_faces_follow_the_start_names_with_no_code_change(tmp_path):
                         )[:3]
                     )
 
-                before = {k: face(n) for k, n in probe.items()}
-                for key, value in custom.items():
-                    page.evaluate(f"() => document.documentElement.style.setProperty('--start-{key}', '{value}')")
+                before = {n: face(n) for n in probe}
+                for i, value in enumerate(custom):
+                    page.evaluate(f"() => document.documentElement.style.setProperty('--ramp-{i}', '{value}')")
                 page.emulate_media(
                     color_scheme="dark" if scheme == "light" else "light"
                 )  # the page repaints on a change
-                wanted = {}
-                for key, node_id in probe.items():
-                    want = colour.mix(custom[key], custom["end"], nodes[node_id]["level"])
-                    wanted[key] = tuple(int(want[i : i + 2], 16) for i in (1, 3, 5))
+                wanted = {n: tuple(int(custom[i][k : k + 2], 16) for k in (1, 3, 5)) for n, i in probe.items()}
                 poll_until(  # the repaint (and its transition) is over when every face wears its colour
                     lambda wanted=wanted: all(
-                        max(abs(a - b) for a, b in zip(face(n), wanted[k], strict=True)) <= 2 for k, n in probe.items()
+                        max(abs(a - b) for a, b in zip(face(n), wanted[n], strict=True)) <= 2 for n in probe
                     ),
                     5,
                 )
-                for key, node_id in probe.items():
-                    want = wanted[key]
+                for node_id, want in wanted.items():
                     got = face(node_id)
                     assert max(abs(a - b) for a, b in zip(got, want, strict=True)) <= 2, (
                         viewport,
                         scheme,
-                        key,
+                        node_id,
                         got,
                         want,
                     )
-                    assert got != before[key], (key, "the face did not move when the palette did")
-                done = face("h-target")
-                end = tuple(int(custom["end"][i : i + 2], 16) for i in (1, 3, 5))
-                assert max(abs(a - b) for a, b in zip(done, end, strict=True)) <= 2, (
-                    "a finished square wears the end colour",
-                    done,
-                )
+                    assert got != before[node_id], (node_id, "the face did not move when the ramp did")
             finally:
                 context.close()
         browser.close()
@@ -391,7 +380,11 @@ def test_at_390_the_panel_takes_no_room_beside_the_board_and_nothing_scrolls_sid
         seen = page.evaluate(PLACE)
         assert seen["scrollW"] <= seen["innerW"], "no horizontal scroll"
         gl, _, gw, _ = seen["grid"]
-        assert gw >= 340, "the board uses the phone's width"
+        # The board is sized so Today's raised key stays on the first screen, so a morning with a banner above it has a smaller board (never under 220 px); what is pinned is that
+        # nothing sits beside it: it stands in the middle of the screen, as wide as the sizing leaves it.
+        assert gw >= 220 and abs((gl + gw / 2) - seen["innerW"] / 2) <= 1.5, (
+            "the board stands in the middle of the phone's width"
+        )
         region = seen["region"]
         assert (
             region is None

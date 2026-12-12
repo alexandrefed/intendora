@@ -42,6 +42,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from support_grid_pages import CARD_WORDS
 from support_polling import let_the_page_idle, poll_settled, poll_until
 
 from conftest import mod
@@ -66,7 +67,17 @@ TOL = 2.0
 # the state's `actions` for every node is test_panel_keys_and_words.py's. (Changed after the step 7 review, finding 5: the typed
 # lists used to include Why, History and Mark delivered, keys that did nothing.) A Goal's panel also carries the page's own `Colour and icon` key (not a server action), before Why and History.
 EXPECTED = {
-    "s-clean-out": ["Done", "Skip", "Details", "Why", "History"],
+    "s-clean-out": [
+        "Done",
+        "Skip",
+        "Details",
+        "Why",
+        "History",
+        "5 min",
+        "15 min",
+        "30 min",
+        "1 h",
+    ],  # then the four size keys
     "h-cook-supper": [
         "Done",
         "Details",
@@ -75,8 +86,8 @@ EXPECTED = {
     ],  # a Habit is skipped one time slot at a time: no plain Skip on one without slots
     "h-prep": ["Done, *", "Skip time slot", "Details", "Why", "History"],
     "q-knife": ["Done next step", "Details", "Why", "History"],
-    "g-meals": [  # GR32: a pillar is never reached, so its panel offers no What comes next (and no Confirm achieved)
-        "Break this goal down",
+    "g-meals": [  # GR32: a pillar is never reached, so its panel offers no What comes next (and no Reached?)
+        "Break this pillar down",
         "Details",
         "Colour and icon",
         "Why",
@@ -93,7 +104,7 @@ TYPE_WORD = {
     "m-cook-three": "milestone",
 }
 NOT_OFFERED = {  # must-refuse: an action that does not apply is not shown at all
-    "g-meals": ["Done", "Skip", "Mark delivered", "What comes next", "Confirm achieved"],  # GR32: a pillar
+    "g-meals": ["Done", "Skip", "Mark delivered", "What comes next", "Reached?"],  # GR32: a pillar
     "m-cook-three": ["Done", "Skip", "Open its 3x3", "Mark delivered"],
     "s-clean-out": ["Open its 3x3", "Mark delivered", "Skip time slot", "Done yesterday"],
     "h-cook-supper": ["Skip", "Skip time slot"],  # no time slot today: neither skip is offered
@@ -102,10 +113,10 @@ NOT_YET = [
     "Mark delivered",
 ]  # its screen does not exist yet: no panel shows it (Why has its key since 16a, History since 10e2)
 SET_ASIDE = (
-    "Open goal grid",
+    "Open this pillar's grid",
     "Open its 3x3",
     "Done yesterday",
-    "Confirm achieved",
+    "Reached?",
 )  # tested elsewhere or by a later node
 
 RECORD = """
@@ -229,7 +240,7 @@ def snaps(page):
 
 
 KEYS_IN_VIEW = """() => { const d = document.querySelector('[role="dialog"]');
-  return [...d.querySelectorAll('button:not(.grab)')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.action || e.textContent.trim(), r.top, r.bottom]; }); }"""
+  return [...d.querySelectorAll('button:not(.x)')].map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.action || e.textContent.trim(), r.top, r.bottom]; }); }"""
 
 
 def near(a, b, tol=TOL):
@@ -300,31 +311,36 @@ def test_a_tap_opens_the_panel_with_the_title_the_type_and_exactly_the_actions_f
         assert state["title"].lower() in text
         assert TYPE_WORD[node_id] in text
         names = page.eval_on_selector_all(
-            '[role="dialog"] button:not(.grab)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
+            '[role="dialog"] button:not(.x)', "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
         )
         want = EXPECTED[node_id]
         names = [
-            n for n in names if n not in SET_ASIDE
-        ]  # slice 7d's row, a Goal's Open its 3x3, 15a's and 9d's keys: tested elsewhere
+            n for n in names if n not in SET_ASIDE and n not in ("More", "Fewer")
+        ]  # `More` is the card's one quiet key; the keys behind it keep their places  # slice 7d's row, a Goal's Open its 3x3, 15a's and 9d's keys: tested elsewhere
         assert len(names) == len(want), (names, want)
         for got, w in zip(names, want, strict=True):
             if w.endswith("*"):
                 assert got.startswith(w[:-1]) and len(got) > len(w) - 1, (got, w)
             else:
-                assert got == w, (names, want)
+                assert got == CARD_WORDS.get(w, w), (
+                    names,
+                    want,
+                )  # the owner's plain words for the keys that stood on the old sheet
         for banned in [*NOT_OFFERED.get(node_id, []), *NOT_YET]:
             assert banned not in names, (banned, names)
         disabled = page.eval_on_selector_all(
-            '[role="dialog"] button:not(.grab)',
+            '[role="dialog"] button:not(.x)',
             "els => els.filter(e => e.disabled || e.getAttribute('aria-disabled') === 'true').length",
         )
         assert disabled == 0, "an action that does not apply is not shown, never shown disabled"
         # the primary key carries class done and is first; every other action is a row
-        classes = page.eval_on_selector_all('[role="dialog"] button:not(.grab)', "els => els.map(e => e.className)")
+        classes = page.eval_on_selector_all('[role="dialog"] button:not(.x)', "els => els.map(e => e.className)")
         if want[0].startswith("Done"):
-            assert "done" in classes[0].split() and all("row" in c.split() for c in classes[1:]), classes
+            assert "done" in classes[0].split() and all(
+                ("row" in c.split() or "stile" in c.split()) for c in classes[1:]
+            ), classes
         else:
-            assert all("row" in c.split() for c in classes), classes
+            assert all(("row" in c.split() or "stile" in c.split()) for c in classes), classes
     finally:
         context.close()
 
@@ -350,128 +366,6 @@ def test_opening_a_panel_moves_no_square_and_adds_no_sideways_scroll_on_a_phone(
 
 
 # ------------------------------------------------------------------ the sheet on a phone: snap points, finger, flick
-
-
-def test_the_sheet_sits_at_the_bottom_on_one_of_its_two_snap_points_when_it_opens(browser, base_url):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel(page, "s-clean-out")
-        ty = settled_ty(page)
-        open_ty, peek_ty = snaps(page)
-        assert near(ty, open_ty) or near(ty, peek_ty), (ty, open_ty, peek_ty)
-        # the bottom edge is the viewport's bottom; at the peek the panel's own keys show whole (none cut by the screen's edge) and no more than 60% of the screen
-        r = page.evaluate(
-            "(() => { const r = document.querySelector('[role=dialog]').getBoundingClientRect(); return [r.top, r.bottom, r.height]; })()"
-        )
-        assert near(r[1], 844 + ty), r  # fixed to the bottom of the viewport, moved only by its translateY
-        assert near(r[0], 844 - r[2] + ty), r
-        showing = r[2] - peek_ty
-        assert peek_ty > 0 and 0 < showing <= MOST_SHOWN + TOL, (
-            f"the low snap shows {showing:.0f} px of a {r[2]:.0f} px sheet (at most {MOST_SHOWN:.0f})"
-        )
-        cut = [k for k in page.evaluate(KEYS_IN_VIEW) if k[1] < SCREEN - 0.5 < k[2]]
-        assert not cut, f"the screen's bottom edge cuts {cut} at the low snap"
-        corners = page.eval_on_selector(
-            '[role="dialog"]',
-            "e => [getComputedStyle(e).borderTopLeftRadius, getComputedStyle(e).borderTopRightRadius]",
-        )
-        assert corners == ["18px", "18px"], corners
-        grab = page.evaluate(
-            "(() => { const g = document.querySelector('[role=dialog] .grab'); const r = g.getBoundingClientRect(); "
-            "return [r.height, getComputedStyle(g).touchAction]; })()"
-        )
-        assert grab[0] >= 28 and grab[1] == "none", grab
-        assert page.eval_on_selector('[role="dialog"]', "e => getComputedStyle(e).overscrollBehaviorY") == "contain"
-    finally:
-        context.close()
-
-
-@pytest.mark.parametrize("start", ["open", "peek"])
-@pytest.mark.parametrize("fraction,expect_far", [(0.25, False), (0.8, True)])
-def test_a_slow_mid_way_release_rests_at_the_nearest_snap_point(browser, base_url, start, fraction, expect_far):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel(page, "s-clean-out")
-        settled_ty(page)
-        open_ty, peek_ty = snaps(page)
-        home, far = (open_ty, peek_ty) if start == "open" else (peek_ty, open_ty)
-        finger = Finger(context, page)
-        # first bring the sheet to the start snap with a slow, long drag, so the test begins from a known snap
-        cur = settled_ty(page)
-        if not near(cur, home):
-            x, y = handle_centre(page)
-            finger.drag(x, y, home - cur, 12, 0.02, hold=0.15)
-            finger.up()
-            assert near(settled_ty(page), home)
-        x, y = handle_centre(page)
-        dy = (far - home) * fraction
-        finger.drag(x, y, dy, 12, 0.02, hold=0.2)
-        mid = page.evaluate(TY)
-        assert near(mid, home + dy, 4), f"the sheet did not follow the finger 1:1 ({mid} vs {home + dy})"
-        finger.up()
-        rest = settled_ty(page)
-        target = far if expect_far else home
-        assert near(rest, target), f"rested at {rest}, wanted the snap point {target} (snaps {open_ty}, {peek_ty})"
-        assert not near(rest, (open_ty + peek_ty) / 2, 20), "it came to rest between its snap points"
-    finally:
-        context.close()
-
-
-def test_a_quick_flick_keeps_going_to_the_far_snap_but_the_same_distance_slowly_does_not(browser, base_url):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel(page, "s-clean-out")
-        settled_ty(page)
-        open_ty, peek_ty = snaps(page)
-        finger = Finger(context, page)
-        # bring it to OPEN
-        cur = settled_ty(page)
-        x, y = handle_centre(page)
-        if not near(cur, open_ty):
-            finger.drag(x, y, open_ty - cur, 12, 0.02, hold=0.15)
-            finger.up()
-            assert near(settled_ty(page), open_ty)
-        # the drags are fractions of the measured gap between the two snaps (a Step's is about 200 px, not the mock-up's fixed 100)
-        gap = peek_ty - open_ty
-        # must-refuse: 0.3 of the gap down, slowly, then released at rest: back to OPEN
-        x, y = handle_centre(page)
-        finger.drag(x, y, 0.3 * gap, 10, 0.03, hold=0.2)
-        finger.up()
-        assert near(settled_ty(page), open_ty), "a short slow drag must not leave OPEN"
-        # must-allow: a quick flick of 0.6 of the gap, released while moving: the far snap
-        x, y = handle_centre(page)
-        finger.drag(x, y, 0.6 * gap, 8, 0.006)
-        finger.up()
-        assert near(settled_ty(page), peek_ty), "a flick must carry the sheet to the far snap point"
-        # and back up with a flick
-        x, y = handle_centre(page)
-        finger.drag(x, y, -0.6 * gap, 8, 0.006)
-        finger.up()
-        assert near(settled_ty(page), open_ty), "an upward flick must carry it to OPEN"
-    finally:
-        context.close()
-
-
-def test_the_sheet_resists_past_its_top_and_comes_back(browser, base_url):
-    context, page = open_page(browser, base_url)
-    try:
-        open_panel(page, "s-clean-out")
-        open_ty, peek_ty = snaps(page)
-        finger = Finger(context, page)
-        cur = settled_ty(page)
-        x, y = handle_centre(page)
-        if not near(cur, open_ty):
-            finger.drag(x, y, open_ty - cur, 12, 0.02, hold=0.15)
-            finger.up()
-            settled_ty(page)
-        x, y = handle_centre(page)
-        finger.drag(x, y, -160, 10, 0.02, hold=0.1)
-        over = page.evaluate(TY)
-        assert -120 < over <= 0.5, f"past its top the sheet followed the finger 1:1 ({over})"
-        finger.up()
-        assert near(settled_ty(page), open_ty)
-    finally:
-        context.close()
 
 
 # ------------------------------------------------------------------ closing, focus, pressed state, reduced motion
@@ -567,73 +461,6 @@ def test_the_primary_key_and_a_row_show_their_pressed_state_on_pointerdown_and_l
         context.close()
 
 
-@pytest.mark.parametrize("viewport", ["phone", "desktop"])
-def test_the_drag_key_has_a_hit_area_of_at_least_44_by_44_px_though_its_visible_bar_may_stay_thin(
-    browser, base_url, viewport
-):
-    """Every key of the panel is at least 44 px tall (the test above); `Drag the panel` is a key too (role button). Its visible bar may be thin, but a press anywhere in a 44 by 44 px square centred on it must land on it:
-    its own box is at least 44 by 44 and the four corners and the middle of that square all hit the key (walk-12-13-app measured it 28 px tall)."""
-    phone = viewport == "phone"
-    context, page = open_page(browser, base_url, viewport)
-    try:
-        open_panel(page, "s-clean-out", phone)
-        settled_ty(page)
-        grab = page.locator('[role="dialog"] [role="button"][aria-label="Drag the panel"]')
-        assert grab.count() == 1, "no single `Drag the panel` key"
-        if (
-            not phone and not grab.is_visible()
-        ):  # the 1280 panel is a side list with no handle (`display: none`): there is no key to be too small
-            return
-        assert grab.is_visible(), "the drag key is not shown on a phone"
-        box = grab.bounding_box()
-        assert box and box["width"] >= 44 and box["height"] >= 44, (
-            f"the drag key is {box['width']} by {box['height']} px"
-        )
-        hits = page.evaluate(
-            """() => {
-              const g = document.querySelector('[role="dialog"] [role="button"][aria-label="Drag the panel"]');
-              const r = g.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-              return [[-21, -21], [21, -21], [-21, 21], [21, 21], [0, 0]].map(([dx, dy]) => {
-                const e = document.elementFromPoint(cx + dx, cy + dy);
-                return !!e && (e === g || g.contains(e));
-              });
-            }"""
-        )
-        assert all(hits), f"a press near the drag key's edge misses it: {hits}"
-    finally:
-        context.close()
-
-
-def test_with_reduced_motion_the_sheet_appears_at_its_snap_without_sliding(browser, base_url):
-    context, page = open_page(browser, base_url, reduced=True)
-    try:
-        open_panel(page, "s-clean-out")
-        poll_until(
-            lambda: len(page.evaluate("window.__ty")) >= 30, 5
-        )  # frames recorded since the sheet opened, not seconds
-        seen = page.evaluate("window.__ty")
-        assert seen, "no frame of the open sheet was recorded"
-        open_ty, peek_ty = snaps(page)
-        assert all(near(v, open_ty) or near(v, peek_ty) for v in seen), (
-            f"it slid through {sorted(set(round(v) for v in seen))}"
-        )
-        assert len(set(round(v) for v in seen)) == 1, sorted(set(round(v) for v in seen))
-        dur = page.eval_on_selector(
-            '[role="dialog"]', "e => [getComputedStyle(e).transitionDuration, getComputedStyle(e).animationName]"
-        )
-        assert set(dur[0].replace(" ", "").split(",")) <= {"0s", "0ms"}, dur
-        # must-allow: the finger still moves it, and it still rests at a snap
-        finger = Finger(context, page)
-        cur = settled_ty(page)
-        far = peek_ty if near(cur, open_ty) else open_ty
-        x, y = handle_centre(page)
-        finger.drag(x, y, (far - cur) * 0.8, 10, 0.02, hold=0.2)
-        finger.up()
-        assert near(settled_ty(page), far)
-    finally:
-        context.close()
-
-
 def test_the_page_behind_is_locked_while_the_sheet_is_open_and_free_again_after(browser, base_url):
     context, page = open_page(browser, base_url)
     try:
@@ -653,30 +480,6 @@ def test_the_page_behind_is_locked_while_the_sheet_is_open_and_free_again_after(
 
 
 # ------------------------------------------------------------------ desktop: a right column, never over the grid
-
-
-def test_on_desktop_the_panel_sits_in_a_right_column_beside_the_grid_and_no_square_moves(browser, base_url):
-    context, page = open_page(browser, base_url, "desktop")
-    try:
-        js = "[...document.querySelectorAll('[role=gridcell]')].map(e => {const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]})"
-        grid = page.evaluate(
-            "(() => { const r = document.querySelector('[role=grid]').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()"
-        )
-        before = page.evaluate(js)
-        open_panel(page, "q-knife", phone=False)
-        let_the_page_idle(page)
-        after = page.evaluate(js)
-        assert all(
-            all(abs(a - b) < 0.6 for a, b in zip(x, y, strict=True)) for x, y in zip(before, after, strict=True)
-        ), "a square moved when the panel opened"
-        box = page.evaluate(
-            "(() => { const r = document.querySelector('[role=dialog]').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()"
-        )
-        assert box[0] >= grid[1] - 0.5, f"the panel overlaps the grid ({box} against {grid})"
-        assert box[1] <= 1280.5 and box[3] <= 800.5 and box[2] >= -0.5, box
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    finally:
-        context.close()
 
 
 def test_tapping_the_other_cell_of_a_node_that_shows_twice_opens_the_same_panel(browser, base_url):

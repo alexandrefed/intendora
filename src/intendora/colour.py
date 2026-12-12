@@ -92,6 +92,24 @@ def face(priority: str, level: float, scheme: str, palette: str | None = None) -
     return mix(colors[f"{palette}-{priority}{suffix}"], colors[f"{palette}-end{suffix}"], level)
 
 
+def ramp_index(priority: str, done: int, target: int) -> int | None:
+    """The ramp stop (0 reddest, 4 green) of a counted square; None when it has no count today."""
+    if target <= 0:
+        return None
+    if done >= target:
+        return 4
+    start = 0 if priority == "iu" else 1
+    room = 4 - start
+    return start + (done if target <= room else done * room // target)
+
+
+def ramp_face(priority: str, done: int, target: int, scheme: str) -> str | None:
+    """The face of a counted square on the ramp, read from the tokens; None when it has no count today."""
+    suffix = _check_scheme(scheme)
+    index = ramp_index(priority, done, target)
+    return None if index is None else _tokens()["colors"][f"ramp-{index}{suffix}"]
+
+
 def wall_oklab(face_hex: str, scheme: str) -> tuple[float, float, float]:
     """The wall's Oklab before gamut clipping: the face's L lowered by exactly the scheme's amount."""
     _check_scheme(scheme)
@@ -105,7 +123,7 @@ def wall(face_hex: str, scheme: str) -> str:
 
 
 def height(level: float) -> float:
-    return 2 + 7 * _clamp(level)
+    return math.floor(2 + 3 * _clamp(level) + 0.5)
 
 
 def _rgb_linear(hexs: str) -> tuple[float, float, float]:

@@ -352,6 +352,9 @@ def _quest(c, n, path):
 def _step(c, n, path):
     c.day(n.get("due_date"), f"{path}.due_date")
     c.text(n.get("decision"), f"{path}.decision")
+    if n.get("minutes") is not None and n["minutes"] not in m.STEP_MINUTES:
+        c.add(f"{path}.minutes", "a_step_size_is_5_15_30_or_60", "A step takes 5, 15, 30 or 60 minutes.")
+    c.integer(n.get("picked"), f"{path}.picked", low=1)
 
 
 def _habit(c, n, path):
@@ -369,6 +372,7 @@ def _habit(c, n, path):
         c.add(f"{path}.time_slots", "time_slots_mode_needs_time_slots", "A time-slots Habit names at least one slot.")
     c.text(n.get("when_where"), f"{path}.when_where")
     c.text(n.get("month_result"), f"{path}.month_result")
+    c.boolean(n.get("evening"), f"{path}.evening")
     role = n.get("role")
     if role is not None and role not in m.ROLES:
         c.add(
@@ -379,23 +383,36 @@ def _habit(c, n, path):
     _schedule(c, n.get("schedule"), f"{path}.schedule")
 
 
+def _weekly(c, s, path):
+    """A habit done a number of times a week on any day: `per_week` 1 to 7, and no days."""
+    for key in ("weekdays", "nth", "weekday"):
+        if s.get(key) is not None:
+            c.add(f"{path}.{key}", "a_weekly_schedule_takes_no_days", "A weekly schedule names no days.")
+    if c.integer(s.get("per_week"), f"{path}.per_week", low=1) and s["per_week"] > 7:
+        c.add(f"{path}.per_week", "a_number_is_out_of_range", "A week has 7 days: use 1 to 7.")
+
+
 def _schedule(c, s, path):
     if s is None:
         return
     if not isinstance(s, dict):
         c.add(path, "a_value_has_the_wrong_type", "'schedule' must be an object.")
         return
-    c.keys(s, ("kind", "weekdays", "nth", "weekday"), path)
+    c.keys(s, ("kind", "weekdays", "nth", "weekday", "per_week"), path)
     kind = s.get("kind")
     if kind not in m.SCHEDULE_KINDS:
         c.add(
-            f"{path}.kind", "a_schedule_is_daily_weekdays_or_monthly", "A schedule is 'daily', 'weekdays' or 'monthly'."
+            f"{path}.kind",
+            "a_schedule_is_daily_weekdays_or_monthly",
+            "A schedule is 'daily', 'weekdays', 'weekly' or 'monthly'.",
         )
         return
     if kind == "daily":
         for key in ("weekdays", "nth", "weekday"):
             if s.get(key) is not None:
                 c.add(f"{path}.{key}", "a_daily_schedule_takes_no_days", "A daily schedule names no days.")
+    if kind == "weekly":
+        _weekly(c, s, path)
     if kind == "weekdays":
         days = s.get("weekdays")
         if not isinstance(days, list) or not days:
@@ -639,6 +656,11 @@ def _successors(c, nodes, index):
 
 
 # ---------------------------------------------------------------- settings
+def _days_a_week(c, value):
+    if value is not None and (isinstance(value, bool) or value not in range(1, 8)):
+        c.add("settings.days_a_week", "days_a_week_is_1_to_7", "Use a whole number from 1 to 7.")
+
+
 def _settings(c, s, index, nodes):  # noqa: C901 - one top-to-bottom sequence of checks; splitting it would scatter the order the rules run in
     if not isinstance(s, dict):
         return
@@ -655,6 +677,7 @@ def _settings(c, s, index, nodes):  # noqa: C901 - one top-to-bottom sequence of
         v = s.get(key)
         if v is not None and not (isinstance(v, str) and m.CLOCK_FORM.match(v)):
             c.add(f"settings.{key}", "a_clock_time_is_hh_mm", "Write the time as HH:MM.")
+    _days_a_week(c, s.get("days_a_week"))
     if s.get("sharpest_hours") is not None and s["sharpest_hours"] not in m.SHARPEST_HOURS:
         c.add(
             "settings.sharpest_hours",

@@ -11,7 +11,7 @@ applying `patch.cells` there"; "The menu row and its count, from `agent_work_wai
 Depends on: the one test marked "needs 7a2" does a Done through the panel, which slice 7a2 builds.
 
 DOM contract the builder implements (the overview, block and panel are slices 6a3, 7a1 and 7b):
-  * `Open goal grid` is a panel row (text exactly that) on the Goal's panel, after `Open its 3x3`. Choosing it makes the page read
+  * `Open this pillar's grid` is a panel row (text exactly that) on the Goal's panel, after `Open its 3x3`. Choosing it makes the page read
     `GET /api/day?centre=<goal id>` and show a 9x9 `[role=grid][data-view="overview"]` with `data-centre="<goal id>"` (the main
     grid has no `data-centre`): the Goal at 5-5 and its children as the related goals, each cell holding what the read says.
     Exactly one view is visible, so the main grid is hidden while the nested one shows.
@@ -26,7 +26,7 @@ DOM contract the builder implements (the overview, block and panel are slices 6a
     `[role=menu]` with `[role=menuitem]` rows; opening it by Enter, Space or ArrowDown puts the focus on its first row; ArrowDown and
     ArrowUp move between rows, Home and End go to the first and last, Esc closes it and returns the focus to the button.
   * The rows are, in this order and only those, the ones among `History`, `Deep dive`, `Traceability`, `Proposals`,
-    `Waiting for your harvest`, `Weekly review`, `Monthly revision`, `Glance view`, `Low-capacity day`, `Settings` whose
+    `Waiting for your harvest`, `Weekly review`, `Monthly revision`, `Low-capacity day`, `Settings` whose
     screens exist so far (amended after the step 7 review: `Waiting for your harvest` waits for 9a and `Settings` for 12a2; both show now that their screens exist).
     One more row is allowed, anywhere: `Setup questions` (step 12's setup parts are reached from it; EXPERIENCE.md does not list it).
     `Settings`, when its screen exists, is a `[role=menuitem]` whose text is exactly `Settings`; the `Menu` button is found by its name.
@@ -61,7 +61,7 @@ pytestmark = browser_only
 
 FULL_ORDER = [
     "History", "Deep dive", "Traceability", "Proposals", "Waiting for your harvest", "Weekly review",
-    "Monthly revision", "Glance view", "Low-capacity day", "Settings",
+    "Monthly revision", "Low-capacity day", "Settings",
 ]  # fmt: skip
 EXTRA_ROWS = [
     "Setup questions"
@@ -89,13 +89,13 @@ def browser():
 
 
 def open_goal_grid(page, node_id="g-meals", phone=True):
-    """Press the Goal (it travels to its 3x3), open its panel from the key beside the arrows, choose `Open goal grid`.
+    """Press the Goal (it travels to its 3x3), open its panel from the key beside the arrows, choose `Open this pillar's grid`.
     (Changed after the step 7 review, finding 11: a press on a Goal no longer opens its panel.)"""
     open_goal_panel(page, node_id, phone)
     press_key(page, "open_goal_grid", phone)
 
 
-# ------------------------------------------------------------------ Open goal grid
+# ------------------------------------------------------------------ Open this pillar's grid
 
 
 def test_open_goal_grid_is_a_row_of_the_panel_of_a_goal_with_a_grandchild_and_absent_elsewhere(browser, base_url):
@@ -104,7 +104,7 @@ def test_open_goal_grid_is_a_row_of_the_panel_of_a_goal_with_a_grandchild_and_ab
     context, page = open_page(browser, base_url)
     try:
         open_goal_panel(page, "g-meals")
-        assert "Open goal grid" in panel_buttons(page), panel_buttons(page)
+        assert "Open this pillar's grid" in panel_buttons(page), panel_buttons(page)
         for node_id in (
             "g-pantry",
             "g-health",
@@ -115,13 +115,13 @@ def test_open_goal_grid_is_a_row_of_the_panel_of_a_goal_with_a_grandchild_and_ab
             page.locator("[data-action=overview]").click()
             at_view(page, "overview")
             open_goal_panel(page, node_id)
-            assert "Open goal grid" not in panel_buttons(page), (node_id, panel_buttons(page))
+            assert "Open this pillar's grid" not in panel_buttons(page), (node_id, panel_buttons(page))
         page.keyboard.press("Escape")
         assert wait_until(lambda: dialogs(page) == 0)
         page.locator("[data-action=overview]").click()
         at_view(page, "overview")
         open_panel(page, f'{sel("overview")} [data-node="m-cook-three"]')  # not a Goal
-        assert "Open goal grid" not in panel_buttons(page), panel_buttons(page)
+        assert "Open this pillar's grid" not in panel_buttons(page), panel_buttons(page)
     finally:
         context.close()
 

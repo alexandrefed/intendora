@@ -1,10 +1,10 @@
 """GR48 B: the page explains a term once, the first time it shows it. BROWSER TEST MACHINE ONLY (INTENDORA_BROWSER=1).
 
-  * A square's panel carries one line for its kind the first time a square of that kind is opened, never again for that kind, also after a reload.
-  * The legend names the five kinds by their icons.
-  * Harvest (the menu's `Waiting for your harvest`) and Proposals each open with one line, shown the first time.
-  * No text overflows, at 390 and 1280, light and dark.
-  * One name per thing: the panel's key is `Open its 3x3`, the setup's list says `Test of done`.
+* A square's panel carries one line for its kind the first time a square of that kind is opened, never again for that kind, also after a reload.
+* The legend names the four kinds by their contours and says what rests.
+* Harvest (the menu's `Waiting for your harvest`) and Proposals each open with one line, shown the first time.
+* No text overflows, at 390 and 1280, light and dark.
+* One name per thing: the panel's key is `Open its 3x3`, the setup's list says `Test of done`.
 """
 
 import pytest
@@ -20,7 +20,7 @@ STEP_ONE, STEP_TWO = "s-clean-out", "s-x7"
 MILESTONE_TEXT = "Milestone · a finish line someone could check, with a date. Its square shows the next step toward it."
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture  # its own store for each case: the kinds a person has met are kept in the store, so a store shared by cases would remember the last one's
 def base_url(tmp_path_factory):
     with serve_fix(tmp_path_factory.mktemp("terms-b")) as url:
         yield url
@@ -38,13 +38,18 @@ def square(node_id):
 
 def close_panel(page):
     page.keyboard.press("Escape")
-    assert wait_until(lambda: page.locator('[role="dialog"]').count() == 0 or not page.locator('[role="dialog"]').first.is_visible())
+    assert wait_until(
+        lambda: page.locator('[role="dialog"]').count() == 0 or not page.locator('[role="dialog"]').first.is_visible()
+    )
 
 
 def no_overflow(page, selector):
-    assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "the page scrolls sideways"
+    assert page.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"), (
+        "the page scrolls sideways"
+    )
     bad = page.evaluate(
-        "(s) => [...document.querySelectorAll(s)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className)", selector
+        "(s) => [...document.querySelectorAll(s)].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className)",
+        selector,
     )
     assert not bad, bad
 
@@ -79,17 +84,21 @@ def test_a_kind_is_said_once_in_its_panel_and_not_again_after_a_reload(browser, 
 
 
 @pytest.mark.parametrize("viewport,scheme", CASES)
-def test_the_legend_names_the_five_kinds_by_their_icons(browser, base_url, viewport, scheme):
+def test_the_legend_names_the_four_kinds_by_their_contours(browser, base_url, viewport, scheme):
     context, page = open_page(browser, base_url, viewport, scheme=scheme)
     try:
-        icons = page.eval_on_selector_all(".legend .lg-ic", "els => els.map(e => [e.dataset.icon, e.querySelectorAll('path').length, e.nextElementSibling.textContent])")
-        assert icons == [
-            ["repeat", 1, "Repeats"],
-            ["arrow-fat-line-right", 1, "Once, a few minutes"],
-            ["list-numbers", 1, "Steps to one result"],
-            ["flag-pennant", 1, "A finish line with a date"],
-            ["target", 1, "Your main goal"],
+        kinds = page.eval_on_selector_all(
+            ".legend .lg-kind", "els => els.map(e => [e.dataset.contour, e.nextElementSibling.textContent])"
+        )
+        assert kinds == [
+            ["dashed", "Repeats"],
+            ["solid", "Once, a few minutes"],
+            ["double", "Steps to one result"],
+            ["fold", "A finish line with a date"],
         ]
+        assert page.eval_on_selector_all(
+            ".legend .lg-ic", "els => els.map(e => [e.dataset.icon, e.nextElementSibling.textContent])"
+        ) == [["moon", "Rests today"]]
         no_overflow(page, ".legend, .legend *")
     finally:
         context.close()
@@ -101,8 +110,16 @@ def test_harvest_and_proposals_open_with_one_line_the_first_time(browser, base_u
     context, page = open_page(browser, base_url, viewport, scheme=scheme)
     try:
         for item, region, words in (
-            ("proposals", '[data-list="proposals"]', "Things your AI suggested. None is on your grid until you keep it, with your reason."),
-            ("awaiting", '[data-list="awaiting"]', "Work an agent says it finished waits here. Harvest counts it on its square; Reopen sends it back."),
+            (
+                "proposals",
+                '[data-list="proposals"]',
+                "Things your AI suggested. None is on your grid until you keep it, with your reason.",
+            ),
+            (
+                "awaiting",
+                '[data-list="awaiting"]',
+                "Work an agent says it finished waits here. Harvest counts it on its square; Reopen sends it back.",
+            ),
         ):
             for round_ in (1, 2):
                 page.locator("#menu-button").tap() if phone else page.locator("#menu-button").click()
@@ -116,7 +133,7 @@ def test_harvest_and_proposals_open_with_one_line_the_first_time(browser, base_u
                 no_overflow(page, f"{region}, {region} *")
                 back = page.locator(f'{region} [data-action="close"], {region} [data-action="back"]')
                 back.first.tap() if phone else back.first.click()
-                assert wait_until(lambda: page.locator(region).count() == 0)
+                assert wait_until(lambda region=region: page.locator(region).count() == 0)
     finally:
         context.close()
 

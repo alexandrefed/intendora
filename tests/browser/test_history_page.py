@@ -238,6 +238,7 @@ def test_a_squares_panel_opens_the_history_of_that_square_only(browser):
         try:
             p.open_panel("s-clean-out")
             key = p.page.locator('[role="dialog"] button[data-action="history"]')
+            p.hit('[role="dialog"] [data-more]')  # `What was done` stands behind `More`
             p.need('[role="dialog"] button[data-action="history"]')
             assert key.count() == 1
             from support_panel_and_notice_pages import press_key, settle

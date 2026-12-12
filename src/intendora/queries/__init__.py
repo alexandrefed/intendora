@@ -110,6 +110,7 @@ ACK_OUTCOME = "head([(e)<-[:ACKNOWLEDGES]-(a:Event) WHERE NOT EXISTS { MATCH (a)
 DAY_CELLS = (
     "CALL () { MATCH (e:Event)-[:ON]->(x:Node) WHERE e.day = $day AND " + EFFECTIVE + " "
     "RETURN collect({id: x.id, eid: e.id, kind: e.kind, actor: e.actor, via: e.via, slot: e.time_slot, seq: e.seq, "
+    "aside: e.op = 'edit_node' AND e.after_json CONTAINS '\"due_date\": null', "
     "ack: " + ACK_OUTCOME + "}) AS ev } "
     "MATCH (c:Node:Goal {role: 'centre'}) "
     "OPTIONAL MATCH (c)<-[r1:SUPPORTS]-(ring:Node) "
@@ -299,6 +300,10 @@ MARKED_THROUGH_AI = (
     "WHERE e.via STARTS WITH 'ai:' AND e.seq > $seen AND " + EFFECTIVE + " "
     "RETURN e.id AS event_id, x.id AS node_id, e.via AS via, e.at AS at, e.seq AS seq, e.kind AS kind, "
     "e.actor AS actor ORDER BY e.seq"
+)
+KEPT_NOTES = (
+    "MATCH (n:Note) WHERE NOT (n)-[:ANSWERS]->() AND n.archived_at IS NULL AND n.let_go_at IS NULL "
+    "RETURN n.id AS id, n.title AS title ORDER BY n.title, n.id"
 )
 PROPOSALS_WAITING = "MATCH (p:Proposal) WHERE p.status = 'waiting' RETURN count(p) AS n"
 

@@ -231,17 +231,23 @@ def test_space_on_a_goal_or_a_milestone_records_nothing(browser, base_url):
     Milestone is still expected to open its panel; the Goal is only required to record nothing."""
     context, page = open_page(browser, base_url, viewport="desktop")
     try:
-        seq = get_day(base_url)["seq"]
         focus_cell(page, "1-1")  # m-cook-three: the panel
         page.keyboard.press(" ")
         assert wait_until(lambda: dialogs(page) == 1), "1-1"
         page.keyboard.press("Escape")
         assert wait_until(lambda: dialogs(page) == 0)
+        before = get_day(base_url)
         focus_cell(page, "2-2")  # g-meals: it travels or it opens its panel, but it never records
         page.keyboard.press(" ")
         let_the_page_idle(page)
-        assert get_day(base_url)["seq"] == seq, "a Space on a Goal or a Milestone wrote something"
+        after = get_day(base_url)
+        # a first press on a kind of square only records that the person has met it (the header's `met` list): the counter moves by exactly one for each kind newly met, and not at all otherwise
+        added = [k for k in after["header"]["met"] if k not in before["header"]["met"]]
+        assert after["seq"] - before["seq"] == len(added), (
+            f"a Space on a Goal or a Milestone wrote something: the counter moved by {after['seq'] - before['seq']} for {len(added)} new kind(s) met"
+        )
         assert state_of(base_url, "g-meals")["done_today"] == 0
+        assert state_of(base_url, "m-cook-three")["done_today"] == 0
     finally:
         context.close()
 
@@ -355,7 +361,11 @@ def test_every_square_is_named_from_its_state_label_and_the_grid_is_not_a_live_r
         )
         assert len(squares) >= 10
         for node_id, name in squares:
-            assert name and name.startswith(nodes[node_id]["label"]), (node_id, name, nodes[node_id]["label"])
+            label = nodes[node_id]["label"]
+            wanted = [label.replace(", Goal", f", {w}") for w in ("Pillar", "Main goal")] + [
+                label
+            ]  # a goal under the main goal is read as a Pillar, the centre as the Main goal
+            assert name and any(name.startswith(w) for w in wanted), (node_id, name, label)
         # must-refuse: nothing around the 81 squares announces them all
         live = page.evaluate(
             """() => { const g = document.querySelector('[role="grid"]'); let bad = 0;

@@ -29,10 +29,11 @@ def app_url(env=None):
 
 
 def build(store, *, phones_base=None, connector=None, env=None):
-    """`{app, connector, graph}`: the app's address, the connector's (ends in /mcp) and the store folder's path."""
-    return {"app": app_url(env) or phones_base, "connector": connector, "graph": str(store.path)}
+    """`{app, connector, graph, here}`: the app's address, the connector's (ends in /mcp), the store folder's path and, once the app is served,
+    the page's address on this computer itself (`serve` fills `here`)."""
+    return {"app": app_url(env) or phones_base, "connector": connector, "graph": str(store.path), "here": None}
 
 
 def of(store):
     """What the app built for this store; a store no app has served has only its folder."""
-    return getattr(store, "addresses", None) or {"app": None, "connector": None, "graph": str(store.path)}
+    return getattr(store, "addresses", None) or {"app": None, "connector": None, "graph": str(store.path), "here": None}

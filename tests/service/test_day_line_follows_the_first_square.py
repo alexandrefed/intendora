@@ -7,8 +7,7 @@ rank. A Done on that square answers a reward whose `day_line` is `rewards.DAY_LI
 Today `rewards.matters` judges by rank, so a picked-first Step of rank 3 earns no reward at all and the rank-1 Step takes the line.
 """
 
-import json
-
+# ruff: noqa: F811
 import pytest
 from support_record_and_patch import ORIGIN, day_body, good, nodes_of, record
 from test_day_first_square import NOW, step, world_grid
@@ -30,7 +29,7 @@ def rewards(monkeypatch, tmp_path):
 
 def grid(*, picked_rank, other_rank):
     """Two open Steps under the live pillar: `s-picked` (picked first, set in `setup`) and `s-other` (no `picked`)."""
-    picked, picked_link = step("s-picked", rank=picked_rank, position=4)
+    picked, picked_link = step("s-picked", rank=picked_rank, position=4, important=True)
     other, other_link = step("s-other", rank=other_rank, position=5)
     return world_grid((picked, picked_link), (other, other_link))
 

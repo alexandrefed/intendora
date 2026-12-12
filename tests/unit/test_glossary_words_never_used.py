@@ -60,7 +60,7 @@ _JOKE = "an everyday sense in a reward line's joke or quotation, not the product
 _CANCEL = "closes an edit form, it does not reverse a recorded event (the glossary's Undo)"
 _ZOOM = "magnifies the page's picture, it is not a name for a goal's 3x3 (the glossary's trail)"
 _REJECT = "refuses a proposal, it does not reopen a reached Goal (the glossary's Reopen)"
-_CLARITY = "the person's own word for the work an AI must not start during the setup (GR32, W27: the words Alexandre checked), not a node type"
+_CLARITY = "the person's own word for the work an AI must not start during the setup (GR32, W27: the words the product owner checked), not a node type"
 ALLOWED = {
     (
         "skills/set-up-my-intendora/SKILL.md",
@@ -88,8 +88,8 @@ ALLOWED = {
     ("web/static/js/views.js", "Zoom in"): _ZOOM,
     (
         "web/static/features/history.js",
-        "Start the next goal when you are ready",
-    ): "the owner's approved wording (decision 0015, the pause after a reached goal): a new centre goal, not the successor",
+        "Start the next pillar when you are ready",
+    ): "the owner's approved wording (decision 0015, the pause after a reached goal), with pillar for goal since the owner's 11 Dec word: a new centre goal, not the successor",
     (
         "content/sessions.json",
         "parked or archived; nothing is deleted",
@@ -357,6 +357,9 @@ def _end_of_regex(src, i):
     return j + 1 if j < n and src[j] == "/" else i + 1
 
 
+TAG = re.compile(r"</?[A-Za-z][^<>]*>")  # a real tag, never a "<" in words
+
+
 def shown_literals(src, classes):
     """The string literals of one script that a person could read: see the module docstring, item 5."""
     for line, text, prev, nxt in js_literals(src):
@@ -366,6 +369,9 @@ def shown_literals(src, classes):
             continue  # an object key
         if prev == "[" and nxt == "]":
             continue  # a lookup such as holders["target date"]
+        text = TAG.sub(" ", text)  # markup is not shown as words, but the text between its tags is
+        if not re.search(r"[A-Za-z]{3,}", text):
+            continue  # nothing but tags (a drawing)
         tokens = text.split()
         if tokens and all(t in classes for t in tokens):
             continue  # a list of CSS classes
@@ -428,9 +434,11 @@ def test_the_page_scan_reads_shown_words_and_leaves_identifiers_keys_and_comment
         'const b = holders["target date"];\n'
         "const c = /a 'quoted' routine/.test(x);\n"
         "const d = `Move your ${name} sub-goal`;\n"
+        "const e = \"<svg><circle r='3'/></svg>\";\n"
+        'const f = "<h2>Move your daily action</h2>";\n'
     )
-    shown = [t for _, t in shown_literals(src, {"sq", "sq-empty", "class"})]
-    assert shown == ["Plan your daily action", "Move your   sub-goal"]
+    shown = [t.strip() for _, t in shown_literals(src, {"sq", "sq-empty", "class"})]
+    assert shown == ["Plan your daily action", "Move your   sub-goal", "Move your daily action"]
 
 
 def test_the_scan_has_something_to_look_at_in_every_source():

@@ -1,4 +1,4 @@
-"""Slice 6b: text and outline contrast must pass in every palette and scheme; colour-vision distances are reported only.
+"""Slice 6b: text and outline contrast must pass in every palette and scheme, on the five ramp stops and on the gold and pillar faces; colour-vision distances are reported only.
 
 Usage: python scripts/check_colours.py [--tokens FILE]   (FILE defaults to design/tokens.json)
 Exit 0 when every contrast check passes, 1 when one fails (palette, scheme and both colours are named), 2 on a bad file.
@@ -64,6 +64,35 @@ def contour_failures(colours: dict, scheme: str, suffix: str) -> list[str]:
     return found
 
 
+def ramp_failures(colours: dict, scheme: str, suffix: str) -> list[str]:
+    """The square text must read at 4.5:1 on each of the five ramp stops."""
+    text = colours[f"square-text{suffix}"]
+    found = []
+    for i in range(5):
+        face = colours[f"ramp-{i}{suffix}"]
+        ratio = contrast(text, face)
+        if ratio < 4.5:
+            found.append(f"{scheme}: text {text} on ramp-{i}{suffix} {face} is {ratio:.2f}:1, need 4.5:1")
+    return found
+
+
+def goal_failures(colours: dict, scheme: str, suffix: str) -> list[str]:
+    """White on each of the eight pillars, and the main goal's own text on gold, at 4.5:1."""
+    found = []
+    white = colours[f"goal-default-text{suffix}"]
+    for i in range(1, 9):
+        face = colours[f"pillar-{i}{suffix}"]
+        ratio = contrast(white, face)
+        if ratio < 4.5:
+            found.append(f"{scheme}: text {white} on pillar-{i}{suffix} {face} is {ratio:.2f}:1, need 4.5:1")
+    gold = colours[f"goal-main{suffix}"]
+    ink = colours[f"goal-main-text{suffix}"]
+    ratio = contrast(ink, gold)
+    if ratio < 4.5:
+        found.append(f"{scheme}: text {ink} on goal-main{suffix} {gold} is {ratio:.2f}:1, need 4.5:1")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--tokens", default=str(DEFAULT))
@@ -80,8 +109,12 @@ def main() -> int:
             for scheme, suffix in SCHEMES:
                 bad[palette] += failures(colours, palette, scheme, suffix)
         bad["contours"] = []
+        bad["ramp"] = []
+        bad["goals"] = []
         for scheme, suffix in SCHEMES:
             bad["contours"] += contour_failures(colours, scheme, suffix)
+            bad["ramp"] += ramp_failures(colours, scheme, suffix)
+            bad["goals"] += goal_failures(colours, scheme, suffix)
         reports = []
         for palette in PALETTES:
             for scheme, suffix in SCHEMES:
@@ -95,11 +128,12 @@ def main() -> int:
     except KeyError as exc:
         print(f"check_colours: token {exc} missing from {path}", file=sys.stderr)
         return 2
-    for palette in (*PALETTES, "contours"):
-        print(f"{palette}: {'FAIL' if bad[palette] else 'PASS'}")
+    for palette in (*PALETTES, "contours", "ramp", "goals"):
+        sep = " " if palette in ("ramp", "goals") else ": "
+        print(f"{palette}{sep}{'FAIL' if bad[palette] else 'PASS'}")
     for line in reports:
         print(line)
-    for palette in (*PALETTES, "contours"):
+    for palette in (*PALETTES, "contours", "ramp", "goals"):
         for line in bad[palette]:
             print(f"FAIL {line}", file=sys.stderr)
     return 1 if any(bad.values()) else 0

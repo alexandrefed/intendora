@@ -9,7 +9,7 @@ state, built through the loader and the service's own operations. The day is Mon
 
 DOM contract the builder implements (derived):
   * A mark is a descendant of its square with `data-mark="<name>"`, drawn (non-zero box, visible, inside its square) and named:
-      notch (important), ticks (urgent), count (text = the node's `badge`, for a Habit, Step or Quest with a target above 0 that
+      (no mark for important or urgent: the colour and the words say it), count (text = the node's `badge`, for a Habit, Step or Quest with a target above 0 that
       is below target), check (at or over target; the Phosphor `check` icon), over (text = `badge` when it ends in "+"),
       diamond (ready; an outline, never the `check` icon), hourglass (agent work awaiting acknowledgement; the Phosphor
       `hourglass-medium` icon), underline (the one suggested next square).
@@ -17,15 +17,16 @@ DOM contract the builder implements (derived):
   * The accessible name is the square's `aria-label`; it starts with the node's title and, only when true, says:
       `Important`, `Urgent`, `Resting`, `Parked`, `Waiting for your harvest`, `Ready to confirm`, `Suggested next`.
     A Goal's or Milestone's name has no "of 0 today" in it.
-  * Milestone: its face is one neutral colour whatever its priority (never the palette face), it has an inset frame (a solid
-    border or outline on the square, its pseudo-elements or a child), the `flag-pennant` icon, and `--h` of 1.5px.
-  * Resting: flush (`--h` 0px), a dashed contour of 2px or more, the `moon` icon, no palette face.
-  * Parked: flush, its type icon with an effective opacity of 0.6 or less, and no dashed or dotted contour.
+  * Milestone: its face is one neutral colour whatever its priority (never the palette face), it has a solid contour and a folded corner (a
+    `fold` mark in its top right), no kind icon in the default Plain style (the flag glyph is Illustrated's), and `--h` of 1.5px.
+  * Resting: flush (`--h` 0px), its kind's contour in the resting line colour, the `moon` icon, no palette face.
+  * Parked: flush, its type icon with an effective opacity of 0.6 or less, and its kind's contour at reduced opacity (no dotted one).
   * Empty position: a dotted contour (1px or more), the `plus` icon, no palette face, no marks, no `data-node`.
   * `Loading` skeleton: the served shell holds, before any script runs, 81 elements with `data-skeleton` laid out as the 9x9 and the
     word `Loading`; once painted none is left. A day with nothing scheduled shows `Nothing scheduled` and keeps the 81 squares.
 """
 
+import json
 import os
 import re
 import urllib.request
@@ -45,7 +46,7 @@ from support_look import (
     serve,
 )
 
-from conftest import mod
+from conftest import ROOT, mod
 
 pytestmark = [
     pytest.mark.browser,
@@ -68,17 +69,17 @@ NO_FLAGS = (
 # node -> (marks it must show, marks it must not show, words its name must hold, words its name must not hold)
 EXPECT = {
     "h-count": (
-        {"notch", "ticks", "count"},
-        {"check", "over", "diamond", "hourglass"},
+        {"count"},
+        {"notch", "ticks", "check", "over", "diamond", "hourglass"},
         ["Important", "Urgent"],
         ["Resting", "Parked"],
     ),
-    "h-target": ({"notch", "check"}, {"ticks", "over", "diamond", "hourglass"}, ["Important"], ["Urgent"]),
-    "h-over": ({"ticks", "over"}, {"notch", "count", "diamond", "hourglass"}, ["Urgent"], ["Important"]),
+    "h-target": ({"check"}, {"notch", "ticks", "over", "diamond", "hourglass"}, ["Important"], ["Urgent"]),
+    "h-over": ({"over"}, {"notch", "ticks", "count", "diamond", "hourglass"}, ["Urgent"], ["Important"]),
     "h-plain": ({"count"}, {"notch", "ticks", "check", "over", "diamond", "hourglass"}, [], list(NO_FLAGS)),
     "h-rest": (
-        {"notch"},
-        {"ticks", "check", "over", "diamond", "hourglass"},
+        set(),
+        {"notch", "ticks", "check", "over", "diamond", "hourglass"},
         ["Important", "Resting"],
         ["Urgent", "Parked"],
     ),
@@ -98,8 +99,8 @@ EXPECT = {
         ["Important", "Urgent", "Resting"],
     ),
     "m-plain": (
-        {"notch", "ticks", "count"},  # GR37: a Milestone with a Step to do counts it, 0/1, as a Quest does
-        {"check", "over", "diamond", "hourglass"},
+        {"count"},  # GR37: a Milestone with a Step to do counts it, 0/1, as a Quest does
+        {"notch", "ticks", "check", "over", "diamond", "hourglass"},
         ["Important", "Urgent"],
         ["Ready to confirm"],
     ),
@@ -109,7 +110,10 @@ EXPECT = {
 SQUARE_INFO = """(id) => {
   const el = document.querySelector(`[role="gridcell"][data-node="${id}"]`);
   if (!el) return null;
-  const box = el.getBoundingClientRect();
+  const cell = el.getBoundingClientRect();
+  const lift = /matrix\\(([^)]+)\\)/.exec(getComputedStyle(el, '::before').transform || '');
+  const [lx, ly] = lift ? lift[1].split(',').slice(4).map(parseFloat) : [0, 0];
+  const box = {left: cell.left + lx, right: cell.right + lx, top: cell.top + ly, bottom: cell.bottom + ly};  // the raised face carries the marks
   const marks = [...el.querySelectorAll('[data-mark]')].map(m => {
     const r = m.getBoundingClientRect(), cs = getComputedStyle(m);
     return {name: m.dataset.mark, text: m.textContent.trim(), w: r.width, h: r.height,
@@ -117,7 +121,7 @@ SQUARE_INFO = """(id) => {
             visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0,
             paths: [...m.querySelectorAll('path')].map(p => p.getAttribute('d'))};
   });
-  return {label: el.getAttribute('aria-label'), marks, tag: el.tagName};
+  return {label: el.getAttribute('aria-label'), marks, tag: el.tagName, side: cell.width};
 }"""
 
 LOOK = """(sel) => {
@@ -142,7 +146,7 @@ LOOK = """(sel) => {
     while (n) { opacity *= Number(getComputedStyle(n).opacity); if (n === el) break; n = n.parentElement; }
     return {paths: [...svg.querySelectorAll('path')].map(p => p.getAttribute('d')), opacity};
   });
-  return {background: cs.backgroundColor, h: cs.getPropertyValue('--h').trim(), contours, icons};
+  return {background: cs.backgroundColor, h: cs.getPropertyValue('--h').trim(), contours, icons, folds: el.querySelectorAll('[data-mark="fold"]').length, after: {style: getComputedStyle(el, '::after').borderTopStyle, colour: getComputedStyle(el, '::after').borderTopColor, opacity: Number(getComputedStyle(el, '::after').opacity)}};
 }"""
 
 
@@ -184,6 +188,13 @@ def has_icon(info, page, name):
     return [i for i in info["icons"] if i["paths"] == want]
 
 
+def look_resting_line(page):
+    text = page.evaluate(
+        "() => getComputedStyle(document.documentElement).getPropertyValue('--square-resting-line').trim()"
+    )
+    return tuple(int(text[i : i + 2], 16) for i in (1, 3, 5))
+
+
 def test_the_fixture_has_every_state(look):
     page, day, nodes, _ = look
     assert nodes["h-count"]["badge"] == "1/3" and nodes["h-over"]["badge"] == "1+"
@@ -199,6 +210,7 @@ def test_the_fixture_has_every_state(look):
 
 def test_every_mark_is_drawn_on_the_squares_that_have_it_and_on_no_other(look):
     page, _, nodes, _ = look
+    line = page.evaluate("async () => (await import('/static/js/square.js')).ICON_LINE_PX")
     bodies = page.evaluate("async () => { const m = await import('/static/js/icons.js'); return m.ICONS; }")
     for node_id, (must, never, _, _) in EXPECT.items():
         info = page.evaluate(SQUARE_INFO, node_id)
@@ -208,7 +220,15 @@ def test_every_mark_is_drawn_on_the_squares_that_have_it_and_on_no_other(look):
         for name in must:
             m = got.get(name)
             assert m, f"{node_id} shows no {name}; it shows {sorted(got)}"
-            assert m["w"] > 0 and m["h"] > 0 and m["visible"] and m["inside"], (node_id, name, m)
+            if info["side"] < line and name != "fold":
+                assert not m["visible"], (
+                    node_id,
+                    name,
+                    "a square under the icon line draws no mark: its panel and its Today key say it",
+                    m,
+                )
+                continue
+            assert m["w"] > 0 and m["h"] > 0 and m["visible"] and m["inside"], (node_id, name, info["side"], m)
         for name in never:
             assert name not in got, f"{node_id} must not show {name}"
         if "count" in must or "over" in must:
@@ -261,19 +281,24 @@ def test_each_accessible_name_says_the_states_the_look_carries(look):
     assert empties and all("Empty" in label for label in empties), empties
 
 
-def test_the_milestone_has_its_own_colour_its_frame_and_its_flag(look):
+def test_the_milestone_has_its_own_colour_its_fold_and_its_flag(look):
     page, _, _, scheme = look
-    colour = mod("colour")
     ready = page.evaluate(LOOK, '[role=gridcell][data-node="m-ready"]')
     plain = page.evaluate(LOOK, '[role=gridcell][data-node="m-plain"]')
-    assert ready["background"] == plain["background"], "a Milestone's colour does not follow its priority"
-    face_iu = colour.face("iu", 0, scheme)
-    got = rgb_of(plain["background"])
-    assert max(abs(a - b) for a, b in zip(got, hex_rgb(face_iu), strict=True)) > 12, (got, face_iu)
+    # GR37: a Milestone with a count today takes the ramp like a Quest: its one Step done is green, an open important-and-urgent one is ramp-0
+    suffix = "-dark" if scheme == "dark" else ""
+    colors = json.loads((ROOT / "design" / "tokens.json").read_text())["colors"]
+    for look_, stop in ((ready, "ramp-4"), (plain, "ramp-0")):
+        got = rgb_of(look_["background"])
+        assert max(abs(a - b) for a, b in zip(got, hex_rgb(colors[f"{stop}{suffix}"]), strict=True)) <= 2, (got, stop)
     for look_ in (ready, plain):
         assert abs(float(look_["h"].removesuffix("px")) - 1.5) < 0.11, look_["h"]
-        assert [c for c in look_["contours"] if c["style"] != "none" and c["width"] > 0], "the inset frame is missing"
-        assert has_icon(look_, page, "flag-pennant"), "the Milestone shows flag-pennant"
+        assert [c for c in look_["contours"] if c["style"] == "solid" and c["width"] > 0], (
+            "the solid contour is missing"
+        )
+        assert look_["folds"] == 1, "a Milestone has one folded corner"
+        # the flag icon belongs to the Illustrated style (a hand-made flag glyph, tested in test_drawings_inside.py); Plain draws none
+        assert has_icon(look_, page, "flag-pennant"), "Plain: the Milestone always draws the icon of its kind"
     # must-allow: an ordinary Habit of the same priority as m-plain is painted with its palette face, not the neutral one
     count = page.evaluate(LOOK, '[role=gridcell][data-node="h-count"]')
     assert count["background"] != plain["background"]
@@ -284,7 +309,8 @@ def test_resting_parked_and_empty_squares_each_have_their_own_look(look):
     colour = mod("colour")
     rest = page.evaluate(LOOK, '[role=gridcell][data-node="h-rest"]')
     assert rest["h"] == "0px"
-    assert [c for c in rest["contours"] if c["style"] == "dashed" and c["width"] >= 2], rest["contours"]
+    line = look_resting_line(page)
+    assert rest["after"]["style"] == "dashed" and rgb_of(rest["after"]["colour"]) == line, rest["after"]
     assert has_icon(rest, page, "moon"), "a resting square shows the moon"
     face_i = hex_rgb(colour.face("i", 0, scheme))
     assert max(abs(a - b) for a, b in zip(rgb_of(rest["background"]), face_i, strict=True)) > 12, (
@@ -293,10 +319,11 @@ def test_resting_parked_and_empty_squares_each_have_their_own_look(look):
 
     parked = page.evaluate(LOOK, '[role=gridcell][data-node="g-guests"]')
     assert parked["h"] == "0px"
-    assert not [c for c in parked["contours"] if c["style"] in ("dashed", "dotted")], "parked is not resting"
-    low = has_icon(parked, page, "target")
+    assert parked["after"]["style"] == "solid", ("a parked Goal keeps its own inner line", parked["after"])
+    assert not [c for c in parked["contours"] if c["style"] == "dotted"], "parked is not empty"
+    low = has_icon(parked, page, "compass")  # a pillar with no icon of its own shows the neutral one, never the target
     assert low and max(i["opacity"] for i in low) <= 0.6, "the parked icon is at low contrast"
-    live = page.evaluate(LOOK, '[role=gridcell][data-node="h-count"]')
+    live = page.evaluate(LOOK, '[role=gridcell][data-node="g-health"]')  # a live Goal: a Habit draws no icon in Plain
     assert max(i["opacity"] for i in live["icons"]) >= 0.9, "must-allow: a live square's icon is not dimmed"
 
     page.evaluate("() => document.querySelector('[role=gridcell]:not([data-node])').setAttribute('data-probe', '1')")
@@ -383,7 +410,9 @@ def test_a_day_with_nothing_scheduled_says_so_and_keeps_the_grid(tmp_path, brows
         assert day_of(url)["header"]["nothing_scheduled"] is True, "the fixture day is not empty"
         context, page = open_page(browser, url, viewport, "light")
         try:
-            assert page.locator('[role="gridcell"]').count() == 81
+            assert (
+                page.locator('[data-view="overview"] [role="gridcell"]').count() == 81
+            )  # the board is kept; with no pillar the page starts in the main goal's 3x3
             assert page.get_by_text("Nothing scheduled").first.is_visible()
             assert page.locator("[data-skeleton]").count() == 0
         finally:

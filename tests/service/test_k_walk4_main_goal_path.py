@@ -6,7 +6,7 @@ GR22 + GR19: the AI cannot retitle the centre; the refusal says to save the new 
 import pytest
 from support_g_world import World, refusal_of
 
-NEW = "Road half marathon in 1h35 on 18 April 2027"
+NEW = "Half marathon in 1h35, 2027"
 
 
 @pytest.fixture

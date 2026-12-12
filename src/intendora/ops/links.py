@@ -12,7 +12,7 @@ from intendora.ops import Invalid, NotFound, Refused, ids, run
 from intendora.ops.events import NothingMatched, append_event
 
 MANAGED = {
-    "SUPPORTS": ("parent_id", "reason", "reason_source", "rank", "position"),
+    "SUPPORTS": ("parent_id", "reason", "reason_source", "reason_words", "rank", "position"),
     "REQUIRES": ("reason", "reason_source"),
     "BLOCKS": ("reason", "reason_source"),
 }
@@ -27,6 +27,8 @@ def link_properties(link):
     props = {"reason": link["reason"]}
     if link.get("reason_source") is not None:
         props["reason_source"] = link["reason_source"]
+    if link["type"] == "SUPPORTS" and link.get("reason_words") is not None:
+        props["reason_words"] = link["reason_words"]
     if link["type"] == "SUPPORTS":
         props["parent_id"] = link["to"]
         for key in ("rank", "position"):

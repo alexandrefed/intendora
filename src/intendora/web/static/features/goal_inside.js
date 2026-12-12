@@ -1,4 +1,4 @@
-// A Goal placed inside another has no 3x3 of its own on the grid shown: its panel offers `Open goal grid` so it can be opened and filled.
+// A Goal placed inside another has no 3x3 of its own on the grid shown: its panel offers `Open this pillar's grid` so it can be opened and filled.
 // Which Goals may be opened is the server's rule; the page only decides where the row shows.
 import { press } from "/static/js/panel.js";
 
@@ -15,7 +15,7 @@ export async function mount(app) {
     key.className = "row";
     key.dataset.action = "open_goal_grid";
     const words = document.createElement("span");
-    words.textContent = "Open goal grid";
+    words.textContent = "Open this pillar's grid";
     key.append(words);
     press(key);
     key.addEventListener("click", () => {

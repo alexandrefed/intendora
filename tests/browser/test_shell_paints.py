@@ -181,23 +181,26 @@ def test_a_square_face_equals_colour_py(browser, base_url, viewport, scheme, tmp
     try:
         day = projection(page)
         nodes = {n["node_id"]: n for n in day["nodes"]}
-        centre = next(c["node_id"] for c in day["cells"] if c["cell"] == "5-5")
         assert nodes["h-cook-supper"]["level"] == 1, "the fixture's Done did not reach the projection"
+        on_the_board = {c["node_id"] for c in day["cells"] if c["node_id"]}
+        counted = [
+            i
+            for i, n in nodes.items()
+            if i in on_the_board and n["target"] > 0 and n["state"] not in ("parked", "resting") and n["level"] == 0
+        ]
         checked = {"full": 0, "empty-level": 0}
-        for node_id in (centre, "h-cook-supper", *[i for i, n in nodes.items() if n["level"] == 0][:3]):
+        for node_id in ("h-cook-supper", *counted[:3]):
             n = nodes[node_id]
-            want = rgb(colour.face(n["priority"], n["level"], scheme))
+            want = rgb(colour.ramp_face(n["priority"], n["done_today"], n["target"], scheme))
             got = computed_rgb(page, f'[role="gridcell"][data-node="{node_id}"]')
-            assert near(got, want), (node_id, n["priority"], n["level"], scheme, got, want)
+            assert near(got, want), (node_id, n["priority"], n["done_today"], n["target"], scheme, got, want)
             checked["full" if n["level"] == 1 else "empty-level"] += 1
         assert (
             checked["full"] >= 1 and checked["empty-level"] >= 1
         )  # must-allow beside must-refuse: both ends are covered
         # must-refuse: a done square and an untouched one of the same priority must not look the same
         done = computed_rgb(page, '[role="gridcell"][data-node="h-cook-supper"]')
-        same_priority = [
-            i for i, n in nodes.items() if n["priority"] == nodes["h-cook-supper"]["priority"] and n["level"] == 0
-        ]
+        same_priority = [i for i in counted if nodes[i]["priority"] == nodes["h-cook-supper"]["priority"]]
         if same_priority:
             assert not near(done, computed_rgb(page, f'[role="gridcell"][data-node="{same_priority[0]}"]'), tol=2)
         shots = os.environ.get("INTENDORA_SCREENSHOT_DIR") or str(tmp_path)

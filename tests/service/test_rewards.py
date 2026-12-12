@@ -142,8 +142,16 @@ def lines_of(c, nodes):
     return [(done(c, n).get("reward") or {}).get("line") for n in nodes]
 
 
+def an_earlier_done(store):
+    """The store's very first Done earns a sentence whatever it is; these tests are about the Dones after it."""
+    store.query(
+        "CREATE (e:Event {id: 'e-earlier', kind: 'done', actor: 'person', day: date('2026-11-01')}) RETURN e.id AS id"
+    )
+
+
 # ---------------------------------------------------------------- eligibility: only a Done of what matters earns
-def test_only_a_done_of_what_matters_earns_a_reward_beside_one_that_does_not(mon, rewards):
+def test_only_a_done_of_what_matters_earns_a_reward_beside_one_that_does_not(mon, store, rewards):
+    an_earlier_done(store)
     plain = done(mon, "h-b")  # not important, not on the worst-day list today
     assert "reward" not in plain, plain
     earned = done(mon, "h-a")
@@ -171,11 +179,13 @@ def test_on_a_low_capacity_day_the_reward_comes_from_the_worst_day_list_and_not_
     assert "reward" in done(mon, "h-b"), "a worst-day Habit earns on a low-capacity day"
 
 
-def test_the_same_worst_day_habit_earns_nothing_on_an_ordinary_day(mon, rewards):
+def test_the_same_worst_day_habit_earns_nothing_on_an_ordinary_day(mon, store, rewards):
+    an_earlier_done(store)
     assert "reward" not in done(mon, "h-b")
 
 
 def test_with_nothing_marked_important_a_live_goals_first_ranked_thing_earns(mon, store, rewards):
+    an_earlier_done(store)
     store.query("MATCH (n:Node) SET n.important = false RETURN count(n) AS n")
     store.query("MATCH (:Node {id: 'h-a'})-[r:SUPPORTS]->(:Node {id: 'g-a'}) SET r.rank = 1 RETURN count(r) AS n")
     store.query("MATCH (:Node {id: 'h-b'})-[r:SUPPORTS]->(:Node {id: 'g-a'}) SET r.rank = 2 RETURN count(r) AS n")
@@ -249,10 +259,15 @@ def test_the_header_says_what_mattered_is_done_and_its_line_comes_once_a_day(mon
         return day_body(store, now=clock.now)["header"]["what_mattered_done"]
 
     def first_square():
-        marked = [i for i, n in nodes_of(day_body(store, day=clock.now.date(), now=clock.now)).items() if n.get("suggested_next")]
+        marked = [
+            i
+            for i, n in nodes_of(day_body(store, day=clock.now.date(), now=clock.now)).items()
+            if n.get("suggested_next")
+        ]
         assert len(marked) == 1, marked
         return marked[0]
 
+    an_earlier_done(store)
     assert header() is False
     done(mon, "h-b")
     assert header() is False, "a Done that does not matter made it true"

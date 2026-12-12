@@ -24,7 +24,6 @@ function keyButton(action, text, extra) {
   for (const [k, v] of Object.entries(extra || {})) b.dataset[k] = v;
   return b;
 }
-const ended = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 // host: the page's shell (the strip goes right before the grid); apply: paints the squares a patch lists; notice: the page's notice.
 function mountStrip({ day, host, apply, notice, readDay }) {
@@ -69,6 +68,18 @@ function mountStrip({ day, host, apply, notice, readDay }) {
       root.append(link);
     }
 
+    // The weekly review, or the monthly revision, on its day: one quiet link that opens it (the experience spec has it opened from the morning strip on its day as well as from the menu).
+    for (const [role, item, text] of [
+      ["weekly_review", "weekly-review", "Your weekly review is today."],
+      ["monthly_revision", "monthly-revision", "Your monthly revision is today."],
+    ]) {
+      if (!(header.review_due_today || []).some((e) => e.role === role)) continue;
+      const link = keyButton(`strip-${item}`, text);
+      link.classList.add("strip-review");
+      link.addEventListener("click", () => document.dispatchEvent(new CustomEvent("intendora:menu", { detail: { item } })));
+      root.append(link);
+    }
+
     const lines = el("div", { id: "strip-lines", className: "strip-lines", hidden: true });
     const toggle = keyButton("strip_lines", "Last night and yesterday");
     toggle.classList.add("strip-toggle");
@@ -80,15 +91,29 @@ function mountStrip({ day, host, apply, notice, readDay }) {
       toggle.setAttribute("aria-expanded", String(open));
     });
 
+    // An evening Habit is asked first and in the open, the way it was meant: "Last night: <title>", with one Done key that records it for yesterday
+    // from here, without opening the square. After the press the row leaves. The other open Habits of yesterday stay folded behind the toggle.
     let list = null;
-    const open = data.yesterday_open || [];
+    let night = null;
+    const opened = data.yesterday_open || [];
+    const evenings = opened.filter((item) => item.evening === true);
+    const open = opened.filter((item) => item.evening !== true);
+    if (evenings.length) {
+      night = el("ul", { id: "strip-last-night", className: "strip-yesterday strip-last-night" });
+      for (const item of evenings) {
+        const done = keyButton("done_yesterday", "Done", { node: item.node_id });
+        done.addEventListener("click", () => act({ kind: "done", node_id: item.node_id, done_yesterday: true }));
+        const words = el("span", { textContent: `Last night: ${item.title}` });
+        words.dataset.stripAsk = "";
+        night.append(el("li", {}, words, done));
+      }
+      root.prepend(night);
+    }
     if (open.length) {
       list = el("ul", { id: "strip-yesterday", className: "strip-yesterday" });
       for (const item of open) {
         const done = keyButton("done_yesterday", "Done yesterday", { node: item.node_id });
-        done.addEventListener("click", () =>
-          act({ kind: "done", node_id: item.node_id, done_yesterday: true })
-        );
+        done.addEventListener("click", () => act({ kind: "done", node_id: item.node_id, done_yesterday: true }));
         list.append(el("li", {}, el("span", { textContent: item.title }), done));
       }
       lines.append(el("h2", { id: "strip-yesterday-heading", className: "strip-ask", textContent: ASK_YESTERDAY }), list);
@@ -155,6 +180,11 @@ function mountStrip({ day, host, apply, notice, readDay }) {
     current = {
       root,
       drop(nodeId) {
+        for (const li of [...(night?.children || [])]) if (li.querySelector(`[data-node="${nodeId}"]`)) li.remove();
+        if (night && !night.children.length) {
+          night.remove();
+          night = null;
+        }
         if (!list) return;
         for (const li of [...list.children]) if (li.querySelector(`[data-node="${nodeId}"]`)) li.remove();
         if (!list.children.length) {

@@ -3,7 +3,7 @@ builder never edits tests/. Not a test file. It builds on `support_grid_pages` a
 
 The grid is the 7b/7c/7d grid (`edit_grid(demo_grid())`) plus one Goal, `g-inside` (`Knife skills`), supporting `g-meals` at position 4
 (positions 1 to 3 of `g-meals` are taken in the demo). With `grandchild=True` it also has a Milestone `m-inside` at its position 1 and a
-Step `s-inside` under that Milestone, so the server itself offers `Open goal grid` for it.
+Step `s-inside` under that Milestone, so the server itself offers `Open this pillar's grid` for it.
 
 Cells are the projection's `"<row>-<col>"` of the 9x9. On the nested 9x9 centred on `g-inside`, its 3x3 is block 5 and its first
 position is the cell `4-4` (the eight positions run clockwise from the block's top left).

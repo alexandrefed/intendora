@@ -69,9 +69,15 @@ def press_until(page, press, ok):
     raise AssertionError(f"the tile reads {tile_text(page)!r} after four presses")
 
 
+@pytest.mark.parametrize("tall", [False, True], ids=["short-screen", "tall"])
 @pytest.mark.parametrize("viewport", ["phone", "desktop"])
-def test_the_tile_counts_the_steps_in_order_then_offers_confirm_reached(browser, base_url, viewport):
+def test_the_tile_counts_the_steps_in_order_then_offers_confirm_reached(browser, base_url, viewport, tall):
+    """A tile names its next step, shows its count and offers one-line Done and Confirm, on a short screen (560 px) and a tall one."""
     context, page = open_page(browser, base_url, viewport=viewport)
+    if tall:
+        page.set_viewport_size({**page.viewport_size, "height": 1400})
+    else:
+        page.set_viewport_size({**page.viewport_size, "height": 560})
     touch = viewport == "phone"
     press = (lambda loc: loc.tap()) if touch else (lambda loc: loc.click())
     try:
@@ -79,18 +85,26 @@ def test_the_tile_counts_the_steps_in_order_then_offers_confirm_reached(browser,
         at_view(page, "block", block=1)
         assert page.locator(TILE).get_attribute("data-node") == "m-hills"
         text = tile_text(page)
-        assert "Next Step" in text and "Pick a hill" in text and "0/2" in text, text
-        assert page.locator(f"{TILE} button.done").inner_text() == "Done next step"
+        narrow = (
+            page.locator(TILE).bounding_box()["width"] < 100
+        )  # a tile of about 90 px shows its title, count and key only: the Done key's own name says "Done next step"
+        assert ("Pick a hill" in text or narrow) and "0/2" in text, text
+        done = page.locator(f"{TILE} button.done")
+        assert (
+            done.inner_text() == "Done" and done.get_attribute("aria-label") == "Done next step"
+        )  # one line on the key; the next step is the line above it
         for step, count in (
             ("Climb with a light pack", "1/2"),
             ("Climb with the full pack", "2/2"),
             ("Climb it for the test", "2+"),
         ):
-            press_until(page, press, lambda text, step=step: step in text)
+            press_until(
+                page, press, lambda text, step=step, count=count: (count in text) if narrow else (step in text)
+            )  # a tile names its next step, tall screen or short; a tile of about 90 px shows its count instead
             assert count in tile_text(page), tile_text(page)
-        press_until(page, press, lambda text: "Next Step" not in text)
+        press_until(page, press, lambda text: "Climb it for the test" not in text and (not narrow or "Confirm" in text))
         reached = page.locator(f"{TILE} button.done")
-        assert reached.inner_text() == "Confirm reached"
+        assert reached.inner_text() == "Confirm" and reached.get_attribute("aria-label") == "Confirm reached"
         press(reached)
         assert poll_until(lambda: page.locator('[role="dialog"][data-sheet="confirm"]').is_visible(), 8, page=page)
     finally:

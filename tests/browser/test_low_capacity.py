@@ -262,6 +262,29 @@ def test_the_menu_row_sets_a_low_capacity_day_with_no_suggestion_needed(browser,
             p.close()
 
 
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_the_menu_row_says_it_is_on_while_the_day_is_on_and_not_after_restore(browser, viewport):
+    with service(seed=done_yesterday) as svc:
+        p = Page(browser, svc.url, viewport)
+        try:
+            p.settle()
+            row = p.page.locator('#main-menu [data-item="low-capacity"]')
+            p.open_menu()
+            assert "On" not in row.inner_text().split(), row.inner_text()
+            p.page.keyboard.press("Escape")
+            p.choose("low-capacity")
+            assert p.poll(lambda: p.page.locator(ACTIVE).count() == 1)
+            p.open_menu()
+            assert "On" in row.inner_text().split(), row.inner_text()
+            p.page.keyboard.press("Escape")
+            p.page.locator(f'{ACTIVE} button[data-action="restore-full-day"]').click()
+            assert p.poll(lambda: p.page.locator(ACTIVE).count() == 0)
+            p.open_menu()
+            assert "On" not in row.inner_text().split(), row.inner_text()
+        finally:
+            p.close()
+
+
 def test_with_an_empty_worst_day_list_the_menu_row_is_accepted_and_the_banner_says_the_list_is_empty(browser):
     with service(seed=empty_list) as svc:
         p = Page(browser, svc.url, PHONE)

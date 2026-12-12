@@ -24,7 +24,7 @@ const WORDS = {
   minimum: "What is the smallest version that still counts on a bad day?",
   needMinimum: "Say the smallest version that still counts before you add a habit.",
   needReason: "Say how this helps before you add it.",
-  needGoal: "Choose which goal this serves first.",
+  needGoal: "Choose which pillar this serves first.",
   used: "This position is already used under this Goal. Choose another position.",
   ninth: "Some of these belong under a new middle Goal.",
   group: "Group some under a new middle Goal",
@@ -136,9 +136,10 @@ export async function mount(app) {
     who.append(words);
     return { who, id: h.id };
   };
-  const row = (text, onClick) => {
+  const row = (text, onClick, action = "") => {
     const btn = el("button", "row");
     btn.type = "button";
+    if (action) btn.dataset.action = action;
     btn.append(el("span", "", text));
     press(btn);
     btn.addEventListener("click", onClick);
@@ -158,7 +159,8 @@ export async function mount(app) {
   };
   const show = (content, labelledby, from, extra = {}) => {
     content.dataset.snap = "full";
-    app.sheet.open(content, { labelledby, from, ...extra });
+    const { sub, ...rest } = extra; // `sub`: it comes from a key of a square's sheet, which `Back` returns to
+    (sub ? app.sheet.sub : app.sheet.open)(content, { labelledby, from, ...rest });
   };
 
   // ---------------------------------------------------------------- Add here: the form
@@ -338,7 +340,7 @@ export async function mount(app) {
       finish(out);
     });
 
-    show(root, head.id, from);
+    show(root, head.id, from, { sub: true });
   }
 
   // The live related Goals: the Goals at the centre of the eight other blocks that are not parked.
@@ -417,7 +419,7 @@ export async function mount(app) {
       );
     }
     root.append(head.who, rows);
-    show(root, head.id, null);
+    show(root, head.id, null, { sub: true });
   }
 
   async function makeLive(ctx, node, say) {
@@ -433,7 +435,7 @@ export async function mount(app) {
     const rows = el("div", "rows");
     rows.append(row(WORDS.keepIt, () => app.sheet.close()), row(WORDS.parkOne, () => parkPicker(ctx)));
     root.append(head.who, rows);
-    show(root, head.id, null);
+    show(root, head.id, null, { sub: true });
   }
 
   async function placeWaiting(ctx, waitingId, parentId, centre, say) {
@@ -462,9 +464,9 @@ export async function mount(app) {
       // The link to retire is read as the panel is built, so the key sends its write the moment it is pressed.
       const links = read(`/api/node/${encodeURIComponent(node.node_id)}`);
       rows.append(
-        row(WORDS.move, () => startMove(ctx, node, parentId, touched.el)),
-        row(WORDS.retire, () => retire(ctx, node, parentId, links, say)),
-        row(WORDS.archive, () => archive(ctx, node, say)),
+        row(WORDS.move, () => startMove(ctx, node, parentId, touched.el), "move"),
+        row(WORDS.retire, () => retire(ctx, node, parentId, links, say), "retire"),
+        row(WORDS.archive, () => archive(ctx, node, say), "archive"),
       );
       return;
     }
@@ -544,7 +546,7 @@ export async function mount(app) {
       const tile = e.target.closest?.('[role="gridcell"][data-cell]');
       if (tile) last = { el: tile, cell: tile.dataset.cell, inBlock: !!tile.closest('[data-view="block"]') };
       if (moving) return onMoveClick(e, tile);
-      if (tile && last.inBlock && !tile.dataset.node && !e.target.closest("button")) openEmpty(tile, false);
+      if (tile && !tile.dataset.node && !e.target.closest("button")) openEmpty(tile, false);
     },
     true,
   );

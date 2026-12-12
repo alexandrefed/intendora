@@ -1,11 +1,11 @@
 """Step c-tokens: `design/tokens.json` holds the look's design values, extracted once, word for word.
 
 Written by the tester; the builder never edits tests/. EXPECTED below is a frozen copy of the values in the look document
-(DESIGN.md version 1.2.0) frontmatter: the groups colors, typography, rounded, spacing, relief, motion and components, and the top-level `palette`.
+(DESIGN.md version 1.3.0) frontmatter: the groups colors, typography, rounded, spacing, relief, motion and components, and the top-level `palette`.
 The look document itself is not in this repository, so this test checks the file's own shape and values against that frozen copy.
 
 What the builder must produce: `design/tokens.json` at the repository root, valid JSON, a top-level object with
-    "version": "1.2.0", "source": a string naming DESIGN.md, "palette" (the default palette the document names, `ember`), and exactly the seven groups above (no other key),
+    "version": "1.3.0", "source": a string naming DESIGN.md, "palette" (the default palette the document names, `ember`), and exactly the seven groups above (no other key),
 each group equal to EXPECTED[group]: same keys, same values, same types (numbers stay numbers, strings stay strings, and the
 component references such as "{rounded.square}" are kept as written).
 """
@@ -54,10 +54,42 @@ EXPECTED = json.loads(r"""
   "weight-u-dark": "#643500",
   "weight-n-dark": "#262F38",
   "weight-end-dark": "#00835E",
-  "goal-default": "#7A1E64",
-  "goal-default-dark": "#EBD3F5",
+  "ramp-0": "#D9544B",
+  "ramp-1": "#C76A10",
+  "ramp-2": "#A87F00",
+  "ramp-3": "#838F12",
+  "ramp-4": "#2F9F3D",
+  "ramp-0-dark": "#B6322D",
+  "ramp-1-dark": "#9E5100",
+  "ramp-2-dark": "#83640D",
+  "ramp-3-dark": "#667002",
+  "ramp-4-dark": "#0E7F24",
+  "pillar-1": "#2B2F77",
+  "pillar-2": "#2A3776",
+  "pillar-3": "#293E74",
+  "pillar-4": "#274573",
+  "pillar-5": "#264C71",
+  "pillar-6": "#24526F",
+  "pillar-7": "#22596D",
+  "pillar-8": "#1F5F6B",
+  "pillar-1-dark": "#444C93",
+  "pillar-2-dark": "#445492",
+  "pillar-3-dark": "#445A90",
+  "pillar-4-dark": "#43618F",
+  "pillar-5-dark": "#44688D",
+  "pillar-6-dark": "#436E8B",
+  "pillar-7-dark": "#437589",
+  "pillar-8-dark": "#427C87",
+  "goal-main": "#D9A90F",
+  "goal-main-dark": "#E5B93A",
+  "goal-main-text": "#101418",
+  "goal-main-text-dark": "#101418",
+  "square-neutral": "#D4DFEB",
+  "square-neutral-dark": "#29313A",
+  "goal-default": "#2B2F77",
+  "goal-default-dark": "#444C93",
   "goal-default-text": "#FFFFFF",
-  "goal-default-text-dark": "#2A0F36",
+  "goal-default-text-dark": "#FFFFFF",
   "square-text": "#101418",
   "square-text-dark": "#FFFFFF",
   "board-wash-start": "#F1E4DA",
@@ -74,7 +106,7 @@ EXPECTED = json.loads(r"""
   "surface-subtle-dark": "#293336",
   "text-primary": "#20292B",
   "text-primary-dark": "#F2F5F4",
-  "text-secondary": "#58676A",
+  "text-secondary": "#4F5D60",
   "text-secondary-dark": "#B7C4C4",
   "border": "#B5C0C3",
   "border-dark": "#687677",
@@ -177,11 +209,11 @@ EXPECTED = json.loads(r"""
   "panel-gap": "12px"
  },
  "relief": {
-  "goal-off": "6px",
+  "goal-off": "5px",
   "goal-on": "3px",
   "goal-down": "0px",
   "action-start": "2px",
-  "action-end": "9px",
+  "action-end": "5px",
   "milestone": "1.5px",
   "flush": "0px",
   "side-across-per-down": 0.8,
@@ -341,11 +373,6 @@ EXPECTED = json.loads(r"""
    "rounded": "{rounded.pit}",
    "typography": "{typography.body}"
   },
-  "glance-view": {
-   "backgroundColor": "{colors.surface-panel}",
-   "rounded": "{rounded.slab-top}",
-   "padding": "{spacing.3}"
-  },
   "low-capacity-banner": {
    "backgroundColor": "{colors.surface-subtle}",
    "textColor": "{colors.notice}",
@@ -368,7 +395,7 @@ EXPECTED = json.loads(r"""
 
 
 PALETTE = (
-    "ember"  # the document's top-level `palette` (frontmatter 1.2.0): the default palette until Settings changes it
+    "ember"  # the document's top-level `palette` (frontmatter 1.3.0): the default palette until Settings changes it
 )
 
 
@@ -379,7 +406,7 @@ def load():
 def test_the_frozen_copy_is_itself_sound():
     # A check that cannot refuse is worthless: the frozen copy must hold all seven groups and real colours.
     assert tuple(EXPECTED) == GROUPS
-    assert len(EXPECTED["colors"]) == 62
+    assert len(EXPECTED["colors"]) == 94
     assert PALETTE == "ember" and {"square-empty-line", "square-resting-line-dark"} <= set(EXPECTED["colors"])
     assert all(HEX.match(v) for v in EXPECTED["colors"].values())
     assert EXPECTED["relief"]["side-across-per-down"] == 0.8
@@ -392,7 +419,7 @@ def test_the_file_exists_and_is_valid_json():
 
 def test_version_and_source():
     data = load()
-    assert data["version"] == "1.2.0"
+    assert data["version"] == "1.3.0"
     assert isinstance(data["source"], str) and "DESIGN.md" in data["source"]
 
 

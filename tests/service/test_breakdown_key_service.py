@@ -1,4 +1,4 @@
-"""`Break this goal down` is offered only on a Goal around the centre, the only goals Session 5 takes (brief T3). Written by the tester; the builder never edits tests/.
+"""`Break this pillar down` is offered only on a Goal around the centre, the only goals Session 5 takes (brief T3). Written by the tester; the builder never edits tests/.
 
 The day projection lists `break_down` for a Goal in state `goal`; Session 5 (`block`) takes a related goal of the centre only (`setup_position._related`: the Goals that support the centre Goal), so a Goal nested one level lower is refused as the scope
 of that part (`this_part_needs_another_first`) and must not be offered the key either. The demo grid plus a Goal `g-inside` (`Knife skills`, with a test of done) supporting `g-meals` at position 4: `g-meals` and `g-pantry` are around the centre `g-kitchen`,

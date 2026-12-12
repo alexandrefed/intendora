@@ -316,6 +316,7 @@ def serve(
             store.addresses["app"] = (
                 f"http://127.0.0.1:{port}"  # known, not guessed: the port `serve` holds; the setup's closing words name it
             )
+        store.addresses["here"] = f"http://{'127.0.0.1' if host in ('127.0.0.1', 'localhost', '::1') else host}:{port}"
         problems = [line for check in app.state.start_checks for line in check()]
         if problems:
             raise Invalid("a_start_check_failed", "; ".join(problems), "START_CHECKS")

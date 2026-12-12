@@ -1,0 +1,18 @@
+/* The explainers sit on the app's own stylesheet (tokens.css and app.css, linked by each page): a square is the app's square, the wash is the app's board wash, the type is the app's system font.
+   Only what a still scene needs is added here: the stage, the slots a square is moved in, and the words. Nothing on a square is restyled. */
+html, body { margin: 0; overflow: hidden; }
+#stage, .stage-copy { position: relative; width: var(--canvas, 720px); height: var(--canvas, 720px); overflow: hidden; background: var(--surface-page); }
+#stage .sq { transition: none !important; }                    /* every frame is drawn at one instant: nothing eases by itself */
+.slot { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.slot > .sq { width: 100%; height: 100%; }
+.panel-board { position: absolute; padding: 0; }
+.word { position: absolute; left: 0; width: var(--canvas, 720px); text-align: center; font-size: 34px; font-weight: 720; letter-spacing: -0.025em; line-height: 1.15; color: var(--text-primary); }
+.word.small { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--text-secondary); }
+.tag { position: absolute; white-space: nowrap; font-size: 26px; font-weight: 720; letter-spacing: -0.02em; color: var(--text-primary); }
+.reason { position: absolute; font-size: 22px; font-weight: 560; line-height: 1.25; color: var(--text-primary); font-style: normal; }
+.reason b { font-weight: 650; color: var(--text-primary); }
+.arrow { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.arrow path { fill: none; stroke: var(--text-secondary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.touch { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--text-primary); opacity: 0; pointer-events: none; }
+
+.pill { position: absolute; transform: translateX(-50%); white-space: nowrap; padding: 3px 16px 5px; border-radius: 999px; font-size: 26px; font-weight: 720; letter-spacing: -0.02em; line-height: 1.15; background: var(--text-primary); color: var(--surface-page); }

@@ -1,0 +1,20 @@
+/* The offer of a Habit in a Step's sheet: a sentence and two low keys, 48 px tall. */
+.offer-block { display: flex; flex-direction: column; gap: var(--spacing-2); margin: var(--spacing-2) 0; }
+.offer-said { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.offer-keys { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.offer-key {
+  flex: 1 1 140px;
+  min-height: 48px;
+  padding: 0 var(--spacing-4);
+  border: 0;
+  border-radius: var(--rounded-key-low);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--surface-subtle);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.offer-key.down { transform: translateY(2px); }
+.offer-problem { margin: 0; color: var(--text-secondary); }

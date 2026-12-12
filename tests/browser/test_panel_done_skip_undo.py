@@ -102,7 +102,7 @@ NO_VIBRATE = "Object.defineProperty(Navigator.prototype, 'vibrate', { value: und
 
 
 @contextlib.contextmanager
-def service(clock=BUSY_DAY):
+def service(clock=BUSY_DAY, days_unsaid=()):
     uvicorn = pytest.importorskip("uvicorn")
     import tempfile
 
@@ -119,6 +119,10 @@ def service(clock=BUSY_DAY):
         actor="person", via="web", now=datetime(2026, 12, 6, 10, 0, tzinfo=TZ),
     )  # fmt: skip
     assert done["ok"], done
+    for (
+        habit_id
+    ) in days_unsaid:  # a Habit with no days said rests without a schedule, so it still offers Plan for today
+        store.query("MATCH (h:Habit {id: $id}) SET h.schedule_kind = NULL", {"id": habit_id})
     app = mod("web.app").create_app(store, allowed_origins=[url], clock=lambda: clock)
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
     thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
@@ -218,6 +222,9 @@ class Page:
         key = self.page.locator(f'[role="dialog"] button[data-action="{action}"]')
         wait_until(lambda: key.count() == 1)  # the panel fills a moment after it opens
         assert key.count() == 1, f"the panel has no single key {action!r}"
+        from support_grid_pages import reveal
+
+        reveal(self.page, key)  # a key that stands behind `More` is reached through it
         if not body_wait:
             key.tap()
             return None
@@ -312,17 +319,22 @@ def test_done_sends_one_write_and_changes_only_the_squares_the_patch_lists(brows
             p.close()
 
 
+def not_the_stamp(requests):
+    """The one light check of the store's stamp (`GET /api/health`) runs while the page is visible: it is the only request a page at rest makes."""
+    return [r for r in requests if not r.url.endswith("/api/health")]
+
+
 def test_a_done_sends_no_request_of_its_own_after_the_answer(browser):
     with service() as url:
         p = Page(browser, url)
         try:
             p.open_panel(STEP)
             p.press("done")
-            seen = len(p.requests)
+            seen = len(not_the_stamp(p.requests))
             watch_for(
-                p.page, lambda: len(p.requests) != seen, 2.5, 0.1
+                p.page, lambda: len(not_the_stamp(p.requests)) != seen, 2.5, 0.1
             )  # the window is the subject: no request of its own
-            assert len(p.requests) == seen, [(r.method, r.url) for r in p.requests[seen:]]
+            assert len(not_the_stamp(p.requests)) == seen, [(r.method, r.url) for r in not_the_stamp(p.requests)[seen:]]
             assert len(p.writes()) == 1
         finally:
             p.close()
@@ -408,7 +420,7 @@ def test_the_undo_is_there_for_ten_seconds_and_not_after(browser):
             p.press("done")
             t0 = time.time()
             assert wait_until(lambda: p.notice_text() == NOTICE)
-            seen = len(p.requests)
+            seen = len(not_the_stamp(p.requests))
             assert not wait_until(lambda: p.notice_text() != NOTICE, 8.5 - (time.time() - t0)), (
                 "the notice left before 10 seconds"
             )
@@ -416,7 +428,7 @@ def test_the_undo_is_there_for_ten_seconds_and_not_after(browser):
             wait_until(lambda: p.notice_text() == "", 10.7 - (time.time() - t0))
             assert p.notice_text() == "", f"the notice is still there after 10 seconds: {p.notice_text()!r}"
             assert p.page.locator('#notice button[data-action="undo"]').count() == 0
-            assert len(p.requests) == seen, "the page polled while the notice ran"
+            assert len(not_the_stamp(p.requests)) == seen, "the page read more than the stamp while the notice ran"
         finally:
             p.close()
 
@@ -496,7 +508,7 @@ def test_skip_time_slot_names_the_pending_slot_and_changes_only_that_square(brow
 
 
 def test_plan_for_today_wakes_a_resting_square_changes_only_it_and_undo_puts_it_back(browser):
-    with service(REST_DAY) as url:
+    with service(REST_DAY, days_unsaid=(SLOTS,)) as url:
         p = Page(browser, url)
         try:
             assert p.state(SLOTS)["target"] == 0, "the day chosen has no resting square"
@@ -556,9 +568,12 @@ def test_a_refused_write_changes_nothing_and_says_the_refusals_own_words(browser
     with service() as url:
         p = Page(browser, url)
         try:
-            before = p.snap(STEP)
             api_post(url, "record_event", {"kind": "done", "node_id": STEP, "idempotency_key": "other-door"})
             p.open_panel(STEP)
+            p.page.wait_for_load_state(
+                "networkidle"
+            )  # opening a panel asks for the day, so the square shows the other door's Done before the press
+            before = p.snap(STEP)
             p.observe()
             p.press("done")
             assert wait_until(lambda: REFUSAL in p.visible_text()), p.visible_text()

@@ -16,4 +16,5 @@ CONTENT = Path(__file__).resolve().parents[2] / "src" / "intendora" / "content"
 def test_a_review_or_the_setup_means_read_the_script_first(name):
     text = " ".join((CONTENT / name).read_text().split())
     # one step at a time (30 Nov): the rule is the loop's first step; the waiting part itself is the step the read answers
-    assert "Whenever the person talks to you, above all about a review or their setup, read first." in text
+    # 2.2.0: the short stance keeps the first step; it no longer names a review (the 198-word stance has no room for it)
+    assert "Read first: read_setup." in text

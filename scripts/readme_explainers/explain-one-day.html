@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One day</title>
+<link rel="stylesheet" href="/app/css/tokens.css"><link rel="stylesheet" href="/app/css/app.css"><link rel="stylesheet" href="/ex/explainers.css">
+<style>
+  :root { --canvas: 420px; }
+  .word { font-size: 21px; }
+  /* the tray is the app's own list of keys, placed under the small board; the wrappers stack a key's states so one can fade into the next */
+  #traybox { position: absolute; left: 8px; top: 172px; width: 404px; margin: 0; display: block; }
+  #tray { box-sizing: border-box; width: 100%; grid-column: auto; row-gap: 20px; }
+  .pos { position: relative; flex: 1 1 100%; min-width: 0; }
+  .pos > .tk-cell { position: absolute; left: 0; top: 0; width: 100%; box-sizing: border-box; }
+  .pos > .tk-cell:first-child { position: relative; }
+  /* the small board's squares as the app draws a small 9x9 (app.css, .board[data-small]): the kind's icon centred, no count, no bar, no title; the count is in the key */
+  .slot.small .sq:not(.empty) { display: grid; place-items: center; padding: 0 !important; }
+  .slot.small .sq:not(.empty) > svg { width: 46%; height: auto; aspect-ratio: 1; order: 0; }
+  .slot.small .sq .mk:not(.mk-fold), .slot.small .sq .pf, .slot.small .sq .sq-name { display: none; }
+</style>
+</head><body><div id="stage"></div>
+<script type="module">
+import { height, theme, prog, lerp, spring, ease, settle, panel, square, setPillarColours, fade, word, stage, PILLARS, action, done } from "/ex/common.js";
+import { paintSquare, keyDrawing } from "/app/js/square.js";
+
+// One ordinary day: the day's few squares as the app's keys under a small board. Done is pressed on the raised key (a touch dot shows the finger): its square
+// rises and turns green on the board and in the key, and the next Step of that Milestone takes the raised place; then Done on the Habit, and its count moves.
+window.CANVAS = 420;
+const T = { dot1: 1.0, press1: 2.1, done1: 2.4, swap: 3.7, dot2: 4.9, press2: 6.0, done2: 6.3, end: 8.3 };
+window.DURATION = T.end;
+
+setPillarColours(PILLARS.map((p) => p.node_id));
+const PILLAR = PILLARS[4];
+const S1 = action("paste-link", "step", "Paste checkout link", { priority: "iu", minutes: 5 });
+const S2 = action("test-charge", "step", "Run one test charge", { priority: "i", minutes: 15 });
+const HA = action("check-failed", "habit", "Check failed payments", { priority: "i", target: 2, label: "0/2", badge: "0/2" });
+const HA1 = { ...HA, done_today: 1, level: 0.5, label: "1/2", badge: "1/2" };
+const MS = action("checkout-live", "milestone", "Checkout works live", { priority: "i" });
+
+// ---- the small board (the pillar's block)
+const SZ = 44, PITCH = 48, C = [210, 86];
+const small = (sq) => (sq.slot.classList.add("small"), sq);
+const OUT = 0.18; // a swap: the old fades out fully in this long, then the new fades in in the same; never both at once
+panel(130, 6, 160, 160);
+const ring = [[-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1]];
+const cell = (r, c) => [C[0] + c * PITCH, C[1] + r * PITCH];
+const empties = ring.filter((_, i) => ![0, 2, 3].includes(i)).map(([r, c]) => { const sq = small(square(null, { size: SZ })); sq.place(...cell(r, c)); return sq; });
+const bpillar = small(square(PILLAR, { size: SZ })); bpillar.place(...cell(0, 0)); bpillar.rise(theme.goalHeight);
+const bS1 = small(square(S1, { size: SZ })), bS1d = small(square(done(S1), { size: SZ }));
+const bMS = small(square(MS, { size: SZ }));
+const bHA = small(square(HA, { size: SZ })), bHA1 = small(square(HA1, { size: SZ }));
+bS1.place(...cell(-1, -1)); bS1d.place(...cell(-1, -1), 1, 0); bMS.place(...cell(-1, 1)); bHA.place(...cell(0, 1)); bHA1.place(...cell(0, 1), 1, 0);
+bS1.rise(height(0)); bMS.rise(theme.milestone); bHA.rise(height(0)); bHA1.rise(height(0));
+
+// ---- the tray: the app's keys
+const box = document.createElement("section");
+box.id = "traybox"; box.className = "tray";
+const tray = document.createElement("ul");
+tray.id = "tray"; tray.className = "tray-keys";
+box.append(tray);
+stage.append(box);
+function keyCell(node, { next = false, doneNow = false, sub = "", count = "", size = "" }) {
+  const li = document.createElement("li");
+  li.className = `tk-cell${next ? " is-next" : ""}${doneNow ? " is-done" : ""}`;
+  const key = document.createElement("button");
+  key.type = "button";
+  paintSquare(key, node, theme, false, true);
+  keyDrawing(key);
+  key.classList.add("tk");
+  key.removeAttribute("data-type");
+  key.dataset.contour = node.type;
+  const label = document.createElement("span");
+  label.className = "tk-label";
+  const head = document.createElement("span");
+  head.className = "tk-head";
+  head.innerHTML = `<span class="tk-title">${node.title}</span>${size ? ` <span class="tk-size">${size}</span>` : ""}`;
+  label.append(head);
+  if (sub) label.insertAdjacentHTML("beforeend", `<span class="tk-sub">${sub}</span>`);
+  if (count) label.insertAdjacentHTML("beforeend", `<span class="tk-count">${count}</span>`);
+  li.append(key, label);
+  if (!doneNow) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "done"; btn.textContent = "Done";
+    if (next) li.append(btn);
+    else { const acts = document.createElement("div"); acts.className = "tk-acts"; acts.append(btn); li.append(acts); } // a key that is not the raised one has its small Done at the right, as in the app
+  }
+  return li;
+}
+const wrap = (...cells) => { const w = document.createElement("div"); w.className = "pos"; w.append(...cells); tray.append(w); return w; };
+const cS1 = keyCell(S1, { next: true, size: "5 min" });
+const cS1d = keyCell(done(S1), { next: true, doneNow: true, size: "5 min" });
+const cS2 = keyCell(S2, { next: true, size: "15 min" });
+const cHA = keyCell(HA, { count: "0 of 2 today" });
+const cHA1 = keyCell(HA1, { count: "1 of 2 today" });
+wrap(cS1, cS1d, cS2);
+wrap(cHA, cHA1);
+cS1d.style.opacity = "0"; cS2.style.opacity = "0"; cHA1.style.opacity = "0";
+
+// ---- the finger
+const dot = document.createElement("div");
+dot.className = "touch";
+stage.append(dot);
+const centreOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const doneS1 = centreOf(cS1.querySelector(".done")), doneHA = centreOf(cHA.querySelector(".done"));
+
+// a key's content fades (never its frame, which is there while it has content and gone when it has none): no ghost frame
+const key = (el, p) => { el.style.opacity = p > 0.001 ? "1" : "0"; for (const c of el.children) c.style.opacity = String(p); };
+// the captions: each fades out fully, then the next fades in (the first is there from the start)
+const CAPS = [["Today's keys", null, 2.0], ["Done", 2.2, 3.5], ["The next Step takes its place", 3.7, 5.5], ["A Habit counts", 5.7, null]];
+const labels = CAPS.map(([text, a, b]) => ({ el: word(text, 390), a, b }));
+window.render = (t) => {
+  labels.forEach((l) => fade(l.el, (l.a === null ? 1 : settle(prog(t, l.a, l.a + OUT))) * (l.b === null ? 1 : 1 - settle(prog(t, l.b, l.b + OUT)))));
+  // finger to Done on the raised key, a press, then away
+  const a = ease(prog(t, T.dot1, T.dot1 + 0.9)), p1 = prog(t, T.press1, T.press1 + 0.3);
+  const b = ease(prog(t, T.dot2, T.dot2 + 0.9)), p2 = prog(t, T.press2, T.press2 + 0.3);
+  const from = [doneS1[0] + 150, doneS1[1] + 110];
+  let x = lerp(from[0], doneS1[0], a), y = lerp(from[1], doneS1[1], a);
+  if (t > T.dot2 - 0.4) { x = lerp(doneS1[0], doneHA[0], b); y = lerp(doneS1[1], doneHA[1], b); }
+  const near = Math.min(settle(prog(t, T.dot1, T.dot1 + 0.4)), 1) * (1 - settle(prog(t, T.done1 + 0.3, T.done1 + 0.9)));
+  const near2 = settle(prog(t, T.dot2 - 0.4, T.dot2 + 0.1)) * (1 - settle(prog(t, T.done2 + 0.3, T.done2 + 0.9)));
+  dot.style.left = `${x}px`; dot.style.top = `${y}px`;
+  dot.style.opacity = String(0.22 * Math.max(near, near2));
+  dot.style.transform = `scale(${1 - 0.25 * (p1 > 0 && p1 < 1 ? 1 : 0) - 0.25 * (p2 > 0 && p2 < 1 ? 1 : 0)})`;
+  cS1.querySelector(".done").classList.toggle("down", t >= T.press1 && t < T.press1 + 0.35);
+  cHA.querySelector(".done").classList.toggle("down", t >= T.press2 && t < T.press2 + 0.35);
+
+  // Step 1 done: its square on the board is replaced by the green one, which rises; its key: the old content out, then the done one in, then (the next Step) out and the next in
+  const d1 = prog(t, T.done1, T.done1 + 0.8);
+  const gone1 = t >= T.done1;
+  bS1.place(...cell(-1, -1), 1, gone1 ? 0 : 1);
+  bS1d.place(...cell(-1, -1), 1, gone1 ? 1 : 0);
+  bS1d.rise(height(spring(d1)));
+  const out = (a) => 1 - settle(prog(t, a, a + OUT));
+  const into = (a) => settle(prog(t, a, a + OUT));
+  key(cS1, out(T.done1));
+  key(cS1d, into(T.done1 + OUT + 0.02) * out(T.swap));
+  key(cS2, into(T.swap + OUT + 0.02));
+  // the Habit: Done once; its square is replaced by the one at one of two, and its key says one of two
+  const d2 = prog(t, T.done2, T.done2 + 0.8);
+  const gone2 = t >= T.done2;
+  bHA.place(...cell(0, 1), 1, gone2 ? 0 : 1);
+  bHA1.place(...cell(0, 1), 1, gone2 ? 1 : 0);
+  bHA1.rise(height(0.5 * spring(d2)));
+  key(cHA, out(T.done2));
+  key(cHA1, into(T.done2 + OUT + 0.02));
+  // while the Step 2 key is raised, its "Done" is the live one; nothing else moves
+};
+window.render(0);
+</script></body></html>

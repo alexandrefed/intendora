@@ -1,6 +1,6 @@
 [project]
 name = "intendora"
-version = "0.3.10"
+version = "1.0.0"
 description = "A goal grid: nine blocks of nine squares, kept in an embedded graph database."
 readme = "README.md"
 license = "Apache-2.0"
@@ -18,10 +18,10 @@ classifiers = [
     "Topic :: Office/Business :: Scheduling",
 ]
 dependencies = [
-    "fastmcp==4.2.5",
+    "fastmcp==4.2.7",
     "relate-db==1.5.0",
     "starlette==1.10.0",
-    "uvicorn==0.54.0",
+    "uvicorn==0.55.0",
 ]
 
 [project.urls]
@@ -46,14 +46,14 @@ packages = ["src/intendora"]
 
 [dependency-groups]
 dev = [
-    "httpx2==2.16.0",
+    "httpx2==2.18.0",
     "pytest>=9.2.0",
     "pytest-timeout>=2.4.0",
-    "resvg-py==0.2.6",
+    "resvg-py==0.5.0",
     "ruff>=0.14.0",
 ]
 browser = [
-    "playwright==1.65.2",
+    "playwright==1.65.3",
     "pytest-playwright==0.10.0",
 ]
 

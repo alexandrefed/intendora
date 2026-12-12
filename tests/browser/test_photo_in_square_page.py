@@ -73,7 +73,9 @@ def icon_paths(name):
     raise AssertionError(f"no icon {name}")
 
 
-TARGET = icon_paths("target")  # a Goal with no icon of its own paints this (see test_goal_colour_icon_picker)
+NEUTRAL = icon_paths(
+    "compass"
+)  # a pillar with no icon of its own paints this; only the main goal paints the target (see test_goal_colour_icon_picker)
 
 
 # ------------------------------------------------------------------------------------------------ the pictures a person might choose
@@ -189,7 +191,7 @@ def has_photo(square, name=None):
     return any("/api/image/" in u["url"] and (name is None or name in u["url"]) for u in square["urls"])
 
 
-def shows_icon(square, paths=TARGET):
+def shows_icon(square, paths=NEUTRAL):
     return paths in square["svgs"]
 
 

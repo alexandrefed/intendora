@@ -4,6 +4,7 @@
 import { read } from "/static/js/api.js";
 import { registerMenuRow } from "/static/js/menu.js";
 import { press } from "/static/js/panel.js";
+import { paintSquare, readTheme, plainIcon } from "/static/js/square.js";
 
 const WORDS = {
   title: "Traceability",
@@ -12,7 +13,7 @@ const WORDS = {
   noReason: "Links with no reason",
   carried: "Reasons carried from an earlier place",
   suggested: "Reasons suggested by an agent or by Intendora",
-  doneNoGoal: "Done today that trace to no goal",
+  doneNoGoal: "Done today that trace to no pillar",
   nothing: "Nothing here.",
   waitingOn: "Waiting on",
   unknown: "Reason: Not yet known",
@@ -29,7 +30,7 @@ const el = (tag, cls, text) => {
 };
 
 export function mount(app) {
-  registerMenuRow({ id: "traceability", label: WORDS.title, icon: "list-checks", before: "proposals" }); // the menu order: Deep dive, Traceability, Proposals, Awaiting
+  registerMenuRow({ id: "traceability", label: WORDS.title, icon: "tree-structure", before: "proposals" }); // the menu order: Deep dive, Traceability, Proposals, Awaiting
   let screen = null; // the screen on show
   let away = null; // what it stands in place of
   let opening = false;
@@ -75,8 +76,20 @@ export function mount(app) {
       const key = el("button", "skey low trace-item");
       key.type = "button";
       key.dataset.open = id;
-      key.append(el("span", "trace-name", name(id)));
-      for (const line of lines) key.append(el("span", "trace-line", line));
+      // a small relief square of the item's kind and colour stands at its left, so a Milestone is told from a Habit at a glance
+      const node = app.main.grid?.nodeOf?.(id);
+      if (node) {
+        const box = el("span", "trace-sqbox");
+        const sq = el("span", "sq");
+        paintSquare(sq, node, readTheme(), node.state === "centre", true);
+        plainIcon(sq);
+        box.append(sq);
+        key.append(box);
+      }
+      const words = el("span", "trace-words");
+      words.append(el("span", "trace-name", name(id)));
+      for (const line of lines) words.append(el("span", "trace-line", line));
+      key.append(words);
       key.addEventListener("click", () => openInGrid(id));
       press(key);
       return key;
@@ -117,4 +130,5 @@ export function mount(app) {
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "traceability" && open());
+  document.addEventListener("intendora:menu-close", leave); // one screen at a time
 }

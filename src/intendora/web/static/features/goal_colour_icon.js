@@ -2,7 +2,8 @@
 // colours, a `default` key that clears the Goal's own colour, and the goal icons (never the nine type icons), one of them marked as
 // suggested from the title. One press is ONE `edit_node` (`colour`, or `icon`); Cancel and Escape write nothing. The answer's patch repaints
 // every square of the Goal, in the 3x3 and in the overview.
-import { ICONS, VIEWBOX } from "/static/js/icons.js";
+import { ICONS } from "/static/js/icons.js";
+import { drawingIcon } from "/static/js/square.js";
 import { press } from "/static/js/panel.js";
 import { sendPhoto } from "/static/js/photo_upload.js";
 import { suggestIcon } from "/static/js/suggest_icon.js";
@@ -52,9 +53,16 @@ export async function mount(app) {
   });
 
   function openPicker(content, node) {
-    const away = [...content.children].filter((child) => !child.classList.contains("who") && !child.matches("[data-panel-problem]"));
-    for (const child of away) child.hidden = true;
-    const problem = content.querySelector("[data-panel-problem]");
+    // The picker is a sub-sheet: it takes the panel's place, with the Goal's own head, and `Back` (or Cancel, or Esc) puts the panel back.
+    const root = el("div", "panel");
+    const head = content.querySelector(".who")?.cloneNode(true);
+    const heading = head?.querySelector("h3");
+    if (heading) heading.id = "cip-title";
+    const problem = el("p", "panel-problem");
+    problem.dataset.panelProblem = "";
+    problem.setAttribute("role", "status");
+    problem.hidden = true;
+    root.append(...(head ? [head] : []), problem);
     const own = /^#[0-9a-fA-F]{6}$/.test(node.goal_colour || "") ? node.goal_colour.toUpperCase() : null;
     const suggested = suggestIcon(node.title);
     let sending = false;
@@ -96,7 +104,7 @@ export async function mount(app) {
       const isSuggested = name === suggested;
       if (isSuggested) b.dataset.suggested = "true";
       b.setAttribute("aria-label", isSuggested ? `${nameOf(name)}, ${WORDS.suggested}` : nameOf(name));
-      b.innerHTML = `<svg viewBox="${VIEWBOX}" aria-hidden="true">${ICONS[name]}</svg>`;
+      b.innerHTML = drawingIcon(name); // the style in use: bold, or the duotone weight of the same icon
       choose(b, current === name);
       b.addEventListener("click", () => send({ icon: name }));
       iconBox.append(b);
@@ -122,13 +130,13 @@ export async function mount(app) {
       if (file) await sendOne(file);
     });
 
-    const heading = (text) => el("h4", "cip-head", text);
-    picker.append(heading(WORDS.colours), colourBox, heading(WORDS.icons), iconBox, heading(WORDS.photoHead), photoKey, photoInput, cancel);
-    content.append(picker);
+    const label = (text) => el("h4", "cip-head", text);
+    picker.append(label(WORDS.colours), colourBox, label(WORDS.icons), iconBox, label(WORDS.photoHead), photoKey, photoInput, cancel);
+    root.append(picker);
+    app.sheet.sub(root, { labelledby: heading ? "cip-title" : undefined, snap: "full" });
 
     function close() {
-      picker.remove();
-      for (const child of away) child.hidden = false;
+      app.sheet.back();
     }
 
     async function send(fields) {

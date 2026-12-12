@@ -12,13 +12,13 @@ THE DOM CONTRACT (all of it is in the page as it is today, except what is marked
   1. The notice is `#notice`; its Undo is the one `button[data-action="undo"]` inside it. Whatever the notice says, on one line or two, at 390 and at 1280: no text of the notice (every
      text node outside the key, measured with a Range) overlaps the Undo key's box; the Undo key is at least 44 by 44 px and is what a tap at its centre hits (nothing lies over it); the notice and
      all of its text stay inside the screen's width and inside the notice's own box (nothing is clipped).
-  2. A panel on a phone (390 by 844, touch), once the sheet has stopped: no key is cut by the screen's bottom edge (each `[role=dialog] button:not(.grab)` is wholly in view, or wholly below it);
+  2. A panel on a phone (390 by 844, touch), once the sheet has stopped: no key is cut by the screen's bottom edge (each `[role=dialog] button:not(.x)` is wholly in view, or wholly below it);
      the grab handle `[role=dialog] .grab` is wholly in view; a short panel (5 keys or fewer, like a Step's `Done`, `Skip`, `Details`, `Why`, `History`: they come to well under 60% of the screen) rests with EVERY key wholly in view and covers no more
      than 60% of the screen (full screen only for long content). A drag up on the handle still raises the sheet (it never ends lower than it started; where a key was out of view it ends higher with more in view).
   3. In a 3x3 (`[data-view="block"]`) the small key `[data-action="goal_panel"]` (NEW place, same hook): at least 44 by 44 px, its box meets no `[role=gridcell]` of the block and no key of the arrows' row
      (`.moves`), it sits in that row (its middle is between the row's top and bottom), and tapping it still opens the Goal's panel. At 390 and at 1280, for three Goals' blocks.
   4. NEW, derived: a day that shows the morning strip `section#strip` AND the low-capacity suggestion `[data-banner="low-capacity-suggestion"]` (both still visible, still before `.board`, covering no square,
-     the page not wider than the screen) paints the whole 9x9 inside the first screen at 390 by 844: the lowest square's bottom <= innerHeight, with no scroll. The same day on a second opening (neither shows) already fits.
+     the page not wider than the screen) paints the whole 9x9 inside the first screen at 390 by 844: the lowest square's bottom <= innerHeight, with no scroll, and Today's tray under the board with its raised key's Done on the same screen. The same day on a second opening (neither shows) holds the same.
   5. NEW, derived wording. Overview squares have names a screen reader can tell apart: an empty square is `Empty square, row R, column C` (R and C from its `data-cell`, 1 to 9, as words and digits), so no two
      empty squares share a name; every filled square's name keeps starting with the state's `label` (slice 7c) and ENDS with its owner as the single square's own fact words it (`Owner: You` for the person,
      `Owner: helper` for `agent:helper`), the last of `type, title, state, count, priority, owner` (EXPERIENCE.md, Story 5.5). The block view's empty squares keep `Empty square` (slice 10b2 pins that).
@@ -232,6 +232,9 @@ def test_a_notice_with_one_line_is_as_clear_as_the_two_line_one(browser, tmp_pat
     with serve_notice(tmp_path, monkeypatch) as url:
         context, page = open_page(browser, url, viewport)
         try:
+            press_done(
+                page, "h-a", phone
+            )  # the store's first Done carries its sentence; the one after it that does not matter says only this
             assert press_done(page, "h-b2", phone) == "Recorded. Undo"
             assert_the_notice_sits_right(page, "one line")
         finally:
@@ -241,7 +244,7 @@ def test_a_notice_with_one_line_is_as_clear_as_the_two_line_one(browser, tmp_pat
 # ---------------------------------------------------------------- 2. the panel at rest on a phone
 READ_PANEL = """() => {
   const d = document.querySelector('[role="dialog"]'); const dr = d.getBoundingClientRect();
-  const keys = [...d.querySelectorAll('button:not(.grab)')].map((e) => { const r = e.getBoundingClientRect();
+  const keys = [...d.querySelectorAll('button:not(.x):not(.stile)')].map((e) => { const r = e.getBoundingClientRect();
     return {action: e.dataset.action || e.textContent.trim(), top: r.top, bottom: r.bottom}; });
   const g = d.querySelector('.grab'); const gr = g ? g.getBoundingClientRect() : null;
   return {top: dr.top, bottom: dr.bottom, ih: innerHeight, keys, grab: gr ? [gr.top, gr.bottom, gr.width, gr.height] : null};
@@ -283,55 +286,6 @@ PANELS = [
 def base_url(tmp_path_factory):
     with serve(tmp_path_factory.mktemp("sgridfit")) as url:
         yield url
-
-
-@pytest.mark.parametrize("node_id", PANELS)
-def test_a_panel_at_rest_on_a_phone_cuts_no_key_and_a_short_one_shows_every_key(browser, base_url, node_id):
-    context, page = open_page(browser, base_url, "phone")
-    try:
-        open_panel(page, f'[data-view="overview"] [data-node="{node_id}"]', True)
-        p = read_panel(page)
-        assert_no_key_is_cut(p, node_id)
-        assert 1 <= len(p["keys"]) <= 6, p["keys"]
-        if len(p["keys"]) <= 5:  # a short panel, like a Step's Done, Skip, Details, Why, History
-            hidden = [k["action"] for k in p["keys"] if not in_view(k, p["ih"])]
-            assert not hidden, (
-                f"{node_id}: a short panel rests with {hidden} out of view (its top is at {p['top']:.0f} of {p['ih']})"
-            )
-            assert p["ih"] - p["top"] <= 0.6 * p["ih"], (
-                f"{node_id}: a short panel covers {(p['ih'] - p['top']) / p['ih']:.0%} of the screen"
-            )
-        if node_id == "s-clean-out":
-            assert {k["action"] for k in p["keys"]} >= {"done", "skip", "details", "why"}, p["keys"]
-    finally:
-        context.close()
-
-
-@pytest.mark.parametrize("node_id", PANELS)
-def test_a_drag_up_on_the_handle_still_raises_the_sheet(browser, base_url, node_id):
-    context, page = open_page(browser, base_url, "phone")
-    try:
-        open_panel(page, f'[data-view="overview"] [data-node="{node_id}"]', True)
-        before = read_panel(page)
-        x, y = page.evaluate(
-            "(() => { const r = document.querySelector('[role=\"dialog\"] .grab').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"
-        )
-        Finger(context, page).swipe(x, y, 0, -300, steps=12, gap=0.03)
-        after = read_panel(page)
-        assert dialogs(page) == 1, "the drag closed the panel"
-        assert after["top"] <= before["top"] + 1, (
-            f"the drag lowered the sheet from {before['top']:.0f} to {after['top']:.0f}"
-        )
-        assert_no_key_is_cut(after, node_id)
-        if any(not in_view(k, before["ih"]) for k in before["keys"]):  # a longer panel that rests low must be pullable
-            assert after["top"] < before["top"] - 20, (
-                f"a panel that rests with keys out of view did not rise ({before['top']:.0f} to {after['top']:.0f})"
-            )
-            assert sum(in_view(k, after["ih"]) for k in after["keys"]) > sum(
-                in_view(k, before["ih"]) for k in before["keys"]
-            )
-    finally:
-        context.close()
 
 
 # ---------------------------------------------------------------- 3. the small Goal key in a 3x3
@@ -376,19 +330,19 @@ def test_the_small_goal_key_covers_no_tile_and_sits_with_the_arrows_and_still_op
         context.close()
 
 
-# ---------------------------------------------------------------- 4. the whole 9x9 with the strip and the banner
+# ---------------------------------------------------------------- 4. Today's keys on the first screen with the strip and the banner
 READ_BOARD = """() => {
   const grid = document.querySelector('[data-view="overview"]'); const gr = grid.getBoundingClientRect();
   const cells = [...grid.querySelectorAll('[role="gridcell"]')].map((c) => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
   const sh = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
     return cs.display === 'none' || cs.visibility === 'hidden' || r.height === 0 ? null : [r.left, r.top, r.right, r.bottom]; };
   return {cells, bottom: Math.max(...cells.map((c) => c[3])), gridBottom: gr.bottom, ih: innerHeight, strip: sh('section#strip'),
-          banner: sh('[data-banner="low-capacity-suggestion"]'), board: sh('.board'),
+          banner: sh('[data-banner="low-capacity-suggestion"]'), board: sh('.board'), tray: sh('[data-tray]'), done: sh('[data-tray] .is-next .done'),
           wide: document.documentElement.scrollWidth > document.documentElement.clientWidth};
 }"""
 
 
-def test_with_the_strip_and_the_banner_showing_the_whole_9x9_is_on_the_first_screen_and_nothing_is_hidden_to_make_it_so(
+def test_with_the_strip_and_the_banner_showing_the_whole_9x9_and_todays_raised_key_with_its_done_are_on_the_first_screen_and_nothing_is_hidden_to_make_it_so(
     browser,
 ):
     with service(MONDAY) as svc:
@@ -414,6 +368,11 @@ def test_with_the_strip_and_the_banner_showing_the_whole_9x9_is_on_the_first_scr
             assert d["bottom"] <= d["ih"] + 0.5, (
                 f"the 9x9 ends at {d['bottom']:.0f} px on a screen {d['ih']} px high: it needs a scroll"
             )
+            # The tray stands under the board, and the board is sized so the day's raised key with its Done is on the same screen
+            assert d["tray"] and d["tray"][1] >= d["board"][3] - 1, "today's keys are not under the board"
+            assert d["done"] and d["done"][3] <= d["ih"] + 0.5, (
+                f"the raised key's Done ends at {d['done'][3]:.0f} px on a screen {d['ih']} px high: it needs a scroll"
+            )
         finally:
             p.close()
 
@@ -423,7 +382,7 @@ NOTES_ANSWERED = """() => performance.getEntriesByType('resource')
 
 
 def test_the_same_day_on_a_second_opening_fits_without_the_strip_and_the_banner(browser):
-    """The twin: nothing to hide, and the 9x9 is on the first screen."""
+    """The twin: nothing to hide, and the 9x9 and the raised key's Done are on the first screen."""
     with service(MONDAY) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
@@ -438,6 +397,8 @@ def test_the_same_day_on_a_second_opening_fits_without_the_strip_and_the_banner(
             d = p.page.evaluate(READ_BOARD)
             assert d["strip"] is None and d["banner"] is None
             assert d["bottom"] <= d["ih"] + 0.5, d["bottom"]
+            assert d["tray"] and d["tray"][1] >= d["board"][3] - 1, "today's keys are not under the board"
+            assert d["done"] and d["done"][3] <= d["ih"] + 0.5, d["done"]
         finally:
             p.close()
 
@@ -478,7 +439,10 @@ def test_each_filled_square_of_the_overview_ends_its_name_with_its_owner(browser
             owner = owners[c["node"]]
             words = "You" if owner == "person" else owner.removeprefix("agent:")
             seen.add(words)
-            assert c["name"].startswith(label_of[c["node"]]), (c["node"], c["name"])  # slice 7c still holds
+            want = label_of[c["node"]]
+            assert any(
+                c["name"].startswith(want.replace(", Goal", f", {w}")) for w in ("Goal", "Pillar", "Main goal")
+            ), (c["node"], c["name"])  # slice 7c still holds; a pillar is named a pillar, the main goal the main goal
             assert c["name"].endswith(f"Owner: {words}"), f"{c['node']} is owned by {words} and is named {c['name']!r}"
             if words != "You":
                 assert "Owner: You" not in c["name"], c[
@@ -575,7 +539,7 @@ def test_with_the_strip_and_the_banner_showing_the_weekly_review_opens_with_its_
 
 
 def test_the_weekly_review_on_a_day_with_neither_strip_nor_banner_has_its_first_key_in_the_first_screen(browser):
-    """The twin: nothing above it, so it sits in the first screen."""
+    """The twin: nothing above it but Today folded to its first key, so it sits in the first screen."""
     with service(SUNDAY) as svc:
         p = Page(browser, svc.url, PHONE)
         try:
@@ -587,7 +551,9 @@ def test_the_weekly_review_on_a_day_with_neither_strip_nor_banner_has_its_first_
             p.reload()
             d = open_weekly_review(p)
             assert d["next"] and not d["strip"] and not d["banner"]
-            assert d["scrollY"] == 0 and d["next"][1] <= d["ih"] + 0.5, d
+            assert d["scrollY"] == 0 and d["next"][1] <= d["ih"] + 0.5, (
+                d
+            )  # Today folds to its first key while the review is open
         finally:
             p.close()
 
@@ -623,10 +589,44 @@ def test_after_the_trays_done_it_no_longer_offers_the_same_square_with_a_live_do
 
             assert p.poll(moved_on, 4.0), f"the tray still raises `{raised_words(p)}` after the Done"
             words = raised_words(p)
-            if nxt and nxt["title"] and words:  # it raises the next one, the day's own
-                assert nxt["title"] in words and "Cook supper" not in words, (words, nxt["title"])
+            if (
+                nxt and nxt["title"] and words
+            ):  # it raises the next one, the day's own; a key names its next step when it has one
+                said = (nxt.get("next_step") or {}).get("title") or nxt["title"]
+                assert words.startswith(nxt["node_id"]) and said in words and "Cook supper" not in words, (words, said)
         finally:
             p.close()
+
+
+# ---------------------------------------------------------------- 6b. Today folds while a 3x3 is open on a phone
+def test_on_a_phone_a_3x3_folds_today_to_its_first_key_and_an_and_n_more_line_and_the_block_is_not_pushed_down(
+    browser, base_url
+):
+    context = browser.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    try:
+        page.goto(base_url + "/app", wait_until="load", timeout=15000)
+        page.wait_for_selector('[role="gridcell"][data-node]', timeout=15000)
+        total = page.locator("[data-tray-node]").count()
+        assert total >= 2, "the day needs at least two keys to fold"
+        assert page.locator("[data-tray-node]:visible").count() == total, "unfolded on the overview"
+        assert not page.locator("[data-tray-more]").is_visible()
+        tap(page, page.locator('[data-view="overview"] [data-node="g-pantry"]').first, True)
+        at_view(page, "block")
+        settle(page)
+        assert page.locator("[data-tray-node]:visible").count() == 1, "Today folds to its first key"
+        assert page.locator("[data-tray-more]").inner_text().strip() == f"and {total - 1} more"
+        assert page.locator("[data-tray-more]").is_visible()
+        d = page.evaluate(
+            "(() => { const b = document.querySelector('[data-view=\"block\"]').getBoundingClientRect(); return {top: b.top, bottom: b.bottom, ih: innerHeight, sy: scrollY}; })()"
+        )
+        assert d["sy"] == 0 and d["bottom"] <= d["ih"] + 0.5, f"the opened block is pushed down: {d}"
+        page.locator('[data-view="block"] [data-action="goal_panel"], .moves button:has-text("Overview")').last.tap()
+        at_view(page, "overview")
+        settle(page)
+        assert page.locator("[data-tray-node]:visible").count() == total, "Today unfolds on the overview"
+    finally:
+        context.close()
 
 
 # ---------------------------------------------------------------- 7. a panel taller than the screen can be scrolled to its last key
@@ -637,10 +637,10 @@ EXTRA_ACTIONS = (
     "skip_time_slot",
     "done_yesterday",
 )  # real keys of the page, added to the node's state so the panel is built tall the way it really is
-SCROLLER = """() => { const d = document.querySelector('[role="dialog"]'); const keys = [...d.querySelectorAll('button:not(.grab)')];
+SCROLLER = """() => { const d = document.querySelector('[role="dialog"]'); const keys = [...d.querySelectorAll('button:not(.x)')];
   let e = keys[keys.length - 1]; while (e && e !== d.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1) return {found: true, tall: e.scrollHeight - e.clientHeight}; e = e.parentElement; }
   return {found: false, tall: 0}; }"""
-REACH = """(i) => { const d = document.querySelector('[role="dialog"]'); const k = [...d.querySelectorAll('button:not(.grab)')][i]; k.scrollIntoView({block: 'nearest'});
+REACH = """(i) => { const d = document.querySelector('[role="dialog"]'); const k = [...d.querySelectorAll('button:not(.x)')][i]; k.scrollIntoView({block: 'nearest'});
   const r = k.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return {top: r.top, bottom: r.bottom, ih: innerHeight, hit: !!hit && (hit === k || k.contains(hit)), scrollY: scrollY, action: k.dataset.action || k.textContent.trim(), tag: hit ? hit.tagName + '.' + hit.className : null}; }"""
 RECORD_CLICKS = """() => { window.__clicks = []; document.addEventListener('click', (e) => { const b = e.target.closest('button'); window.__clicks.push(b ? (b.dataset.action || b.textContent.trim()) : null); }, true); }"""
@@ -699,7 +699,7 @@ def open_tall_panel(browser, url, node_id, from_block, tall=True):
         tap(page, page.locator(f'[data-view="overview"] [data-node="{goal}"]').first, True)
         at_view(page, "block")
         settle(page)
-        tap(page, page.locator(f'[data-view="block"] [data-node="{node_id}"]').first, True)
+        page.locator(f'[data-view="block"] [data-node="{node_id}"]').first.tap()
     else:
         tap(page, page.locator(f'[data-view="overview"] [data-node="{node_id}"]').first, True)
     assert wait_until(lambda: dialogs(page) == 1), "no panel opened"
@@ -707,34 +707,61 @@ def open_tall_panel(browser, url, node_id, from_block, tall=True):
     return context, page
 
 
-@pytest.mark.parametrize("from_block", [False, True], ids=["from-overview", "from-block"])
-@pytest.mark.parametrize("node_id", ["m-dinner-party", "s-clean-out"])
-def test_a_panel_taller_than_the_screen_is_scrolled_inside_the_sheet_to_every_key_and_the_last_is_reached(
-    browser, base_url, node_id, from_block
-):
-    context, page = open_tall_panel(browser, base_url, node_id, from_block)
+# ---------------------------------------------------------------- 2 (the card). The card on a phone: its one key and `More` are wholly on the screen; a long card scrolls
+def card_geometry(page):
+    return page.evaluate(
+        """() => { const d = document.querySelector('[role="dialog"]').getBoundingClientRect(); const w = document.querySelector('.cardlayer .walk');
+          const box = (s) => { const e = document.querySelector('[role="dialog"] ' + s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.top, r.bottom, r.height]; };
+          return {top: d.top, bottom: d.bottom, ih: innerHeight, primary: box('[data-primary]'), more: box('[data-more]'), scrolls: [w, ...document.querySelectorAll('[role="dialog"] .in')].some((e) => e.scrollHeight > e.clientHeight + 1), scrollY}; }"""
+    )
+
+
+@pytest.mark.parametrize("node_id", PANELS)
+def test_a_card_on_a_phone_shows_its_one_key_and_more_wholly_on_the_screen(browser, base_url, node_id):
+    context, page = open_page(browser, base_url, "phone")
     try:
-        n = page.evaluate("document.querySelectorAll('[role=\"dialog\"] button:not(.grab)').length")
-        assert n >= 7, f"the panel is not tall enough to test ({n} keys)"
-        pull_up(page, context)
-        scroll_before = page.evaluate("scrollY")
-        assert page.evaluate(SCROLLER)["found"], "the panel is taller than the sheet and nothing in it scrolls"
-        for i in range(n):  # bring each key in turn into view by scrolling the sheet's own content
-            d = page.evaluate(REACH, i)
-            rest(page)
-            d = page.evaluate(REACH, i)
-            assert d["top"] >= -0.5 and d["bottom"] <= d["ih"] + 0.5, (
-                f"`{d['action']}` stays outside the screen after scrolling the sheet: {d}"
+        open_panel(page, f'[data-view="overview"] [data-node="{node_id}"]', True)
+        page.wait_for_timeout(700)  # the card has grown and the cards around it have come
+        g = card_geometry(page)
+        assert g["top"] >= -0.5 and g["bottom"] <= g["ih"] + 0.5, f"{node_id}: the card is cut by the screen: {g}"
+        for name in ("primary", "more"):
+            k = g[name]
+            assert k and k[0] >= -0.5 and k[1] <= g["ih"] + 0.5 and k[2] >= 44, (
+                f"{node_id}: {name} is not wholly in view and 44 px tall: {g}"
             )
-            assert d["hit"], f"a tap on `{d['action']}` would land on {d['tag']}, not on the key"
-            assert d["scrollY"] == scroll_before, (
-                f"the page scrolled ({scroll_before} to {d['scrollY']}) instead of the sheet"
+        assert g["scrollY"] == 0
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("node_id", ["m-dinner-party", "s-clean-out"])
+def test_a_card_taller_than_the_screen_scrolls_to_every_key_and_the_last_is_reached(browser, base_url, node_id):
+    context, page = open_page(browser, base_url, "phone")
+    try:
+        make_tall(page, node_id)
+        page.goto(base_url + "/app", wait_until="load", timeout=15000)
+        page.wait_for_selector('[role="gridcell"][data-node]', timeout=15000)
+        tap(page, page.locator(f'[data-view="overview"] [data-node="{node_id}"]').first, True)
+        assert wait_until(lambda: dialogs(page) == 1), "no card opened"
+        page.wait_for_timeout(700)
+        page.locator('[role="dialog"] [data-more]').tap()
+        page.wait_for_timeout(300)
+        n = page.evaluate("document.querySelectorAll('[role=\"dialog\"] button:not(.x)').length")
+        assert n >= 7, f"the card is not tall enough to test ({n} keys)"
+        assert card_geometry(page)["scrolls"], "the card is taller than the screen and nothing scrolls"
+        for i in range(n):  # bring each key in turn into view by scrolling the card's own layer
+            d = page.evaluate(
+                """(i) => { const k = [...document.querySelectorAll('[role="dialog"] button:not(.x)')][i]; k.scrollIntoView({block: 'nearest'});
+                  const r = k.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                  return {action: k.dataset.action || k.textContent.trim(), top: r.top, bottom: r.bottom, ih: innerHeight, hit: !!at && (at === k || k.contains(at)), scrollY}; }""",
+                i,
             )
+            assert d["top"] >= -0.5 and d["bottom"] <= d["ih"] + 0.5, f"`{d['action']}` stays outside the screen: {d}"
+            assert d["hit"], f"a tap on `{d['action']}` would land on something else"
+            assert d["scrollY"] == 0, "the page scrolled instead of the card"
         page.evaluate(RECORD_CLICKS)
-        page.route(
-            "**/api/ops/**", lambda route: route.abort()
-        )  # the tap must reach the key; what the key does is not this test's business, and it must not write
-        last = page.locator('[role="dialog"] button:not(.grab)').last
+        page.route("**/api/ops/**", lambda route: route.abort())
+        last = page.locator('[role="dialog"] button:not(.x)').last
         want = last.get_attribute("data-action") or last.inner_text().strip()
         last.tap()
         assert wait_until(lambda: want in page.evaluate("window.__clicks")), (
@@ -744,12 +771,11 @@ def test_a_panel_taller_than_the_screen_is_scrolled_inside_the_sheet_to_every_ke
         context.close()
 
 
-def test_a_short_panel_needs_no_scrolling_inside_its_sheet(browser, base_url):
-    """The twin: a Step's panel (not made tall) is not taller than its sheet, so nothing inside scrolls."""
-    context, page = open_tall_panel(browser, base_url, "s-clean-out", False, tall=False)
+def test_a_short_card_needs_no_scrolling(browser, base_url):
+    context, page = open_page(browser, base_url, "phone")
     try:
-        assert not page.evaluate(SCROLLER)["found"], "a short panel scrolls inside its sheet"
-        n = page.evaluate("document.querySelectorAll('[role=\"dialog\"] button:not(.grab)').length")
-        assert 3 <= n <= 5, n
+        open_panel(page, '[data-view="overview"] [data-node="s-clean-out"]', True)
+        page.wait_for_timeout(700)
+        assert not card_geometry(page)["scrolls"], "a short card scrolls"
     finally:
         context.close()

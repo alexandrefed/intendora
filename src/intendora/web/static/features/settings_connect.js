@@ -166,7 +166,9 @@ export function mount(app) {
     };
     const paintList = () => {
       listBox.replaceChildren();
-      for (const c of connections.filter((x) => !x.waiting_for_approval)) {
+      const connected = connections.filter((x) => !x.waiting_for_approval);
+      if (!connected.length) listBox.append(el("p", "cai-line", "No AI is connected yet."));
+      for (const c of connected) {
         const row = el("div", "cai-row");
         row.dataset.connection = c.id;
         row.append(el("p", "cai-name", c.name));
@@ -286,10 +288,14 @@ export function mount(app) {
     } else say(settings.message);
     paintAddresses();
     paint();
+    // The way back is the first thing on the screen, and Esc takes it too: the Back at the foot is a long way down.
+    root.prepend(key("Back", leave));
+    root.addEventListener("keydown", (e) => e.key === "Escape" && leave());
     away.replaceWith(root);
     screen = root;
     (root.querySelector("h2") || title).focus({ preventScroll: true });
   }
 
   document.addEventListener("intendora:menu", (e) => e.detail.item === "settings" && open());
+  document.addEventListener("intendora:menu-close", leave); // one screen at a time
 }

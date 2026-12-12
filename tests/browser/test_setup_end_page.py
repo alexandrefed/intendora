@@ -13,6 +13,8 @@ import pytest
 from support_setup_app import BROWSER, DESKTOP, NOW_MON, PHONE, pages, service  # noqa: F401
 from support_setup_end import EVERY_DAY, WEDNESDAY, sitting
 
+from conftest import mod
+
 pytestmark = [pytest.mark.browser, BROWSER]
 
 SIZES = [pytest.param(PHONE, id="phone"), pytest.param(DESKTOP, id="desktop")]
@@ -30,11 +32,27 @@ def one_answer_left(folder):
     world.ai({"id": milestone, "fields": {"target_date": "2027-02-07"}})
     world.ai({"id": habit, "fields": {"when_where": "After coffee", "schedule": list(EVERY_DAY)}})
     world.ai({"id": "settings", "fields": {"review_weekday": "monday"}})
+    world.ai(
+        {"id": "settings", "fields": {"worst_day": [habit]}}
+    )  # the worst-day list ends the sitting once: given here, so one question is left
     nxt = world.needs()["next"]
     assert nxt["save"] == made.stopped["save"], (
         f"one question should be left, the Habit's smallest version: {nxt['save']}"
     )
     return world.store, made
+
+
+def without_an_ai(build):
+    """The same store with its AI disconnected: the page then says to start a setup that is going on (an AI connected, it folds that to one line)."""
+
+    def made(folder):
+        store, sitting_made = build(folder)
+        connection = sitting_made.world.connection
+        out = mod("ops.connections").revoke_ai(store, {"connection_id": connection}, actor="person", via="web")
+        assert out["ok"], out
+        return store, sitting_made
+
+    return made
 
 
 def open_page(pages, url, size, seen=False):
@@ -53,7 +71,10 @@ def test_the_not_set_up_line_goes_when_the_ai_finishes_the_setup_and_the_page_co
     url, _store, built = service(one_answer_left, now=WEDNESDAY)
     made = built[1]
     p = open_page(pages, url, size)
-    p.expect(p.page.locator(LINE)).to_be_visible()
+    p.expect(
+        p.page.locator("#setup-home [data-fold]")
+    ).to_be_visible()  # an AI is connected: no line, the setup is one quiet line under Today
+    p.expect(p.page.locator(LINE)).to_have_count(0)
     p.page.evaluate("window.__same_document = true")
     habit = made.stopped["save"]["id"]
     made.world.ai({"id": habit, "fields": {"minimum": MINIMUM}})  # the AI's last answer, on the same store
@@ -66,7 +87,7 @@ def test_the_not_set_up_line_goes_when_the_ai_finishes_the_setup_and_the_page_co
 @pytest.mark.parametrize("seen", [False, True], ids=["first-day-opens", "back-to-the-grid"])
 @pytest.mark.parametrize("size", SIZES)
 def test_a_setup_finished_on_the_setup_screen_shows_the_grid_and_no_not_set_up_line(service, pages, size, seen):
-    url, _store, _built = service(one_answer_left, now=WEDNESDAY)
+    url, _store, _built = service(without_an_ai(one_answer_left), now=WEDNESDAY)
     p = open_page(pages, url, size, seen=seen)
     p.expect(p.page.locator(LINE)).to_be_visible()
     p.page.get_by_role("button", name="Menu").first.click()
@@ -97,6 +118,8 @@ def test_the_offer_shows_one_key_per_pillar_not_broken_down_and_go_to_my_grid_wi
     second = made.pillars[1]["title"]
     p = open_page(pages, url, size)
     card = p.page.locator("#setup-home, #setup").first
+    p.expect(p.page.locator("#setup-home [data-fold]")).to_be_visible()  # an AI is connected: one line under Today
+    p.page.locator("#setup-home [data-unfold]").click()
     p.expect(card.get_by_role("button", name=f"Break down {second}", exact=True)).to_be_visible()
     p.expect(card.get_by_role("button", name="Go to my grid", exact=True)).to_be_visible()
     assert card.get_by_role("button", name="Break down", exact=False).count() == 1, (
@@ -117,6 +140,7 @@ def test_pressing_go_to_my_grid_shows_the_first_day_question(service, pages, siz
     )
     p = open_page(pages, url, size)
     card = p.page.locator("#setup-home, #setup").first
+    p.page.locator("#setup-home [data-unfold]").click()  # an AI is connected: the card is one line until asked for
     p.page.get_by_role("button", name="Go to my grid", exact=True).first.click()
     p.expect(card).to_contain_text(question["text"])
 
