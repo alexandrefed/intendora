@@ -55,7 +55,7 @@ dev = [
     "ruff>=0.14.0",
 ]
 browser = [
-    "playwright==1.65.3",
+    "playwright==1.66.0",
     "pytest-playwright==0.10.0",
 ]
 
