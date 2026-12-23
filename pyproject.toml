@@ -20,7 +20,7 @@ classifiers = [
     "Topic :: Office/Business :: Scheduling",
 ]
 dependencies = [
-    "fastmcp==4.2.7",
+    "fastmcp==4.2.10",
     "relate-db==1.6.0",
     "starlette==1.10.0",
     "uvicorn==0.55.0",
